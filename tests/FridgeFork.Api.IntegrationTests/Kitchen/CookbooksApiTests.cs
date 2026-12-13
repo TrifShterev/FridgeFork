@@ -59,7 +59,7 @@ public sealed class CookbooksApiTests(SqlServerFixture database) : KitchenApiTes
     [Fact]
     public async Task AProAccount_HasTwoCookbooks_AndTheThirdIs409WithTheCookbookKind()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
         await CreateCookbookOkAsync(session.AccessToken, "One");
         await CreateCookbookOkAsync(session.AccessToken, "Two");

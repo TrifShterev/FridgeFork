@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useIsSignedIn } from '../../api/authToken';
@@ -18,13 +18,14 @@ import { CheckIcon } from '../../ui/Icon/icons';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tabs } from '../../ui/Tabs/Tabs';
 import { useIsPhone } from '../../ui/useIsPhone';
-import { useCurrentUser } from '../auth/session';
+import { useCapabilities, useCurrentUser } from '../auth/session';
+import { usePlansQuery } from '../../lib/usePlanPrices';
 import { ProGateBanner } from './ProGateBanner';
 import styles from './Pro.module.css';
 
-type Plan = 'free' | 'pro' | 'premium';
+type Plan = 'free' | 'pro' | 'premium' | 'business';
 
-const PLANS: readonly Plan[] = ['free', 'pro', 'premium'];
+const PLANS: readonly Plan[] = ['free', 'pro', 'premium', 'business'];
 
 /** The comparison rows: the same list for every plan, so a missing feature reads "Not included" instead of vanishing. */
 const ROWS = [
@@ -37,7 +38,7 @@ const ROWS = [
   'planner',
   'snap',
   'print',
-  'web',
+  'shop',
 ] as const;
 type RowKey = (typeof ROWS)[number];
 
@@ -51,16 +52,20 @@ const ROW_ARTICLES: Partial<Record<RowKey, BlogArticleId>> = {
 };
 
 /** The rows a plan card leads with, most useful first. A card shows at most four of them (the table has them all). */
-const BULLET_ORDER: readonly RowKey[] = ['spins', 'savedRecipes', 'snap', 'planner', 'cookbooks', 'customMenus', 'savedMenus', 'extraFridges', 'print'];
+const BULLET_ORDER: readonly RowKey[] = ['spins', 'savedRecipes', 'snap', 'planner', 'shop', 'cookbooks', 'customMenus', 'savedMenus', 'extraFridges', 'print'];
 const MAX_BULLETS = 4;
 
 type Billing = 'monthly' | 'yearly';
 
 /** Selectors that older tests know: Free `pro-free`, Pro `pro-benefits`, Premium `pro-premium`. */
-const SECTION_CY: Record<Plan, string> = { free: 'pro-free', pro: 'pro-benefits', premium: 'pro-premium' };
+const SECTION_CY: Record<Plan, string> = { free: 'pro-free', pro: 'pro-benefits', premium: 'pro-premium', business: 'pro-business' };
+
+/** Price selectors: `pro-prices`, `pro-price-monthly` and the Premium twins are the ones older tests know. */
+const PRICE_LINE_CY: Record<Plan, string> = { free: 'pro-free-price', pro: 'pro-price', premium: 'pro-premium-price', business: 'pro-business-price' };
+const PRICE_CY: Record<Plan, string> = { free: 'pro-free-price', pro: 'pro-prices', premium: 'pro-premium-prices', business: 'pro-business-prices' };
 
 function toPlan(value: string | null): Plan | null {
-  return value === 'pro' || value === 'premium' ? value : null;
+  return value === 'pro' || value === 'premium' || value === 'business' ? value : null;
 }
 
 /** A plan number as text: null = no cap, 0 = not part of the plan. */
@@ -93,8 +98,8 @@ function rowValue(t: TFunction, row: RowKey, plan: Plan, tier: TierLimits, snapA
       return countText(t, tier.snapPhotos, 'perDay');
     case 'print':
       return t(`pro.compare.print.${plan}`);
-    case 'web':
-      return plan === 'free' ? t('pro.compare.notIncluded') : t('pro.compare.soon');
+    case 'shop':
+      return plan === 'free' ? t('pro.compare.notIncluded') : t('pro.compare.included');
   }
 }
 
@@ -103,6 +108,10 @@ interface PlanCardProps {
   tier: TierLimits;
   prices: AllPlanPrices | undefined;
   snapAvailable: boolean;
+  /** The comparison rows to show (the Shop the Fork row only while the basket is switched on). */
+  rows: readonly RowKey[];
+  /** The Shop the Fork switch: it also gates the Business shopping benefit. */
+  shopEnabled: boolean;
   billing: Billing;
   /** Phones show one card at a time, with its whole list. */
   full: boolean;
@@ -112,19 +121,19 @@ interface PlanCardProps {
   requestable: boolean;
   /** Payments are live: the button is "Subscribe" and leads to checkout. */
   checkoutEnabled: boolean;
-  /** The VAT rate the prices include (formatted), once GET /plans has answered. */
 }
 
-function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, highlighted, requestable, checkoutEnabled }: PlanCardProps) {
+function PlanCard({ plan, tier, prices, snapAvailable, rows, shopEnabled, billing, full, current, highlighted, requestable, checkoutEnabled }: PlanCardProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
-  const planPrices = plan === 'pro' ? prices : plan === 'premium' ? prices?.premium : undefined;
+  const planPrices = plan === 'pro' ? prices : plan === 'premium' ? prices?.premium : plan === 'business' ? prices?.business : undefined;
+  const trialDays = prices?.trialDays ?? 0;
   const titleId = `pro-plan-title-${plan}`;
   const name = t(`pro.compare.planName.${plan}`);
   const included = (row: RowKey) => rowValue(t, row, plan, tier, snapAvailable) !== t('pro.compare.notIncluded');
   const bulletRows = full
-    ? ROWS
-    : BULLET_ORDER.filter(included).slice(0, MAX_BULLETS);
+    ? rows
+    : BULLET_ORDER.filter((row) => rows.includes(row) && included(row)).slice(0, MAX_BULLETS);
 
   return (
     <li className={styles.planItem} data-cy={`pro-plan-${plan}`}>
@@ -157,22 +166,33 @@ function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, h
             <p className={styles.priceSub}>{t('pro.compare.freeNote')}</p>
           </div>
         ) : planPrices ? (
-          <div className={styles.priceBlock} data-cy={plan === 'pro' ? 'pro-prices' : 'pro-premium-prices'}>
+          <div className={styles.priceBlock} data-cy={PRICE_CY[plan]}>
+            {trialDays > 0 ? (
+              <p className={styles.trialBadge} data-cy={`pro-${plan}-trial`}>
+                {t('pro.trial.badge', { count: trialDays })}
+              </p>
+            ) : null}
             {billing === 'monthly' ? (
               <>
-                <p className={styles.priceMain} data-cy={plan === 'pro' ? 'pro-price-monthly' : 'pro-premium-price-monthly'}>
-                  {t('pro.priceMonthly', { price: planPrices.monthly })}
+                <p className={styles.priceMain} data-cy={`${PRICE_LINE_CY[plan]}-monthly`}>
+                  {t(plan === 'business' ? 'pro.business.priceMonthly' : 'pro.priceMonthly', { price: planPrices.monthly })}
                 </p>
-                <p className={styles.priceSub}>{t('pro.billedMonthly')}</p>
+                <p className={styles.priceSub}>{trialDays > 0 ? t('pro.trial.thenMonthly', { price: planPrices.monthly }) : t('pro.billedMonthly')}</p>
               </>
             ) : (
               <>
-                <p className={styles.priceMain} data-cy={plan === 'pro' ? 'pro-price-yearly' : 'pro-premium-price-yearly'}>
-                  {t('pro.priceMonthly', { price: planPrices.yearlyPerMonth })}
+                <p className={styles.priceMain} data-cy={`${PRICE_LINE_CY[plan]}-yearly`}>
+                  {t(plan === 'business' ? 'pro.business.priceMonthly' : 'pro.priceMonthly', { price: planPrices.yearlyPerMonth })}
                 </p>
                 <p className={styles.priceSub}>{t('pro.billedYearly', { total: planPrices.yearly, percent: planPrices.savePercent })}</p>
+                {trialDays > 0 ? <p className={styles.priceSub}>{t('pro.trial.thenYearly', { price: planPrices.yearly })}</p> : null}
               </>
             )}
+            {plan === 'business' ? (
+              <p className={styles.priceSub} data-cy="pro-business-onboarding">
+                {t('pro.business.onboarding')}
+              </p>
+            ) : null}
             <p className={styles.vat} data-cy={`pro-${plan}-vat`}>
               {t('pro.compare.inclVat')}
             </p>
@@ -197,6 +217,20 @@ function PlanCard({ plan, tier, prices, snapAvailable, billing, full, current, h
             </li>
           ))}
         </ul>
+
+        {plan === 'business' ? (
+          <>
+            <ul className={styles.businessBenefits} data-cy="pro-business-benefits">
+              <li data-cy="pro-business-benefit-manage">{t('pro.business.benefits.manage')}</li>
+              <li data-cy="pro-business-benefit-private">{t('pro.business.benefits.private')}</li>
+              <li data-cy="pro-business-benefit-menus">{t('pro.business.benefits.menus')}</li>
+              {shopEnabled ? <li data-cy="pro-business-benefit-shop">{t('pro.business.benefits.shop')}</li> : null}
+            </ul>
+            <ButtonLink to={paths.partners(lang)} variant="dark" size="lg" block data-cy="pro-business-talk">
+              {t('pro.business.talk')}
+            </ButtonLink>
+          </>
+        ) : null}
 
         {requestable ? (
           <ButtonLink
@@ -235,7 +269,7 @@ function BillingToggle({ billing, onChange, savePercent }: { billing: Billing; o
 }
 
 /** Every row against every plan, numbers straight from GET /plans. */
-function ComparisonTable({ limits, snapAvailable, currentPlan }: { limits: PlanLimits; snapAvailable: boolean; currentPlan: Plan | null }) {
+function ComparisonTable({ limits, snapAvailable, rows, currentPlan }: { limits: PlanLimits; snapAvailable: boolean; rows: readonly RowKey[]; currentPlan: Plan | null }) {
   const { t } = useTranslation();
   return (
     <>
@@ -255,7 +289,7 @@ function ComparisonTable({ limits, snapAvailable, currentPlan }: { limits: PlanL
           </tr>
         </thead>
         <tbody>
-          {ROWS.map((row) => (
+          {rows.map((row) => (
             <tr key={row} data-cy={`pro-compare-row-${row}`}>
               <th scope="row" className={styles.rowHead}>
                 {t(`pro.compare.rows.${row}`)}
@@ -303,18 +337,30 @@ export function ProPage() {
   // The numbers come from GET /plans; until they arrive the three plan cards are skeletons, never "0 spins".
   const limits = usePlanLimitsOrUndefined();
   const snapAvailable = useSnapFridgeAvailable();
+  const { hasBusinessPlan } = useCapabilities();
+  const shopEnabled = usePlansQuery().data?.shopTheForkEnabled === true;
+  // The Shop the Fork row follows GET /plans shopTheForkEnabled (the caller's effective switch; the global one for guests).
+  const rows = useMemo<readonly RowKey[]>(() => (shopEnabled ? ROWS : ROWS.filter((row) => row !== 'shop')), [shopEnabled]);
   // Display only: which message to show. What a plan allows always comes from capabilities.
   const isPremium = user?.roleLevel === RoleLevel.premium;
   const isStaff = user?.roleLevel === RoleLevel.admin || user?.roleLevel === RoleLevel.superAdmin;
-  const isPro = user?.roleLevel === RoleLevel.pro || isPremium || isStaff;
-  const currentPlan: Plan | null = user === null || isStaff ? null : isPremium ? 'premium' : isPro ? 'pro' : 'free';
+  const isBusiness = hasBusinessPlan === true;
+  const isPro = user?.roleLevel === RoleLevel.pro || isPremium || isStaff || isBusiness;
+  const currentPlan: Plan | null = user === null || isStaff ? null : isBusiness ? 'business' : isPremium ? 'premium' : isPro ? 'pro' : 'free';
   const wanted = toPlan(searchParams.get('plan'));
   // A plan the user already has (or is above) is not "suggested".
-  const highlighted: Plan | null = wanted !== null && wanted !== currentPlan && !(wanted === 'pro' && currentPlan === 'premium') ? wanted : null;
+  const highlighted: Plan | null =
+    wanted !== null && wanted !== currentPlan && !(wanted === 'pro' && currentPlan === 'premium') && currentPlan !== 'business' ? wanted : null;
 
   const activePlan: Plan = pickedPlan ?? highlighted ?? currentPlan ?? 'pro';
   const requestableFor = (plan: Plan) =>
-    signedIn && !isStaff && plan !== 'free' && currentPlan !== plan && !(plan === 'pro' && currentPlan === 'premium');
+    signedIn &&
+    !isStaff &&
+    plan !== 'free' &&
+    plan !== 'business' &&
+    currentPlan !== 'business' &&
+    currentPlan !== plan &&
+    !(plan === 'pro' && currentPlan === 'premium');
   const card = (plan: Plan, tiers: PlanLimits, full: boolean) => (
     <PlanCard
       key={plan}
@@ -322,6 +368,8 @@ export function ProPage() {
       tier={limitsOf(tiers, plan)}
       prices={prices}
       snapAvailable={snapAvailable}
+      rows={rows}
+      shopEnabled={shopEnabled}
       billing={billing}
       full={full}
       current={currentPlan === plan}
@@ -366,11 +414,12 @@ export function ProPage() {
             <ul className={styles.plans} data-cy="pro-plans">
               {PLANS.map((plan) => card(plan, limits, false))}
             </ul>
-            <ComparisonTable limits={limits} snapAvailable={snapAvailable} currentPlan={currentPlan} />
+            <ComparisonTable limits={limits} snapAvailable={snapAvailable} rows={rows} currentPlan={currentPlan} />
           </>
         )
       ) : (
         <SkeletonGroup label={t('common.loading')} className={styles.plans} data-cy="pro-plans-loading">
+          <Skeleton shape="block" width="full" />
           <Skeleton shape="block" width="full" />
           <Skeleton shape="block" width="full" />
           <Skeleton shape="block" width="full" />
@@ -394,14 +443,16 @@ export function ProPage() {
         {isPro ? (
           <>
             <h2 id="pro-status-title" className={styles.h2} data-cy="pro-status-title">
-              {isPremium ? t('pro.youArePremium') : t('pro.youArePro')}
+              {isBusiness ? t('pro.youAreBusiness') : isPremium ? t('pro.youArePremium') : t('pro.youArePro')}
             </h2>
             <p className={styles.statusBody}>
               {isStaff
                 ? t('pro.staff')
-                : user.proExpiresAt
-                  ? t('pro.until', { date: formatDate(lang, user.proExpiresAt) })
-                  : t('pro.noEnd')}
+                : isBusiness
+                  ? t('pro.businessManaged')
+                  : user?.proExpiresAt
+                    ? t('pro.until', { date: formatDate(lang, user.proExpiresAt) })
+                    : t('pro.noEnd')}
             </p>
             <ButtonLink to={paths.search(lang)} variant="primary" size="lg" data-cy="pro-search">
               {t('pro.trySearch')}

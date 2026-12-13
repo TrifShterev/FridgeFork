@@ -29,6 +29,7 @@ public static class PaymentsServiceCollectionExtensions
 
         services.AddDataProtection();
         services.TryAddSingleton<IRenewalLinkTokens, DataProtectionRenewalLinkTokens>();
+        services.TryAddSingleton<IBusinessCheckoutTokens, DataProtectionBusinessCheckoutTokens>();
         return services;
     }
 }

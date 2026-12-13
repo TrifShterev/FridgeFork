@@ -17,7 +17,9 @@ namespace FridgeFork.Infrastructure.Payments;
 /// <see cref="StripeConfiguration.ApiVersion"/>). The client is created on first use, so building the container (the
 /// build-time OpenAPI run) needs no key and makes no call.
 /// <list type="bullet">
-/// <item>Prices are found by <b>lookup key</b> (<c>Billing:Stripe:LookupKeys:*</c>) and cached.</item>
+/// <item>Prices are found by <b>lookup key</b> per price region (<c>Billing:Stripe:LookupKeys:{Europe,Bulgaria}:*</c>) and
+/// cached. Every price is <b>tax-inclusive</b>: quotes use <c>tax_behavior=inclusive</c>, so the total is the listed price
+/// and the VAT is worked out of it.</item>
 /// <item>Every Checkout session passes <c>managed_payments[enabled]=false</c> (the account has Managed Payments on by
 /// default), <c>allowed_payment_method_types</c> (the old <c>payment_method_types</c> is gone), automatic tax, a required
 /// billing address, and the FridgeFork metadata. Subscriptions use <c>billing_mode=flexible</c>.</item>
@@ -35,6 +37,8 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
     internal const string TierKey = "fridgefork_tier";
     internal const string PeriodKey = "fridgefork_period";
     internal const string StartNowKey = "fridgefork_start_now";
+    internal const string RegionKey = "fridgefork_region";
+    internal const string OrganizationKey = "fridgefork_org";
     internal const string RefundIdKey = "fridgefork_refund_id";
 
     private readonly ConcurrentDictionary<string, Price> _prices = new(StringComparer.Ordinal);
@@ -46,7 +50,7 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
     /// <summary>Created on first use (never at start-up); a race may build two clients, which is harmless.</summary>
     private StripeClient Client => LazyInitializer.EnsureInitialized(ref _client, () => CreateClient(options));
 
-    private StripeLookupKeys Keys => options.Stripe.LookupKeys;
+    private StripeLookupKeys Keys => options.Stripe.LookupKeys ?? new StripeLookupKeys();
 
     public async Task<string> GetOrCreateCustomerAsync(BillingCustomer customer, string? knownCustomerId, CancellationToken cancellationToken)
     {
@@ -69,12 +73,22 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                 }
             }
 
+            // A Business customer is the organization (one per organization), never the company admin's personal customer.
+            var query = customer.OrganizationId is { } organizationId
+                ? $"metadata['{OrganizationKey}']:'{organizationId:D}'"
+                : $"metadata['{UserIdKey}']:'{customer.UserId:D}'";
             var found = await Client.V1.Customers.SearchAsync(
-                new CustomerSearchOptions { Query = $"metadata['{UserIdKey}']:'{customer.UserId:D}'", Limit = 1 },
+                new CustomerSearchOptions { Query = query, Limit = 1 },
                 cancellationToken: cancellationToken);
             if (found.Data.FirstOrDefault(c => c.Deleted != true) is { } existing)
             {
                 return existing.Id;
+            }
+
+            var customerMetadata = new Dictionary<string, string>(StringComparer.Ordinal) { [UserIdKey] = customer.UserId.ToString("D") };
+            if (customer.OrganizationId is { } org)
+            {
+                customerMetadata[OrganizationKey] = org.ToString("D");
             }
 
             var created = await Client.V1.Customers.CreateAsync(
@@ -83,9 +97,13 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                     Email = customer.Email,
                     Name = customer.Name,
                     PreferredLocales = [customer.Language.ToString().ToLowerInvariant()],
-                    Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [UserIdKey] = customer.UserId.ToString("D") },
+                    Metadata = customerMetadata,
                 },
-                new RequestOptions { IdempotencyKey = "customer-" + customer.UserId.ToString("N") + "-" + ShortHash(customer.Email + "|" + customer.Name) },
+                new RequestOptions
+                {
+                    IdempotencyKey = (customer.OrganizationId is { } o ? "customer-org-" + o.ToString("N") : "customer-" + customer.UserId.ToString("N"))
+                        + "-" + ShortHash(customer.Email + "|" + customer.Name),
+                },
                 cancellationToken);
             return created.Id;
         });
@@ -96,12 +114,12 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         ArgumentNullException.ThrowIfNull(request);
         return await CallAsync(async () =>
         {
-            var price = await PriceAsync(LookupKey(request.Tier, request.Period, request.MethodGroup), cancellationToken);
-            var net = price.UnitAmount ?? 0L;
+            var price = await PriceAsync(LookupKey(request.Region, request.Tier, request.Period, request.MethodGroup), cancellationToken);
+            var gross = price.UnitAmount ?? 0L;
             var currency = (price.Currency ?? "eur").ToUpperInvariant();
             if (!options.Stripe.AutomaticTax)
             {
-                return new TaxQuote(Major(net), 0m, Major(net), 0m, currency);
+                return new TaxQuote(Major(gross), 0m, Major(gross), 0m, currency);
             }
 
             var calculation = await Client.V1.Tax.Calculations.CreateAsync(
@@ -112,11 +130,11 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                     [
                         new Stripe.Tax.CalculationLineItemOptions
                         {
-                            Amount = net,
+                            Amount = gross,
                             Quantity = 1,
                             Reference = price.LookupKey,
-                            TaxBehavior = "exclusive",
-                            TaxCode = options.Stripe.TaxCode,
+                            TaxBehavior = "inclusive",
+                            TaxCode = request.Tier == BillingTier.Business ? options.Stripe.BusinessTaxCode : options.Stripe.TaxCode,
                         },
                     ],
                     CustomerDetails = new Stripe.Tax.CalculationCustomerDetailsOptions
@@ -130,7 +148,10 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                 && decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
                     ? parsed
                     : 0m;
-            return new TaxQuote(Major(net), Major(calculation.TaxAmountExclusive), Major(calculation.AmountTotal), rate, currency);
+            // Inclusive: the total is the listed price and the VAT is part of it.
+            var vat = calculation.TaxAmountInclusive;
+            var total = calculation.AmountTotal;
+            return new TaxQuote(Major(total - vat), Major(vat), Major(total), rate, currency);
         });
     }
 
@@ -139,7 +160,7 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         ArgumentNullException.ThrowIfNull(request);
         return await CallAsync(async () =>
         {
-            var price = await PriceAsync(LookupKey(request.Tier, request.Period, request.MethodGroup), cancellationToken);
+            var price = await PriceAsync(LookupKey(request.Region, request.Tier, request.Period, request.MethodGroup), cancellationToken);
             var metadata = Metadata(request.Metadata);
             var minutes = Math.Clamp(options.Stripe.CheckoutSessionMinutes, 30, 1440);
             var session = new SessionCreateOptions
@@ -150,7 +171,7 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                 CancelUrl = request.CancelUrl,
                 Locale = request.Language.ToString().ToLowerInvariant(),
                 ExpiresAt = timeProvider.GetUtcNow().UtcDateTime.AddMinutes(minutes),
-                LineItems = [new SessionLineItemOptions { Price = price.Id, Quantity = 1 }],
+                LineItems = [new SessionLineItemOptions { Price = price.Id, Quantity = Math.Max(1, request.Quantity) }],
                 ManagedPayments = new SessionManagedPaymentsOptions { Enabled = false },
                 AutomaticTax = new SessionAutomaticTaxOptions { Enabled = options.Stripe.AutomaticTax },
                 BillingAddressCollection = "required",
@@ -160,14 +181,31 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
 
             if (request.MethodGroup == PaymentMethodGroup.AutoRenew)
             {
+                var business = request.Tier == BillingTier.Business;
                 session.Mode = "subscription";
-                session.AllowedPaymentMethodTypes = ["card", "klarna", "sepa_debit"];
+                session.AllowedPaymentMethodTypes = business ? ["card", "sepa_debit"] : ["card", "klarna", "sepa_debit"];
+
+                // A trial still collects the payment method now; a trial that ends without one cancels instead of
+                // leaving an unpaid invoice.
+                session.PaymentMethodCollection = "always";
                 session.SubscriptionData = new SessionSubscriptionDataOptions
                 {
                     BillingMode = new SessionSubscriptionDataBillingModeOptions { Type = "flexible" },
                     Metadata = Metadata(request.Metadata),
-                    TrialEnd = request.TrialEndsAt is { } trialEnd ? CeilingToSecond(trialEnd) : null,
                 };
+                if (request.TrialDays is int trialDays && trialDays > 0)
+                {
+                    session.SubscriptionData.TrialPeriodDays = trialDays;
+                    session.SubscriptionData.TrialSettings = new SessionSubscriptionDataTrialSettingsOptions
+                    {
+                        EndBehavior = new SessionSubscriptionDataTrialSettingsEndBehaviorOptions { MissingPaymentMethod = "cancel" },
+                    };
+                }
+
+                if (business)
+                {
+                    session.TaxIdCollection = new SessionTaxIdCollectionOptions { Enabled = true };
+                }
             }
             else
             {
@@ -292,7 +330,10 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
             var current = await Client.V1.Subscriptions.GetAsync(providerSubscriptionId, cancellationToken: cancellationToken);
             var item = current.Items?.Data?.FirstOrDefault()
                 ?? throw new PaymentProviderException("The subscription has no item to change.");
-            var price = await PriceAsync(LookupKey(tier, period, PaymentMethodGroup.AutoRenew), cancellationToken);
+
+            // Stay on the price list the subscription was bought at (its current lookup key), Europe when unknown.
+            var region = TierOf(item.Price?.LookupKey).Item3 ?? PriceRegion.Europe;
+            var price = await PriceAsync(LookupKey(region, tier, period, PaymentMethodGroup.AutoRenew), cancellationToken);
             return Snapshot(await Client.V1.Subscriptions.UpdateAsync(
                 providerSubscriptionId,
                 new SubscriptionUpdateOptions
@@ -301,6 +342,28 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                     ProrationBehavior = "none",
                 },
                 cancellationToken: cancellationToken));
+        });
+
+    public async Task<SubscriptionSnapshot> SetQuantityAsync(string providerSubscriptionId, int quantity, CancellationToken cancellationToken) =>
+        await CallAsync(async () =>
+        {
+            var current = await Client.V1.Subscriptions.GetAsync(providerSubscriptionId, cancellationToken: cancellationToken);
+            var item = current.Items?.Data?.FirstOrDefault()
+                ?? throw new PaymentProviderException("The subscription has no item to change.");
+            if (item.Quantity == quantity)
+            {
+                return Snapshot(current);
+            }
+
+            return Snapshot(await Client.V1.Subscriptions.UpdateAsync(
+                providerSubscriptionId,
+                new SubscriptionUpdateOptions
+                {
+                    Items = [new SubscriptionItemOptions { Id = item.Id, Quantity = Math.Max(1, quantity) }],
+                    ProrationBehavior = "create_prorations",
+                },
+                new RequestOptions { IdempotencyKey = "quantity-" + providerSubscriptionId + "-" + quantity.ToString(CultureInfo.InvariantCulture) + "-" + item.Quantity.ToString(CultureInfo.InvariantCulture) },
+                cancellationToken));
         });
 
     public async Task<GatewayRefund> RefundAsync(string paymentRef, decimal amount, string currency, Guid refundId, CancellationToken cancellationToken) =>
@@ -383,7 +446,9 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         EventTypes.PaymentIntentSucceeded => PaymentEventKind.PaymentSucceeded,
         EventTypes.InvoicePaid => PaymentEventKind.InvoicePaid,
         EventTypes.InvoicePaymentFailed => PaymentEventKind.InvoicePaymentFailed,
+        EventTypes.CustomerSubscriptionCreated => PaymentEventKind.SubscriptionCreated,
         EventTypes.CustomerSubscriptionUpdated => PaymentEventKind.SubscriptionUpdated,
+        EventTypes.CustomerSubscriptionTrialWillEnd => PaymentEventKind.TrialWillEnd,
         EventTypes.CustomerSubscriptionDeleted => PaymentEventKind.SubscriptionDeleted,
         EventTypes.ChargeRefunded => PaymentEventKind.ChargeRefunded,
         EventTypes.RefundCreated or EventTypes.RefundUpdated or EventTypes.RefundFailed => PaymentEventKind.RefundUpdated,
@@ -417,14 +482,24 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         _ => ProviderSubscriptionStatus.Other,
     };
 
-    internal static Dictionary<string, string> Metadata(CheckoutMetadata metadata) => new(StringComparer.Ordinal)
+    internal static Dictionary<string, string> Metadata(CheckoutMetadata metadata)
     {
-        [UserIdKey] = metadata.UserId.ToString("D"),
-        [ConsentIdKey] = metadata.ConsentId.ToString("D"),
-        [TierKey] = metadata.Tier.ToString(),
-        [PeriodKey] = metadata.Period.ToString(),
-        [StartNowKey] = metadata.StartImmediately ? "true" : "false",
-    };
+        var values = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [UserIdKey] = metadata.UserId.ToString("D"),
+            [ConsentIdKey] = metadata.ConsentId.ToString("D"),
+            [TierKey] = metadata.Tier.ToString(),
+            [PeriodKey] = metadata.Period.ToString(),
+            [StartNowKey] = metadata.StartImmediately ? "true" : "false",
+            [RegionKey] = metadata.Region.ToString(),
+        };
+        if (metadata.OrganizationId is { } organizationId)
+        {
+            values[OrganizationKey] = organizationId.ToString("D");
+        }
+
+        return values;
+    }
 
     internal static CheckoutMetadata? ParseMetadata(IReadOnlyDictionary<string, string>? metadata)
     {
@@ -438,7 +513,13 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         }
 
         var startNow = metadata.TryGetValue(StartNowKey, out var start) && string.Equals(start, "true", StringComparison.Ordinal);
-        return new CheckoutMetadata(userId, consentId, tier, period, startNow);
+        var region = metadata.TryGetValue(RegionKey, out var regionText) && Enum.TryParse<PriceRegion>(regionText, out var parsedRegion) && Enum.IsDefined(parsedRegion)
+            ? parsedRegion
+            : PriceRegion.Europe;
+        Guid? organizationId = metadata.TryGetValue(OrganizationKey, out var org) && Guid.TryParse(org, out var parsedOrg) && parsedOrg != Guid.Empty
+            ? parsedOrg
+            : null;
+        return new CheckoutMetadata(userId, consentId, tier, period, startNow, region, organizationId);
     }
 
     internal static long Minor(decimal amount) => (long)Math.Round(amount * 100m, 0, MidpointRounding.AwayFromZero);
@@ -448,7 +529,7 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
     private SubscriptionSnapshot Snapshot(Stripe.Subscription s)
     {
         var item = s.Items?.Data?.FirstOrDefault();
-        var (tier, period) = TierOf(item?.Price?.LookupKey);
+        var (tier, period, region) = TierOf(item?.Price?.LookupKey);
         return new SubscriptionSnapshot(
             s.Id,
             s.CustomerId,
@@ -461,44 +542,37 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
             s.EndedAt is { } endedAt ? DateTime.SpecifyKind(endedAt, DateTimeKind.Utc) : null,
             tier,
             period,
-            ParseMetadata(s.Metadata));
+            ParseMetadata(s.Metadata),
+            region,
+            item?.Quantity is { } quantity and > 0 ? (int)Math.Min(quantity, int.MaxValue) : 1);
     }
 
-    private (BillingTier?, BillingPeriod?) TierOf(string? lookupKey)
+    /// <summary>The tier, period and region a recurring price's lookup key sells (the prepaid one-time keys are not subscriptions).</summary>
+    private (BillingTier?, BillingPeriod?, PriceRegion?) TierOf(string? lookupKey)
     {
         if (lookupKey is null)
         {
-            return (null, null);
+            return (null, null, null);
         }
 
-        if (lookupKey == Keys.ProMonthly)
+        foreach (var entry in Keys.All())
         {
-            return (BillingTier.Pro, BillingPeriod.Monthly);
+            if (!entry.Prepaid && string.Equals(entry.Key, lookupKey, StringComparison.Ordinal))
+            {
+                return (entry.Tier, entry.Period, entry.Region);
+            }
         }
 
-        if (lookupKey == Keys.ProYearly)
-        {
-            return (BillingTier.Pro, BillingPeriod.Yearly);
-        }
-
-        if (lookupKey == Keys.PremiumMonthly)
-        {
-            return (BillingTier.Premium, BillingPeriod.Monthly);
-        }
-
-        return lookupKey == Keys.PremiumYearly ? (BillingTier.Premium, BillingPeriod.Yearly) : (null, null);
+        return (null, null, null);
     }
 
-    private string LookupKey(BillingTier tier, BillingPeriod period, PaymentMethodGroup group) => (tier, period, group) switch
+    private string LookupKey(PriceRegion region, BillingTier tier, BillingPeriod period, PaymentMethodGroup group)
     {
-        (BillingTier.Pro, BillingPeriod.Yearly, PaymentMethodGroup.Prepaid) => Keys.ProYearlyPrepaid,
-        (BillingTier.Premium, BillingPeriod.Yearly, PaymentMethodGroup.Prepaid) => Keys.PremiumYearlyPrepaid,
-        (_, BillingPeriod.Monthly, PaymentMethodGroup.Prepaid) => throw new ArgumentException("Prepaid is yearly only.", nameof(period)),
-        (BillingTier.Pro, BillingPeriod.Monthly, _) => Keys.ProMonthly,
-        (BillingTier.Pro, _, _) => Keys.ProYearly,
-        (BillingTier.Premium, BillingPeriod.Monthly, _) => Keys.PremiumMonthly,
-        _ => Keys.PremiumYearly,
-    };
+        var key = Keys.For(region).For(tier, period, group == PaymentMethodGroup.Prepaid);
+        return string.IsNullOrWhiteSpace(key)
+            ? throw new PaymentProviderException($"Billing:Stripe:LookupKeys:{region} has no key for {tier} {period}.")
+            : key;
+    }
 
     private async Task<Price> PriceAsync(string lookupKey, CancellationToken cancellationToken)
     {
@@ -515,13 +589,17 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                 return cached;
             }
 
-            var keys = new[] { Keys.ProMonthly, Keys.ProYearly, Keys.PremiumMonthly, Keys.PremiumYearly, Keys.ProYearlyPrepaid, Keys.PremiumYearlyPrepaid };
-            var prices = await Client.V1.Prices.ListAsync(
-                new PriceListOptions { LookupKeys = [.. keys.Distinct(StringComparer.Ordinal)], Active = true, Limit = 10 },
-                cancellationToken: cancellationToken);
-            foreach (var price in prices.Data.Where(p => p.LookupKey is not null))
+            // Stripe accepts at most 10 lookup keys per list call: load every configured key in chunks.
+            var keys = Keys.All().Select(e => e.Key).Append(lookupKey).Distinct(StringComparer.Ordinal).ToList();
+            foreach (var chunk in keys.Chunk(10))
             {
-                _prices[price.LookupKey] = price;
+                var prices = await Client.V1.Prices.ListAsync(
+                    new PriceListOptions { LookupKeys = [.. chunk], Active = true, Limit = 10 },
+                    cancellationToken: cancellationToken);
+                foreach (var price in prices.Data.Where(p => p.LookupKey is not null))
+                {
+                    _prices[price.LookupKey] = price;
+                }
             }
 
             return _prices.TryGetValue(lookupKey, out cached)
@@ -541,13 +619,6 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         (refund.Currency ?? "eur").ToUpperInvariant(),
         StatusOf(refund.Status),
         refund.Metadata is { } md && md.TryGetValue(RefundIdKey, out var raw) && Guid.TryParse(raw, out var id) ? id : null);
-
-    /// <summary>Stripe takes whole seconds: round up, so the trial never ends before the withdrawal deadline.</summary>
-    private static DateTime CeilingToSecond(DateTime utc)
-    {
-        var ticks = utc.Ticks % TimeSpan.TicksPerSecond;
-        return DateTime.SpecifyKind(ticks == 0 ? utc : utc.AddTicks(TimeSpan.TicksPerSecond - ticks), DateTimeKind.Utc);
-    }
 
     private static string ShortHash(string value) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..12];

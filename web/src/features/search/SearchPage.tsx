@@ -465,8 +465,7 @@ function CatalogueSearch() {
                   diets={recipe.diets}
                   {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
-                  isWebRecipe={recipe.origin === 'web'}
-                  isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+                  isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
                   saved={saved.recipes.has(recipe.recipeId)}
                   onToggleSave={() => {
                     if (saved.recipes.has(recipe.recipeId)) requestUnsave({ kind: 'recipe', recipeId: recipe.recipeId });

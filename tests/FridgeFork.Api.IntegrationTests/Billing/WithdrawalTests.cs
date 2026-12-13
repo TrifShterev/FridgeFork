@@ -18,7 +18,7 @@ public sealed class WithdrawalTests(SqlServerFixture database) : BillingTestBase
     [Fact]
     public async Task WithdrawingAPreTickedPurchase_RefundsInFull_RemovesTheRole_AndSendsBothEmails_Once()
     {
-        await StartBillingAsync(CompensationOn().ToDictionary(p => p.Key, p => p.Key.EndsWith("StartNowDefaultTicked") ? "true" : p.Value));
+        await StartBillingAsync(CompensationOn());
         var (user, session) = await ConsumerAsync();
         await BuyAsync(session.AccessToken, "proYearly");
         var subscription = await StoredSubscriptionAsync(user.Id);
@@ -69,32 +69,11 @@ public sealed class WithdrawalTests(SqlServerFixture database) : BillingTestBase
     }
 
     [Fact]
-    public async Task ASelfTickedApprovedConsent_WithTheOptionOn_DeductsTheProportionateAmount()
-    {
-        await StartBillingAsync(CompensationOn());
-        var (user, session) = await ConsumerAsync();
-        await BuyAsync(session.AccessToken, "proYearly", startNow: true);
-        var subscription = await StoredSubscriptionAsync(user.Id);
-        var paid = (await DbAsync(db => db.SubscriptionPayments.AsNoTracking().SingleAsync(Token))).AmountGross;
-        App.Clock.Advance(TimeSpan.FromDays(3));
-
-        using var response = await App.PostAsync(Withdraw, new { confirm = true }, session.AccessToken);
-        var receipt = await JsonOfAsync(response);
-
-        var compensation = receipt.GetProperty("compensationAmount").GetDecimal();
-        var refund = receipt.GetProperty("refundAmount").GetDecimal();
-        compensation.ShouldBeGreaterThan(0m);
-        compensation.ShouldBeLessThan(paid / 10m, "3 days of a year");
-        (compensation + refund).ShouldBe(paid);
-        (await RefundsAsync(subscription.Id)).Single().Amount.ShouldBe(refund);
-    }
-
-    [Fact]
     public async Task ASelfTickedConsent_WithTheOptionOff_StillRefundsInFull()
     {
         await StartBillingAsync(new Dictionary<string, string?> { ["Billing:Withdrawal:StartNowDefaultTicked"] = "false" });
         var (user, session) = await ConsumerAsync();
-        await BuyAsync(session.AccessToken, "proYearly", startNow: true);
+        await BuyAsync(session.AccessToken, "proYearly");
         var paid = (await DbAsync(db => db.SubscriptionPayments.AsNoTracking().SingleAsync(Token))).AmountGross;
         App.Clock.Advance(TimeSpan.FromDays(3));
 
@@ -145,36 +124,6 @@ public sealed class WithdrawalTests(SqlServerFixture database) : BillingTestBase
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.Conflict, "conflict");
         problem.GetProperty("code").GetString().ShouldBe("withdrawal-period-over");
         (await HasPaidRoleAsync(user.Id)).ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task WithdrawingADeferredPurchase_IsNoPayment_AndJustEndsIt()
-    {
-        await StartBillingAsync();
-        var (user, session) = await ConsumerAsync();
-        await BuyAsync(session.AccessToken, "premiumMonthly", startNow: false);
-
-        using var response = await App.PostAsync(Withdraw, new { confirm = true }, session.AccessToken);
-
-        (await JsonOfAsync(response)).GetProperty("status").GetString().ShouldBe("noPayment");
-        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.Withdrawn);
-        (await DbAsync(db => db.Refunds.CountAsync(Token))).ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task WithdrawingADeferredPrepaidYear_BeforeItStarts_RefundsInFull()
-    {
-        await StartBillingAsync(CompensationOn());
-        var (user, session) = await ConsumerAsync();
-        await BuyAsync(session.AccessToken, "proYearly", "prepaid", startNow: false);
-        var paid = (await DbAsync(db => db.SubscriptionPayments.AsNoTracking().SingleAsync(Token))).AmountGross;
-
-        using var response = await App.PostAsync(Withdraw, new { confirm = true }, session.AccessToken);
-        var receipt = await JsonOfAsync(response);
-
-        receipt.GetProperty("refundAmount").GetDecimal().ShouldBe(paid);
-        receipt.GetProperty("compensationAmount").GetDecimal().ShouldBe(0m);
-        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.Withdrawn);
     }
 
     [Fact]

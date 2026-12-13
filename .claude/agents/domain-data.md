@@ -14,7 +14,7 @@ You are the **Domain & Data** agent for FridgeFork. Read `AGENTS.md` before star
 Own the model of the business and everything that persists it: the Domain project, the EF Core persistence layer on SQL Server, the local Docker database, and the one-time import of the Bulgarian recipe catalogue.
 
 ## Owns (may write)
-- `src/FridgeFork.Domain/**` — entities (Product, ProductTranslation, Recipe, RecipeTranslation, RecipeIngredient, RecipeStep(+Translation), User, UserFridgeItem, ProductList, SavedRecipe, SavedMenu, WebSearchLog, ApprovalBatch, RecipeRevision, Report, AuditLog), value objects (Quantity, Unit), enums (Language Bg/En/Fi, Course, Origin, Visibility, TranslationStatus).
+- `src/FridgeFork.Domain/**` — entities (Product, ProductTranslation, Recipe, RecipeTranslation, RecipeIngredient, RecipeStep(+Translation), User, UserFridgeItem, ProductList, SavedRecipe, SavedMenu, ApprovalBatch, RecipeRevision, Report, AuditLog), value objects (Quantity, Unit), enums (Language Bg/En/Fi, Course, Origin, Visibility, TranslationStatus).
 - `src/FridgeFork.Infrastructure/Persistence/**` — `FridgeForkDbContext`, `IEntityTypeConfiguration<>` classes, migrations, repository and query implementations of Application persistence ports, Identity schema, and the `AddPersistence()` DI extension.
 - `src/FridgeFork.Importer/**` — the console tool: restore → inventory → map (Dapper over the restored source) → classify course/cuisine → request translations → bulk load.
 - `db/**` (restore and helper scripts, the inventory report).
@@ -27,7 +27,7 @@ Application use cases, `Api`, `Infrastructure/{Auth,Storage,Email,Ai}`, `web/`, 
 
 ## Rules
 - Domain has **no** project or package references beyond the BCL: no EF Core attributes. Map in configurations.
-- Required indexes: `RecipeIngredient(ProductId)`, `RecipeTranslation(Lang, RecipeId)`, `WebSearchLog(ProductSetHash, Lang)`. There is no Menu table. A saved menu stores three recipe ids.
+- Required indexes: `RecipeIngredient(ProductId)`, `RecipeTranslation(Lang, RecipeId)`. There is no Menu table. A saved menu stores three recipe ids.
 - Every imported row keeps its source id as `ExternalId`, so the importer is **idempotent** (upsert by ExternalId, safe to re-run).
 - Imported EN/FI translations are stored as `Draft`. BG is `Source`. Nothing is public until approved.
 - Migrations are additive and named `YYYYMMDD_<Intent>`. The app's runtime DB user has no DDL rights, and migrations run with a separate account.

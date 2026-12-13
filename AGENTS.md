@@ -1,7 +1,7 @@
 # FridgeFork — Agent Team Rules
 
 Every AI agent working in this repo follows this file. When it conflicts with an agent's own file, this file wins.
-Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`. Subscription billing (Stripe), cancellation, statutory withdrawal and refunds follow `docs/billing-withdrawal-plan.md`. The Smart Shopping Basket (country-filtered, Admin-managed retailers; Shopping List handoff to supermarkets) follows `docs/smart-shopping-basket-plan.md`.
+Product and architecture source of truth: `FridgeFork — App Architecture & Tech Stack.docx` (same content as the `.pdf`; screens: `FridgeFork — Recipe Web App-PDF.pdf`, also packed in `FridgeFork — Recipe Web App.html`), with the overrides below. The phase-by-phase build plan is `docs/implementation-plan.md`. The SnapMyFridge feature (fridge photo → AI detections → user review → My Fridge) follows `docs/snapmyfridge-plan.md`. Subscription billing (Stripe), cancellation, statutory withdrawal and refunds follow `docs/billing-withdrawal-plan.md`. The Smart Shopping Basket (country-filtered, Admin-managed retailers; Shopping List handoff to supermarkets) follows `docs/smart-shopping-basket-plan.md`. Plan prices (VAT-inclusive, Europe and Bulgaria regions), limits, 7-day trials and the per-kitchen Business plan follow `docs/plans-pricing-update-plan.md`.
 
 **Visual design source of truth (replaces the older screens above):**
 - The "FridgeFork Kitchen" design system lives in `docs/design/kitchen/system/`: the brand book `README.md`, `tokens.json`, and a `README.md` and `preview.html` per component.
@@ -17,7 +17,7 @@ The current redesign + SEO + blog round follows `docs/redesign-seo-plan.md`. The
 | Frontend | React 19, TypeScript (strict), Vite, React Router, CSS Modules + FridgeFork tokens as CSS variables, TanStack Query via an Orval-generated client, react-i18next (`bg`, `en`, `fi`) |
 | Backend | .NET 10 LTS / C# 14, ASP.NET Core Minimal APIs (a REST API under `/api/v1`), OpenAPI + Scalar, FluentValidation, EF Core 10 (SQL Server), ASP.NET Core Identity + JWT |
 | Database | SQL Server 2025 Developer on the native default instance `MSSQLSERVER` (Windows auth) for development; the `mcr.microsoft.com/mssql/server:2025-latest` container for Testcontainers and CI; Azure SQL free offer in production |
-| AI | OpenRouter. Primary model `google/gemma-4-31b-it` for synchronous tasks: web recipe search (OpenRouter web search plugin), instant translation and catalogue classification. On failure, a task is retried once on `openai/gpt-6-luna-pro`. Bulk jobs on the batch API (BG → EN/FI translation, shop hints) use `openai/gpt-6-luna-pro:batch`, falling back to `google/gemma-4-31b-it`; Gemma has no batch variant on OpenRouter. SnapMyFridge vision uses `google/gemini-3.5-flash-lite`, falling back to `google/gemma-4-31b-it`. These slugs are the **seed defaults**. The live model for each feature is kept in the database and managed in **SuperAdmin → AI Management** (`docs/ai-model-management-plan.md`). The API copies the effective `Ai:OpenRouter:*` settings into the database once; after that, changing those settings has no effect |
+| AI | OpenRouter. Primary model `google/gemma-4-31b-it` for synchronous tasks: instant translation and catalogue classification. On failure, a task is retried once on `openai/gpt-6-luna-pro`. Bulk jobs on the batch API (BG → EN/FI translation, shop hints) use `openai/gpt-6-luna-pro:batch`, falling back to `google/gemma-4-31b-it`; Gemma has no batch variant on OpenRouter. SnapMyFridge vision uses `google/gemini-3.5-flash-lite`, falling back to `google/gemma-4-31b-it`. These slugs are the **seed defaults**. The live model for each feature is kept in the database and managed in **SuperAdmin → AI Management** (`docs/ai-model-management-plan.md`). The API copies the effective `Ai:OpenRouter:*` settings into the database once; after that, changing those settings has no effect |
 | Tests | xUnit (unit + integration with Testcontainers SQL Server), Cypress (component tests, E2E **and** the production smoke test). Cypress is the only UI test tool: no Vitest, Jest, Testing Library or Playwright |
 
 **Overrides to the architecture doc:**
@@ -36,7 +36,6 @@ FridgeFork.sln
 │  │  ├─ Abstractions/              ports the application needs (persistence, storage, clock, ...)
 │  │  ├─ Fridge/ Recipes/ Saved/ Users/ Admin/ UserRecipes/
 │  │  ├─ Suggestions/Local/         CatalogueIndex, MatchingEngine, MenuBuilder
-│  │  ├─ Suggestions/Web/           AiRecipeEngine, prompt, JSON schema, result validator, limits
 │  │  └─ Translation/               ITranslationService, glossary
 │  ├─ FridgeFork.Infrastructure/
 │  │  ├─ Persistence/               DbContext, entity configs, migrations, repositories
@@ -62,8 +61,8 @@ Each path has exactly one owner, and only that owner may write to it. Every agen
 | Agent | Owns (write) |
 |---|---|
 | `domain-data` | `src/FridgeFork.Domain/**`, `src/FridgeFork.Infrastructure/Persistence/**`, `src/FridgeFork.Importer/**`, `db/**` |
-| `application-api` | `src/FridgeFork.Application/**` **except** `Suggestions/Web/**`, `Translation/**` and `Vision/**`; `src/FridgeFork.Api/**`; `src/FridgeFork.Infrastructure/{Auth,Storage,Email,Payments}/**` and `src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj`; `openapi/v1.json`; `FridgeFork.sln`, `Directory.*.props`, `global.json`, `.editorconfig`, `.config/dotnet-tools.json` |
-| `ai-integration` | `src/FridgeFork.Application/Suggestions/Web/**`, `src/FridgeFork.Application/Translation/**`, `src/FridgeFork.Application/Vision/**`, `src/FridgeFork.Infrastructure/Ai/**` |
+| `application-api` | `src/FridgeFork.Application/**` **except** `Translation/**` and `Vision/**`; `src/FridgeFork.Api/**`; `src/FridgeFork.Infrastructure/{Auth,Storage,Email,Payments}/**` and `src/FridgeFork.Infrastructure/FridgeFork.Infrastructure.csproj`; `openapi/v1.json`; `FridgeFork.sln`, `Directory.*.props`, `global.json`, `.editorconfig`, `.config/dotnet-tools.json` |
+| `ai-integration` | `src/FridgeFork.Application/Translation/**`, `src/FridgeFork.Application/Vision/**`, `src/FridgeFork.Infrastructure/Ai/**` |
 | `frontend` | `web/**` **except** `web/cypress/**`, `web/cypress.config.ts` and `web/src/api/generated/**` (Orval output: regenerate, never hand-edit) |
 | `qa-test` | `tests/**`, `web/cypress/**`, `web/cypress.config.ts` |
 
@@ -78,10 +77,9 @@ Files nobody owns (CI workflows, root README, `.gitignore`) are changed only by 
 ### Seams
 
 - **DI registration.** Each owner exposes its own extension inside its folder: `AddPersistence()` (domain-data), `AddAi()` (ai-integration), `AddAuth()` / `AddStorage()` / `AddEmail()` / `AddPayments()` (application-api). Only `application-api` edits `Api/Program.cs`, which calls them.
-- **Ports.** The consumer defines the interface. `application-api` owns `Application/Abstractions/**`, and `domain-data` implements the persistence ports. `ai-integration` owns the ports inside `Suggestions/Web`, `Translation` and `Vision`, and implements them in `Infrastructure/Ai`.
+- **Ports.** The consumer defines the interface. `application-api` owns `Application/Abstractions/**`, and `domain-data` implements the persistence ports. `ai-integration` owns the ports inside `Translation` and `Vision`, and implements them in `Infrastructure/Ai`.
 - **SnapMyFridge.** `ai-integration` owns `IFridgeVisionService` (prompt, strict JSON schema, result validator, model choice). `application-api` owns the scan endpoints, handlers, quotas, image processing and the label → catalogue product resolver. `domain-data` owns the scan tables and the fridge store. The AI never supplies product IDs, brands, exact quantities or expiry dates, nothing reaches the fridge without user confirmation, and a scan never removes fridge items.
-- **Web search endpoint.** `POST /api/v1/suggestions/web` and its `Microsoft.AspNetCore.RateLimiting` policy belong to `application-api`. The endpoint uses the `pro` policy: web search is for Pro and above only. The handler behind it and the business limits (a daily limit per Pro user, monthly cap < 5,000, 30-day `WebSearchLog` reuse) belong to `ai-integration`.
-- **Both suggestion engines** implement `ISuggestionEngine`. Local: `application-api`. Web: `ai-integration`.
+- **Suggestion engine.** The local engine implements `ISuggestionEngine` and belongs to `application-api`. Web recipe search was removed from the product on 2026-12-13 (`docs/plans-pricing-update-plan.md` §6); do not reintroduce it without a new plan.
 - **AI model router.** `ai-integration` owns the router, the seeder, model discovery, the compatibility checker and the model tester, together with their ports (`Application/Translation/Ai/Routing`, `Infrastructure/Ai/Routing`, `Infrastructure/Ai/Discovery`). `domain-data` owns the `Ai*` tables and the stores that implement those ports. `application-api` owns the SuperAdmin-only `/admin/ai` endpoints. Every AI call gets its model from `IAiRouteProvider`; no feature chooses a model itself.
 - **Importer translation.** The importer (`domain-data`) calls `ITranslationService` only. Prompts, batching (20–50 recipes), glossary and JSON schema belong to `ai-integration`.
 - **Schema.** Only `domain-data` changes entities or adds migrations. Other agents request changes in a handoff.
@@ -93,14 +91,14 @@ Files nobody owns (CI workflows, root README, `.gitignore`) are changed only by 
 1. **Dependency rule:** Domain → nothing. Application → Domain. Infrastructure → Application + Domain. Api → Application + Infrastructure (composition root only). `FridgeFork.ArchitectureTests` enforces it.
 2. **One handler per use case** in Application, with a FluentValidation validator for every command or query that takes input.
 3. **Thin endpoints:** bind → validate → call one handler → map to a response DTO. No EF Core, business rules or AI calls in `Api`.
-4. **API conventions:** everything under `/api/v1`. Errors are RFC 7807 Problem Details with no stack traces. Language comes from `?lang=bg|en|fi`, then `Accept-Language`. A guest calling `/me/*` gets 401. A web-search limit hit returns 429.
+4. **API conventions:** everything under `/api/v1`. Errors are RFC 7807 Problem Details with no stack traces. Language comes from `?lang=bg|en|fi`, then `Accept-Language`. A guest calling `/me/*` gets 401.
 5. **Authorization on the server:** every `/me` and `/admin` handler checks ownership or role. IDs in URLs are never trusted. Every admin action writes an `AuditLog` row.
    - Roles form a ladder: **SuperAdmin ⊃ Admin ⊃ Premium ⊃ Pro ⊃ User** (`RoleLevel`). Check with `Roles.AtLeast(...)`, never with hand-written role lists.
    - Admin manages accounts below Admin (`/admin/users`: create, change plan, soft-delete). Only SuperAdmin manages Admin accounts, restores deleted users and permanently erases them. SuperAdmin is created only by the importer.
    - Plan limits (spins, saves, SnapMyFridge photos) live in `PlanLimitsOptions` and are exposed through the capability matrix and `GET /plans`; the frontend never hard-codes a number.
    - The capability matrix lives in `Application/Users/Capabilities.cs` and is exposed on `GET /me`. The frontend reads it from there and never re-derives the rules.
 6. **Matching is in memory.** `CatalogueIndex` loads the catalogue once at start-up and reloads after import or web-engine inserts. No database query runs per search.
-7. **Content visibility:** a translation is shown only if its status is `Source` (BG), `Reviewed`, or `Machine` on a Web/User recipe.
+7. **Content visibility:** a translation is shown only if its status is `Source` (BG), `Reviewed`, or `Machine` on a User recipe.
 8. **Untrusted text:** recipe, user and AI text is stored and rendered as plain text. `dangerouslySetInnerHTML` is banned by a lint rule. AI source links must be `https` and use `rel="noopener noreferrer nofollow ugc"`.
 9. **AI isolation:** only the `Infrastructure/Ai` clients call AI providers. User text never goes into the system prompt. Responses must match a strict JSON schema and are length-checked. Tests and CI use a fake client and make zero real calls.
 10. **Secrets:** none in the repo. Use `dotnet user-secrets` locally and environment variables or Container Apps secrets in deployed environments. Local Windows-auth connection strings hold no secret and may live in `appsettings.Development.json`.
@@ -143,7 +141,7 @@ If a task needs a change outside the agent's owned paths, the agent stops at the
 | 1 Foundation | application-api (scaffold), domain-data, ai-integration, frontend, qa-test | Solution scaffold; restore `DataInit/MyRecepies.bak` on the native instance; importer (inventory → map → classify → translate → load); EN/FI drafts by AI; design tokens, UI kit and app shell; test projects | Catalogue imported locally |
 | 2 Guest MVP + pre-launch | domain-data, application-api, frontend, qa-test | Fridge + quick add, local matching engine, results, recipe page; Identity core + admin 2FA; admin review queue; CI/CD; pre-launch deploy with public endpoints closed | Guest flow passes in Cypress E2E, and reviewers are working in production |
 | 3 Accounts | application-api, domain-data, ai-integration, frontend, qa-test | Registration, saves, menus, user recipes, lists, dashboard, guest merge, moderation, GDPR | Account flows pass in Cypress E2E and integration tests |
-| 4 AI + launch | ai-integration, application-api, frontend, qa-test | AI web engine, mobile audit, security scan, caps | Launch gate: 100% EN + FI reviewed |
+| 4 AI + launch | ai-integration, application-api, frontend, qa-test | Mobile audit, security scan, caps (the AI web engine was dropped on 2026-12-13) | Launch gate: 100% EN + FI reviewed |
 | S SnapMyFridge (`docs/snapmyfridge-plan.md`) | all | S0 vision benchmark → S1 Premium role + server fridge → S2 scan backend → S3 web UI → S4 beta | S0: models pinned by benchmark gates; S1: server fridge works; S2: integration tests green with the fake; S3: Cypress E2E green |
 
 ## Commands

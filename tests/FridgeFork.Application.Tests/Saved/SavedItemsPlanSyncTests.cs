@@ -91,7 +91,7 @@ public sealed class SavedItemsPlanSyncTests
 
     [Theory]
     [InlineData(RoleLevel.User, 1)]
-    [InlineData(RoleLevel.Pro, 3)]
+    [InlineData(RoleLevel.Pro, 49)]
     [InlineData(RoleLevel.Premium, 99)]
     public async Task SaveRecipe_PassesTheTierCapToTheStore(RoleLevel level, int expectedCap)
     {
@@ -135,7 +135,7 @@ public sealed class SavedItemsPlanSyncTests
 
         await handler.HandleAsync(Menu(), Token);
 
-        store.LastMenuLimit.ShouldBe(3);
+        store.LastMenuLimit.ShouldBe(49);
         store.LastMenu!.Theme.ShouldBe("x");
     }
 

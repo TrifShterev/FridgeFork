@@ -79,7 +79,13 @@ public static class ShoppingBasketAccess
     /// The caller's id when they may use the basket. Guests: 401. Switched off for the caller (<paramref name="enabled"/>
     /// false): 403 <c>feature-disabled</c>, whatever the plan. Below Pro: 403 <c>feature-requires-pro</c>.
     /// </summary>
-    public static Guid Require(ICurrentUser caller, bool enabled)
+    public static Guid Require(ICurrentUser caller, bool enabled) => Require(caller, enabled, featureLevel: null);
+
+    /// <summary>
+    /// <see cref="Require(ICurrentUser, bool)"/> with the caller's plan level already resolved (<paramref name="featureLevel"/>:
+    /// <c>EffectivePlan.FeatureLevel</c>, Premium for a Business account); null checks the token level.
+    /// </summary>
+    public static Guid Require(ICurrentUser caller, bool enabled, RoleLevel? featureLevel)
     {
         ArgumentNullException.ThrowIfNull(caller);
         var userId = caller.RequireSignedIn();
@@ -88,7 +94,7 @@ public static class ShoppingBasketAccess
             throw new ActionForbiddenException(ForbiddenCodes.FeatureDisabled, "The Smart Shopping Basket is switched off.");
         }
 
-        if (!caller.IsAtLeast(RequiredLevel))
+        if (!(featureLevel is { } level ? level >= RequiredLevel : caller.IsAtLeast(RequiredLevel)))
         {
             throw new ActionForbiddenException(ForbiddenCodes.FeatureRequiresPro, "The Smart Shopping Basket needs a Pro plan or above.");
         }
@@ -110,10 +116,23 @@ public static class ShoppingBasketAccess
     /// <c>ShoppingBasket:Enabled</c>): off → 403 <c>feature-disabled</c>; below Pro → 403 <c>feature-requires-pro</c>.
     /// The viewer carries the organization id only while the organization is active.
     /// </summary>
+    public static Task<ShopperContext> RequireAsync(
+        ICurrentUser caller,
+        Features.IFeatureAvailability features,
+        IRetailerStore retailers,
+        CancellationToken cancellationToken) =>
+        RequireAsync(caller, features, retailers, plans: null, cancellationToken);
+
+    /// <summary>
+    /// <see cref="RequireAsync(ICurrentUser, Features.IFeatureAvailability, IRetailerStore, CancellationToken)"/> with the plan
+    /// check on the caller's effective plan (<paramref name="plans"/>), so a Business account (Premium features) may shop
+    /// whatever its own plan. Without a resolver only the token level counts.
+    /// </summary>
     public static async Task<ShopperContext> RequireAsync(
         ICurrentUser caller,
         Features.IFeatureAvailability features,
         IRetailerStore retailers,
+        Users.PlanAccessResolver? plans,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(caller);
@@ -124,7 +143,8 @@ public static class ShoppingBasketAccess
             ?? throw new EntityNotFoundException("User", signedIn.ToString());
         var enabled = await features.IsEnabledForAsync(
             Domain.Features.FeatureKeys.SmartBasket, shopper.OrganizationId, shopper.OrganizationActive, cancellationToken);
-        var userId = Require(caller, enabled);
+        RoleLevel? featureLevel = plans is null ? null : (await plans.ResolveAsync(cancellationToken)).FeatureLevel;
+        var userId = Require(caller, enabled, featureLevel);
         return new ShopperContext(userId, ViewerOf(userId, shopper), shopper);
     }
 

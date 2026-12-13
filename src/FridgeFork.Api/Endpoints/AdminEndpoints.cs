@@ -646,7 +646,8 @@ internal static class AdminEndpoints
                 "otherwise; SuperAdmin accounts are created only with the importer). The e-mail is " +
                 "the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; " +
                 "400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with " +
-                "`pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. " +
+                "`pro` or `premium` (in the future; null = no expiry). `countryCode` (optional, two letters) is stored as the " +
+                "profile country and sets the price region once (`BG` → `bulgaria`, else `europe`). New admins enrol an authenticator at their first sign-in. " +
                 "409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.");
 
         users.MapPut("/{id:guid}/role", async Task<Results<Ok<AdminUserDto>, ValidationProblem>> (
@@ -681,6 +682,35 @@ internal static class AdminEndpoints
                 "a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). " +
                 "Every session of the account ends at once (it signs in again with the new role). Audited " +
                 "(`auth.role-changed`, levels before and after). Returns the account.");
+
+        users.MapPut("/{id:guid}/price-region", async Task<Results<Ok<AdminUserDto>, ValidationProblem>> (
+                Guid id,
+                SetUserPriceRegionRequest body,
+                SetUserPriceRegionHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new SetUserPriceRegionCommand(id, body);
+                if (await ValidationFilter<SetUserPriceRegionCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SetUserPriceRegion")
+            .WithSummary("Change an account's price region (Admin)")
+            .WithDescription(
+                "`region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account " +
+                "(set once at registration from the sign-up country; a profile country edit never changes it). A running " +
+                "subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role " +
+                "change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or " +
+                "above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a " +
+                "soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). " +
+                "Returns the account.");
 
         users.MapDelete("/{id:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid id,

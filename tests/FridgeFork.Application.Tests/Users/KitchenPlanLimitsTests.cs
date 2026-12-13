@@ -12,7 +12,7 @@ namespace FridgeFork.Application.Tests.Users;
 public sealed class KitchenPlanLimitsTests
 {
     [Fact]
-    public void Defaults_AreFreeZeroProThreeTwoFourteenPremiumNinetyNineNinetyNine366()
+    public void Defaults_AreFreeZeroProNineteenNineteenFourteenPremiumNinetyNineNinetyNine366()
     {
         var limits = new PlanLimitsOptions();
 
@@ -20,8 +20,8 @@ public sealed class KitchenPlanLimitsTests
         limits.Free.Cookbooks.ShouldBe(0);
         limits.Free.PlannerDaysAhead.ShouldBe(0);
 
-        limits.Pro.CustomMenus.ShouldBe(3);
-        limits.Pro.Cookbooks.ShouldBe(2);
+        limits.Pro.CustomMenus.ShouldBe(19);
+        limits.Pro.Cookbooks.ShouldBe(19);
         limits.Pro.PlannerDaysAhead.ShouldBe(14);
 
         limits.Premium.CustomMenus.ShouldBe(99);
@@ -31,7 +31,7 @@ public sealed class KitchenPlanLimitsTests
 
     [Theory]
     [InlineData(RoleLevel.User, 0, 0, 0)]
-    [InlineData(RoleLevel.Pro, 3, 2, 14)]
+    [InlineData(RoleLevel.Pro, 19, 19, 14)]
     [InlineData(RoleLevel.Premium, 99, 99, 366)]
     [InlineData(RoleLevel.Admin, null, null, null)]
     [InlineData(RoleLevel.SuperAdmin, null, null, null)]
@@ -138,9 +138,9 @@ public sealed class KitchenPlanLimitsTests
         var pro = Capabilities.For(RoleLevel.Pro);
 
         pro.CanBuildMenus.ShouldBeTrue();
-        pro.CustomMenuLimit.ShouldBe(3);
+        pro.CustomMenuLimit.ShouldBe(19);
         pro.CanUseCookbooks.ShouldBeTrue();
-        pro.CookbookLimit.ShouldBe(2);
+        pro.CookbookLimit.ShouldBe(19);
         pro.CanUsePlanner.ShouldBeTrue();
         pro.PlannerDaysAhead.ShouldBe(14);
     }

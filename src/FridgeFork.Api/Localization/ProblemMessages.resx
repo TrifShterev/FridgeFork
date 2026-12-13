@@ -216,6 +216,21 @@
   <data name="Title.MainFridge" xml:space="preserve">
     <value>Your main fridge can't be renamed or deleted.</value>
   </data>
+  <data name="Title.OrganizationSubscription" xml:space="preserve">
+    <value>This is your company's Business subscription. FridgeFork manages it: contact us to change or cancel it.</value>
+  </data>
+  <data name="Title.NoCompanyAdmin" xml:space="preserve">
+    <value>The organization has no active company admin to send the link to.</value>
+  </data>
+  <data name="Title.BusinessSubscriptionExists" xml:space="preserve">
+    <value>The organization already has a running Business subscription.</value>
+  </data>
+  <data name="Title.NoBusinessSubscription" xml:space="preserve">
+    <value>The organization has no running Business subscription.</value>
+  </data>
+  <data name="Title.OrganizationInactive" xml:space="preserve">
+    <value>The organization is deactivated.</value>
+  </data>
   <data name="Title.RatingOwnRecipe" xml:space="preserve">
     <value>You can't rate your own recipe. Let the other cooks be the judges.</value>
   </data>

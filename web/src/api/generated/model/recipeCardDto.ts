@@ -24,7 +24,7 @@ export interface RecipeCardDto {
   title: string;
   /** The language the title is in (the requested one for catalogue recipes). */
   language: Language;
-  /** Catalogue, web or user recipe. */
+  /** Catalogue or user recipe (`web` only on recipes saved before AI web search was removed). */
   origin: Origin;
   course: null | Course;
   /**

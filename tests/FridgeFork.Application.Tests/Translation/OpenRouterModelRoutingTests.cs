@@ -43,13 +43,12 @@ public sealed class OpenRouterModelRoutingTests
     }
 
     [Fact]
-    public void Defaults_InstantClassificationWebSearchAreGemma_BulkIsLunaBatch_BulkFallbackIsGemma_AndFallbackIsLuna()
+    public void Defaults_InstantAndClassificationAreGemma_BulkIsLunaBatch_BulkFallbackIsGemma_AndFallbackIsLuna()
     {
         var options = new OpenRouterOptions();
 
         options.InstantModel.ShouldBe(Gemma);
         options.ClassificationModel.ShouldBe(Gemma);
-        options.WebSearchModel.ShouldBe(Gemma);
         options.BulkModel.ShouldBe(LunaBatch);
         options.EffectiveBulkModel.ShouldBe(LunaBatch);
         options.BulkFallbackModel.ShouldBe(Gemma);
@@ -330,7 +329,6 @@ public sealed class OpenRouterModelRoutingTests
     [InlineData("BulkModel", "gemma-4-31b-it:batch")]
     [InlineData("InstantModel", "not a slug")]
     [InlineData("ClassificationModel", "")]
-    [InlineData("WebSearchModel", "/gemma")]
     [InlineData("FallbackModel", "openai/")]
     public void Validator_RejectsAMalformedModelSlug(string setting, string value)
     {

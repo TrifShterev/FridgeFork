@@ -98,7 +98,32 @@ public sealed class OrganizationStore(DbContextOptions<FridgeForkDbContext> opti
             org.DeactivatedBy,
             memberCount,
             deletedCount,
-            [.. admins.Select(a => new CompanyAdminRecord(a.Id, a.Email ?? string.Empty, a.DisplayName, a.DeletedAt))]);
+            [.. admins.Select(a => new CompanyAdminRecord(a.Id, a.Email ?? string.Empty, a.DisplayName, a.DeletedAt))],
+            org.Plan,
+            org.BusinessKitchens,
+            org.BusinessExpiresAt);
+    }
+
+    public async Task<OrganizationWriteOutcome> SetBusinessPlanAsync(OrganizationBusinessUpdate update, CancellationToken cancellationToken)
+    {
+        await using var db = new FridgeForkDbContext(options);
+        var org = await db.Organizations.FirstOrDefaultAsync(o => o.Id == update.OrganizationId, cancellationToken);
+        if (org is null)
+        {
+            return OrganizationWriteOutcome.NotFound;
+        }
+
+        if (org.Plan == update.Plan && org.BusinessKitchens == update.BusinessKitchens && org.BusinessExpiresAt == update.BusinessExpiresAt)
+        {
+            return OrganizationWriteOutcome.Done;
+        }
+
+        org.Plan = update.Plan;
+        org.BusinessKitchens = update.BusinessKitchens;
+        org.BusinessExpiresAt = update.BusinessExpiresAt;
+        org.UpdatedAt = update.NowUtc;
+        await db.SaveChangesAsync(cancellationToken);
+        return OrganizationWriteOutcome.Done;
     }
 
     public async Task<OrganizationWriteOutcome> CreateAsync(NewOrganization organization, CancellationToken cancellationToken)

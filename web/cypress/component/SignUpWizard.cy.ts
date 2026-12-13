@@ -7,7 +7,7 @@ import { createElement, Fragment } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { SignUpPage } from '../../src/features/auth/signup/SignUpPage';
 import { LEGAL_VERSION } from '../../src/features/legal/legalVersion';
-import { NEW_USER, money, PLANS, PNG_1X1_BASE64, problemResponse, sessionOf, stubPlans, stubProviders } from '../support/accountFixtures';
+import { NEW_USER, money, PLANS, PLANS_BG, PNG_1X1_BASE64, problemResponse, sessionOf, stubPlans, stubProviders } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { endSession, mountConnected } from '../support/mountConnected';
@@ -430,10 +430,23 @@ describe('Sign-up wizard: the plan step', () => {
       dc('signup-plan-pro-monthly-description').should('contain.text', t(lang, 'plans.proMonthly.tagline'));
       // The yearly card shows only the per-month price ("€4.49/month"), never the yearly total.
       // The yearly card shows the per-month price and the yearly total in its description.
-      dc('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: 10 }));
+      dc('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: PLANS.proYearly.savePercent }));
       dc('signup-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('signup-plan-free-badge').should('not.exist');
       dc('signup-payment-note').should('have.text', t(lang, 'auth.signup.paymentNote'));
+    });
+
+    it(`/${lang}: every paid card carries the free-trial note`, () => {
+      stubBasics();
+      mountSignUp(lang);
+      fillAccount();
+      next();
+      fillProfile();
+      next();
+      stepIs('plan');
+      cy.wait('@getPlans');
+
+      cy.get('[data-cy="signup-plan-trial"]').should('have.length', 4).first().should('have.text', t(lang, 'plans.trialNote', { count: 7 }));
     });
 
     it(`/${lang}: the VAT note is under the cards`, () => {
@@ -459,17 +472,17 @@ describe('Sign-up wizard: the plan step', () => {
   });
 
   it('the VAT note is the exact text each language promises', () => {
-    expect(t('en', 'plans.vatNote')).to.equal('+ VAT. The VAT rate of your country is added at checkout.');
-    expect(t('fi', 'plans.vatNote')).to.equal('+ ALV. Maasi ALV-kanta lisätään kassalla.');
-    expect(t('bg', 'plans.vatNote')).to.equal('+ ДДС. ДДС за вашата държава се добавя при плащането.');
+    expect(t('en', 'plans.vatNote')).to.equal('All prices include VAT.');
+    expect(t('fi', 'plans.vatNote')).to.equal('Kaikki hinnat sisältävät ALV:n.');
+    expect(t('bg', 'plans.vatNote')).to.equal('Всички цени включват ДДС.');
   });
 
   it('the displayed prices are exactly what the API said, so a changed price is shown without a code change', () => {
     stubPlans({
       ...PLANS,
       currency: 'EUR',
-      proMonthly: { plan: 'proMonthly', price: 6, period: 'month', monthlyEquivalent: 6, discountPercent: 0, priceInclVat: 7.53, monthlyEquivalentInclVat: 7.53 },
-      proYearly: { plan: 'proYearly', price: 57.6, period: 'year', monthlyEquivalent: 4.8, discountPercent: 20, priceInclVat: 72.29, monthlyEquivalentInclVat: 6.02 },
+      proMonthly: { plan: 'proMonthly', price: 6, period: 'month', monthlyEquivalent: 6, savePercent: 0 },
+      proYearly: { plan: 'proYearly', price: 57.6, period: 'year', monthlyEquivalent: 4.8, savePercent: 20 },
     });
     stubProviders([]);
     mountSignUp();
@@ -874,5 +887,35 @@ describe('Sign-up wizard: Google and Facebook', () => {
     dc('signup-error').should('have.text', t('en', 'auth.signup.errors.invalidTicket'));
     dc('signup-external-note').should('not.exist');
     dc('signup-email').should('be.visible');
+  });
+});
+
+describe('Sign-up wizard: the price region follows the country chosen in the wizard', () => {
+  it('asks GET /plans with the chosen country (BG), and shows the prices the server answers', () => {
+    stubBasics();
+    cy.intercept({ method: 'GET', pathname: '/api/v1/plans', query: { country: 'BG' } }, { body: PLANS_BG }).as('plansBg');
+    mountSignUp('en');
+    fillAccount();
+    next();
+    fillProfile('Cook Tester', '+359 88 123 4567', 'BG');
+    next();
+    stepIs('plan');
+
+    cy.wait('@plansBg');
+    dc('signup-plan-pro-monthly-price').invoke('text').should('contain', '2.99');
+  });
+
+  it('a guest who chose another country (FI) gets the Europe list', () => {
+    stubBasics();
+    cy.intercept({ method: 'GET', pathname: '/api/v1/plans', query: { country: 'FI' } }, { body: PLANS }).as('plansFi');
+    mountSignUp('bg');
+    fillAccount();
+    next();
+    fillProfile('Cook Tester', '+359 88 123 4567', 'FI');
+    next();
+    stepIs('plan');
+
+    cy.wait('@plansFi');
+    dc('signup-plan-pro-monthly-price').invoke('text').should('contain', '4,99');
   });
 });

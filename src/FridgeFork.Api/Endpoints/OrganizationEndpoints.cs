@@ -2,6 +2,7 @@ using FridgeFork.Api.Http;
 using FridgeFork.Application.Abstractions.Companies;
 using FridgeFork.Application.Admin.Organizations;
 using FridgeFork.Application.Admin.Users;
+using FridgeFork.Application.Billing;
 using FridgeFork.Infrastructure.Auth;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -277,7 +278,78 @@ internal static class OrganizationEndpoints
                 "session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a " +
                 "company admin of this organization. Audited (`company-admins.revoke`). 204.");
 
+        MapBusiness(organizations);
+
         return v1;
+    }
+
+    /// <summary>Business billing of an organization (D3: per kitchen, sales-led). SuperAdmin only, every write audited.</summary>
+    private static void MapBusiness(RouteGroupBuilder organizations)
+    {
+        organizations.MapGet("/{id:guid}/business", async (
+                Guid id,
+                GetOrganizationBusinessHandler handler,
+                CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(id, cancellationToken)))
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetOrganizationBusiness")
+            .WithSummary("An organization's Business plan and subscription (SuperAdmin)")
+            .WithDescription(
+                "`plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: " +
+                "`status`, `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount`, `cancelAtPeriodEnd`. 404 unknown organization.");
+
+        organizations.MapPost("/{id:guid}/business-checkout", async (
+                Guid id,
+                BusinessCheckoutRequest request,
+                SendBusinessCheckoutHandler handler,
+                CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(id, request, cancellationToken)))
+            .WithValidation<BusinessCheckoutRequest>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SendBusinessCheckout")
+            .WithSummary("E-mail a Business checkout link to the company admin (SuperAdmin)")
+            .WithDescription(
+                "`kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live " +
+                "company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else " +
+                "Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × " +
+                "kitchens, the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA " +
+                "Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and " +
+                "`checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 " +
+                "`organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while " +
+                "checkout is off. Audited (`organizations.business-checkout-sent`).");
+
+        organizations.MapPut("/{id:guid}/business-kitchens", async (
+                Guid id,
+                BusinessKitchensRequest request,
+                SetBusinessKitchensHandler handler,
+                CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(id, request, cancellationToken)))
+            .WithValidation<BusinessKitchensRequest>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
+            .WithName("SetBusinessKitchens")
+            .WithSummary("Change the paid kitchens of a Business subscription (SuperAdmin)")
+            .WithDescription(
+                "`kitchens` 1–500. Updates the Stripe subscription quantity with proration (the difference is on the next " +
+                "invoice); the organization's `kitchens` and the buying company admin's user limit follow. 409 " +
+                "`no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns " +
+                "the Business plan.");
+
+        organizations.MapPost("/{id:guid}/business-cancel", async (
+                Guid id,
+                CancelBusinessSubscriptionHandler handler,
+                CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(id, cancellationToken)))
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
+            .WithName("CancelBusinessSubscription")
+            .WithSummary("Cancel a Business subscription at the period end (SuperAdmin)")
+            .WithDescription(
+                "The subscription will not renew; Business access stays until the period (or trial) end. Repeating it is " +
+                "harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.");
     }
 
     private static async ValueTask<object?> NoStore(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

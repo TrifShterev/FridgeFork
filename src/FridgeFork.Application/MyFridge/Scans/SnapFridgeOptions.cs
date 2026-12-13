@@ -23,8 +23,8 @@ public sealed record SnapFridgeOptions
     /// </summary>
     public RoleLevel MinLevel { get; init; } = RoleLevel.Pro;
 
-    /// <summary>Scans a Pro account may make per rolling 24 hours (<c>SnapFridge:ProDailyLimit</c>, default 3). Premium and above have no limit.</summary>
-    public int ProDailyLimit { get; init; } = 3;
+    /// <summary>Scans a Pro account may make per rolling 24 hours (<c>SnapFridge:ProDailyLimit</c>, default 9). Premium, Business and above have no limit.</summary>
+    public int ProDailyLimit { get; init; } = 9;
 
     /// <summary>
     /// Poor photos (no items found and a photo problem reported) per rolling 24 hours that do not use quota
@@ -105,6 +105,13 @@ public static class SnapFridgeRules
         return level >= RoleLevel.Premium ? null : Math.Max(0, options.ProDailyLimit);
     }
 
+    /// <summary>The scan limit of an account's plan: <see cref="DailyLimitFor(RoleLevel, SnapFridgeOptions)"/> of its feature level (Business = Premium: unlimited).</summary>
+    public static int? DailyLimitFor(EffectivePlan plan, SnapFridgeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        return DailyLimitFor(plan.FeatureLevel, options);
+    }
+
     /// <summary>The rolling window the scan quota counts over: a scan counts for 24 hours after it was made.</summary>
     public static readonly TimeSpan QuotaWindow = TimeSpan.FromHours(24);
 
@@ -128,13 +135,19 @@ public static class SnapFridgeRules
 public static class SnapFridgeAccess
 {
     /// <summary>
-    /// The caller's id and level when they may scan. Guests: 401. Feature off: 403 <c>feature-disabled</c>. Below the
+    /// The caller's id and plan when they may scan. Guests: 401. Feature off: 403 <c>feature-disabled</c>. Below the
     /// required level: 403 <c>feature-in-beta</c> for Pro and above while a beta raises <see cref="SnapFridgeOptions.MinLevel"/>
-    /// (<see cref="SnapFridgeRules.InBeta"/>), otherwise 403 <c>feature-requires-pro</c>.
+    /// (<see cref="SnapFridgeRules.InBeta"/>), otherwise 403 <c>feature-requires-pro</c>. The level checked is the plan's
+    /// <see cref="EffectivePlan.FeatureLevel"/>, so a Business account scans like Premium.
     /// </summary>
-    public static (Guid UserId, RoleLevel Level) Require(ICurrentUser caller, SnapFridgeOptions options)
+    public static async Task<(Guid UserId, EffectivePlan Plan)> RequireAsync(
+        ICurrentUser caller,
+        PlanAccessResolver plans,
+        SnapFridgeOptions options,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(caller);
+        ArgumentNullException.ThrowIfNull(plans);
         ArgumentNullException.ThrowIfNull(options);
         var userId = caller.RequireSignedIn();
         if (!options.Enabled)
@@ -142,7 +155,8 @@ public static class SnapFridgeAccess
             throw new ActionForbiddenException(ForbiddenCodes.FeatureDisabled, "SnapMyFridge is switched off.");
         }
 
-        var level = caller.Level();
+        var plan = await plans.ResolveAsync(cancellationToken);
+        var level = plan.FeatureLevel;
         if (SnapFridgeRules.InBeta(level, options))
         {
             throw new ActionForbiddenException(ForbiddenCodes.FeatureInBeta, "SnapMyFridge is in a limited beta and not open to this plan yet.");
@@ -153,6 +167,6 @@ public static class SnapFridgeAccess
             throw new ActionForbiddenException(ForbiddenCodes.FeatureRequiresPro, "SnapMyFridge needs a Pro or Premium plan.");
         }
 
-        return (userId, level);
+        return (userId, plan);
     }
 }

@@ -34,15 +34,11 @@ public sealed class RecipeVisibilityTests
     [InlineData(Origin.Catalogue, Status.Reviewed, true)]
     [InlineData(Origin.Catalogue, Status.Draft, false)]
     [InlineData(Origin.Catalogue, Status.Machine, false)]
-    [InlineData(Origin.Web, Status.Source, true)]
-    [InlineData(Origin.Web, Status.Reviewed, true)]
-    [InlineData(Origin.Web, Status.Machine, true)]
-    [InlineData(Origin.Web, Status.Draft, false)]
     [InlineData(Origin.User, Status.Source, true)]
     [InlineData(Origin.User, Status.Reviewed, true)]
     [InlineData(Origin.User, Status.Machine, true)]
     [InlineData(Origin.User, Status.Draft, false)]
-    public void IsShown_MachineOnlyOnWebAndUserRecipes_DraftNever(Origin origin, Status status, bool expected) =>
+    public void IsShown_MachineOnlyOnUserRecipes_DraftNever(Origin origin, Status status, bool expected) =>
         RecipeVisibility.IsShown(origin, status).ShouldBe(expected);
 
     // ---- catalogue recipes: BG Source + EN Reviewed + FI Reviewed, and Public
@@ -92,7 +88,6 @@ public sealed class RecipeVisibilityTests
 
     [Theory]
     [InlineData(Origin.Catalogue)]
-    [InlineData(Origin.Web)]
     [InlineData(Origin.User)]
     public void IsListed_OnlyPublicRecipesAreListed(Origin origin)
     {
@@ -107,9 +102,8 @@ public sealed class RecipeVisibilityTests
     // ---- web and user recipes: at least one shown translation
 
     [Theory]
-    [InlineData(Origin.Web)]
     [InlineData(Origin.User)]
-    public void IsListed_WebAndUser_MachineTranslationsAreEnough(Origin origin)
+    public void IsListed_User_MachineTranslationsAreEnough(Origin origin)
     {
         RecipeVisibility.IsListed(origin, Visibility.Public, Statuses(Status.Source, null, null)).ShouldBeTrue();
         RecipeVisibility.IsListed(origin, Visibility.Public, Statuses(null, Status.Machine, null)).ShouldBeTrue();
@@ -117,9 +111,8 @@ public sealed class RecipeVisibilityTests
     }
 
     [Theory]
-    [InlineData(Origin.Web)]
     [InlineData(Origin.User)]
-    public void IsListed_WebAndUser_NeedAtLeastOneShownTranslation(Origin origin)
+    public void IsListed_User_NeedAtLeastOneShownTranslation(Origin origin)
     {
         RecipeVisibility.IsListed(origin, Visibility.Public, Statuses(Status.Draft, Status.Draft, Status.Draft)).ShouldBeFalse();
         RecipeVisibility.IsListed(origin, Visibility.Public, Statuses(null, null, null)).ShouldBeFalse();
@@ -151,19 +144,19 @@ public sealed class RecipeVisibilityTests
     }
 
     [Fact]
-    public void ServedLanguage_Web_MachineTranslationIsServedWhenRequested()
+    public void ServedLanguage_User_MachineTranslationIsServedWhenRequested()
     {
         var statuses = Statuses(Status.Source, Status.Machine, null);
 
-        RecipeVisibility.ServedLanguage(Origin.Web, statuses, Language.En).ShouldBe(Language.En);
+        RecipeVisibility.ServedLanguage(Origin.User, statuses, Language.En).ShouldBe(Language.En);
     }
 
     [Fact]
-    public void ServedLanguage_Web_FallsBackToTheSourceLanguage_WhenTheRequestedOneIsMissing()
+    public void ServedLanguage_User_FallsBackToTheSourceLanguage_WhenTheRequestedOneIsMissing()
     {
         var statuses = Statuses(Status.Source, Status.Machine, null);
 
-        RecipeVisibility.ServedLanguage(Origin.Web, statuses, Language.Fi).ShouldBe(Language.Bg);
+        RecipeVisibility.ServedLanguage(Origin.User, statuses, Language.Fi).ShouldBe(Language.Bg);
     }
 
     [Fact]
@@ -181,13 +174,13 @@ public sealed class RecipeVisibilityTests
     {
         var statuses = Statuses(null, Status.Machine, Status.Machine);
 
-        RecipeVisibility.ServedLanguage(Origin.Web, statuses, Language.Bg).ShouldBe(Language.En);
+        RecipeVisibility.ServedLanguage(Origin.User, statuses, Language.Bg).ShouldBe(Language.En);
     }
 
     [Fact]
     public void ServedLanguage_NothingShown_IsNull()
     {
-        RecipeVisibility.ServedLanguage(Origin.Web, Statuses(Status.Draft, Status.Draft, null), Language.En).ShouldBeNull();
+        RecipeVisibility.ServedLanguage(Origin.User, Statuses(Status.Draft, Status.Draft, null), Language.En).ShouldBeNull();
         RecipeVisibility.ServedLanguage(Origin.Catalogue, Statuses(null, null, null), Language.Bg).ShouldBeNull();
     }
 
@@ -201,5 +194,5 @@ public sealed class RecipeVisibilityTests
 
     [Fact]
     public void ServedLanguage_NullStatuses_Throws() =>
-        Should.Throw<ArgumentNullException>(() => { _ = RecipeVisibility.ServedLanguage(Origin.Web, null!, Language.En); });
+        Should.Throw<ArgumentNullException>(() => { _ = RecipeVisibility.ServedLanguage(Origin.User, null!, Language.En); });
 }

@@ -25,7 +25,7 @@ public enum FakeCheckoutOutcome
     /// <summary>The delayed payment fails (after <see cref="Pending"/>): no access; auto-renew subscriptions end.</summary>
     AsyncFailed = 3,
 
-    /// <summary>Auto-renew: the next period is charged (or, after a deferred start, the trial ends and the first charge happens).</summary>
+    /// <summary>Auto-renew: the next period is charged (during a free trial: the trial ends and the first charge happens).</summary>
     Renew = 4,
 
     /// <summary>Auto-renew: the subscription ends now (as at the end of a cancelled period).</summary>
@@ -33,6 +33,15 @@ public enum FakeCheckoutOutcome
 
     /// <summary>The next refund of this checkout's payments fails (bank-transfer refunds without bank details, ...).</summary>
     FailNextRefund = 6,
+
+    /// <summary>Auto-renew in a free trial: Stripe's reminder three days before the trial end (<c>customer.subscription.trial_will_end</c>).</summary>
+    TrialWillEnd = 7,
+
+    /// <summary>
+    /// Auto-renew in a free trial: the trial ends now. Renewing → the first period is charged (<c>invoice.paid</c> +
+    /// <c>customer.subscription.updated</c>); cancelled during the trial → the subscription ends (<c>customer.subscription.deleted</c>).
+    /// </summary>
+    TrialEnd = 8,
 }
 
 /// <summary>One signed fake webhook delivery: post <see cref="Body"/> with <see cref="Signature"/> as <c>Stripe-Signature</c>.</summary>
@@ -42,7 +51,8 @@ public sealed record FakeWebhookDelivery(string Body, string Signature);
 
 /// <summary>
 /// The in-memory, deterministic <see cref="IPaymentGateway"/> for Development, tests and E2E (<c>Billing:Provider=Fake</c>).
-/// Prices come from <see cref="PlansOptions"/> (net), VAT from a fixed EU table (FI 25.5 %; non-EU 0 %). Nothing leaves
+/// Prices are VAT-inclusive like Stripe's: the gross amount is the region's price from <see cref="PlansOptions"/>, and the VAT
+/// is worked out of it with a fixed EU table (net = gross ÷ (1 + rate); BG 20 %, FI 25.5 %, DE 19 %; non-EU 0 %). Nothing leaves
 /// the process. Checkout "pages" are the success URL itself; the Testing-only endpoint
 /// (<c>POST /billing/fake/checkout/{id}/complete</c>) drives the outcome through <see cref="Simulate"/>, which returns
 /// signed webhook deliveries that go through the real webhook handler. State is lost on restart.
@@ -83,10 +93,11 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         ArgumentNullException.ThrowIfNull(customer);
         lock (_gate)
         {
-            if (!_customers.TryGetValue(customer.UserId, out var id))
+            var key = customer.OrganizationId ?? customer.UserId;
+            if (!_customers.TryGetValue(key, out var id))
             {
                 id = knownCustomerId ?? Next("cus_fake");
-                _customers[customer.UserId] = id;
+                _customers[key] = id;
             }
 
             return Task.FromResult(id);
@@ -96,7 +107,7 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
     public Task<TaxQuote> QuoteAsync(QuoteRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Task.FromResult(Quote(request.Tier, request.Period, request.Country));
+        return Task.FromResult(Quote(request.Region, request.Tier, request.Period, request.Country));
     }
 
     public Task<CheckoutSession> CreateCheckoutAsync(CheckoutRequest request, CancellationToken cancellationToken)
@@ -106,7 +117,7 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         {
             var id = Next("cs_fake");
             var expires = Now().AddMinutes(Math.Clamp(options.Stripe.CheckoutSessionMinutes, 30, 1440));
-            _sessions[id] = new FakeSession(id, request, Quote(request.Tier, request.Period, request.Country));
+            _sessions[id] = new FakeSession(id, request, Quote(request.Region, request.Tier, request.Period, request.Country, Math.Max(1, request.Quantity)));
             var url = new Uri(request.SuccessUrl.Replace("{CHECKOUT_SESSION_ID}", id, StringComparison.Ordinal));
             return Task.FromResult(new CheckoutSession(id, url, expires));
         }
@@ -165,6 +176,9 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
             s.Tier = tier;
             s.Period = period;
         });
+
+    public Task<SubscriptionSnapshot> SetQuantityAsync(string providerSubscriptionId, int quantity, CancellationToken cancellationToken) =>
+        Change(providerSubscriptionId, s => s.Quantity = Math.Max(1, quantity));
 
     public Task<GatewayRefund> RefundAsync(string paymentRef, decimal amount, string currency, Guid refundId, CancellationToken cancellationToken)
     {
@@ -271,6 +285,24 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
                     sub.EndedAt = now;
                     events.Add(Event("customer.subscription.deleted", sub.Id, now));
                     break;
+                case FakeCheckoutOutcome.TrialWillEnd:
+                    var trialing = RequireTrialing(session);
+                    events.Add(Event("customer.subscription.trial_will_end", trialing.Id, now));
+                    break;
+                case FakeCheckoutOutcome.TrialEnd:
+                    var ending = RequireTrialing(session);
+                    if (ending.CancelAtPeriodEnd)
+                    {
+                        ending.Status = ProviderSubscriptionStatus.Ended;
+                        ending.EndedAt = now;
+                        events.Add(Event("customer.subscription.deleted", ending.Id, now));
+                    }
+                    else
+                    {
+                        Renew(session, now, events);
+                    }
+
+                    break;
                 case FakeCheckoutOutcome.FailNextRefund:
                     if (session.PaymentRef is { } prepaidRef)
                     {
@@ -353,11 +385,14 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
 
         if (session.Request.MethodGroup == PaymentMethodGroup.AutoRenew)
         {
-            var trial = session.Request.TrialEndsAt;
+            DateTime? trial = session.Request.TrialDays is int days && days > 0 ? now.AddDays(days) : null;
             var sub = new FakeSubscription(Next("sub_fake"), session.Request.CustomerId, session.Request.Metadata)
             {
                 Tier = session.Request.Tier,
                 Period = session.Request.Period,
+                Region = session.Request.Region,
+                Country = session.Request.Country,
+                Quantity = Math.Max(1, session.Request.Quantity),
                 Status = trial is not null ? ProviderSubscriptionStatus.Trialing
                     : paid ? ProviderSubscriptionStatus.Active : ProviderSubscriptionStatus.Incomplete,
                 PeriodStart = now,
@@ -369,13 +404,18 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         }
 
         events.Add(Event("checkout.session.completed", session.Id, now));
+        if (session.SubscriptionId is { } createdId && _subscriptions[createdId].TrialEnd is not null)
+        {
+            events.Add(Event("customer.subscription.created", createdId, now)); // a trial grants access from here
+        }
+
         if (paid)
         {
             PayFirst(session, now, events);
         }
     }
 
-    /// <summary>The first payment: the prepaid amount, or the first subscription invoice (0 € while a deferred-start trial runs).</summary>
+    /// <summary>The first payment: the prepaid amount, or the first subscription invoice (0 € while a free trial runs).</summary>
     private void PayFirst(FakeSession session, DateTime now, List<FakeEventBody> events)
     {
         if (session.Request.MethodGroup == PaymentMethodGroup.Prepaid)
@@ -415,7 +455,7 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         sub.PeriodEnd = end;
         sub.TrialEnd = null;
         sub.Status = ProviderSubscriptionStatus.Active;
-        var quote = Quote(sub.Tier, sub.Period, "FI");
+        var quote = Quote(sub.Region, sub.Tier, sub.Period, sub.Country, sub.Quantity);
         AddInvoice(sub, start, end, quote.AmountNet, quote.Vat, now, events);
         events.Add(Event("customer.subscription.updated", sub.Id, now));
     }
@@ -441,20 +481,19 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         events.Add(Event("invoice.paid", invoice.InvoiceId, now));
     }
 
-    private TaxQuote Quote(BillingTier tier, BillingPeriod period, string country)
+    /// <summary>
+    /// The VAT-inclusive quote: gross = the region's price (2 decimals), net = round(gross ÷ (1 + rate ÷ 100), 2) half away
+    /// from zero, VAT = gross − net (BG €2.99 → €0.50 VAT; FI €4.99 → €1.01; DE €4.99 → €0.80).
+    /// </summary>
+    internal static TaxQuote InclusiveQuote(decimal gross, decimal ratePercent, string currency)
     {
-        var prices = GetPlansHandler.Compute(plans);
-        var net = (tier, period) switch
-        {
-            (BillingTier.Pro, BillingPeriod.Monthly) => prices.ProMonthly.Price,
-            (BillingTier.Pro, _) => prices.ProYearly.Price,
-            (BillingTier.Premium, BillingPeriod.Monthly) => prices.PremiumMonthly.Price,
-            _ => prices.PremiumYearly.Price,
-        };
-        var rate = VatRateOf(country);
-        var vat = Math.Round(net * rate / 100m, 2, MidpointRounding.AwayFromZero);
-        return new TaxQuote(net, vat, net + vat, rate, plans.Currency.ToUpperInvariant());
+        var amount = Math.Round(gross, 2, MidpointRounding.AwayFromZero);
+        var net = Math.Round(amount * 100m / (100m + ratePercent), 2, MidpointRounding.AwayFromZero);
+        return new TaxQuote(net, amount - net, amount, ratePercent, currency.ToUpperInvariant());
     }
+
+    private TaxQuote Quote(PriceRegion region, BillingTier tier, BillingPeriod period, string country, int quantity = 1) =>
+        InclusiveQuote(plans.PricesFor(region).For(tier, period) * Math.Max(1, quantity), VatRateOf(country), plans.Currency);
 
     private Task<SubscriptionSnapshot> Change(string id, Action<FakeSubscription> change)
     {
@@ -484,6 +523,14 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
             change(sub);
             return Task.FromResult(sub.Snapshot());
         }
+    }
+
+    private FakeSubscription RequireTrialing(FakeSession session)
+    {
+        var sub = RequireSubscription(session);
+        return sub.Status == ProviderSubscriptionStatus.Trialing
+            ? sub
+            : throw new InvalidOperationException("The fake subscription is not in a free trial.");
     }
 
     private FakeSubscription RequireSubscription(FakeSession session) =>
@@ -565,6 +612,14 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
 
         public BillingPeriod Period { get; set; }
 
+        public PriceRegion Region { get; set; }
+
+        /// <summary>The item quantity (Business: kitchens).</summary>
+        public int Quantity { get; set; } = 1;
+
+        /// <summary>The billing country of the checkout (the VAT of renewals).</summary>
+        public string Country { get; set; } = "FI";
+
         public ProviderSubscriptionStatus Status { get; set; }
 
         public bool CancelAtPeriodEnd { get; set; }
@@ -580,6 +635,6 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         public DateTime? EndedAt { get; set; }
 
         public SubscriptionSnapshot Snapshot() => new(
-            Id, CustomerId, Status, CancelAtPeriodEnd, PeriodStart, PeriodEnd, TrialEnd, CanceledAt, EndedAt, Tier, Period, Metadata);
+            Id, CustomerId, Status, CancelAtPeriodEnd, PeriodStart, PeriodEnd, TrialEnd, CanceledAt, EndedAt, Tier, Period, Metadata, Region, Quantity);
     }
 }

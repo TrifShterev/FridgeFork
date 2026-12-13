@@ -211,15 +211,24 @@ public sealed class RenameSavedMenuHandler(ISavedItemsStore store, SavedItemsPla
 /// alike: a drop hides the visible saves (kept, not deleted), a rise brings back the saves hidden from a plan at or
 /// below the new one (<see cref="ISavedItemsStore.SyncPlanAsync"/>).
 /// </summary>
-public sealed class SavedItemsPlanSync(ISavedItemsStore store, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class SavedItemsPlanSync(
+    ISavedItemsStore store,
+    ICurrentUser caller,
+    TimeProvider timeProvider,
+    PlanAccessResolver? plans = null)
 {
-    /// <summary>Syncs the signed-in caller (User and above) and returns their id and level. Guests: 401.</summary>
-    public async Task<(Guid UserId, RoleLevel Level)> SyncAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Syncs the signed-in caller (User and above) and returns their id and effective plan (<see cref="PlanAccessResolver"/>:
+    /// the level plus the Business tier of an active Business organization). Guests: 401. The rows are synced to the plan's
+    /// <see cref="EffectivePlan.FeatureLevel"/> (Premium for a Business account), so a Business plan that ends hides the extras
+    /// like any other drop, and a renewed one brings them back.
+    /// </summary>
+    public async Task<(Guid UserId, EffectivePlan Plan)> SyncAsync(CancellationToken cancellationToken)
     {
         var userId = caller.RequireLevel(RoleLevel.User);
-        var level = caller.Level();
-        await store.SyncPlanAsync(userId, level, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-        return (userId, level);
+        var plan = plans is null ? EffectivePlan.Of(caller.Level()) : await plans.ResolveAsync(cancellationToken);
+        await store.SyncPlanAsync(userId, plan.FeatureLevel, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        return (userId, plan);
     }
 }
 

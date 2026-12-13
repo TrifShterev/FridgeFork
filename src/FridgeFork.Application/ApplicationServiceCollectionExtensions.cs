@@ -210,6 +210,19 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<ResendConfirmationsHandler>();
         services.TryAddScoped<SendPrepaidRenewalRemindersHandler>();
         services.TryAddScoped<RenewPrepaidHandler>();
+        services.TryAddScoped<SendPrepaidTrialPayLinksHandler>();
+        services.TryAddScoped<EndExpiredPrepaidTrialsHandler>();
+
+        // Business billing (per kitchen, sales-led; D3).
+        services.TryAddScoped<OrganizationBillingSync>();
+        services.TryAddScoped<SendBusinessCheckoutHandler>();
+        services.TryAddScoped<StartBusinessCheckoutHandler>();
+        services.TryAddScoped<SetBusinessKitchensHandler>();
+        services.TryAddScoped<CancelBusinessSubscriptionHandler>();
+        services.TryAddScoped<GetOrganizationBusinessHandler>();
+        services.TryAddScoped<GetCompanyBusinessHandler>();
+        services.TryAddSingleton<IValidator<BusinessCheckoutRequest>, BusinessCheckoutRequestValidator>();
+        services.TryAddSingleton<IValidator<BusinessKitchensRequest>, BusinessKitchensRequestValidator>();
         services.TryAddSingleton<IValidator<WithdrawMySubscriptionRequest>, WithdrawMySubscriptionRequestValidator>();
         services.TryAddSingleton<IValidator<SubmitPublicWithdrawalRequest>, SubmitPublicWithdrawalRequestValidator>();
         services.TryAddSingleton<IValidator<IssueRefundCommand>, IssueRefundCommandValidator>();
@@ -223,9 +236,13 @@ public static class ApplicationServiceCollectionExtensions
         // Roles & plans. Every handler checks the caller's level itself (UserAccess / AdminAccess / UserManagementRules).
         // PlanLimitsOptions: the API registers the configured value first (Limits:*); this is the fallback (the defaults).
         services.TryAddSingleton(new PlanLimitsOptions());
+        // The caller's effective plan (ladder level + an active Business organization), once per request. ICompanyDirectory
+        // comes from AddPersistence().
+        services.TryAddScoped<PlanAccessResolver>();
         services.TryAddScoped<SavedItemsPlanSync>();
         // SpinCharger takes the spin store lazily, so a round-0 search never resolves the DbContext.
         services.TryAddScoped(sp => new Lazy<ISpinUsageStore>(sp.GetRequiredService<ISpinUsageStore>));
+        services.TryAddScoped(sp => new Lazy<PlanAccessResolver>(sp.GetRequiredService<PlanAccessResolver>));
         services.TryAddScoped<SpinCharger>();
         services.TryAddScoped<GetSpinQuotaHandler>();
         services.TryAddScoped<ChangeMyPlanHandler>();
@@ -266,6 +283,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<GetUserHandler>();
         services.TryAddScoped<CreateUserHandler>();
         services.TryAddScoped<ChangeUserRoleHandler>();
+        services.TryAddScoped<SetUserPriceRegionHandler>();
         services.TryAddScoped<SoftDeleteUserHandler>();
         services.TryAddScoped<RestoreUserHandler>();
         services.TryAddScoped<EraseUserHandler>();
@@ -413,6 +431,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SearchProductsQuery>, SearchProductsQueryValidator>();
         services.TryAddSingleton<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
         services.TryAddSingleton<IValidator<GetRecipeQuery>, GetRecipeQueryValidator>();
+        services.TryAddSingleton<IValidator<GetPlansQuery>, GetPlansQueryValidator>();
         services.TryAddSingleton<IValidator<GetFeaturedRecipesQuery>, GetFeaturedRecipesQueryValidator>();
         services.TryAddSingleton<IValidator<SitemapFeedQuery>, SitemapFeedQueryValidator>();
         services.TryAddSingleton<IValidator<BrowseRecipesQuery>, BrowseRecipesQueryValidator>();
@@ -463,6 +482,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<AdminUserQuery>, AdminUserQueryValidator>();
         services.TryAddSingleton<IValidator<CreateUserRequest>, CreateUserRequestValidator>();
         services.TryAddSingleton<IValidator<ChangeUserRoleCommand>, ChangeUserRoleCommandValidator>();
+        services.TryAddSingleton<IValidator<SetUserPriceRegionCommand>, SetUserPriceRegionCommandValidator>();
         services.TryAddSingleton<IValidator<UserActionCommand>, UserActionCommandValidator>();
         services.TryAddSingleton<IValidator<ChangeMyPlanRequest>, ChangeMyPlanRequestValidator>();
         services.TryAddSingleton<IValidator<AcceptLegalDocumentsRequest>, AcceptLegalDocumentsRequestValidator>();

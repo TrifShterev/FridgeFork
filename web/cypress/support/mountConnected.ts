@@ -41,7 +41,6 @@ export const USER: CurrentUserDto = {
     canUseShoppingList: true,
     canSubmitRecipes: true,
     canSearchCatalogue: true,
-    canWebSearch: false,
     canManageRecipes: false,
     canManageUsers: false,
     canManageAdmins: false,

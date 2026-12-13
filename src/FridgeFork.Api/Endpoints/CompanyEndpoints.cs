@@ -2,6 +2,7 @@ using FridgeFork.Api.Http;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.UserSubmissions;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Companies;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
@@ -41,6 +42,17 @@ internal static class CompanyEndpoints
             .WithDescription(
                 "The caller's organization: name, registry id, country and member counts, plus the caller's own seats: " +
                 "`userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).");
+
+        company.MapGet("/business", async (GetCompanyBusinessHandler handler, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+            .WithName("GetCompanyBusiness")
+            .WithSummary("My company's Business plan")
+            .WithDescription(
+                "The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and " +
+                "its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, " +
+                "`ended`, …), `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount` (list price × kitchens incl. VAT, " +
+                "null when it does not renew) and `currency`. All null fields when the company never had a subscription. " +
+                "FridgeFork changes kitchens and cancels on request: there are no self-service writes.");
 
         MapUsers(company.MapGroup("/users"));
         MapFridges(company.MapGroup("/users/{userId:guid}/fridges"));

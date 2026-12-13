@@ -20,5 +20,5 @@
 
 ## Notes
 
-- Recipe text is written for people. Each recipe page has Recipe structured data (JSON-LD). Recipes found on the web and translated automatically carry a "Found on the web" and an "Automatically translated" tag on the page.
+- Recipe text is written for people. Each recipe page has Recipe structured data (JSON-LD). Recipes translated automatically carry an "Automatically translated" tag on the page.
 - Private pages (your fridge, saved recipes, account) are not for indexing.

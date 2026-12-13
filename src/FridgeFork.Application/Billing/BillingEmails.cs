@@ -18,6 +18,7 @@ namespace FridgeFork.Application.Billing;
 /// <param name="ConsentText">The exact consent text the buyer saw (only when <paramref name="StartsNow"/>).</param>
 /// <param name="TimeZone">Whose local time the dates are shown in.</param>
 /// <param name="StartNote">When set (a renewal through the reminder link), shown instead of the consent / deferred-start line.</param>
+/// <param name="TrialEndsAtUtc">When the free trial ends (UTC), or null without a trial: adds the trial line.</param>
 public sealed record ContractConfirmation(
     string ContractRef,
     BillingTier Tier,
@@ -30,7 +31,8 @@ public sealed record ContractConfirmation(
     bool StartsNow,
     string? ConsentText,
     TimeZoneInfo TimeZone,
-    string? StartNote = null);
+    string? StartNote = null,
+    DateTime? TrialEndsAtUtc = null);
 
 /// <summary>
 /// The durable-medium confirmation of a subscription contract (CRD art. 8(7)) in bg, en and fi: plan, total incl. VAT,
@@ -53,6 +55,8 @@ public static class SubscriptionConfirmationEmail
         string ModelForm,
         string ConsentGiven,
         string DeferredStart,
+        string TrialAutoRenew,
+        string TrialPrepaid,
         string Reference,
         string Concluded,
         string Footer);
@@ -71,6 +75,8 @@ public static class SubscriptionConfirmationEmail
         "Или изпратете ни формуляра за отказ (образец): {0}",
         "Вие поискахте услугата да започне веднага, с този текст: „{0}“",
         "Достъпът и първото плащане започват след края на срока за отказ: {0}.",
+        "Безплатен пробен период до {0}. Тогава ще бъдат таксувани {1}, освен ако не прекратите абонамента преди това в профила си.",
+        "Безплатен пробен период до {0}. За да продължите след него, платете годината чрез връзката, която ще Ви изпратим по имейл; нищо не се таксува автоматично.",
         "Номер на договора: {0}",
         "Сключен на: {0}",
         "FridgeFork");
@@ -89,6 +95,8 @@ public static class SubscriptionConfirmationEmail
         "Or send us the model withdrawal form: {0}",
         "You asked for the service to start immediately, with this text: \"{0}\"",
         "Access and the first charge start after the withdrawal period ends: {0}.",
+        "Free trial until {0}. Then {1} will be charged unless you cancel before that in your account.",
+        "Free trial until {0}. To continue after it, pay for the year through the link we will e-mail you; nothing is charged automatically.",
         "Contract reference: {0}",
         "Concluded on: {0}",
         "FridgeFork");
@@ -107,6 +115,8 @@ public static class SubscriptionConfirmationEmail
         "Tai lähetä meille peruuttamislomake (malli): {0}",
         "Pyysit palvelun alkavan heti tällä tekstillä: \"{0}\"",
         "Käyttö ja ensimmäinen veloitus alkavat peruuttamisajan päätyttyä: {0}.",
+        "Maksuton kokeilujakso {0} asti. Silloin veloitetaan {1}, ellet peruuta sitä ennen tililläsi.",
+        "Maksuton kokeilujakso {0} asti. Jatkaaksesi sen jälkeen maksa vuosi sähköpostitse lähettämämme linkin kautta; mitään ei veloiteta automaattisesti.",
         "Sopimusnumero: {0}",
         "Tehty: {0}",
         "FridgeFork");
@@ -131,6 +141,14 @@ public static class SubscriptionConfirmationEmail
             F(t.Total, $"{BillingEmailFormat.Money(contract.TotalGross, contract.Currency, culture)} {(contract.Period == BillingPeriod.Yearly ? t.PerYear : t.PerMonth)}"),
             contract.Mode == RenewalMode.AutoRenew ? t.Renews : t.Prepaid,
         };
+        if (contract.TrialEndsAtUtc is { } trialEnd)
+        {
+            var trialEndText = BillingEmailFormat.Local(trialEnd, contract.TimeZone, culture);
+            lines.Add(contract.Mode == RenewalMode.AutoRenew
+                ? F(t.TrialAutoRenew, trialEndText, BillingEmailFormat.Money(contract.TotalGross, contract.Currency, culture))
+                : F(t.TrialPrepaid, trialEndText));
+        }
+
         if (contract.Mode == RenewalMode.AutoRenew)
         {
             lines.Add(F(t.Cancel, account));

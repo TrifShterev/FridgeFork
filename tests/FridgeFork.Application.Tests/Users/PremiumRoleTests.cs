@@ -85,7 +85,7 @@ public sealed class PremiumRoleTests
         var premium = Capabilities.For(RoleLevel.Premium);
         var pro = Capabilities.For(RoleLevel.Pro);
 
-        pro.SnapFridgeDailyLimit.ShouldBe(3);
+        pro.SnapFridgeDailyLimit.ShouldBe(9);
         premium.SnapFridgeDailyLimit.ShouldBeNull();
         premium.RecipePrint.ShouldBe(RecipePrintRule.Any);
         pro.RecipePrint.ShouldBe(RecipePrintRule.Saved);
@@ -119,18 +119,11 @@ public sealed class PremiumRoleTests
     }
 
     [Theory]
-    [InlineData(RoleLevel.User, false)]
-    [InlineData(RoleLevel.Pro, true)]
-    [InlineData(RoleLevel.Premium, true)]
-    public void WebSearch_IsProAndAbove(RoleLevel level, bool expected) =>
-        Capabilities.For(level).CanWebSearch.ShouldBe(expected);
-
-    [Theory]
     [InlineData(RoleLevel.User, 1)]
-    [InlineData(RoleLevel.Pro, 3)]
+    [InlineData(RoleLevel.Pro, 49)]
     [InlineData(RoleLevel.Premium, 99)]
     [InlineData(RoleLevel.Admin, null)]
-    public void SavedRecipeLimit_IsOneThreeNinetyNineThenNoCap(RoleLevel level, int? expected) =>
+    public void SavedRecipeLimit_IsOneFortyNineNinetyNineThenNoCap(RoleLevel level, int? expected) =>
         Capabilities.For(level).SavedRecipeLimit.ShouldBe(expected);
 
     [Fact]

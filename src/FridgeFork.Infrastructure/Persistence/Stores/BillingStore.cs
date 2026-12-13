@@ -13,7 +13,7 @@ namespace FridgeFork.Infrastructure.Persistence.Stores;
 public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
 {
     private static readonly SubscriptionStatus[] CurrentStatuses =
-        [SubscriptionStatus.PendingStart, SubscriptionStatus.Active, SubscriptionStatus.CancelAtPeriodEnd];
+        [SubscriptionStatus.PendingStart, SubscriptionStatus.Trialing, SubscriptionStatus.Active, SubscriptionStatus.CancelAtPeriodEnd];
 
     // ------------------------------------------------------------------ Subscriptions
 
@@ -58,6 +58,16 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
             }
         }
 
+        else if (subscription.ProviderSubscriptionId is { } providerSubId)
+        {
+            // Organization rows have no checkout id: deduplicate by the provider subscription id.
+            var existing = await FindByProviderSubscriptionIdAsync(subscription.Provider, providerSubId, cancellationToken);
+            if (existing is not null)
+            {
+                return new AddedRow<Subscription>(existing, false);
+            }
+        }
+
         db.Subscriptions.Add(subscription);
         try
         {
@@ -65,11 +75,13 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
             db.Entry(subscription).State = EntityState.Detached;
             return new AddedRow<Subscription>(subscription, true);
         }
-        catch (DbUpdateException ex) when (IsUnique(ex) && subscription.ProviderCheckoutId is not null)
+        catch (DbUpdateException ex) when (IsUnique(ex) && (subscription.ProviderCheckoutId is not null || subscription.ProviderSubscriptionId is not null))
         {
-            // Lost the race on (Provider, ProviderCheckoutId): return the winner's row.
+            // Lost the race on the unique key: return the winner's row.
             db.Entry(subscription).State = EntityState.Detached;
-            var winner = await FindByProviderCheckoutIdAsync(subscription.Provider, subscription.ProviderCheckoutId!, cancellationToken);
+            var winner = subscription.ProviderCheckoutId is not null
+                ? await FindByProviderCheckoutIdAsync(subscription.Provider, subscription.ProviderCheckoutId, cancellationToken)
+                : await FindByProviderSubscriptionIdAsync(subscription.Provider, subscription.ProviderSubscriptionId!, cancellationToken);
             if (winner is null) { throw; }
             return new AddedRow<Subscription>(winner, false);
         }
@@ -94,6 +106,21 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
                 && s.RenewalMode == RenewalMode.Prepaid
                 && s.CurrentPeriodEnd != null && s.CurrentPeriodEnd >= fromUtc && s.CurrentPeriodEnd < toUtc)
             .OrderBy(s => s.CurrentPeriodEnd)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Subscription>> ListOrganizationSubscriptionsAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        await db.Subscriptions.AsNoTracking()
+            .Where(s => s.OrganizationId == organizationId)
+            .OrderByDescending(s => s.ContractConcludedAt)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Subscription>> ListPrepaidTrialsAsync(DateTime fromUtc, DateTime toUtc, int max, CancellationToken cancellationToken) =>
+        await db.Subscriptions.AsNoTracking()
+            .Where(s => s.Status == SubscriptionStatus.Trialing
+                && s.RenewalMode == RenewalMode.Prepaid
+                && s.TrialEndsAt != null && s.TrialEndsAt >= fromUtc && s.TrialEndsAt < toUtc)
+            .OrderBy(s => s.TrialEndsAt)
             .Take(max)
             .ToListAsync(cancellationToken);
 

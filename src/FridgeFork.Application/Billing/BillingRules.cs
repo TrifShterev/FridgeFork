@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Billing;
+using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Billing;
@@ -59,12 +60,33 @@ public static class BillingProblemCodes
 
     /// <summary>The payment cannot be refunded through the provider (no payment reference) (409).</summary>
     public const string PaymentNotRefundable = "payment-not-refundable";
+
+    /// <summary>
+    /// The subscription belongs to an organization (Business, B2B): no consumer withdrawal, and only a SuperAdmin cancels or
+    /// changes it (409).
+    /// </summary>
+    public const string OrganizationSubscription = "organization-subscription";
+
+    /// <summary>The organization has no live company admin to send the Business checkout link to (409).</summary>
+    public const string NoCompanyAdmin = "no-company-admin";
+
+    /// <summary>The organization already has a running Business subscription (409).</summary>
+    public const string BusinessSubscriptionExists = "business-subscription-exists";
+
+    /// <summary>The organization has no running Business subscription to change (409).</summary>
+    public const string NoBusinessSubscription = "no-business-subscription";
+
+    /// <summary>The organization is deactivated: no Business checkout can be sent or started (409).</summary>
+    public const string OrganizationInactive = "organization-inactive";
 }
 
 /// <summary>Plan ↔ billing mappings.</summary>
 public static class BillingPlans
 {
-    /// <summary>The tier and period of a paid plan choice; null for <see cref="PlanChoice.Free"/> or an unknown value.</summary>
+    /// <summary>
+    /// The tier and period of a <b>consumer</b> paid plan choice; null for <see cref="PlanChoice.Free"/>, the Business choices
+    /// (sold to organizations through the Business checkout link, not the consumer checkout) or an unknown value.
+    /// </summary>
     public static (BillingTier Tier, BillingPeriod Period)? Of(PlanChoice plan) => plan switch
     {
         PlanChoice.ProMonthly => (BillingTier.Pro, BillingPeriod.Monthly),
@@ -80,10 +102,15 @@ public static class BillingPlans
         (BillingTier.Pro, BillingPeriod.Monthly) => PlanChoice.ProMonthly,
         (BillingTier.Pro, _) => PlanChoice.ProYearly,
         (BillingTier.Premium, BillingPeriod.Monthly) => PlanChoice.PremiumMonthly,
-        _ => PlanChoice.PremiumYearly,
+        (BillingTier.Premium, _) => PlanChoice.PremiumYearly,
+        (BillingTier.Business, BillingPeriod.Monthly) => PlanChoice.BusinessMonthly,
+        _ => PlanChoice.BusinessYearly,
     };
 
-    /// <summary>The role-ladder level a paid tier grants.</summary>
+    /// <summary>
+    /// The role-ladder level a personal paid tier grants. Business grants no role (it is a property of the organization), so
+    /// it is never passed here.
+    /// </summary>
     public static RoleLevel LevelOf(BillingTier tier) => tier == BillingTier.Premium ? RoleLevel.Premium : RoleLevel.Pro;
 
     /// <summary>The renewal mode of a payment-method group.</summary>
@@ -94,9 +121,35 @@ public static class BillingPlans
         ? [PaymentMethodType.MobilePay, PaymentMethodType.BankTransfer]
         : [PaymentMethodType.Card, PaymentMethodType.Klarna, PaymentMethodType.SepaDebit];
 
-    /// <summary>Statuses of a subscription that is still running (or waiting for its deferred start).</summary>
+    /// <summary>Statuses of a subscription that is still running (in its trial, or waiting for a delayed first payment).</summary>
     public static bool IsRunning(SubscriptionStatus status) =>
-        status is SubscriptionStatus.PendingStart or SubscriptionStatus.Active or SubscriptionStatus.CancelAtPeriodEnd;
+        status is SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing or SubscriptionStatus.Active or SubscriptionStatus.CancelAtPeriodEnd;
+
+    /// <summary>True for an organization's (Business, B2B) subscription.</summary>
+    public static bool IsOrganization(Subscription subscription)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        return subscription.OrganizationId is not null;
+    }
+
+    /// <summary>409 <c>organization-subscription</c> for a Business subscription (consumer self-service never applies to it).</summary>
+    public static void RejectOrganization(Subscription subscription)
+    {
+        if (IsOrganization(subscription))
+        {
+            throw new StateConflictException(
+                BillingProblemCodes.OrganizationSubscription,
+                "This is an organization's Business subscription: it has no consumer withdrawal, and only FridgeFork changes or cancels it.");
+        }
+    }
+
+    /// <summary>The account may start a free trial: trials are on and the account never had one.</summary>
+    public static bool TrialEligible(UserAccount account, PlansOptions plans)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        ArgumentNullException.ThrowIfNull(plans);
+        return plans.TrialDays > 0 && account.TrialUsedAt is null;
+    }
 
     /// <summary>The contract reference shown in e-mails and asked for by the public withdrawal form: the subscription id.</summary>
     public static string ContractRef(Guid subscriptionId) => subscriptionId.ToString("D");
@@ -125,27 +178,45 @@ public static class CheckoutEligibility
 }
 
 /// <summary>
-/// The "start now" consent box text, owned by the server so that what is shown is exactly what is hashed into
-/// <see cref="ImmediateStartConsent.WordingTextHash"/>. DRAFT: needs lawyer review. A changed text gets a new
-/// <see cref="CurrentVersion"/>.
+/// The "start now" information text, owned by the server so that what is shown is exactly what is hashed into
+/// <see cref="ImmediateStartConsent.WordingTextHash"/>. Since the deferred start was removed (D7) there is no box: every
+/// purchase starts at once (with the free trial when eligible), the text is shown as information next to Pay, and the
+/// consent row is still stored (<c>Ticked</c> = <c>InitiallyTicked</c> = true), so the withdrawal rules engine is unchanged
+/// and a withdrawal always refunds in full. DRAFT: needs lawyer review. A changed text gets a new <see cref="CurrentVersion"/>.
 /// </summary>
 public static class ConsentWording
 {
     /// <summary>The current wording version (also the first entry a lawyer would add to <c>ApprovedConsentWordingVersions</c>).</summary>
-    public const string CurrentVersion = "2026-12-01";
+    public const string CurrentVersion = "2026-12-13";
 
     private static readonly Dictionary<Language, (string Base, string Compensation)> Texts = new()
     {
         [Language.Bg] = (
-            "Искам абонаментът ми да започне веднага, преди края на 14-дневния срок за отказ. Разбирам, че мога да се откажа от договора в рамките на 14 дни.",
-            " Ако се откажа, ще платя пропорционална сума за услугата, предоставена до момента на отказа."),
+            "Абонаментът Ви започва веднага (включително безплатният пробен период), преди края на 14-дневния срок за отказ. Въпреки това можете да се откажете от договора в рамките на 14 дни; отказ по време на безплатния пробен период не струва нищо.",
+            " Ако се откажете, ще платите пропорционална сума за услугата, предоставена до момента на отказа."),
         [Language.En] = (
-            "I want my subscription to start now, before the 14-day withdrawal period ends. I understand that I can still withdraw from the contract within 14 days.",
-            " If I withdraw, I will pay a proportionate amount for the service supplied until I withdraw."),
+            "Your subscription starts at once (a free trial too), before the 14-day withdrawal period ends. You can still withdraw from the contract within 14 days; a withdrawal during the free trial costs nothing.",
+            " If you withdraw, you pay a proportionate amount for the service supplied until you withdraw."),
         [Language.Fi] = (
-            "Haluan tilaukseni alkavan heti, ennen 14 päivän peruuttamisajan päättymistä. Ymmärrän, että voin silti peruuttaa sopimuksen 14 päivän kuluessa.",
-            " Jos peruutan, maksan suhteellisen osuuden peruuttamiseen asti toimitetusta palvelusta."),
+            "Tilauksesi alkaa heti (myös maksuton kokeilujakso), ennen 14 päivän peruuttamisajan päättymistä. Voit silti peruuttaa sopimuksen 14 päivän kuluessa; peruutus maksuttoman kokeilujakson aikana ei maksa mitään.",
+            " Jos peruutat, maksat suhteellisen osuuden peruuttamiseen asti toimitetusta palvelusta."),
     };
+
+    /// <summary>
+    /// The version stored on the consent of the payment for a prepaid year after its free trial, made through the e-mailed
+    /// pay link (no box was shown). Never an approved wording, so a withdrawal is refunded in full.
+    /// </summary>
+    public const string TrialPayLinkVersion = "trial-pay-link-1";
+
+    private static readonly Dictionary<Language, string> TrialPayTexts = new()
+    {
+        [Language.Bg] = "Плащане на предплатената година след безплатния пробен период чрез връзката в имейла: платената година започва, когато пробният период изтече (или веднага, ако вече е изтекъл). Можете да се откажете в рамките на 14 дни от началото на пробния период и ще получите обратно цялата сума.",
+        [Language.En] = "Payment for the prepaid year after the free trial, through the e-mailed link: the paid year starts when the trial ends (or at once if it has already ended). You can withdraw within 14 days of the start of the trial and get the full amount back.",
+        [Language.Fi] = "Ennakkoon maksetun vuoden maksu maksuttoman kokeilujakson jälkeen sähköpostin linkin kautta: maksettu vuosi alkaa, kun kokeilujakso päättyy (tai heti, jos se on jo päättynyt). Voit peruuttaa 14 päivän kuluessa kokeilujakson alusta ja saat koko summan takaisin.",
+    };
+
+    /// <summary>The note stored (hashed) for the payment of a prepaid trial through the pay link.</summary>
+    public static string TrialPayText(Language language) => TrialPayTexts.TryGetValue(language, out var t) ? t : TrialPayTexts[Language.Bg];
 
     /// <summary>
     /// The version stored on the consent of a prepaid renewal bought through the reminder link (no box was shown). It is

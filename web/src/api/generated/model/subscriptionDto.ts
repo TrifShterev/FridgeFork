@@ -31,7 +31,8 @@ export interface SubscriptionDto {
   /** `card`, `klarna`, `sepaDebit`, `mobilePay` or `bankTransfer`. */
   paymentMethod: PaymentMethodType;
   /**
-     * `pendingStart` (deferred start, or a delayed payment not yet arrived), `active`, `cancelAtPeriodEnd`
+     * `pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until
+     *         TrialEndsAt), `active`, `cancelAtPeriodEnd`
      *         (renewal off, access until EndsAt), `ended` or `withdrawn`.
      */
   status: SubscriptionStatus;
@@ -83,4 +84,18 @@ export interface SubscriptionDto {
   canCancel: boolean;
   /** Renewal can be turned back on now. */
   canResume: boolean;
+  /**
+     * When the free trial ends (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be paid
+     * before (through the e-mailed link) or access ends.
+     * @nullable
+     */
+  trialEndsAt?: string | null;
+  /**
+     * Set for an organization's Business subscription (shown to its company admin): no withdrawal, cancel or resume here (all
+     * flags false); FridgeFork manages it.
+     * @nullable
+     */
+  organizationId?: string | null;
+  /** Business: the paid kitchens; 1 for personal plans. */
+  quantity?: number;
 }

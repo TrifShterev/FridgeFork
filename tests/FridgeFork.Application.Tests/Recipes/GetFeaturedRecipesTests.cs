@@ -133,7 +133,7 @@ public sealed class GetFeaturedRecipesTests
             new(Language.Fi, "Fi machine", TranslationStatus.Machine),
         ];
         var catalogue = new TestCatalogue()
-            .Recipe("web", Course.Main, "x", ["a"], origin: Origin.Web, translations: translations, imageKey: PhotoKey("web"));
+            .Recipe("web", Course.Main, "x", ["a"], origin: Origin.User, translations: translations, imageKey: PhotoKey("web"));
 
         Slugs(Run(catalogue, Language.Bg)).ShouldBe(["web"]);
         Slugs(Run(catalogue, Language.Fi)).ShouldBe(["web"]);
@@ -163,7 +163,7 @@ public sealed class GetFeaturedRecipesTests
             new(Language.En, "En draft", TranslationStatus.Draft),
         ];
         var catalogue = new TestCatalogue()
-            .Recipe("web", Course.Main, "x", ["a"], origin: Origin.Web, translations: translations, imageKey: PhotoKey("web"));
+            .Recipe("web", Course.Main, "x", ["a"], origin: Origin.User, translations: translations, imageKey: PhotoKey("web"));
 
         Run(catalogue, Language.En).ShouldBeEmpty();
         Slugs(Run(catalogue, Language.Bg)).ShouldBe(["web"]);

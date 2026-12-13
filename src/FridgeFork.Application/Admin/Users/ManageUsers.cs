@@ -117,6 +117,10 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
 /// True for a company admin (the <c>CompanyAdmin</c> role, outside the ladder): only the SuperAdmin manages these accounts
 /// (403 <c>user-not-manageable</c> for an Admin).
 /// </param>
+/// <param name="PriceRegion">
+/// The account's price list (<c>europe</c> or <c>bulgaria</c>): set once at creation from the sign-up country, changed only
+/// with <c>PUT /admin/users/{id}/price-region</c>. A running subscription keeps the price it was bought at.
+/// </param>
 public sealed record AdminUserDto(
     Guid Id,
     string Email,
@@ -131,7 +135,8 @@ public sealed record AdminUserDto(
     DateTimeOffset? DeletedAt,
     Guid? OrganizationId,
     string? OrganizationName,
-    bool IsCompanyAdmin)
+    bool IsCompanyAdmin,
+    Domain.Billing.PriceRegion PriceRegion)
 {
     public static AdminUserDto From(ManagedUser user, DateTimeOffset now)
     {
@@ -150,7 +155,8 @@ public sealed record AdminUserDto(
             Utc.From(user.DeletedAt),
             user.OrganizationId,
             user.OrganizationName,
-            user.IsCompanyAdmin);
+            user.IsCompanyAdmin,
+            user.PriceRegion);
     }
 }
 
@@ -183,7 +189,17 @@ public sealed class AdminUserQueryValidator : AbstractValidator<AdminUserQuery>
 /// audited; hand it to the person over a secure channel.
 /// </param>
 /// <param name="ProExpiresAt">For <c>pro</c> and <c>premium</c> only: when the plan ends (UTC, in the future), or null for no expiry.</param>
-public sealed record CreateUserRequest(string Email, string? DisplayName, ManagedRole Role, string Password, DateTimeOffset? ProExpiresAt)
+/// <param name="CountryCode">
+/// The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once
+/// (<c>BG</c> → <c>bulgaria</c>, anything else or none → <c>europe</c>).
+/// </param>
+public sealed record CreateUserRequest(
+    string Email,
+    string? DisplayName,
+    ManagedRole Role,
+    string Password,
+    DateTimeOffset? ProExpiresAt,
+    string? CountryCode = null)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
     public override string ToString() => $"CreateUserRequest {{ Role = {Role} }}";
@@ -205,6 +221,8 @@ public sealed class CreateUserRequestValidator : AbstractValidator<CreateUserReq
         RuleFor(r => r.Password).NotEmpty().MinimumLength(MinPasswordLength).MaximumLength(MaxPasswordLength);
         RuleFor(r => r.ProExpiresAt).Null().When(r => !r.Role.HasPlanExpiry())
             .WithMessage("'proExpiresAt' is only for the pro and premium roles.");
+        RuleFor(r => r.CountryCode).Matches(@"\A[A-Za-z]{2}\z").When(r => r.CountryCode is not null)
+            .WithMessage("'countryCode' must be an ISO 3166-1 alpha-2 code.");
     }
 }
 
@@ -372,7 +390,12 @@ public sealed class GetUserHandler(IUserAdministration users, ICurrentUser calle
 /// Admin accounts (403 <c>role-not-assignable</c> otherwise). A taken e-mail is 409 <c>email-taken</c>; a password the
 /// policy rejects is 400 on <c>password</c>. Audited as <c>users.create</c> (role only: never the e-mail or password).
 /// </summary>
-public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class CreateUserHandler(
+    IUserAdministration users,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider,
+    PlansOptions? plans = null)
 {
     public async Task<AdminUserDto> HandleAsync(CreateUserRequest request, CancellationToken cancellationToken)
     {
@@ -383,9 +406,19 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
         UserManagementRules.EnsureCanAssign(actorLevel, level);
         var proExpiresAt = ManagedRoles.CheckProExpiry(request.ProExpiresAt, now);
         var displayName = string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName.Trim();
+        var country = PriceRegions.NormalizeCountry(request.CountryCode);
+        var region = (plans ?? new PlansOptions()).RegionForCountry(country);
 
         var result = await users.CreateAsync(
-            new NewManagedUser(request.Email.Trim(), displayName, level, request.Password, proExpiresAt, CreatedBy: actor.ActorId),
+            new NewManagedUser(
+                request.Email.Trim(),
+                displayName,
+                level,
+                request.Password,
+                proExpiresAt,
+                CreatedBy: actor.ActorId,
+                CountryCode: country,
+                PriceRegion: region),
             cancellationToken);
 
         switch (result.Failure)
@@ -411,6 +444,7 @@ public sealed class CreateUserHandler(IUserAdministration users, IAuditLogWriter
                 {
                     ["role"] = level.WireName(),
                     ["proExpiresAt"] = Utc.From(proExpiresAt),
+                    ["priceRegion"] = region.WireName(),
                 })),
             cancellationToken);
 

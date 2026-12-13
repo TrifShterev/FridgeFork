@@ -16,6 +16,10 @@ export interface CheckoutQuoteRequest {
   plan: PlanChoice;
   /** `autoRenew` (card, Klarna, SEPA) or `prepaid` (MobilePay, bank transfer; yearly only). */
   methodGroup: PaymentMethodGroup;
-  /** The billing country, ISO 3166-1 alpha-2 (e.g. `FI`); decides the VAT. */
+  /**
+     * The billing country, ISO 3166-1 alpha-2 (e.g. `FI`): only previews the VAT included in the price. The price is the
+     * account's region price (`priceRegion` on `GET /me`), whatever the country; at checkout Stripe charges the VAT
+     * of the address the customer enters.
+     */
   country: string;
 }

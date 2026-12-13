@@ -7,6 +7,7 @@
  */
 import type { AvatarKind } from './avatarKind';
 import type { Language } from './language';
+import type { PriceRegion } from './priceRegion';
 import type { RequestedPlan } from './requestedPlan';
 import type { RoleLevel } from './roleLevel';
 import type { TwoFactorMethod } from './twoFactorMethod';
@@ -92,4 +93,11 @@ export interface ExportProfile {
   organizationName?: string | null;
   /** True when the account holds the `CompanyAdmin` role of its organization. Defaults to false. */
   isCompanyAdmin?: boolean;
+  /** The account's price list (`ApplicationUser.PriceRegion`). domain-data fills it; defaults to Europe. */
+  priceRegion?: PriceRegion;
+  /**
+     * When the account first started a free trial (UTC), or null (`ApplicationUser.TrialUsedAt`).
+     * @nullable
+     */
+  trialUsedAt?: string | null;
 }

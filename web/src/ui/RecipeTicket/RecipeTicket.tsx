@@ -50,8 +50,7 @@ export interface RecipeTicketProps {
   saved?: boolean;
   /** Extra action under the body (e.g. "Add missing to shopping list"). Supplied by the owning feature. */
   footerAction?: ReactNode;
-  /** Web recipes show "Found on the web"; machine-translated ones "Automatically translated". */
-  isWebRecipe?: boolean;
+  /** Machine-translated recipes (a user recipe shown in another language) show "Automatically translated". */
   isMachineTranslated?: boolean;
   /** Greyed out with "No longer available"; the title is no longer a link. */
   unavailable?: boolean;
@@ -62,7 +61,7 @@ export interface RecipeTicketProps {
   className?: string;
   /**
    * Root selector (default "recipe-ticket"). Children: `-header`, `-photo`, `-title`, `-link`, `-diets`, `-diet`, `-uses`,
-   * `-missing`, `-footer-action`, `-score`, `-comments`, `-save`, `-cook`, `-unavailable`, `-tag-web`, `-tag-translated`.
+   * `-missing`, `-footer-action`, `-score`, `-comments`, `-save`, `-cook`, `-unavailable`, `-tag-translated`.
    */
   'data-cy'?: string;
 }
@@ -87,7 +86,6 @@ export function RecipeTicket({
   onToggleSave,
   saved = false,
   footerAction,
-  isWebRecipe = false,
   isMachineTranslated = false,
   unavailable = false,
   headingLevel = 3,
@@ -177,18 +175,11 @@ export function RecipeTicket({
               </ul>
             ) : null}
 
-            {isWebRecipe || isMachineTranslated ? (
+            {isMachineTranslated ? (
               <div className={styles.tags}>
-                {isWebRecipe ? (
-                  <Tag tone="notice" data-cy={sel('tag-web')}>
-                    {t('tags.web')}
-                  </Tag>
-                ) : null}
-                {isMachineTranslated ? (
-                  <Tag tone="notice" data-cy={sel('tag-translated')}>
-                    {t('tags.autoTranslated')}
-                  </Tag>
-                ) : null}
+                <Tag tone="notice" data-cy={sel('tag-translated')}>
+                  {t('tags.autoTranslated')}
+                </Tag>
               </div>
             ) : null}
 

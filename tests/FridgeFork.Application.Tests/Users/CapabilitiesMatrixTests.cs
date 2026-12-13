@@ -12,7 +12,7 @@ public sealed class CapabilitiesMatrixTests
     [Theory]
     [InlineData(RoleLevel.None, 0, 0, 0, 0)]
     [InlineData(RoleLevel.User, 1, 1, 1, 1)]
-    [InlineData(RoleLevel.Pro, 5, 5, 3, 3)]
+    [InlineData(RoleLevel.Pro, 9, 9, 49, 49)]
     [InlineData(RoleLevel.Premium, null, null, 99, 99)]
     [InlineData(RoleLevel.Admin, null, null, null, null)]
     [InlineData(RoleLevel.SuperAdmin, null, null, null, null)]
@@ -57,16 +57,6 @@ public sealed class CapabilitiesMatrixTests
         Capabilities.For(level).RecipePrint.ShouldBe(expected);
 
     [Theory]
-    [InlineData(RoleLevel.None, false)]
-    [InlineData(RoleLevel.User, false)]
-    [InlineData(RoleLevel.Pro, true)]
-    [InlineData(RoleLevel.Premium, true)]
-    [InlineData(RoleLevel.Admin, true)]
-    [InlineData(RoleLevel.SuperAdmin, true)]
-    public void WebSearch_IsProAndAbove(RoleLevel level, bool expected) =>
-        Capabilities.For(level).CanWebSearch.ShouldBe(expected);
-
-    [Theory]
     [InlineData(RoleLevel.None, false, false)]
     [InlineData(RoleLevel.User, false, false)]
     [InlineData(RoleLevel.Pro, false, false)]
@@ -96,10 +86,10 @@ public sealed class CapabilitiesMatrixTests
     [Theory]
     [InlineData(RoleLevel.None, 0)]
     [InlineData(RoleLevel.User, 0)]
-    [InlineData(RoleLevel.Pro, 3)]
+    [InlineData(RoleLevel.Pro, 9)]
     [InlineData(RoleLevel.Premium, null)]
     [InlineData(RoleLevel.Admin, null)]
-    public void SnapFridgePhotos_ProHasThreeAndPremiumNoLimit(RoleLevel level, int? expected) =>
+    public void SnapFridgePhotos_ProHasNineAndPremiumNoLimit(RoleLevel level, int? expected) =>
         Capabilities.For(level).SnapFridgeDailyLimit.ShouldBe(expected);
 
     [Fact]
@@ -124,7 +114,6 @@ public sealed class CapabilitiesMatrixTests
         pro.SavedRecipeLimit.ShouldBe(4);
         pro.SavedMenuLimit.ShouldBe(6);
         pro.RecipePrint.ShouldBe(RecipePrintRule.Saved);
-        pro.CanWebSearch.ShouldBeTrue();
     }
 
     [Theory]

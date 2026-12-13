@@ -62,7 +62,6 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   canUseShoppingList: false,
   canSubmitRecipes: false,
   canSearchCatalogue: false,
-  canWebSearch: false,
   canManageRecipes: false,
   canManageAi: false,
   canManageUsers: false,
@@ -86,6 +85,7 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   canManageCompanyUsers: false,
   canModerateCompanyRecipes: false,
   canManageOrganizations: false,
+  hasBusinessPlan: false,
 };
 
 /** The signed-in user's capabilities from GET /me (guest defaults while signed out or loading). Never compare role strings for features. */

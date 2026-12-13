@@ -219,7 +219,7 @@ public sealed class AdminAiValidatorTests
 
         validator.Validate(new RunAiModelTestRequest(AiFeatureKeys.DetectFridgeProducts)).IsValid.ShouldBeTrue();
         validator.Validate(new RunAiModelTestRequest(AiFeatureKeys.BulkTranslate)).IsValid.ShouldBeTrue();
-        ShouldFailOn(validator.Validate(new RunAiModelTestRequest(AiFeatureKeys.WebRecipeSearch)), "FeatureKey");
+        ShouldFailOn(validator.Validate(new RunAiModelTestRequest("web-recipe-search")), "FeatureKey");
         ShouldFailOn(validator.Validate(new RunAiModelTestRequest("made-up")), "FeatureKey");
     }
 

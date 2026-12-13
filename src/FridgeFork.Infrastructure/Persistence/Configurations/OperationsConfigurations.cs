@@ -1,34 +1,10 @@
 using FridgeFork.Domain.Auth;
 using FridgeFork.Domain.Moderation;
 using FridgeFork.Domain.Recipes;
-using FridgeFork.Domain.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace FridgeFork.Infrastructure.Persistence.Configurations;
-
-internal sealed class WebSearchLogConfiguration : IEntityTypeConfiguration<WebSearchLog>
-{
-    public void Configure(EntityTypeBuilder<WebSearchLog> builder)
-    {
-        builder.ToTable("WebSearchLogs");
-        builder.HasKey(l => l.Id);
-
-        builder.Property(l => l.ProductSetHash).HasMaxLength(64).IsUnicode(false).UseCollation(FridgeForkDbContext.BinaryCollation);
-        builder.Property(l => l.ClientId).HasMaxLength(64).IsUnicode(false).UseCollation(FridgeForkDbContext.BinaryCollation);
-        builder.PrimitiveCollection(l => l.RecipeIds);
-
-        // Required index: 30-day reuse lookup.
-        builder.HasIndex(l => new { l.ProductSetHash, l.Lang }).IncludeProperties(l => l.CreatedAt);
-
-        // Daily limits per caller and the monthly cap.
-        builder.HasIndex(l => new { l.UserId, l.CreatedAt });
-        builder.HasIndex(l => new { l.ClientId, l.CreatedAt });
-        builder.HasIndex(l => l.CreatedAt);
-
-        builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.SetNull);
-    }
-}
 
 internal sealed class ApprovalBatchConfiguration : IEntityTypeConfiguration<ApprovalBatch>
 {

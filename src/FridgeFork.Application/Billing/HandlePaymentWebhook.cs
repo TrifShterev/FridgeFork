@@ -1,5 +1,10 @@
+using System.Text.Json;
 using FluentValidation;
+using FridgeFork.Application.Abstractions.Admin;
+using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Billing;
+using FridgeFork.Application.Common;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Billing;
 using Microsoft.Extensions.Logging;
 
@@ -41,29 +46,38 @@ public sealed class PaymentWebhookRequestValidator : AbstractValidator<PaymentWe
 /// (<see cref="IBillingStore.ClaimWebhookEventAsync"/>), with every step safe to repeat. The event only names its object; the
 /// current state is read back from the provider, so late or out-of-order deliveries are harmless.
 /// <list type="bullet">
-/// <item><c>checkout.session.completed</c>: the contract is concluded → a <see cref="Subscription"/> row (PendingStart),
-/// the consent is linked and the durable confirmation e-mail is sent. A prepaid checkout that is already paid also records the
-/// payment and starts access.</item>
+/// <item><c>checkout.session.completed</c>: the contract is concluded → a <see cref="Subscription"/> row, the consent is
+/// linked and the durable confirmation e-mail is sent. A trialing subscription starts its free trial (access until the trial
+/// end + grace, <c>TrialUsedAt</c> set). A prepaid checkout that is already paid also records the payment and starts
+/// access (for a prepaid trial row paid through the pay link: the year runs from the trial end, or from now if later).</item>
 /// <item><c>checkout.session.async_payment_succeeded</c> / <c>payment_intent.succeeded</c> (prepaid): the delayed payment
-/// arrived → payment + access (or, for a deferred start, access from <c>ServiceStartsAt</c>).</item>
+/// arrived → payment + access.</item>
 /// <item><c>checkout.session.async_payment_failed</c>: no payment → the subscription ends unpaid, no access.</item>
+/// <item><c>customer.subscription.created</c> / <c>.updated</c> with status trialing: the free trial (as above); a
+/// cancellation during the trial keeps access until the trial end.</item>
 /// <item><c>invoice.paid</c> with an amount above 0: a <see cref="SubscriptionPayment"/> (the first is <c>IsInitial</c>) and
-/// the tier until the period end (<c>SetRoleAsync(tier, ProExpiresAt = period end, clearPlanRequest: true)</c>). A 0 € trial
-/// invoice grants nothing.</item>
+/// the tier until the period end + grace. The 0 € trial invoice grants and revokes nothing.</item>
+/// <item><c>customer.subscription.trial_will_end</c>: the trial-ending e-mail (date, amount incl. VAT, how to cancel),
+/// unless the subscription is already cancelled.</item>
 /// <item><c>invoice.payment_failed</c>: logged; the provider retries and e-mails the customer.</item>
 /// <item><c>customer.subscription.updated</c> / <c>.deleted</c>: renewal state and tier; deleted (or ended) → Ended and the
 /// paid role removed.</item>
 /// <item><c>charge.refunded</c>, <c>refund.*</c>: refund rows follow the provider's status; refunds made in the provider
 /// dashboard are recorded too.</item>
 /// </list>
-/// Access starts <b>only</b> when money has arrived, never on session completion alone. A failure marks the event failed and
-/// rethrows, so the provider retries.
+/// A Business subscription (metadata <c>fridgefork_org</c>) never touches a personal role: its state is copied onto the
+/// organization by <see cref="OrganizationBillingSync"/>. A failure marks the event failed and rethrows, so the provider
+/// retries.
 /// </summary>
 public sealed partial class HandlePaymentWebhookHandler(
     IPaymentGateway gateway,
     IBillingStore store,
     SubscriptionAccess access,
+    OrganizationBillingSync organizationSync,
+    IUserAdministration users,
+    IAuditLogWriter audit,
     BillingOptions options,
+    PlansOptions plans,
     TimeProvider timeProvider,
     ILogger<HandlePaymentWebhookHandler> logger)
 {
@@ -103,7 +117,9 @@ public sealed partial class HandlePaymentWebhookHandler(
         PaymentEventKind.PaymentSucceeded => OnPaymentSucceededAsync(evt, now, ct),
         PaymentEventKind.InvoicePaid => OnInvoicePaidAsync(evt, now, ct),
         PaymentEventKind.InvoicePaymentFailed => OnInvoicePaymentFailedAsync(evt),
-        PaymentEventKind.SubscriptionUpdated or PaymentEventKind.SubscriptionDeleted => OnSubscriptionChangedAsync(evt, now, ct),
+        PaymentEventKind.SubscriptionCreated or PaymentEventKind.SubscriptionUpdated or PaymentEventKind.SubscriptionDeleted
+            => OnSubscriptionChangedAsync(evt, now, ct),
+        PaymentEventKind.TrialWillEnd => OnTrialWillEndAsync(evt, ct),
         PaymentEventKind.ChargeRefunded or PaymentEventKind.RefundUpdated => OnRefundAsync(evt, now, ct),
         _ => Task.CompletedTask,
     };
@@ -114,7 +130,10 @@ public sealed partial class HandlePaymentWebhookHandler(
     {
         var checkout = await gateway.GetCheckoutAsync(Require(evt.ObjectId), ct)
             ?? throw new InvalidOperationException("The provider does not know the checkout session yet.");
-        var subscription = await EnsureSubscriptionAsync(checkout, now, ct);
+        var snapshot = checkout is { Mode: RenewalMode.AutoRenew, ProviderSubscriptionId: { } providerSubscriptionId }
+            ? await gateway.GetSubscriptionAsync(providerSubscriptionId, ct)
+            : null;
+        var subscription = await EnsureSubscriptionAsync(checkout, now, ct, snapshot);
         if (subscription is null)
         {
             return;
@@ -168,29 +187,41 @@ public sealed partial class HandlePaymentWebhookHandler(
 
     /// <summary>
     /// The subscription row of a completed checkout: the stored one, or a new one built from the server-side consent (never
-    /// from client data). Null when the checkout is not complete or not ours.
+    /// from client data); for a Business checkout, from the provider metadata naming the organization (the session was
+    /// created by FridgeFork's signed link, and the metadata is read back from the provider). Null when the checkout is not
+    /// complete or not ours. A trialing provider subscription starts the free trial before the confirmation is sent.
     /// </summary>
-    private async Task<Subscription?> EnsureSubscriptionAsync(CheckoutSnapshot checkout, DateTime now, CancellationToken ct)
+    private async Task<Subscription?> EnsureSubscriptionAsync(CheckoutSnapshot checkout, DateTime now, CancellationToken ct, SubscriptionSnapshot? snapshot = null)
     {
         var provider = gateway.Provider;
-        var existing = await store.FindByProviderCheckoutIdAsync(provider, checkout.CheckoutId, ct);
+        var existing = await store.FindByProviderCheckoutIdAsync(provider, checkout.CheckoutId, ct)
+            ?? (checkout.ProviderSubscriptionId is { } subId ? await store.FindByProviderSubscriptionIdAsync(provider, subId, ct) : null);
         if (existing is not null)
         {
             if ((existing.ProviderSubscriptionId is null && checkout.ProviderSubscriptionId is not null)
-                || (existing.ProviderCustomerId is null && checkout.CustomerId is not null))
+                || (existing.ProviderCustomerId is null && checkout.CustomerId is not null)
+                || existing.ProviderCheckoutId is null)
             {
                 existing.ProviderSubscriptionId ??= checkout.ProviderSubscriptionId;
                 existing.ProviderCustomerId ??= checkout.CustomerId;
+                existing.ProviderCheckoutId ??= checkout.CheckoutId;
                 await store.UpdateSubscriptionAsync(existing, ct);
             }
 
-            await LinkAndConfirmAsync(existing, checkout.CheckoutId, ct);
+            await AfterEnsureAsync(existing, checkout.CheckoutId, snapshot, now, ct);
             return existing;
         }
 
         if (!checkout.Completed)
         {
             return null;
+        }
+
+        if (checkout.Metadata is { OrganizationId: { } organizationId } orgMetadata)
+        {
+            var built = await AddOrganizationRowAsync(orgMetadata, organizationId, checkout.CheckoutId, checkout.CustomerId, checkout.ProviderSubscriptionId, checkout.CompletedAt ?? now, ct);
+            await AfterEnsureAsync(built, checkout.CheckoutId, snapshot, now, ct);
+            return built;
         }
 
         var consent = checkout.Metadata is { } metadata
@@ -202,6 +233,23 @@ public sealed partial class HandlePaymentWebhookHandler(
         {
             LogNotOurs(logger, checkout.CheckoutId);
             return null;
+        }
+
+        // The pay link of a prepaid trial: the payment belongs to the trial row the consent was linked to when the link was used.
+        if (string.Equals(consent.WordingVersion, ConsentWording.TrialPayLinkVersion, StringComparison.Ordinal)
+            && consent.SubscriptionId is { } trialId
+            && await store.GetSubscriptionAsync(trialId, ct) is { } trialRow
+            && trialRow.UserId == consent.UserId
+            && trialRow.RenewalMode == RenewalMode.Prepaid)
+        {
+            if (trialRow.ProviderCustomerId is null && checkout.CustomerId is not null)
+            {
+                trialRow.ProviderCustomerId = checkout.CustomerId;
+                await store.UpdateSubscriptionAsync(trialRow, ct);
+            }
+
+            await access.SendConfirmationAsync(trialRow, consent, ct);
+            return trialRow;
         }
 
         var concluded = checkout.CompletedAt ?? now;
@@ -223,10 +271,65 @@ public sealed partial class HandlePaymentWebhookHandler(
                 Status = SubscriptionStatus.PendingStart,
                 ContractConcludedAt = concluded,
                 WithdrawalDeadline = deadline,
+                Region = checkout.Metadata?.Region ?? PriceRegion.Europe,
             },
             ct);
 
-        await LinkAndConfirmAsync(added.Row, checkout.CheckoutId, ct);
+        await AfterEnsureAsync(added.Row, checkout.CheckoutId, snapshot, now, ct);
+        return added.Row;
+    }
+
+    /// <summary>Starts a trial (when the provider says so) and then links + confirms (personal) or syncs (organization).</summary>
+    private async Task AfterEnsureAsync(Subscription subscription, string checkoutId, SubscriptionSnapshot? snapshot, DateTime now, CancellationToken ct)
+    {
+        if (BillingPlans.IsOrganization(subscription))
+        {
+            if (snapshot is not null)
+            {
+                await ApplyOrganizationSnapshotAsync(subscription, snapshot, ended: false, now, ct);
+            }
+
+            return;
+        }
+
+        if (snapshot is not null)
+        {
+            await ApplyTrialAsync(subscription, snapshot, now, ct);
+        }
+
+        await LinkAndConfirmAsync(subscription, checkoutId, ct);
+    }
+
+    /// <summary>A Business subscription row: owned by the company admin who bought it, tied to the organization.</summary>
+    private async Task<Subscription> AddOrganizationRowAsync(
+        CheckoutMetadata metadata,
+        Guid organizationId,
+        string? checkoutId,
+        string? customerId,
+        string? providerSubscriptionId,
+        DateTime concludedAt,
+        CancellationToken ct)
+    {
+        var added = await store.AddSubscriptionIfNewAsync(
+            new Subscription
+            {
+                UserId = metadata.UserId,
+                OrganizationId = organizationId,
+                Provider = gateway.Provider,
+                ProviderCustomerId = customerId,
+                ProviderSubscriptionId = providerSubscriptionId,
+                ProviderCheckoutId = checkoutId,
+                RenewalMode = RenewalMode.AutoRenew,
+                PaymentMethodType = PaymentMethodType.Card,
+                Tier = BillingTier.Business,
+                Period = metadata.Period,
+                Status = SubscriptionStatus.PendingStart,
+                ContractConcludedAt = concludedAt,
+                WithdrawalDeadline = null, // B2B: no consumer withdrawal right
+                Region = metadata.Region,
+                Quantity = 1,
+            },
+            ct);
         return added.Row;
     }
 
@@ -248,22 +351,135 @@ public sealed partial class HandlePaymentWebhookHandler(
         await access.SendConfirmationAsync(subscription, consent, ct);
     }
 
+    /// <summary>
+    /// A personal subscription the provider reports as trialing: <see cref="SubscriptionStatus.Trialing"/> (or
+    /// <see cref="SubscriptionStatus.CancelAtPeriodEnd"/> when cancelled during the trial), <c>TrialEndsAt</c>, and the
+    /// period = the trial. Access is granted (trial end + grace) and <c>TrialUsedAt</c> set when the trial is new or moved.
+    /// A subscription that has payments, or is over, is left alone.
+    /// </summary>
+    private async Task ApplyTrialAsync(Subscription subscription, SubscriptionSnapshot snapshot, DateTime now, CancellationToken ct)
+    {
+        if (snapshot.Status != ProviderSubscriptionStatus.Trialing || snapshot.TrialEnd is not { } trialEnd
+            || BillingPlans.IsOrganization(subscription)
+            || subscription.Status is SubscriptionStatus.Ended or SubscriptionStatus.Withdrawn
+            || await store.HasPaymentsAsync(subscription.Id, ct))
+        {
+            return;
+        }
+
+        var target = snapshot.CancelAtPeriodEnd ? SubscriptionStatus.CancelAtPeriodEnd : SubscriptionStatus.Trialing;
+        var trialMoved = subscription.TrialEndsAt != trialEnd;
+        if (!trialMoved && subscription.Status == target)
+        {
+            return;
+        }
+
+        subscription.Status = target;
+        subscription.TrialEndsAt = trialEnd;
+        subscription.ServiceStartedAt ??= snapshot.CurrentPeriodStart is { } s && s <= now ? s : now;
+        subscription.CurrentPeriodStart ??= snapshot.CurrentPeriodStart ?? now;
+        subscription.CurrentPeriodEnd = trialEnd;
+        subscription.CanceledAt = target == SubscriptionStatus.CancelAtPeriodEnd ? subscription.CanceledAt ?? snapshot.CanceledAt ?? now : null;
+        if (snapshot is { Tier: { } tier, Period: { } period } && tier != BillingTier.Business)
+        {
+            subscription.Tier = tier;
+            subscription.Period = period;
+        }
+
+        await store.UpdateSubscriptionAsync(subscription, ct);
+        if (!trialMoved)
+        {
+            return;
+        }
+
+        _ = await users.MarkTrialUsedAsync(subscription.UserId, now, ct);
+        await access.GrantAsync(subscription, options.AutoRenewAccessUntil(trialEnd), "trial", ct);
+        await audit.WriteAsync(
+            new AuditEntry(
+                null,
+                AuditActions.BillingTrialStarted,
+                "Subscription",
+                subscription.Id.ToString(),
+                null,
+                JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["renewalMode"] = "autoRenew",
+                    ["trialEndsAt"] = Utc.From(trialEnd),
+                })),
+            ct);
+    }
+
+    /// <summary>A Business subscription's provider state → the row (status, trial, period, tier, kitchens) → the organization.</summary>
+    private async Task ApplyOrganizationSnapshotAsync(Subscription subscription, SubscriptionSnapshot snapshot, bool ended, DateTime now, CancellationToken ct)
+    {
+        if (subscription.Status is SubscriptionStatus.Ended or SubscriptionStatus.Withdrawn)
+        {
+            return;
+        }
+
+        subscription.Quantity = Math.Max(1, snapshot.Quantity);
+        if (snapshot.Period is { } period)
+        {
+            subscription.Period = period;
+        }
+
+        subscription.ProviderCustomerId ??= snapshot.CustomerId;
+        if (ended || snapshot.Status == ProviderSubscriptionStatus.Ended)
+        {
+            subscription.Status = SubscriptionStatus.Ended;
+            subscription.CanceledAt ??= snapshot.CanceledAt ?? snapshot.EndedAt ?? now;
+        }
+        else if (snapshot.Status == ProviderSubscriptionStatus.Incomplete)
+        {
+            // No payment and no trial yet: the organization is left alone.
+        }
+        else
+        {
+            if (snapshot.Status == ProviderSubscriptionStatus.Trialing && snapshot.TrialEnd is { } trialEnd)
+            {
+                subscription.TrialEndsAt = trialEnd;
+            }
+
+            subscription.Status = snapshot.CancelAtPeriodEnd ? SubscriptionStatus.CancelAtPeriodEnd
+                : snapshot.Status == ProviderSubscriptionStatus.Trialing ? SubscriptionStatus.Trialing
+                : SubscriptionStatus.Active;
+            subscription.CanceledAt = snapshot.CancelAtPeriodEnd ? subscription.CanceledAt ?? snapshot.CanceledAt ?? now : null;
+            subscription.ServiceStartedAt ??= now;
+            subscription.CurrentPeriodStart = snapshot.CurrentPeriodStart ?? subscription.CurrentPeriodStart;
+            subscription.CurrentPeriodEnd = snapshot.Status == ProviderSubscriptionStatus.Trialing && snapshot.TrialEnd is { } te
+                ? te
+                : snapshot.CurrentPeriodEnd ?? subscription.CurrentPeriodEnd;
+        }
+
+        await store.UpdateSubscriptionAsync(subscription, ct);
+        await organizationSync.SyncAsync(subscription, ct);
+    }
+
     private async Task RecordPrepaidPaymentAsync(Subscription subscription, CheckoutSnapshot checkout, DateTime now, CancellationToken ct)
     {
         var paymentRef = checkout.PaymentRef ?? throw new InvalidOperationException("A paid prepaid checkout has no payment reference yet.");
+        var trialRow = subscription.TrialEndsAt is not null && !await store.HasPaymentsAsync(subscription.Id, ct);
         var start = subscription.ServiceStartsAt is { } startsAt && startsAt > now ? startsAt : now;
 
-        // A new prepaid year bought while another prepaid year of the account still runs (the renewal link) starts when
-        // that one ends, so no paid day is lost; the billing job grants it then.
-        var predecessorEnd = (await store.ListSubscriptionsAsync(subscription.UserId, ct))
-            .Where(s => s.Id != subscription.Id && s.RenewalMode == RenewalMode.Prepaid && s.Status == SubscriptionStatus.Active
-                && s.CurrentPeriodEnd is { } e && e > now)
-            .Select(s => s.CurrentPeriodEnd)
-            .Max();
-        if (predecessorEnd is { } previousEnd && previousEnd > start)
+        if (trialRow)
         {
-            start = previousEnd;
-            subscription.ServiceStartsAt = previousEnd;
+            // A prepaid trial paid through the pay link: the year runs from the trial end (or from now if that is later).
+            start = subscription.TrialEndsAt is { } trialEnd && trialEnd > now ? trialEnd : now;
+        }
+        else
+        {
+            // A new prepaid year bought while another prepaid year of the account still runs (the renewal link) starts when
+            // that one ends, so no paid day is lost; the billing job grants it then.
+            var predecessorEnd = (await store.ListSubscriptionsAsync(subscription.UserId, ct))
+                .Where(s => s.Id != subscription.Id && s.RenewalMode == RenewalMode.Prepaid && s.Status == SubscriptionStatus.Active
+                    && s.CurrentPeriodEnd is { } e && e > now)
+                .Select(s => s.CurrentPeriodEnd)
+                .Max();
+            if (predecessorEnd is { } previousEnd && previousEnd > start)
+            {
+                start = previousEnd;
+                subscription.ServiceStartsAt = previousEnd;
+            }
         }
 
         var end = start.AddYears(1);
@@ -283,7 +499,8 @@ public sealed partial class HandlePaymentWebhookHandler(
                 IsInitial = true,
             },
             ct);
-        if (!added.Added || subscription.Status is SubscriptionStatus.Ended or SubscriptionStatus.Withdrawn)
+        var lapsedTrial = trialRow && subscription.Status == SubscriptionStatus.Ended;
+        if (!added.Added || subscription.Status == SubscriptionStatus.Withdrawn || (subscription.Status == SubscriptionStatus.Ended && !lapsedTrial))
         {
             return;
         }
@@ -291,7 +508,16 @@ public sealed partial class HandlePaymentWebhookHandler(
         subscription.CurrentPeriodStart = start;
         subscription.CurrentPeriodEnd = end;
         subscription.PaymentMethodType = checkout.MethodType ?? subscription.PaymentMethodType;
-        if (start <= now)
+        if (trialRow)
+        {
+            // Access continues without a gap: granted until the paid year's end right away.
+            subscription.Status = SubscriptionStatus.Active;
+            subscription.CanceledAt = null;
+            subscription.ServiceStartedAt ??= now;
+            await store.UpdateSubscriptionAsync(subscription, ct);
+            await access.GrantAsync(subscription, end, "prepaid-trial-paid", ct);
+        }
+        else if (start <= now)
         {
             subscription.Status = SubscriptionStatus.Active;
             subscription.ServiceStartedAt ??= start;
@@ -313,7 +539,7 @@ public sealed partial class HandlePaymentWebhookHandler(
             ?? throw new InvalidOperationException("The provider does not know the invoice yet.");
         if (invoice.ProviderSubscriptionId is null || !invoice.Paid || invoice.AmountGross <= 0m)
         {
-            return; // not a subscription invoice, or the 0 € invoice that opens a deferred-start trial: no access
+            return; // not a subscription invoice, or the 0 € invoice that opens a free trial: nothing granted or revoked
         }
 
         var subscription = await FindOrBuildSubscriptionAsync(invoice.ProviderSubscriptionId, now, ct);
@@ -354,12 +580,18 @@ public sealed partial class HandlePaymentWebhookHandler(
         subscription.CurrentPeriodEnd = invoice.PeriodEnd;
         subscription.ServiceStartedAt ??= invoice.PeriodStart <= now ? invoice.PeriodStart : now;
         subscription.PaymentMethodType = invoice.MethodType ?? subscription.PaymentMethodType;
-        if (subscription.Status == SubscriptionStatus.PendingStart)
+        if (subscription.Status is SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing)
         {
             subscription.Status = SubscriptionStatus.Active;
         }
 
         await store.UpdateSubscriptionAsync(subscription, ct);
+        if (BillingPlans.IsOrganization(subscription))
+        {
+            await organizationSync.SyncAsync(subscription, ct);
+            return;
+        }
+
         // Period end + Billing:AccessGraceDays: a late SEPA debit or a payment retry does not cut access; an ended
         // subscription still revokes at once (customer.subscription.deleted).
         await access.GrantAsync(subscription, options.AutoRenewAccessUntil(invoice.PeriodEnd), isInitial ? "initial" : "renewal", ct);
@@ -384,7 +616,24 @@ public sealed partial class HandlePaymentWebhookHandler(
         }
 
         var ended = evt.Kind == PaymentEventKind.SubscriptionDeleted || snapshot is null || snapshot.Status == ProviderSubscriptionStatus.Ended;
-        if (snapshot is { Tier: { } tier, Period: { } period })
+        if (BillingPlans.IsOrganization(subscription))
+        {
+            if (snapshot is not null)
+            {
+                await ApplyOrganizationSnapshotAsync(subscription, snapshot, ended, now, ct);
+            }
+            else
+            {
+                subscription.Status = SubscriptionStatus.Ended;
+                subscription.CanceledAt ??= now;
+                await store.UpdateSubscriptionAsync(subscription, ct);
+                await organizationSync.SyncAsync(subscription, ct);
+            }
+
+            return;
+        }
+
+        if (snapshot is { Tier: { } tier, Period: { } period } && tier != BillingTier.Business)
         {
             subscription.Tier = tier;
             subscription.Period = period;
@@ -399,14 +648,20 @@ public sealed partial class HandlePaymentWebhookHandler(
             return;
         }
 
-        if (snapshot!.CancelAtPeriodEnd && subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart)
+        if (snapshot!.Status == ProviderSubscriptionStatus.Trialing && !await store.HasPaymentsAsync(subscription.Id, ct))
+        {
+            await ApplyTrialAsync(subscription, snapshot, now, ct);
+            return;
+        }
+
+        if (snapshot.CancelAtPeriodEnd && subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing)
         {
             subscription.Status = SubscriptionStatus.CancelAtPeriodEnd;
             subscription.CanceledAt ??= snapshot.CanceledAt ?? now;
         }
         else if (!snapshot.CancelAtPeriodEnd && subscription.Status == SubscriptionStatus.CancelAtPeriodEnd)
         {
-            subscription.Status = subscription.ServiceStartedAt is null ? SubscriptionStatus.PendingStart : SubscriptionStatus.Active;
+            subscription.Status = SubscriptionMapping.ResumedStatus(subscription, now);
             subscription.CanceledAt = null;
         }
 
@@ -414,8 +669,39 @@ public sealed partial class HandlePaymentWebhookHandler(
     }
 
     /// <summary>
+    /// <c>customer.subscription.trial_will_end</c>: e-mails the trial end, the amount that will be charged then (list price of
+    /// the row's region × quantity, VAT included) and how to cancel. Nothing is sent when the trial was cancelled already or
+    /// the subscription is unknown.
+    /// </summary>
+    private async Task OnTrialWillEndAsync(PaymentEvent evt, CancellationToken ct)
+    {
+        var providerSubscriptionId = Require(evt.ObjectId);
+        var subscription = await store.FindByProviderSubscriptionIdAsync(gateway.Provider, providerSubscriptionId, ct);
+        if (subscription is not { Status: SubscriptionStatus.Trialing })
+        {
+            return;
+        }
+
+        var snapshot = await gateway.GetSubscriptionAsync(providerSubscriptionId, ct);
+        if (snapshot is null || snapshot.CancelAtPeriodEnd || snapshot.Status != ProviderSubscriptionStatus.Trialing)
+        {
+            return;
+        }
+
+        var trialEnd = snapshot.TrialEnd ?? subscription.TrialEndsAt ?? subscription.CurrentPeriodEnd;
+        if (trialEnd is null)
+        {
+            return;
+        }
+
+        var amount = plans.PricesFor(subscription.Region).For(subscription.Tier, subscription.Period) * Math.Max(1, subscription.Quantity);
+        await access.SendTrialEndingAsync(subscription, trialEnd.Value, amount, plans.Currency, ct);
+    }
+
+    /// <summary>
     /// The stored subscription of a provider subscription, or — when its checkout event has not arrived yet — one built from
-    /// the provider subscription's metadata → consent → checkout session.
+    /// the provider subscription's metadata: for Business, straight from it (organization + company admin); else through the
+    /// consent → checkout session.
     /// </summary>
     private async Task<Subscription?> FindOrBuildSubscriptionAsync(
         string providerSubscriptionId, DateTime now, CancellationToken ct, SubscriptionSnapshot? known = null)
@@ -432,6 +718,14 @@ public sealed partial class HandlePaymentWebhookHandler(
             return null;
         }
 
+        if (metadata.OrganizationId is { } organizationId)
+        {
+            var row = await AddOrganizationRowAsync(
+                metadata, organizationId, checkoutId: null, snapshot.CustomerId, providerSubscriptionId, snapshot.CurrentPeriodStart ?? now, ct);
+            await ApplyOrganizationSnapshotAsync(row, snapshot, ended: false, now, ct);
+            return row;
+        }
+
         var consent = await store.GetConsentAsync(metadata.ConsentId, ct);
         if (consent?.CheckoutId is null)
         {
@@ -439,7 +733,7 @@ public sealed partial class HandlePaymentWebhookHandler(
         }
 
         var checkout = await gateway.GetCheckoutAsync(consent.CheckoutId, ct);
-        return checkout is null ? null : await EnsureSubscriptionAsync(checkout, now, ct);
+        return checkout is null ? null : await EnsureSubscriptionAsync(checkout, now, ct, snapshot);
     }
 
     // ------------------------------------------------------------------ Refunds

@@ -72,7 +72,7 @@ public sealed class KitchenMenusApiTests(SqlServerFixture database) : KitchenApi
     [Fact]
     public async Task AProAccount_HasThreeCustomMenus_AndTheFourthIs409WithTheCustomMenuKind()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
         await SaveRecipesAsync(session.AccessToken, ShoppingSeed.Soup);
         for (var i = 0; i < 3; i++)
@@ -91,7 +91,7 @@ public sealed class KitchenMenusApiTests(SqlServerFixture database) : KitchenApi
     [Fact]
     public async Task ConcurrentCreates_NeverGoOverTheCap()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
         await SaveRecipesAsync(session.AccessToken, ShoppingSeed.Soup);
 

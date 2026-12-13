@@ -38,6 +38,7 @@ public sealed class SubscriptionPlanChanges(
             return false;
         }
 
+        BillingPlans.RejectOrganization(subscription);
         if (subscription.RenewalMode != RenewalMode.AutoRenew || subscription.ProviderSubscriptionId is not { } providerId)
         {
             throw new StateConflictException(BillingProblemCodes.SubscriptionNotRenewing, "A prepaid year does not renew: it ends on its own.");

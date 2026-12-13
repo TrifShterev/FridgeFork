@@ -52,6 +52,9 @@ public static class AuditActions
     public const string RoleChanged = "auth.role-changed";
     public const string UserCreated = "users.create";
 
+    /// <summary>An admin changed an account's price region (details: the region before and after).</summary>
+    public const string PriceRegionChanged = "users.price-region";
+
     /// <summary>An admin soft-deleted an account (it can no longer sign in; details: its level).</summary>
     public const string UserSoftDeleted = "users.soft-delete";
 
@@ -108,6 +111,27 @@ public static class AuditActions
 
     /// <summary>A user moved a subscription down (free = renewal stopped; Premium → Pro at renewal) through <c>PUT /me/plan</c>.</summary>
     public const string BillingPlanChangeScheduled = "billing.plan-change-scheduled";
+
+    /// <summary>A free trial started (actor null for a webhook; details: subscription, trial end, renewal mode).</summary>
+    public const string BillingTrialStarted = "billing.trial-started";
+
+    /// <summary>A prepaid trial ended unpaid (actor null; details: subscription, trial end).</summary>
+    public const string BillingTrialLapsed = "billing.trial-lapsed";
+
+    /// <summary>A SuperAdmin sent an organization's company admin a Business checkout link (details: kitchens, period, region).</summary>
+    public const string BusinessCheckoutSent = "organizations.business-checkout-sent";
+
+    /// <summary>A SuperAdmin changed the paid kitchens of a Business subscription (details: <c>from</c>, <c>to</c>).</summary>
+    public const string BusinessKitchensChanged = "organizations.business-kitchens-changed";
+
+    /// <summary>A SuperAdmin cancelled a Business subscription at the period end (details: subscription, ends at).</summary>
+    public const string BusinessCanceled = "organizations.business-canceled";
+
+    /// <summary>
+    /// The organization's Business plan changed from a provider event (actor null; details: plan, kitchens, expiry, status,
+    /// company user limit).
+    /// </summary>
+    public const string BusinessPlanSynced = "organizations.business-plan-synced";
 
     /// <summary>A user accepted changed legal documents (details: the version and the documents; no personal data).</summary>
     public const string LegalAccepted = "account.legal-accepted";

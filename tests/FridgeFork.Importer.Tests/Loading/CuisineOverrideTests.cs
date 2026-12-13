@@ -113,7 +113,7 @@ public sealed class CuisineOverrideTests(ImporterDatabaseFixture database) : IAs
     public async Task SkipsRecipesThatAreNotCatalogue()
     {
         await LoadAsync(CatalogueLoaderTests.Loadable(1, cuisine: "italian"), CatalogueLoaderTests.Loadable(2, cuisine: "italian"));
-        await UpdateAsync("1", r => r.Origin = Origin.Web);
+        await UpdateAsync("1", r => r.Origin = Origin.User);
 
         var changed = await OverrideAsync("nordic", "1", "2");
 

@@ -28,8 +28,11 @@ public interface IBillingStore
 
     /// <summary>
     /// The user's <b>current</b> subscription: the newest (by <see cref="Subscription.ContractConcludedAt"/>) whose status is
-    /// <see cref="SubscriptionStatus.PendingStart"/>, <see cref="SubscriptionStatus.Active"/> or
-    /// <see cref="SubscriptionStatus.CancelAtPeriodEnd"/>; null when there is none.
+    /// <see cref="SubscriptionStatus.PendingStart"/>, <see cref="SubscriptionStatus.Trialing"/>,
+    /// <see cref="SubscriptionStatus.Active"/> or <see cref="SubscriptionStatus.CancelAtPeriodEnd"/>; null when there is
+    /// none. A Business subscription (<see cref="Subscription.OrganizationId"/> set) counts for the company admin it was
+    /// bought by (its <see cref="Subscription.UserId"/>); the handlers refuse consumer actions on it (409
+    /// <c>organization-subscription</c>).
     /// </summary>
     Task<Subscription?> FindCurrentSubscriptionAsync(Guid userId, CancellationToken cancellationToken);
 
@@ -231,6 +234,26 @@ public interface IBillingStore
     /// job sends nothing, so a reminder can never go out twice. domain-data: return true from <c>BillingStore</c>.
     /// </summary>
     bool SupportsRenewalReminderClaims => false;
+
+    // ------------------------------------------------------------------ Trials and Business (W3c; domain-data implements in W3d)
+    // Default bodies keep the solution building before BillingStore implements them; each default is a safe "none".
+
+    /// <summary>
+    /// Every subscription of the organization (<see cref="Subscription.OrganizationId"/> = <paramref name="organizationId"/>),
+    /// any status, newest <see cref="Subscription.ContractConcludedAt"/> first (uses the filtered index on OrganizationId).
+    /// <b>Default: none</b> (domain-data: implement in <c>BillingStore</c>).
+    /// </summary>
+    Task<IReadOnlyList<Subscription>> ListOrganizationSubscriptionsAsync(Guid organizationId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Subscription>>([]);
+
+    /// <summary>
+    /// Prepaid trials (no Stripe subscription; MobilePay / bank transfer): <see cref="SubscriptionStatus.Trialing"/>,
+    /// <see cref="Subscription.RenewalMode"/> = Prepaid, <see cref="Subscription.TrialEndsAt"/> in [<paramref name="fromUtc"/>,
+    /// <paramref name="toUtc"/>), oldest trial end first, at most <paramref name="max"/>. Used for the pay-link e-mails
+    /// (trials still running) and for ending unpaid trials (trial end already passed). <b>Default: none</b>.
+    /// </summary>
+    Task<IReadOnlyList<Subscription>> ListPrepaidTrialsAsync(DateTime fromUtc, DateTime toUtc, int max, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Subscription>>([]);
 }
 
 /// <summary>The stored row of an insert-if-new.</summary>

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useIsSignedIn } from '../../api/authToken';
 import { getGetMySubscriptionQueryKey, useGetMySubscription } from '../../api/generated/endpoints/billing/billing';
 import type { MySubscriptionResponse } from '../../api/generated/model/mySubscriptionResponse';
+import { RenewalMode } from '../../api/generated/model/renewalMode';
 import { SubscriptionStatus } from '../../api/generated/model/subscriptionStatus';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -19,7 +20,12 @@ const MAX_POLLS = 30;
 
 function isReady(data: MySubscriptionResponse | undefined): boolean {
   const status = data?.subscription?.status;
-  return status === SubscriptionStatus.active || status === SubscriptionStatus.pendingStart || status === SubscriptionStatus.cancelAtPeriodEnd;
+  return (
+    status === SubscriptionStatus.active ||
+    status === SubscriptionStatus.trialing ||
+    status === SubscriptionStatus.pendingStart ||
+    status === SubscriptionStatus.cancelAtPeriodEnd
+  );
 }
 
 /**
@@ -76,7 +82,11 @@ export function CheckoutReturnPage() {
           <p className={styles.success} data-cy="billing-return-done-text">
             {subscription.status === SubscriptionStatus.pendingStart
               ? t('billing.return.pendingStart', { date: subscription.serviceStartsAt ? formatDate(lang, subscription.serviceStartsAt) : '' })
-              : t('billing.return.active', { plan: t(`plans.${subscription.plan}.title`) })}
+              : subscription.status === SubscriptionStatus.trialing
+                ? subscription.renewalMode === RenewalMode.prepaid
+                  ? t('billing.return.trialPrepaid', { date: subscription.trialEndsAt ? formatDate(lang, subscription.trialEndsAt) : '' })
+                  : t('billing.return.trialing', { plan: t(`plans.${subscription.plan}.title`), date: subscription.trialEndsAt ? formatDate(lang, subscription.trialEndsAt) : '' })
+                : t('billing.return.active', { plan: t(`plans.${subscription.plan}.title`) })}
           </p>
           <div className={styles.actions}>
             <ButtonLink to={accountLink} variant="primary" size="lg" data-cy="billing-return-account">

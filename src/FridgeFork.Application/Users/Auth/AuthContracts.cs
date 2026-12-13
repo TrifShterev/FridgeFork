@@ -39,6 +39,10 @@ namespace FridgeFork.Application.Users.Auth;
 /// company (<c>PUT /me/plan</c> and <c>POST /me/plan-request</c> answer 403 <c>plan-managed-by-company</c>).
 /// </param>
 /// <param name="CreatedAt">When the account was created (UTC; "Member since"), or null when unknown.</param>
+/// <param name="PriceRegion">
+/// The account's price list (<c>europe</c> or <c>bulgaria</c>): set once at registration from the sign-up country, never by
+/// a profile edit (only an Admin changes it). <c>GET /plans</c> and checkout use it for a signed-in caller.
+/// </param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -59,7 +63,8 @@ public sealed record CurrentUserDto(
     string? AcceptedLegalVersion,
     PendingLegalDto? PendingLegal,
     CompanyMembershipDto? Company,
-    DateTimeOffset? CreatedAt)
+    DateTimeOffset? CreatedAt,
+    Domain.Billing.PriceRegion PriceRegion)
 {
     public static CurrentUserDto From(
         UserAccount account,
@@ -91,7 +96,8 @@ public sealed record CurrentUserDto(
             account.AcceptedLegalVersion,
             LegalDocuments.PendingLegalFor(account.AcceptedConsents),
             CompanyMembershipDto.From(account),
-            account.CreatedAt);
+            account.CreatedAt,
+            account.PriceRegion);
     }
 }
 
@@ -100,14 +106,37 @@ public sealed record CurrentUserDto(
 /// <param name="Name">The company name (plain text).</param>
 /// <param name="IsCompanyAdmin">True when this account is the company's admin (the Company area; see <c>capabilities.canManageCompanyUsers</c>).</param>
 /// <param name="IsActive">False when the SuperAdmin deactivated the organization: the company tools are closed; membership and shared recipes stay.</param>
-public sealed record CompanyMembershipDto(Guid OrganizationId, string Name, bool IsCompanyAdmin, bool IsActive)
+/// <param name="Plan">The organization's plan (<c>none</c> or <c>business</c>).</param>
+/// <param name="BusinessKitchens">The kitchens the Business plan is paid for, or null.</param>
+/// <param name="BusinessExpiresAt">When the Business plan ends (UTC), or null.</param>
+/// <param name="BusinessActive">
+/// True while the Business plan gives every member Business limits and Premium features (plan <c>business</c>, the
+/// organization active and <c>businessExpiresAt</c> in the future); same as <c>capabilities.hasBusinessPlan</c>.
+/// </param>
+public sealed record CompanyMembershipDto(
+    Guid OrganizationId,
+    string Name,
+    bool IsCompanyAdmin,
+    bool IsActive,
+    Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
+    int? BusinessKitchens = null,
+    DateTimeOffset? BusinessExpiresAt = null,
+    bool BusinessActive = false)
 {
     /// <summary>The account's membership, or null when it belongs to no organization.</summary>
     public static CompanyMembershipDto? From(UserAccount account)
     {
         ArgumentNullException.ThrowIfNull(account);
         return account.OrganizationId is { } organizationId
-            ? new CompanyMembershipDto(organizationId, account.OrganizationName ?? string.Empty, account.IsCompanyAdmin, account.OrganizationActive)
+            ? new CompanyMembershipDto(
+                organizationId,
+                account.OrganizationName ?? string.Empty,
+                account.IsCompanyAdmin,
+                account.OrganizationActive,
+                account.OrganizationPlan,
+                account.BusinessKitchens,
+                account.BusinessExpiresAt,
+                account.BusinessPlanActive)
             : null;
     }
 }

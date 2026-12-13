@@ -216,6 +216,21 @@
   <data name="Title.MainFridge" xml:space="preserve">
     <value>Pääjääkaappia ei voi nimetä uudelleen eikä poistaa.</value>
   </data>
+  <data name="Title.OrganizationSubscription" xml:space="preserve">
+    <value>Tämä on yrityksesi Business-tilaus. FridgeFork hallinnoi sitä: ota yhteyttä muuttaaksesi tai peruuttaaksesi sen.</value>
+  </data>
+  <data name="Title.NoCompanyAdmin" xml:space="preserve">
+    <value>Organisaatiolla ei ole aktiivista yrityksen ylläpitäjää, jolle linkki lähetettäisiin.</value>
+  </data>
+  <data name="Title.BusinessSubscriptionExists" xml:space="preserve">
+    <value>Organisaatiolla on jo voimassa oleva Business-tilaus.</value>
+  </data>
+  <data name="Title.NoBusinessSubscription" xml:space="preserve">
+    <value>Organisaatiolla ei ole voimassa olevaa Business-tilausta.</value>
+  </data>
+  <data name="Title.OrganizationInactive" xml:space="preserve">
+    <value>Organisaatio on poistettu käytöstä.</value>
+  </data>
   <data name="Title.RatingOwnRecipe" xml:space="preserve">
     <value>Et voi arvioida omaa reseptiäsi. Anna muiden kokkien päättää.</value>
   </data>

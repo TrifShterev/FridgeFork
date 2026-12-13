@@ -129,20 +129,6 @@ public sealed class AiRoutingParityTests
         }
     }
 
-    [Theory]
-    [InlineData(AiOptionScenarios.Defaults)]
-    [InlineData(AiOptionScenarios.Overridden)]
-    public void WebRecipeSearch_IsSeededDisabled_WithTheWebSearchModels(string scenario)
-    {
-        var options = AiOptionScenarios.Build(scenario);
-        var route = Resolve(options, AiFeatureKeys.WebRecipeSearch);
-
-        route.Enabled.ShouldBeFalse();
-        route.IsAvailable.ShouldBeFalse();
-        route.Primary.Slug.ShouldBe(options.WebSearchModel);
-        route.Fallback?.Slug.ShouldBe(options.FallbackModel);
-    }
-
     [Fact]
     public void SeededDefaults_AreTheDocumentedModels()
     {

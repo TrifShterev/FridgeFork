@@ -178,8 +178,7 @@ export function LandingPage() {
                   commentCount={recipe.commentCount}
                   {...cardRating(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
-                  isWebRecipe={recipe.origin === 'web'}
-                  isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+                  isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
                   data-cy="landing-example"
                 />
               ))}

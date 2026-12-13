@@ -55,7 +55,6 @@ public sealed class AiModelIdAnchorTests
     [Theory]
     [InlineData("InstantModel")]
     [InlineData("ClassificationModel")]
-    [InlineData("WebSearchModel")]
     [InlineData("FallbackModel")]
     public void OpenRouterSlug_WithATrailingLineFeed_FailsWithAMessageNamingTheSetting(string setting)
     {

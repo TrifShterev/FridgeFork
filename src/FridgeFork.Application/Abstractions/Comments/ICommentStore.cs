@@ -204,7 +204,7 @@ public sealed record CommentModeration(
 /// <summary>The recipe behind a comment.</summary>
 /// <param name="Id">Recipe id.</param>
 /// <param name="Slug">Recipe slug (for the e-mail link and the admin list).</param>
-/// <param name="Origin">Catalogue, Web or User.</param>
+/// <param name="Origin">Catalogue or User.</param>
 /// <param name="Visibility">Recipe visibility.</param>
 /// <param name="AuthorId"><c>Recipe.AuthorId</c> (set on User recipes; null otherwise or once the author's account is erased).</param>
 /// <param name="Statuses">The status of every translation row, keyed by language (as in <c>RecipeDetailRecord.Statuses</c>).</param>

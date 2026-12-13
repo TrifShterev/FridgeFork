@@ -227,8 +227,8 @@ public sealed class AdminAiAccessAndSettingsApiTests(SqlServerFixture database) 
         (Primary("detect-fridge-products"), Fallback("detect-fridge-products")).ShouldBe((Gemini, Gemma));
         (Primary("bulk-translate"), Fallback("bulk-translate")).ShouldBe((LunaBatch, Gemma));
         (Primary("bulk-shop-hints"), Fallback("bulk-shop-hints")).ShouldBe((LunaBatch, Gemma));
-        items["web-recipe-search"].GetProperty("enabled").GetBoolean().ShouldBeFalse();
-        items.Values.Where(i => i.GetProperty("key").GetString() != "web-recipe-search").ShouldAllBe(i => i.GetProperty("enabled").GetBoolean() && i.GetProperty("existing").GetBoolean());
+        items.ContainsKey("web-recipe-search").ShouldBeFalse("the web search feature was removed");
+        items.Values.ShouldAllBe(i => i.GetProperty("enabled").GetBoolean() && i.GetProperty("existing").GetBoolean());
     }
 
     [Fact]

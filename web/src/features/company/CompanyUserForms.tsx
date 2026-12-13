@@ -19,6 +19,7 @@ import { useModalDirty } from '../../ui/Modal/modalContext';
 import { Select } from '../../ui/Select/Select';
 import { useToast } from '../../ui/Toast/toastContext';
 import { NewPasswordField } from '../auth/NewPasswordField';
+import { OptionalCountrySelect } from '../admin/OptionalCountrySelect';
 import { passwordMeetsRules } from '../auth/passwordRules';
 import styles from '../admin/AdminUsers.module.css';
 import { describeCompanyError, invalidateCompany } from './companyErrors';
@@ -73,8 +74,9 @@ export function CreateCompanyUserForm({ onDone }: CreateCompanyUserFormProps) {
   const [displayName, setDisplayName] = useState('');
   const [plan, setPlan] = useState<CompanyPlan>(CompanyPlan.user);
   const [password, setPassword] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [errors, setErrors] = useState<CreateErrors>({});
-  useModalDirty(email !== '' || displayName !== '' || password !== '' || plan !== CompanyPlan.user);
+  useModalDirty(email !== '' || displayName !== '' || password !== '' || countryCode !== '' || plan !== CompanyPlan.user);
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -87,7 +89,7 @@ export function CreateCompanyUserForm({ onDone }: CreateCompanyUserFormProps) {
     if (Object.keys(next).length > 0) return;
 
     create.mutate(
-      { data: { email: trimmedEmail, displayName: displayName.trim() === '' ? null : displayName.trim(), plan, password } },
+      { data: { email: trimmedEmail, displayName: displayName.trim() === '' ? null : displayName.trim(), plan, password, ...(countryCode === '' ? {} : { countryCode }) } },
       {
         onSuccess: () => {
           toast.show({ message: t('company.create.created'), tone: 'success', 'data-cy': 'company-users-created-toast' });
@@ -138,6 +140,7 @@ export function CreateCompanyUserForm({ onDone }: CreateCompanyUserFormProps) {
         }}
         data-cy="company-users-create-plan"
       />
+      <OptionalCountrySelect value={countryCode} onChange={setCountryCode} data-cy="company-users-create-country" />
       <NewPasswordField
         label={t('company.create.password')}
         value={password}

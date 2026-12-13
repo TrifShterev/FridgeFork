@@ -1,54 +1,132 @@
+using FluentValidation;
+using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Common;
+using FridgeFork.Application.Features;
 using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.ShoppingBasket;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Features;
 using FridgeFork.Domain.Users;
 
 namespace FridgeFork.Application.Users;
 
 /// <summary>
-/// The <c>Plans</c> configuration section: Pro and Premium prices. Registered as a singleton by the API (bound from
-/// configuration), with these defaults when the section is missing. The web app never hard-codes a price: it reads
-/// <c>GET /plans</c>.
+/// The <c>Plans</c> configuration section: the regional, <b>VAT-inclusive</b> (gross) prices of Pro, Premium and Business,
+/// the free-trial length and the region rules. Registered as a singleton by the API (read lazily from configuration), with
+/// these defaults when the section or a value is missing; the defaults equal <c>appsettings.json</c> and the Stripe prices
+/// made by <c>docs/billing/stripe-setup.ps1</c>. The web app never hard-codes a price: it reads <c>GET /plans</c>.
 /// </summary>
 public sealed record PlansOptions
 {
     public const string SectionName = "Plans";
 
-    /// <summary>Pro monthly price (<c>Plans:MonthlyPrice</c>, default 4.99).</summary>
-    public decimal MonthlyPrice { get; init; } = 4.99m;
-
-    /// <summary>
-    /// Premium monthly price (<c>Plans:PremiumMonthlyPrice</c>, default 99). The yearly Premium plan keeps the yearly
-    /// discount; its full yearly amount is meant to be shown only at checkout (the app shows the monthly equivalent).
-    /// </summary>
-    public decimal PremiumMonthlyPrice { get; init; } = 99m;
-
-    /// <summary>
-    /// The yearly plans' discount on 12 months, in percent (<c>Plans:YearlyDiscountPercent</c>, default 10). Applies to
-    /// Pro and Premium alike.
-    /// </summary>
-    public decimal YearlyDiscountPercent { get; init; } = 10m;
-
-    /// <summary>
-    /// The yearly Premium plan's price per month (<c>Plans:PremiumYearlyMonthlyPrice</c>, default 89): when set, Premium
-    /// yearly costs exactly this × 12 (1,068 with the default) and its discount percent is computed from it (rounded to a
-    /// whole percent) instead of <see cref="YearlyDiscountPercent"/>. Null: Premium yearly uses the yearly discount like Pro.
-    /// </summary>
-    public decimal? PremiumYearlyMonthlyPrice { get; init; } = 89m;
-
     /// <summary>ISO 4217 currency (<c>Plans:Currency</c>, default EUR).</summary>
     public string Currency { get; init; } = "EUR";
 
+    /// <summary>The free trial of every paid plan, in days (<c>Plans:TrialDays</c>, default 7).</summary>
+    public int TrialDays { get; init; } = 7;
+
+    /// <summary>The region of everyone no rule below matches (<c>Plans:DefaultRegion</c>, default Europe).</summary>
+    public PriceRegion DefaultRegion { get; init; } = PriceRegion.Europe;
+
     /// <summary>
-    /// The VAT rate of the "incl. VAT" estimates on <c>GET /plans</c> (<c>Plans:DisplayVatRatePercent</c>, default 25.5, the
-    /// Finnish rate). The prices above are without VAT (the Stripe prices are tax-exclusive); the exact VAT for the buyer's
-    /// country comes from the checkout quote.
+    /// Registration country (ISO 3166-1 alpha-2) → region (<c>Plans:RegionByCountry</c>, default <c>{ "BG": "Bulgaria" }</c>).
+    /// Used when an account is created (and for a guest's <c>?country=</c>); a later profile edit never changes an account's region.
     /// </summary>
-    public decimal DisplayVatRatePercent { get; init; } = 25.5m;
+    public Dictionary<string, PriceRegion> RegionByCountry { get; init; } =
+        new(StringComparer.OrdinalIgnoreCase) { ["BG"] = PriceRegion.Bulgaria };
+
+    /// <summary>Request language → region, for guests only (<c>Plans:RegionByLanguage</c>, default <c>{ "bg": "Bulgaria" }</c>).</summary>
+    public Dictionary<string, PriceRegion> RegionByLanguage { get; init; } =
+        new(StringComparer.OrdinalIgnoreCase) { ["bg"] = PriceRegion.Bulgaria };
+
+    /// <summary>The gross prices per region (<c>Plans:Regions:{Europe,Bulgaria}:{Pro,Premium,Business}:{Monthly,Yearly}</c>).</summary>
+    public RegionalPlanPrices Regions { get; init; } = new();
+
+    /// <summary>The region of a country; <see cref="DefaultRegion"/> when the country is null or unmapped.</summary>
+    public PriceRegion RegionForCountry(string? countryCode) =>
+        !string.IsNullOrWhiteSpace(countryCode)
+        && RegionByCountry is not null
+        && RegionByCountry.TryGetValue(countryCode.Trim(), out var region)
+        && Enum.IsDefined(region)
+            ? region
+            : DefaultRegion;
+
+    /// <summary>The region of a guest's request language; <see cref="DefaultRegion"/> when no language was named or it is unmapped.</summary>
+    public PriceRegion RegionForLanguage(Language? language) =>
+        language is { } lang
+        && RegionByLanguage is not null
+        && RegionByLanguage.TryGetValue(lang.ToCode(), out var region)
+        && Enum.IsDefined(region)
+            ? region
+            : DefaultRegion;
+
+    /// <summary>The price list of <paramref name="region"/> (Europe for any other value).</summary>
+    public PlanPriceList PricesFor(PriceRegion region) =>
+        (region == PriceRegion.Bulgaria ? Regions?.Bulgaria : Regions?.Europe) ?? new PlanPriceList();
+}
+
+/// <summary>The price lists of the two regions. Each default is that region's real price list.</summary>
+public sealed record RegionalPlanPrices
+{
+    /// <summary><c>Plans:Regions:Europe</c>: Pro 4.99 / 49.99, Premium 8.99 / 89.99, Business 99.99 / 999 (per kitchen).</summary>
+    public PlanPriceList Europe { get; init; } = new()
+    {
+        Pro = new TierPrices { Monthly = 4.99m, Yearly = 49.99m },
+        Premium = new TierPrices { Monthly = 8.99m, Yearly = 89.99m },
+        Business = new TierPrices { Monthly = 99.99m, Yearly = 999m },
+    };
+
+    /// <summary><c>Plans:Regions:Bulgaria</c>: Pro 2.99 / 29.99, Premium 5.99 / 59.99, Business 59.99 / 599 (per kitchen).</summary>
+    public PlanPriceList Bulgaria { get; init; } = new()
+    {
+        Pro = new TierPrices { Monthly = 2.99m, Yearly = 29.99m },
+        Premium = new TierPrices { Monthly = 5.99m, Yearly = 59.99m },
+        Business = new TierPrices { Monthly = 59.99m, Yearly = 599m },
+    };
+}
+
+/// <summary>One region's gross prices (VAT included).</summary>
+public sealed record PlanPriceList
+{
+    /// <summary>Pro (default: the Europe prices).</summary>
+    public TierPrices Pro { get; init; } = new() { Monthly = 4.99m, Yearly = 49.99m };
+
+    /// <summary>Premium (default: the Europe prices).</summary>
+    public TierPrices Premium { get; init; } = new() { Monthly = 8.99m, Yearly = 89.99m };
+
+    /// <summary>Business, per kitchen (default: the Europe prices).</summary>
+    public TierPrices Business { get; init; } = new() { Monthly = 99.99m, Yearly = 999m };
+
+    /// <summary>The gross price of one unit of a tier for a period.</summary>
+    public decimal For(BillingTier tier, BillingPeriod period)
+    {
+        var prices = tier switch
+        {
+            BillingTier.Premium => Premium,
+            BillingTier.Business => Business,
+            _ => Pro,
+        } ?? new TierPrices();
+        return period == BillingPeriod.Yearly ? prices.Yearly : prices.Monthly;
+    }
+}
+
+/// <summary>The monthly and yearly gross price of one tier (fixed amounts; the yearly one is not computed from a discount).</summary>
+public sealed record TierPrices
+{
+    /// <summary>The price of one month.</summary>
+    public decimal Monthly { get; init; }
+
+    /// <summary>The price of one year.</summary>
+    public decimal Yearly { get; init; }
 }
 
 /// <summary>
 /// The plan chosen at sign-up or in the account. On the wire: <c>free</c>, <c>proMonthly</c>, <c>proYearly</c>,
-/// <c>premiumMonthly</c>, <c>premiumYearly</c>.
+/// <c>premiumMonthly</c>, <c>premiumYearly</c>, <c>businessMonthly</c>, <c>businessYearly</c>. The Business choices only name
+/// prices (<c>GET /plans</c>): Business is sold to organizations, so they are never requestable and never a consumer
+/// checkout plan.
 /// </summary>
 public enum PlanChoice
 {
@@ -58,6 +136,12 @@ public enum PlanChoice
     ProYearly = 2,
     PremiumMonthly = 3,
     PremiumYearly = 4,
+
+    /// <summary>Business, monthly, per kitchen (organizations only).</summary>
+    BusinessMonthly = 5,
+
+    /// <summary>Business, yearly, per kitchen (organizations only).</summary>
+    BusinessYearly = 6,
 }
 
 /// <summary>The paid levels of the role ladder (Pro, Premium): the only ones with a plan expiry (<c>ProExpiresAt</c>).</summary>
@@ -76,7 +160,7 @@ public static class PlanChoices
     /// <summary>
     /// The stored request for a choice: <see cref="RequestedPlan.None"/> for <see cref="PlanChoice.Free"/>, otherwise the
     /// <see cref="RequestedPlan"/> of the same name (the two enums share their names). A choice the stored enum does not
-    /// know yet also gives None; <see cref="IsRequestable"/> rejects it before it gets here.
+    /// know (Business) also gives None; <see cref="IsRequestable"/> rejects it before it gets here.
     /// </summary>
     public static RequestedPlan ToRequestedPlan(this PlanChoice plan) =>
         plan != PlanChoice.Free
@@ -107,49 +191,64 @@ public static class PlanChoices
     }
 }
 
-/// <summary>One plan price.</summary>
-/// <param name="Plan">proMonthly, proYearly, premiumMonthly or premiumYearly.</param>
-/// <param name="Price">What is charged per period (2 decimals).</param>
+/// <summary>One plan price. Every amount <b>includes VAT</b>: the buyer pays exactly this, whatever the country.</summary>
+/// <param name="Plan">proMonthly, proYearly, premiumMonthly, premiumYearly, businessMonthly or businessYearly.</param>
+/// <param name="Price">What is charged per period, VAT included (2 decimals). Business: per kitchen.</param>
 /// <param name="Period">The billing period: <c>month</c> or <c>year</c>.</param>
-/// <param name="MonthlyEquivalent">The price per month (2 decimals): the yearly price ÷ 12 for the yearly plan.</param>
-/// <param name="DiscountPercent">The discount on 12 monthly payments, in percent (0 for monthly).</param>
-/// <param name="PriceInclVat">
-/// <paramref name="Price"/> with VAT at <c>displayVatRatePercent</c> (2 decimals): an estimate for the plans page ("incl. VAT"); the
-/// exact VAT for the buyer's country comes from the checkout quote.
+/// <param name="MonthlyEquivalent">The price per month (2 decimals): the yearly price ÷ 12 for a yearly plan.</param>
+/// <param name="SavePercent">
+/// The saving of the yearly plan against 12 monthly payments, a whole percent: round((1 − yearly ÷ (12 × monthly)) × 100),
+/// half away from zero (Pro Europe 17, Pro Bulgaria 16). 0 for monthly plans.
 /// </param>
-/// <param name="MonthlyEquivalentInclVat"><paramref name="MonthlyEquivalent"/> with the same VAT estimate (2 decimals).</param>
 public sealed record PlanPriceDto(
     PlanChoice Plan,
     decimal Price,
     string Period,
     decimal MonthlyEquivalent,
-    decimal DiscountPercent,
-    decimal PriceInclVat,
-    decimal MonthlyEquivalentInclVat);
+    int SavePercent);
 
-/// <summary>The Pro and Premium prices (<c>GET /api/v1/plans</c>).</summary>
+/// <summary>The plan prices of one region and every plan's limits (<c>GET /api/v1/plans</c>).</summary>
 /// <param name="Currency">ISO 4217 currency, e.g. <c>EUR</c>. Format the amounts with <c>Intl.NumberFormat</c>.</param>
+/// <param name="Region">
+/// The price list used: <c>bulgaria</c> or <c>europe</c>. A signed-in caller always gets their account's region (set at
+/// registration); a guest gets the region of <c>country</c> when given, else of the request language (<c>bg</c> →
+/// Bulgaria), else Europe.
+/// </param>
+/// <param name="PricesIncludeVat">Always true: show "incl. VAT"; the checkout charges exactly these amounts.</param>
+/// <param name="TrialDays">The free trial of every paid plan, in days ("7 days free, then …").</param>
 /// <param name="ProMonthly">The monthly Pro plan.</param>
 /// <param name="ProYearly">The yearly Pro plan.</param>
 /// <param name="PremiumMonthly">The monthly Premium plan.</param>
 /// <param name="PremiumYearly">The yearly Premium plan.</param>
-/// <param name="Limits">The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.</param>
-/// <param name="DisplayVatRatePercent">The VAT rate of the "incl. VAT" estimates (<c>Plans:DisplayVatRatePercent</c>, default 25.5, Finland): say "final VAT at checkout".</param>
-/// <param name="CheckoutEnabled">True when plans can be bought online (Subscribe → checkout); false keeps the "request a plan" flow.</param>
+/// <param name="BusinessMonthly">The monthly Business plan, per kitchen (an onboarding fee is agreed and invoiced separately).</param>
+/// <param name="BusinessYearly">The yearly Business plan, per kitchen.</param>
 /// <param name="SnapFridgeAvailable">
 /// True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off
 /// or in a limited beta (<c>SnapFridge:MinLevel</c> above Pro): then do not list it as a plan benefit.
 /// </param>
+/// <param name="Limits">The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.</param>
+/// <param name="CheckoutEnabled">True when plans can be bought online (Subscribe → checkout); false keeps the "request a plan" flow.</param>
+/// <param name="ShopTheForkEnabled">
+/// True while "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller: show its comparison row only then.
+/// A signed-in caller gets their effective switch (the same value as <c>capabilities.smartBasketEnabled</c> on
+/// <c>GET /me</c>: their company's override while active, else the global switch); a guest gets the global switch (the
+/// Admin-saved switch, else <c>ShoppingBasket:Enabled</c>). Plan rules (Pro and above) apply on top.
+/// </param>
 public sealed record PlansResponse(
     string Currency,
+    PriceRegion Region,
+    bool PricesIncludeVat,
+    int TrialDays,
     PlanPriceDto ProMonthly,
     PlanPriceDto ProYearly,
     PlanPriceDto PremiumMonthly,
     PlanPriceDto PremiumYearly,
+    PlanPriceDto BusinessMonthly,
+    PlanPriceDto BusinessYearly,
     bool SnapFridgeAvailable,
     PlansLimitsDto Limits,
-    decimal DisplayVatRatePercent,
-    bool CheckoutEnabled);
+    bool CheckoutEnabled,
+    bool ShopTheForkEnabled);
 
 /// <summary>The limits of one plan. Every number is per account; <b>null</b> means unlimited and <b>0</b> not included.</summary>
 /// <param name="RecipeSpins">Recipe spins ("Spin the fork!") per rolling 24 hours.</param>
@@ -172,107 +271,198 @@ public sealed record PlanLimitsDto(
     int? PlannerDaysAhead,
     int? ExtraFridges);
 
-/// <summary>The limits of the Free, Pro and Premium plans (Admin and above are unlimited and not listed).</summary>
+/// <summary>The limits of the Free, Pro, Premium and Business plans (Admin and above are unlimited and not listed).</summary>
 /// <param name="Free">A free account.</param>
 /// <param name="Pro">Pro.</param>
 /// <param name="Premium">Premium.</param>
-public sealed record PlansLimitsDto(PlanLimitsDto Free, PlanLimitsDto Pro, PlanLimitsDto Premium);
+/// <param name="Business">Business: each account (kitchen) of a Business organization, its company admin included.</param>
+public sealed record PlansLimitsDto(PlanLimitsDto Free, PlanLimitsDto Pro, PlanLimitsDto Premium, PlanLimitsDto Business);
+
+/// <summary>The input of <c>GET /api/v1/plans</c>.</summary>
+/// <param name="Language">The language the request named (<c>?lang=</c>, then <c>Accept-Language</c>), or null when it named none.</param>
+/// <param name="Country">
+/// <c>?country=</c>: a two-letter country (the sign-up wizard's chosen country), or null. Honoured for guests only; a
+/// signed-in caller always gets their account's region.
+/// </param>
+public sealed record GetPlansQuery(Language? Language, string? Country);
+
+/// <summary>Rules for <see cref="GetPlansQuery"/>: <c>country</c> is null or two letters.</summary>
+public sealed class GetPlansQueryValidator : AbstractValidator<GetPlansQuery>
+{
+    public GetPlansQueryValidator()
+    {
+        RuleFor(q => q.Country)
+            .Matches(@"\A[A-Za-z]{2}\z")
+            .WithMessage("'country' must be two letters (ISO 3166-1 alpha-2).")
+            .When(q => q.Country is not null);
+    }
+}
+
+/// <summary>Which price region a caller sees (the strict user rule of 2026-12-13, plan §3.3).</summary>
+public static class PriceRegions
+{
+    /// <summary>
+    /// The region of a <b>guest</b>: the region of <paramref name="country"/> when given (the sign-up wizard), else of the
+    /// request <paramref name="language"/> (<c>bg</c> → Bulgaria), else <see cref="PlansOptions.DefaultRegion"/>. Never an
+    /// IP lookup.
+    /// </summary>
+    public static PriceRegion ForGuest(PlansOptions options, Language? language, string? country)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return string.IsNullOrWhiteSpace(country) ? options.RegionForLanguage(language) : options.RegionForCountry(country);
+    }
+
+    /// <summary>A country entered for an account, trimmed and upper case; null when blank.</summary>
+    public static string? NormalizeCountry(string? countryCode) =>
+        string.IsNullOrWhiteSpace(countryCode) ? null : countryCode.Trim().ToUpperInvariant();
+
+    /// <summary>The wire name of a region (<c>europe</c>, <c>bulgaria</c>), as in audit details.</summary>
+    public static string WireName(this PriceRegion region) => region == PriceRegion.Bulgaria ? "bulgaria" : "europe";
+}
 
 /// <summary>
-/// Use case: the Pro and Premium prices and every plan's limits. Pro: yearly = round(monthly × 12 × (1 − discount ÷ 100),
-/// 2) and its monthly equivalent = round(yearly ÷ 12, 2), both rounded half away from zero on <see cref="decimal"/> (no
-/// binary floating point): with the defaults Pro 4.99 → 53.89 a year, 4.49 a month. Premium monthly is
-/// <see cref="PlansOptions.PremiumMonthlyPrice"/> (99); Premium yearly is <see cref="PlansOptions.PremiumYearlyMonthlyPrice"/>
-/// × 12 when that is set (89 → 1,068 a year, 89 a month, a discount of round((1 − 89 ÷ 99) × 100) = 10 %), otherwise it
-/// uses the yearly discount like Pro. Also whether the plans include SnapMyFridge today
-/// (<see cref="SnapFridgeRules.AvailableToPro"/>) and the limits of each plan (<see cref="PlanLimitsOptions"/>; the
-/// defaults when an option is null).
+/// Use case: the plan prices of the caller's region and every plan's limits. The region: a signed-in caller's account
+/// region (<c>ApplicationUser.PriceRegion</c>, set once at registration; <c>country</c> is then ignored), a guest's
+/// <see cref="PriceRegions.ForGuest"/>. Prices are the configured gross amounts (<see cref="PlansOptions"/>); the yearly
+/// saving is computed (<see cref="SavePercent"/>). Also whether the plans include SnapMyFridge today
+/// (<see cref="SnapFridgeRules.AvailableToPro"/>), whether "Shop the Fork" is switched on for the caller
+/// (<see cref="ShopTheForkForAsync"/>) and the limits of each plan (<see cref="PlanLimitsOptions"/>).
 /// </summary>
 public sealed class GetPlansHandler(
     PlansOptions options,
+    ICurrentUser caller,
+    IUserAccounts accounts,
     SnapFridgeOptions? snapFridge = null,
     PlanLimitsOptions? limits = null,
-    Billing.BillingOptions? billing = null)
+    Billing.BillingOptions? billing = null,
+    IFeatureAvailability? features = null,
+    ShoppingBasketOptions? shoppingBasket = null)
 {
-    public PlansResponse Handle() => Compute(options, snapFridge, limits, billing);
+    public async Task<PlansResponse> HandleAsync(GetPlansQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var account = await CallerAccountAsync(cancellationToken);
+        var region = RegionOf(query, account);
+        var shopTheFork = await ShopTheForkForAsync(account, cancellationToken);
+        return Compute(options, region, snapFridge, limits, billing, shopTheFork);
+    }
 
+    /// <summary>The region <see cref="HandleAsync"/> uses for the caller.</summary>
+    public async Task<PriceRegion> RegionOfAsync(GetPlansQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return RegionOf(query, await CallerAccountAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Whether "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller: a signed-in
+    /// <paramref name="account"/> gets its effective switch (as <c>capabilities.smartBasketEnabled</c>), a guest (null)
+    /// the global switch (Admin-saved, else <c>ShoppingBasket:Enabled</c>). Without <see cref="IFeatureAvailability"/>
+    /// (unit hosts) the configuration value.
+    /// </summary>
+    private async Task<bool> ShopTheForkForAsync(UserAccount? account, CancellationToken cancellationToken)
+    {
+        if (features is null)
+        {
+            return shoppingBasket?.Enabled ?? false;
+        }
+
+        return account is not null
+            ? await features.IsEnabledForAsync(FeatureKeys.SmartBasket, account.OrganizationId, account.OrganizationActive, cancellationToken)
+            : (await features.GetGlobalAsync(FeatureKeys.SmartBasket, cancellationToken)).Enabled;
+    }
+
+    /// <summary>The signed-in caller's account, or null for a guest (or an account that no longer exists).</summary>
+    private async Task<UserAccount?> CallerAccountAsync(CancellationToken cancellationToken) =>
+        caller.IsAuthenticated && caller.UserId is { } userId
+            ? await accounts.FindByIdAsync(userId, cancellationToken)
+            : null;
+
+    private PriceRegion RegionOf(GetPlansQuery query, UserAccount? account)
+    {
+        if (caller.IsAuthenticated && caller.UserId is not null)
+        {
+            return account?.PriceRegion ?? options.DefaultRegion;
+        }
+
+        return PriceRegions.ForGuest(options, query.Language, query.Country);
+    }
+
+    /// <summary>The response for <paramref name="region"/> (no caller involved).</summary>
     public static PlansResponse Compute(
         PlansOptions options,
+        PriceRegion region,
         SnapFridgeOptions? snapFridge = null,
         PlanLimitsOptions? limits = null,
-        Billing.BillingOptions? billing = null)
+        Billing.BillingOptions? billing = null,
+        bool shopTheForkEnabled = false)
     {
         ArgumentNullException.ThrowIfNull(options);
         var snap = snapFridge ?? new SnapFridgeOptions();
         var planLimits = limits ?? new PlanLimitsOptions();
-        var discount = Math.Clamp(options.YearlyDiscountPercent, 0m, 100m);
-        var (proMonthly, proYearly) = Tier(options.MonthlyPrice, discount, PlanChoice.ProMonthly, PlanChoice.ProYearly);
-        var (premiumMonthly, premiumYearly) = Tier(
-            options.PremiumMonthlyPrice, discount, PlanChoice.PremiumMonthly, PlanChoice.PremiumYearly);
-        if (options.PremiumYearlyMonthlyPrice is { } yearlyMonthly and > 0m)
-        {
-            premiumYearly = FixedYearly(options.PremiumMonthlyPrice, yearlyMonthly, PlanChoice.PremiumYearly);
-        }
-
-        var vat = Math.Clamp(options.DisplayVatRatePercent, 0m, 100m);
+        var used = Enum.IsDefined(region) ? region : options.DefaultRegion;
+        var prices = options.PricesFor(used);
+        var (proMonthly, proYearly) = Tier(prices.Pro, PlanChoice.ProMonthly, PlanChoice.ProYearly);
+        var (premiumMonthly, premiumYearly) = Tier(prices.Premium, PlanChoice.PremiumMonthly, PlanChoice.PremiumYearly);
+        var (businessMonthly, businessYearly) = Tier(prices.Business, PlanChoice.BusinessMonthly, PlanChoice.BusinessYearly);
         return new PlansResponse(
             options.Currency,
-            WithVat(proMonthly, vat),
-            WithVat(proYearly, vat),
-            WithVat(premiumMonthly, vat),
-            WithVat(premiumYearly, vat),
+            used,
+            PricesIncludeVat: true,
+            Math.Max(0, options.TrialDays),
+            proMonthly,
+            proYearly,
+            premiumMonthly,
+            premiumYearly,
+            businessMonthly,
+            businessYearly,
             SnapFridgeRules.AvailableToPro(snap),
             new PlansLimitsDto(
-                LimitsOf(RoleLevel.User, planLimits, snap),
-                LimitsOf(RoleLevel.Pro, planLimits, snap),
-                LimitsOf(RoleLevel.Premium, planLimits, snap)),
-            vat,
-            billing?.CheckoutEnabled ?? false);
+                LimitsOf(EffectivePlan.Of(RoleLevel.User), planLimits, snap),
+                LimitsOf(EffectivePlan.Of(RoleLevel.Pro), planLimits, snap),
+                LimitsOf(EffectivePlan.Of(RoleLevel.Premium), planLimits, snap),
+                LimitsOf(new EffectivePlan(RoleLevel.User, Business: true), planLimits, snap)),
+            billing?.CheckoutEnabled ?? false,
+            shopTheForkEnabled);
     }
 
-    /// <summary>The price with the display VAT estimate: round(net × (1 + rate ÷ 100), 2), half away from zero.</summary>
-    private static PlanPriceDto WithVat(PlanPriceDto price, decimal ratePercent) => price with
+    /// <summary>
+    /// The yearly saving in whole percent: round((1 − yearly ÷ (12 × monthly)) × 100), half away from zero, on
+    /// <see cref="decimal"/>, clamped to 0..100; 0 when the monthly price is not positive.
+    /// </summary>
+    public static int SavePercent(decimal monthly, decimal yearly)
     {
-        PriceInclVat = Round(price.Price * (100m + ratePercent) / 100m),
-        MonthlyEquivalentInclVat = Round(price.MonthlyEquivalent * (100m + ratePercent) / 100m),
-    };
+        if (monthly <= 0m)
+        {
+            return 0;
+        }
 
-    private static PlanLimitsDto LimitsOf(RoleLevel level, PlanLimitsOptions limits, SnapFridgeOptions snap)
+        var percent = Math.Round((1m - (yearly / (12m * monthly))) * 100m, 0, MidpointRounding.AwayFromZero);
+        return (int)Math.Clamp(percent, 0m, 100m);
+    }
+
+    private static PlanLimitsDto LimitsOf(EffectivePlan plan, PlanLimitsOptions limits, SnapFridgeOptions snap)
     {
-        var tier = limits.For(level);
+        var tier = limits.For(plan);
         return new PlanLimitsDto(
             tier.RecipeSpins,
             tier.MenuSpins,
             tier.SavedRecipes,
             tier.SavedMenus,
-            SnapFridgeRules.DailyLimitFor(level, snap),
+            SnapFridgeRules.DailyLimitFor(plan, snap),
             tier.CustomMenus,
             tier.Cookbooks,
             tier.PlannerDaysAhead,
             tier.ExtraFridges);
     }
 
-    private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(
-        decimal monthlyPrice,
-        decimal discount,
-        PlanChoice monthlyPlan,
-        PlanChoice yearlyPlan)
+    private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(TierPrices? prices, PlanChoice monthlyPlan, PlanChoice yearlyPlan)
     {
-        var monthly = Round(monthlyPrice);
-        var yearly = Round(monthlyPrice * 12m * (100m - discount) / 100m);
+        var monthly = Round(prices?.Monthly ?? 0m);
+        var yearly = Round(prices?.Yearly ?? 0m);
         return (
-            new PlanPriceDto(monthlyPlan, monthly, "month", monthly, 0m, 0m, 0m),
-            new PlanPriceDto(yearlyPlan, yearly, "year", Round(yearly / 12m), discount, 0m, 0m));
-    }
-
-    /// <summary>A yearly plan at a fixed price per month: × 12, with the discount on 12 monthly payments as a whole percent.</summary>
-    private static PlanPriceDto FixedYearly(decimal monthlyPrice, decimal yearlyMonthlyPrice, PlanChoice yearlyPlan)
-    {
-        var perMonth = Round(yearlyMonthlyPrice);
-        var discount = monthlyPrice > 0m
-            ? Math.Clamp(Math.Round((1m - (perMonth / monthlyPrice)) * 100m, 0, MidpointRounding.AwayFromZero), 0m, 100m)
-            : 0m;
-        return new PlanPriceDto(yearlyPlan, Round(perMonth * 12m), "year", perMonth, discount, 0m, 0m);
+            new PlanPriceDto(monthlyPlan, monthly, "month", monthly, 0),
+            new PlanPriceDto(yearlyPlan, yearly, "year", Round(yearly / 12m), SavePercent(monthly, yearly)));
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

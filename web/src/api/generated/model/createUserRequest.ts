@@ -30,4 +30,10 @@ export interface CreateUserRequest {
      * @nullable
      */
   proExpiresAt: string | null;
+  /**
+     * The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once
+     * (`BG` → `bulgaria`, anything else or none → `europe`).
+     * @nullable
+     */
+  countryCode?: string | null;
 }

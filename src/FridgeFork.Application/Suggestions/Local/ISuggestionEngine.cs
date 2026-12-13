@@ -3,14 +3,13 @@ using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
 
-// Shared by both engines: the local one (application-api, Suggestions/Local) and the AI web engine
-// (ai-integration, Suggestions/Web, Phase 4). The namespace is the parent so neither engine owns the contract.
+// The suggestion contract. The namespace is the parent (not Suggestions.Local) so it stays engine-neutral: the local
+// matching engine (application-api, Suggestions/Local) is the only engine today; AI web recipe search was removed.
 namespace FridgeFork.Application.Suggestions;
 
 /// <summary>
 /// Suggests recipes (and, from 6 products, menus) for a fridge. Implementations are registered as keyed services
-/// (<see cref="SuggestionEngineKeys"/>): <c>local</c> behind <c>POST /suggestions</c>, <c>web</c> behind
-/// <c>POST /suggestions/web</c>.
+/// (<see cref="SuggestionEngineKeys"/>): <c>local</c> behind <c>POST /suggestions</c>.
 /// </summary>
 public interface ISuggestionEngine
 {
@@ -23,10 +22,9 @@ public interface ISuggestionEngine
 public static class SuggestionEngineKeys
 {
     public const string Local = "local";
-    public const string Web = "web";
 }
 
-/// <summary>Product-count gates and result sizes shared by both engines.</summary>
+/// <summary>Product-count gates and result sizes of the suggestion engines.</summary>
 public static class SuggestionRules
 {
     /// <summary>Fewer products than this: a hint only, no results.</summary>
@@ -56,7 +54,6 @@ public static class SuggestionRules
 public enum SuggestionSource
 {
     Local = 0,
-    Web = 1,
 }
 
 /// <summary>What the fridge allows.</summary>
@@ -75,8 +72,8 @@ public enum SuggestionGate
 /// <summary>Input of an engine.</summary>
 /// <param name="Language">The response language.</param>
 /// <param name="Items">The fridge.</param>
-/// <param name="UserId">The signed-in user, or null for guests (the web engine's limits need it).</param>
-/// <param name="ClientId">The guest client id, or null (the web engine's guest limit needs it).</param>
+/// <param name="UserId">The signed-in user, or null for guests.</param>
+/// <param name="ClientId">The guest client id, or null.</param>
 public sealed record SuggestionQuery(Language Language, IReadOnlyList<FridgeItemDto> Items, Guid? UserId = null, Guid? ClientId = null)
 {
     /// <summary>
@@ -92,9 +89,9 @@ public sealed record SuggestionQuery(Language Language, IReadOnlyList<FridgeItem
     public CookingTimeRange CookingTime => new(MinMinutes, MaxMinutes);
 
     /// <summary>
-    /// Diets every suggested recipe (and every menu course) must fit, or <see cref="Diet.None"/> for no filter. Applies
-    /// to both engines: the local one keeps only recipes whose computed diets include all of these; the web engine
-    /// (Phase 4) must honour the same rule for what it returns. Mapped from wire codes by <see cref="DietCodes"/>.
+    /// Diets every suggested recipe (and every menu course) must fit, or <see cref="Diet.None"/> for no filter: the local
+    /// engine keeps only recipes whose computed diets include all of these. Mapped from wire codes by
+    /// <see cref="DietCodes"/>.
     /// </summary>
     public Diet Diets { get; init; }
 
@@ -140,7 +137,7 @@ public sealed record SuggestionsResponse(
 /// <param name="Slug">Recipe slug (for the recipe page URL).</param>
 /// <param name="Title">Title in <paramref name="Language"/>.</param>
 /// <param name="Language">The language the title is in (the requested one for catalogue recipes).</param>
-/// <param name="Origin">Catalogue, web or user recipe.</param>
+/// <param name="Origin">Catalogue or user recipe (<c>web</c> only on recipes saved before AI web search was removed).</param>
 /// <param name="Course">Course, or null when unclassified.</param>
 /// <param name="Cuisine">Lower-case cuisine code, or null.</param>
 /// <param name="Minutes">Total time in minutes.</param>

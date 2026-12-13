@@ -397,6 +397,11 @@ internal sealed partial class ApiExceptionHandler(
             FridgeProblemCodes.FridgeNameTaken => ProblemMessages.TitleFridgeNameTaken,
             FridgeProblemCodes.MainFridge => ProblemMessages.TitleMainFridge,
             RatingProblemCodes.RatingOwnRecipe => ProblemMessages.TitleRatingOwnRecipe,
+            BillingProblemCodes.OrganizationSubscription => ProblemMessages.TitleOrganizationSubscription,
+            BillingProblemCodes.NoCompanyAdmin => ProblemMessages.TitleNoCompanyAdmin,
+            BillingProblemCodes.BusinessSubscriptionExists => ProblemMessages.TitleBusinessSubscriptionExists,
+            BillingProblemCodes.NoBusinessSubscription => ProblemMessages.TitleNoBusinessSubscription,
+            BillingProblemCodes.OrganizationInactive => ProblemMessages.TitleOrganizationInactive,
             _ => ProblemMessages.TitleConflict,
         };
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);

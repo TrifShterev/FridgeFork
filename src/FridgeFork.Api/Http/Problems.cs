@@ -43,7 +43,6 @@ internal static class ProblemTypes
     public const string PayloadTooLarge = Base + "payload-too-large";
     public const string UnsupportedMediaType = Base + "unsupported-media-type";
     public const string TooManyRequests = Base + "too-many-requests";
-    public const string WebSearchLimit = Base + "web-search-limit";
     public const string MonthlyCap = Base + "monthly-cap";
     public const string Prelaunch = Base + "prelaunch";
     public const string CatalogueNotReady = Base + "catalogue-not-ready";

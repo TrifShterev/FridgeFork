@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { CompanyAdminDto } from './companyAdminDto';
+import type { OrganizationPlan } from './organizationPlan';
 
 /**
  * One organization in full (`GET /api/v1/admin/organizations/{id}`).
@@ -41,4 +42,16 @@ export interface OrganizationDetailDto {
   deletedMemberCount: number;
   /** Its company admins, soft-deleted ones included, by e-mail. */
   companyAdmins: CompanyAdminDto[];
+  /** `none` or `business` (set by the Business subscription; stays `business` after it ends). */
+  plan?: OrganizationPlan;
+  /**
+     * Paid kitchens of the Business plan, or null.
+     * @nullable
+     */
+  businessKitchens?: number | null;
+  /**
+     * When the Business access ends (UTC; trial or period end + grace), or null.
+     * @nullable
+     */
+  businessExpiresAt?: string | null;
 }

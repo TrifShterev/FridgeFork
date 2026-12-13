@@ -190,7 +190,7 @@ public sealed class AiFeatureUnavailableException : AiClientException
 }
 
 /// <summary>
-/// A configured budget (requests per day, or later the monthly web-search cap) is used up. No request was sent.
+/// A configured budget (requests per day) is used up. No request was sent.
 /// The importer stops and resumes on a later run.
 /// </summary>
 public sealed class AiBudgetExceededException : AiClientException

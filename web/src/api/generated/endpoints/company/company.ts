@@ -37,6 +37,10 @@ import type {
 } from '../../model/adminRecipeResponse';
 
 import type {
+  BusinessSubscriptionDto
+} from '../../model/businessSubscriptionDto';
+
+import type {
   ChangeCompanyUserPlanRequest
 } from '../../model/changeCompanyUserPlanRequest';
 
@@ -237,6 +241,107 @@ export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetMyCompanyQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetCompanyBusinessUrl = () => {
+
+
+
+
+  return `/api/v1/company/business`
+}
+
+/**
+ * The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount` (list price × kitchens incl. VAT, null when it does not renew) and `currency`. All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.
+ * @summary My company's Business plan
+ */
+export const getCompanyBusiness = async ( options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {
+
+  return apiFetch<BusinessSubscriptionDto>(getGetCompanyBusinessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCompanyBusinessQueryKey = () => {
+    return [
+    `/api/v1/company/business`
+    ] as const;
+    }
+
+
+export const getGetCompanyBusinessQueryOptions = <TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCompanyBusinessQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCompanyBusiness>>> = ({ signal }) => getCompanyBusiness({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCompanyBusinessQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyBusiness>>>
+export type GetCompanyBusinessQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyBusiness>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyBusiness>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCompanyBusiness>>,
+          TError,
+          Awaited<ReturnType<typeof getCompanyBusiness>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary My company's Business plan
+ */
+
+export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCompanyBusinessQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

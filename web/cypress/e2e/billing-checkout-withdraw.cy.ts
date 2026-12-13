@@ -36,7 +36,7 @@ function newAccount(): Cypress.Chainable<Account> {
         countryCode: 'FI',
         avatarPresetId: 'tomato',
         plan: 'free',
-        consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-11-29' },
+        consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-12-13' },
         language: 'en',
         turnstileToken: 'turnstile-not-configured',
       },
@@ -45,7 +45,7 @@ function newAccount(): Cypress.Chainable<Account> {
 }
 
 /** Quote + checkout + the fake provider's "paid" delivery, all through the API. */
-function buy(account: Account, plan: string, startNow: boolean) {
+function buy(account: Account, plan: string) {
   return apiLogin(account).then((token) => {
     const auth = { Authorization: `Bearer ${token}` };
     return cy
@@ -55,7 +55,7 @@ function buy(account: Account, plan: string, startNow: boolean) {
           method: 'POST',
           url: '/api/v1/me/billing/checkout',
           headers: auth,
-          body: { plan, methodGroup: 'autoRenew', country: 'FI', startNow, wordingVersion: quote.body.wordingVersion },
+          body: { plan, methodGroup: 'autoRenew', country: 'FI', wordingVersion: quote.body.wordingVersion },
         }),
       )
       .then((checkout) =>
@@ -79,41 +79,37 @@ describe('Billing: checkout, cancel and withdraw (fake provider)', () => {
     });
   });
 
-  it('the checkout page shows the quote with VAT and a ticked start-now box', () => {
+  it('the checkout page shows the quote with VAT included and the free trial, with no start-now box', () => {
     newAccount().then((account) => {
       signInThroughForm('en', account);
       cy.visit('/en/checkout?plan=proYearly');
       cy.dataCy('billing-checkout-total').should('be.visible');
       cy.dataCy('billing-checkout-vat').should('be.visible');
-      cy.dataCy('billing-checkout-start-now').should('be.checked');
+      cy.dataCy('billing-checkout-trial').should('be.visible');
+      cy.dataCy('billing-checkout-start-now').should('not.exist');
       cy.dataCy('billing-checkout-pay').should('be.enabled');
     });
   });
 
-  it('Pro yearly bought -> Pro is active -> withdraw -> receipt with the refund -> back to Free', () => {
+  it('Pro yearly started -> the free trial runs (Pro) -> withdraw during the trial -> nothing to refund -> back to Free', () => {
     newAccount().then((account) => {
-      buy(account, 'proYearly', true);
+      buy(account, 'proYearly');
       signInThroughForm('en', account);
       openPlanTab();
 
-      cy.dataCy('billing-subscription-status').should('be.visible');
+      cy.dataCy('billing-subscription-status').should('have.text', t('en', 'billing.subscription.statuses.trialing'));
+      cy.dataCy('billing-subscription-trial-ends').should('be.visible');
       cy.dataCy('billing-subscription-withdraw').click();
-      cy.dataCy('billing-withdraw-preview').should('be.visible');
-      cy.dataCy('billing-withdraw-full-refund').should('be.visible');
       cy.dataCy('billing-withdraw-confirm').click();
 
       cy.dataCy('billing-withdraw-receipt').should('be.visible');
-      cy.dataCy('billing-withdraw-receipt-status').should('have.text', t('en', 'billing.withdraw.statuses.refunded'));
+      cy.dataCy('billing-withdraw-receipt-status').should('have.text', t('en', 'billing.withdraw.statuses.noPayment'));
       cy.dataCy('billing-withdraw-receipt-received-at').invoke('text').should('match', /\d{1,2}[:.]\d{2}/);
-      cy.dataCy('billing-withdraw-receipt-refund').should('be.visible');
 
       // The plan is Free again: no withdraw button for the ended contract.
       cy.visit('/en/account?tab=plan');
       cy.dataCy('billing-subscription-withdraw').should('not.exist');
       apiLogin(account).then((token) => {
-        cy.request({ url: '/api/v1/me', headers: { Authorization: `Bearer ${token}` } })
-          .its('body.capabilities')
-          .should('exist');
         cy.request({ url: '/api/v1/me/subscription', headers: { Authorization: `Bearer ${token}` } })
           .its('body.subscription.status')
           .should('eq', 'withdrawn');
@@ -121,9 +117,9 @@ describe('Billing: checkout, cancel and withdraw (fake provider)', () => {
     });
   });
 
-  it('Premium monthly: cancel keeps the access until the period end, then resume turns the renewal back on', () => {
+  it('Premium monthly (in its trial): cancel keeps the access until the trial end, then resume turns the renewal back on', () => {
     newAccount().then((account) => {
-      buy(account, 'premiumMonthly', true);
+      buy(account, 'premiumMonthly');
       signInThroughForm('en', account);
       openPlanTab();
 

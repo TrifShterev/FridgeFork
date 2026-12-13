@@ -1,11 +1,11 @@
 // features/pro, the Pro page's Premium section: the two Premium prices from /plans (formatted for the UI language), the
 // Premium benefits, the SnapMyFridge note, the Pro benefit for the scanner, the status line of a Premium, Pro or guest
-// visitor, and a /plans answer without the Premium tier (the Pro prices stay, the Premium prices go). Stubbed network.
+// visitor,. Stubbed network.
 // Owner: qa-test.
 import { createElement } from 'react';
 import type { CurrentUserDto } from '../../src/api/generated/model/currentUserDto';
 import { ProPage } from '../../src/features/pro/ProPage';
-import { money, PLANS, PLANS_WITHOUT_PREMIUM, PREMIUM_USER, PRO_USER, stubPlans } from '../support/accountFixtures';
+import { money, PLANS, PREMIUM_USER, PRO_USER, stubPlans } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { endSession, mountConnected } from '../support/mountConnected';
@@ -40,7 +40,7 @@ describe('Pro page: the Premium section', () => {
 
       dc('pro-premium-price-monthly').should('not.exist');
       dc('pro-premium-price-yearly').should('have.text', t(lang, 'pro.priceMonthly', { price: money(lang, PLANS.premiumYearly.monthlyEquivalent) }));
-      dc('pro-premium-prices').should('contain.text', t(lang, 'pro.billedYearly', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
+      dc('pro-premium-prices').should('contain.text', t(lang, 'pro.billedYearly', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.savePercent }));
     });
 
     it(`/${lang}: shows the plan rows (limits, Not included, Unlimited), and the SnapMyFridge row and note while the scanner is in beta`, () => {
@@ -56,17 +56,6 @@ describe('Pro page: the Premium section', () => {
       dc('pro-premium-soon').should('have.text', t(lang, 'pro.snapSoon'));
       dc('pro-compare-snap-pro').should('contain.text', t(lang, 'pro.compare.soon'));
     });
-  });
-
-  it('a /plans answer without the Premium tier keeps the Pro prices and hides the Premium prices, not the section', () => {
-    mountPro('en', undefined, PLANS_WITHOUT_PREMIUM);
-    cy.wait('@getPlans');
-
-    dc('pro-prices').should('be.visible');
-    dc('pro-price-monthly').should('have.text', t('en', 'pro.priceMonthly', { price: money('en', PLANS.proMonthly.price) }));
-    dc('pro-premium').should('be.visible');
-    dc('pro-premium-prices').should('not.exist');
-    dc('pro-premium-row-spins').should('be.visible');
   });
 
   it('a guest sees the Premium section and the "coming soon" status, not a plan they hold', () => {

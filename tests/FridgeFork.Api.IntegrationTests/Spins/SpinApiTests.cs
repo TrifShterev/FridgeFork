@@ -197,7 +197,7 @@ public sealed class SpinApiTests(SqlServerFixture database) : PlanApiTestBase(da
     [Fact]
     public async Task AProAccount_HasFiveRecipeSpins_ThenA429()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
 
         var statuses = new List<HttpStatusCode>();
@@ -213,7 +213,7 @@ public sealed class SpinApiTests(SqlServerFixture database) : PlanApiTestBase(da
     [Fact]
     public async Task AProAccount_HasFiveMenuSpins_ThenA429()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
 
         var statuses = new List<HttpStatusCode>();

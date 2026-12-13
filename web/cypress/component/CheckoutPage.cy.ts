@@ -1,7 +1,6 @@
-// features/billing, the checkout page: the quote (net, VAT, total) from the server, the separate "start now" box (state and
-// text from the quote, never hard-coded), the deferred date when unticked, the compensation sentence only when the server
-// says it may apply, the prepaid group for yearly plans only, Pay sending startNow + wordingVersion, and error codes.
-// Stubbed network. Owner: qa-test.
+// features/billing, the checkout page: the quote (net, VAT, total incl. VAT) from the server, the free trial text and button with no
+// start-now checkbox, the compensation sentence only when the server says it may apply, the prepaid group for yearly plans only,
+// Pay sending the plan + wordingVersion (no startNow), and error codes. Stubbed network. Owner: qa-test.
 import { createElement } from 'react';
 import { CheckoutPage } from '../../src/features/billing/CheckoutPage';
 import { safeCheckoutRedirect } from '../../src/ui/format';
@@ -21,18 +20,18 @@ function quoteBody(over: Record<string, unknown> = {}) {
     methods: ['card', 'klarna', 'sepaDebit'],
     country: 'FI',
     currency: 'EUR',
-    amountNet: 53.89,
-    vat: 13.74,
+    amountNet: 41.49,
+    vat: 8.5,
     vatRatePercent: 25.5,
-    amountGross: 67.63,
+    amountGross: 49.99,
     period: 'year',
     renewsAutomatically: true,
-    startNowDefaultTicked: true,
     compensationMayApply: false,
-    wordingVersion: '2026-12-01',
+    wordingVersion: '2026-12-13',
     startNowText: START_NOW_TEXT,
     withdrawalDeadline: '2026-12-14T21:59:59.999Z',
-    deferredStartAt: '2026-12-14T22:00:00Z',
+    trialDays: 7,
+    trialEndsAt: '2026-12-20T12:00:00Z',
     ...over,
   };
 }
@@ -50,51 +49,50 @@ afterEach(() => {
   endSession();
 });
 
-describe('Checkout page: the quote and the start-now box', () => {
-  it('shows net, VAT and the total from the quote, and the box is ticked as the server says, with the server text', () => {
+describe('Checkout page: the quote and the free trial', () => {
+  it('shows net, VAT and the total from the quote, and the server text; there is no start-now checkbox', () => {
     mountCheckout();
     cy.wait('@quote');
 
-    dc('billing-checkout-net').should('contain.text', '53.89');
-    dc('billing-checkout-vat').should('contain.text', '13.74');
-    dc('billing-checkout-total').should('contain.text', '67.63');
-    dc('billing-checkout-start-now').should('be.checked');
+    dc('billing-checkout-net').should('contain.text', '41.49');
+    dc('billing-checkout-vat').should('contain.text', '8.50');
+    dc('billing-checkout-total').should('contain.text', '49.99');
     dc('billing-checkout-consent').should('contain.text', START_NOW_TEXT);
-    dc('billing-checkout-starts-now').should('exist');
-    dc('billing-checkout-deferred').should('not.exist');
+    cy.get('[data-cy="billing-checkout-start-now"], [data-cy="billing-checkout-starts-now"], [data-cy="billing-checkout-deferred"]').should('not.exist');
+    cy.get('[data-cy="billing-checkout-quote"] input[type="checkbox"]').should('not.exist');
   });
 
-  it('an unticked default stays unticked and shows the deferred start date', () => {
-    mountCheckout({ startNowDefaultTicked: false });
-    cy.wait('@quote');
-
-    dc('billing-checkout-start-now').should('not.be.checked');
-    dc('billing-checkout-deferred').should('be.visible').and('contain.text', '2026');
-  });
-
-  it('unticking the box shows the deferred date; ticking it again hides it', () => {
+  it('the trial text names the end date and the price incl. VAT, and the button reads "Start free trial"', () => {
     mountCheckout();
     cy.wait('@quote');
 
-    dc('billing-checkout-start-now').uncheck({ force: true });
-    dc('billing-checkout-deferred').should('exist');
-    dc('billing-checkout-start-now').check({ force: true });
-    dc('billing-checkout-deferred').should('not.exist');
+    dc('billing-checkout-trial').should('contain.text', 'Free until');
+    dc('billing-checkout-trial').should('contain.text', '49.99').and('contain.text', 'incl. VAT').and('contain.text', 'year');
+    dc('billing-checkout-pay').should('have.text', t('en', 'billing.checkout.startTrial'));
   });
 
-  it('the compensation sentence shows only when the server says it may apply (and the box is ticked)', () => {
-    mountCheckout({ compensationMayApply: true, startNowDefaultTicked: false });
+  it('a prepaid quote with a trial says to pay before the trial ends, with the same button', () => {
+    mountCheckout({ methodGroup: 'prepaid', renewsAutomatically: false });
     cy.wait('@quote');
 
-    dc('billing-checkout-compensation').should('not.exist');
-    dc('billing-checkout-start-now').check({ force: true });
-    dc('billing-checkout-compensation').should('have.text', t('en', 'billing.checkout.compensation'));
+    dc('billing-checkout-trial').should('contain.text', 'Pay for the year');
+    dc('billing-checkout-pay').should('have.text', t('en', 'billing.checkout.startTrial'));
   });
 
-  it('without compensation the sentence never shows', () => {
-    mountCheckout({ compensationMayApply: false });
+  it('a second checkout (no trial in the quote) shows no trial text and a Pay button with the amount', () => {
+    mountCheckout({ trialDays: 0, trialEndsAt: null });
     cy.wait('@quote');
 
+    dc('billing-checkout-trial').should('not.exist');
+    dc('billing-checkout-pay').should('contain.text', '49.99');
+    dc('billing-checkout-pay').should('not.have.text', t('en', 'billing.checkout.startTrial'));
+  });
+
+  it('the server text is shown verbatim, and there is no separate compensation sentence', () => {
+    mountCheckout({ compensationMayApply: true, startNowText: 'Server wording with a proportionate amount.' });
+    cy.wait('@quote');
+
+    dc('billing-checkout-consent').should('contain.text', 'Server wording with a proportionate amount.');
     dc('billing-checkout-compensation').should('not.exist');
   });
 });
@@ -122,15 +120,15 @@ describe('Checkout page: plan and method group', () => {
 });
 
 describe('Checkout page: Pay', () => {
-  it('sends the box state and the quoted wording version', () => {
+  it('sends the plan, the method group and the quoted wording version (no startNow)', () => {
     mountCheckout();
     cy.intercept({ method: 'POST', pathname: CHECKOUT_PATH }, { body: { checkoutId: 'cs_1', redirectUrl: 'http://not-https.test/pay', expiresAt: '2026-12-01T00:00:00Z' } }).as('checkout');
     cy.wait('@quote');
 
-    dc('billing-checkout-start-now').uncheck({ force: true });
     dc('billing-checkout-pay').click();
 
-    cy.wait('@checkout').its('request.body').should('deep.include', { plan: 'proYearly', methodGroup: 'autoRenew', startNow: false, wordingVersion: '2026-12-01' });
+    cy.wait('@checkout').its('request.body').should('deep.include', { plan: 'proYearly', methodGroup: 'autoRenew', wordingVersion: '2026-12-13' });
+    cy.get('@checkout').its('request.body').should('not.have.property', 'startNow');
     dc('billing-checkout-error').should('have.text', t('en', 'billing.errors.payment-provider-error'));
   });
 

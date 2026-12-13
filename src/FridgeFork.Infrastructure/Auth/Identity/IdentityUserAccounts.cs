@@ -4,6 +4,7 @@ using System.Text;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -605,14 +606,18 @@ public sealed class IdentityUserAccounts(
         var organization = user.OrganizationId is { } organizationId
             ? await db.Organizations.AsNoTracking()
                 .Where(o => o.Id == organizationId)
-                .Select(o => new { o.Name, o.DeactivatedAt })
+                .Select(o => new { o.Name, o.DeactivatedAt, o.Plan, o.BusinessKitchens, o.BusinessExpiresAt })
                 .FirstOrDefaultAsync()
+            : null;
+        var now = timeProvider.GetUtcNow();
+        DateTimeOffset? businessExpiresAt = organization?.BusinessExpiresAt is { } businessEnd
+            ? new DateTimeOffset(DateTime.SpecifyKind(businessEnd, DateTimeKind.Utc))
             : null;
         return new UserAccount(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
             user.DisplayName,
-            EffectiveRoles(roles, user.ProExpiresAt, timeProvider.GetUtcNow().UtcDateTime),
+            EffectiveRoles(roles, user.ProExpiresAt, now.UtcDateTime),
             user.TwoFactorEnabled,
             !string.IsNullOrEmpty(key),
             user.LockoutEnd,
@@ -633,7 +638,14 @@ public sealed class IdentityUserAccounts(
             organization is null ? null : user.OrganizationId,
             organization?.Name,
             organization is { DeactivatedAt: null },
-            user.CreatedAt == default ? null : new DateTimeOffset(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc)));
+            user.CreatedAt == default ? null : new DateTimeOffset(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc)),
+            user.PriceRegion,
+            user.TrialUsedAt is { } trialUsed ? new DateTimeOffset(DateTime.SpecifyKind(trialUsed, DateTimeKind.Utc)) : null,
+            organization?.Plan ?? OrganizationPlan.None,
+            organization?.BusinessKitchens,
+            businessExpiresAt,
+            organization is not null
+                && FridgeFork.Application.Users.BusinessAccess.IsActive(organization.Plan, organization.DeactivatedAt is null, businessExpiresAt, now));
     }
 
     /// <summary>

@@ -64,9 +64,10 @@ internal static class BillingEndpoints
                 "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; " +
                 "`prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the " +
                 "billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), " +
-                "whether it renews, the \"start now\" box's initial state (`startNowDefaultTicked`: render it like this), " +
-                "`startNowText` (show it exactly; plain text), `wordingVersion` (send it back), `compensationMayApply`, " +
-                "the withdrawal deadline for a purchase now and `deferredStartAt` (the start when the box is unticked). " +
+                "whether it renews, `startNowText` (the information shown next to Pay: show it exactly; plain text; there is " +
+                "no checkbox), `wordingVersion` (send it back), `compensationMayApply` (always false), the free trial " +
+                "(`trialDays`: 7 when the account never had one, else 0; `trialEndsAt`: when it would end) and the withdrawal " +
+                "deadline for a purchase now. " +
                 "403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, " +
                 "`plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 " +
                 "`payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete " +
@@ -83,12 +84,15 @@ internal static class BillingEndpoints
             .WithName("StartCheckout")
             .WithSummary("Start a hosted checkout")
             .WithDescription(
-                "Stores the \"start now\" consent (`startNow` = the box's state when Pay was pressed, with the shown " +
-                "`wordingVersion`; an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote), creates " +
-                "the payment page and returns `redirectUrl`: send the browser there. After paying the provider returns to " +
-                "`/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `active` (or " +
-                "`pendingStart` for a deferred start / a delayed payment), then call `POST /auth/refresh` so the token " +
-                "carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 / 503 rules as the quote.");
+                "Every purchase starts at once. Stores the \"start now\" consent with the shown `wordingVersion` (an " +
+                "outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates " +
+                "the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns " +
+                "`redirectUrl`: send the browser there. After it the provider returns to " +
+                "`/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or " +
+                "`active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token " +
+                "carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, " +
+                "`redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the " +
+                "trial ends. Prepaid without a trial: the payment page as above. Same 403 / 409 / 502 / 503 rules as the quote.");
     }
 
     private static void MapMySubscription(RouteGroupBuilder v1)
@@ -104,9 +108,11 @@ internal static class BillingEndpoints
             .WithName("GetMySubscription")
             .WithSummary("My subscription, payments and refunds")
             .WithDescription(
-                "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, " +
+                "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, " +
                 "`active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and " +
-                "`canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`. Plus every " +
+                "`canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free " +
+                "trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its " +
+                "company admin: all three flags false). Plus every " +
                 "payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.");
 
         me.MapPost("/cancel", async (CancelMySubscriptionHandler handler, HttpContext context, CancellationToken cancellationToken) =>
@@ -121,7 +127,9 @@ internal static class BillingEndpoints
             .WithDescription(
                 "The subscription will not renew; the plan stays until `endsAt` and nothing is refunded (a refund within " +
                 "14 days is a withdrawal). Sends a confirmation e-mail. Repeating it is harmless. 409 `no-subscription`, or " +
-                "`subscription-not-renewing` for a prepaid year. Returns the subscription.");
+                "`subscription-not-renewing` for a prepaid year, `organization-subscription` for a company's Business " +
+                "subscription. During a free trial nothing is charged and access stays until the trial end. Returns the " +
+                "subscription.");
 
         me.MapPost("/resume", async (ResumeMySubscriptionHandler handler, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
@@ -133,7 +141,7 @@ internal static class BillingEndpoints
             .WithSummary("Turn the renewal back on")
             .WithDescription(
                 "Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or " +
-                "`subscription-not-canceled` (prepaid). Returns the subscription.");
+                "`subscription-not-canceled` (prepaid), `organization-subscription`. Returns the subscription.");
     }
 
     private static void MapWithdrawal(RouteGroupBuilder v1)
@@ -176,7 +184,8 @@ internal static class BillingEndpoints
                 "sessions end (then call `POST /auth/refresh`). Returns the receipt: `receivedAt` (show the date **and time**), " +
                 "`status` (`refunded`, `noPayment`, or `received` = the refund is completed by hand by `refundDueBy`), the " +
                 "amounts and `ackSentAt` (the e-mail acknowledgement). Repeating it returns the earlier receipt with " +
-                "`alreadyReceived` true. 409 `withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`. Works while " +
+                "`alreadyReceived` true. During a free trial nothing was paid: `noPayment`, access ends now. 409 " +
+                "`withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`, `organization-subscription`. Works while " +
                 "legal documents are pending.");
     }
 
@@ -228,6 +237,24 @@ internal static class BillingEndpoints
             .RequireRateLimiting(RateLimits.Checkout)
             .ExcludeFromDescription()
             .WithName("RenewPrepaid");
+
+        // The link in the Business checkout e-mail a SuperAdmin sends to a company admin: a browser navigation, so it answers
+        // with redirects only (to the provider's page, or to the web app's company page with business=<reason>). Not in the
+        // OpenAPI contract: no client calls it.
+        v1.MapGet("/billing/business-checkout", async (
+                [FromQuery(Name = "token")] string? token,
+                StartBusinessCheckoutHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var result = await handler.HandleAsync(token, context.GetRequestLanguage(), cancellationToken);
+                context.Response.Headers.CacheControl = "no-store";
+                return TypedResults.Redirect(result.Location.AbsoluteUri);
+            })
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimits.Checkout)
+            .ExcludeFromDescription()
+            .WithName("StartBusinessCheckout");
     }
 
     private static void MapAdminBilling(RouteGroupBuilder v1)
@@ -431,7 +458,11 @@ internal static class BillingEndpoints
 internal sealed record PaymentWebhookAck(PaymentWebhookOutcome Outcome);
 
 /// <summary>Testing only: what the fake provider should do with the checkout.</summary>
-/// <param name="Outcome"><c>paid</c> (default), <c>pending</c>, <c>asyncSucceeded</c>, <c>asyncFailed</c>, <c>renew</c>, <c>end</c>, <c>failNextRefund</c>.</param>
+/// <param name="Outcome">
+/// <c>paid</c> (default), <c>pending</c>, <c>asyncSucceeded</c>, <c>asyncFailed</c>, <c>renew</c>, <c>end</c>,
+/// <c>failNextRefund</c>, <c>trialWillEnd</c> (the 3-day reminder of a free trial), <c>trialEnd</c> (the trial ends: first
+/// charge, or the end when it was cancelled).
+/// </param>
 internal sealed record FakeCheckoutCompleteRequest(FakeCheckoutOutcome? Outcome);
 
 /// <summary>Testing only: the deliveries the fake sent through the webhook handler.</summary>

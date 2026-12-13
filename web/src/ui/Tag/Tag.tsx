@@ -3,7 +3,7 @@ import { cx } from '../cx';
 import styles from './Tag.module.css';
 
 /** success = "In fridge" / "Uses N of your products", pantry = "Pantry", neutral = "Optional",
- *  missing = "Missing", notice = "Found on the web" / "Automatically translated",
+ *  missing = "Missing", notice = "Automatically translated",
  *  diet = a recipe's diet label ("Vegan", "Gluten-free"): soft sage on cream. */
 export type TagTone = 'success' | 'pantry' | 'neutral' | 'missing' | 'notice' | 'diet';
 

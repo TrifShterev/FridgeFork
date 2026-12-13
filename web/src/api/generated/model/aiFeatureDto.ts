@@ -24,7 +24,7 @@ export interface AiFeatureDto {
   needsImage: boolean;
   /** The smallest context window the feature needs. */
   minContextLength: number;
-  /** False for a reserved feature that is not built (`web-recipe-search`). */
+  /** False for a reserved feature that is not built (none today: every listed feature can be switched on). */
   canBeEnabled: boolean;
   /** The opposite of `canBeEnabled`: show "not built". */
   notBuilt: boolean;

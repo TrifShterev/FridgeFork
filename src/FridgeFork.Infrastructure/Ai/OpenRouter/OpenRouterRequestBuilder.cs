@@ -14,7 +14,7 @@ namespace FridgeFork.Infrastructure.Ai.OpenRouter;
 /// <list type="bullet">
 /// <item><c>messages</c> is exactly one <c>system</c> message (fixed instruction text only) and one <c>user</c> message (the JSON payload).</item>
 /// <item><c>response_format</c> is a strict <c>json_schema</c> (or <c>json_object</c> when structured outputs are switched off).</item>
-/// <item>There are no <c>tools</c>, <c>plugins</c>, web search or reasoning options: the model gets no tools and no data access.</item>
+/// <item>There are no <c>tools</c>, <c>plugins</c> or reasoning options: the model gets no tools and no data access.</item>
 /// </list>
 /// </summary>
 public static class OpenRouterRequestBuilder

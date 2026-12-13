@@ -7,7 +7,6 @@ using FridgeFork.Domain.Fridge;
 using FridgeFork.Domain.Moderation;
 using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Recipes;
-using FridgeFork.Domain.Search;
 using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence.Conventions;
 using Microsoft.AspNetCore.Identity;
@@ -83,7 +82,6 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<Comment> Comments => Set<Comment>();
 
-    public DbSet<WebSearchLog> WebSearchLogs => Set<WebSearchLog>();
 
     public DbSet<ApprovalBatch> ApprovalBatches => Set<ApprovalBatch>();
 

@@ -35,6 +35,11 @@ public sealed partial class SubscriptionAccess(
     public async Task GrantAsync(Subscription subscription, DateTime accessUntilUtc, string paymentKind, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
+        if (subscription.OrganizationId is not null)
+        {
+            return; // a Business subscription belongs to the organization: OrganizationBillingSync, never a personal role
+        }
+
         var account = await users.FindAsync(subscription.UserId, cancellationToken);
         if (account is null || account.IsDeleted || account.Level >= RoleLevel.Admin || account.IsOrganizationMember)
         {
@@ -69,6 +74,11 @@ public sealed partial class SubscriptionAccess(
     public async Task RevokeAsync(Subscription subscription, string reason, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
+        if (subscription.OrganizationId is not null)
+        {
+            return; // a Business subscription belongs to the organization: OrganizationBillingSync, never a personal role
+        }
+
         var account = await users.FindAsync(subscription.UserId, cancellationToken);
         if (account is null || !PlanLevels.HasPlanExpiry(account.Level))
         {
@@ -128,6 +138,12 @@ public sealed partial class SubscriptionAccess(
             options.Withdrawal.ResolveTimeZone(),
             string.Equals(consent.WordingVersion, ConsentWording.RenewalLinkVersion, StringComparison.Ordinal)
                 ? ConsentWording.RenewalText(consent.Language)
+                : string.Equals(consent.WordingVersion, ConsentWording.TrialPayLinkVersion, StringComparison.Ordinal)
+                ? ConsentWording.TrialPayText(consent.Language)
+                : null,
+            subscription.Status == SubscriptionStatus.Trialing
+                && !string.Equals(consent.WordingVersion, ConsentWording.TrialPayLinkVersion, StringComparison.Ordinal)
+                ? subscription.TrialEndsAt
                 : null);
 
         try
@@ -173,6 +189,46 @@ public sealed partial class SubscriptionAccess(
         }
     }
 
+    /// <summary>
+    /// Sends the trial-ending reminder (<see cref="TrialEndingEmail"/>) to the subscription's account (for a Business
+    /// subscription: the company admin who bought it); failures are logged, never thrown.
+    /// </summary>
+    public async Task SendTrialEndingAsync(Subscription subscription, DateTime trialEndsAtUtc, decimal amountGross, string currency, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        var baseUrl = app.NormalizedBaseUrl();
+        var account = await accounts.FindByIdAsync(subscription.UserId, cancellationToken);
+        if (baseUrl is null || account is null)
+        {
+            return;
+        }
+
+        var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
+        var language = account.PreferredLanguage ?? consent?.Language ?? Language.En;
+        var cancelUrl = subscription.OrganizationId is null ? null : $"{baseUrl}/{language.ToCode()}/company";
+        try
+        {
+            await email.SendAsync(
+                TrialEndingEmail.Create(
+                    account.Email,
+                    language,
+                    subscription.Tier,
+                    subscription.Period,
+                    trialEndsAtUtc,
+                    amountGross,
+                    currency,
+                    BillingPlans.ContractRef(subscription.Id),
+                    options.Withdrawal.ResolveTimeZone(),
+                    baseUrl,
+                    cancelUrl),
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogTrialEndingFailed(logger, ex, subscription.Id);
+        }
+    }
+
     /// <summary>The consent text the buyer saw: the current wording variant whose hash matches, else the base text.</summary>
     private static string ShownText(ImmediateStartConsent consent)
     {
@@ -203,4 +259,7 @@ public sealed partial class SubscriptionAccess(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Cancellation e-mail failed for {SubscriptionId}")]
     private static partial void LogCancellationFailed(ILogger logger, Exception exception, Guid subscriptionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Trial-ending e-mail failed for {SubscriptionId}")]
+    private static partial void LogTrialEndingFailed(ILogger logger, Exception exception, Guid subscriptionId);
 }

@@ -21,6 +21,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GetPlansParams
+} from '../../model/getPlansParams';
+
+import type {
+  HttpValidationProblemDetails
+} from '../../model/httpValidationProblemDetails';
+
+import type {
   PlansResponse
 } from '../../model/plansResponse';
 
@@ -47,21 +55,28 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGetPlansUrl = () => {
+export const getGetPlansUrl = (params?: GetPlansParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/plans`
+  return stringifiedParams.length > 0 ? `/api/v1/plans?${stringifiedParams}` : `/api/v1/plans`
 }
 
 /**
- * The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. `limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.
+ * The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Every `price` is the **gross amount, VAT included** (`pricesIncludeVat` is always true): show it as is and format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Cached privately for up to 5 minutes and varies by `Authorization`, so a switch change can take that long to show. Bad `country`: 400. Public, never behind the launch switch.
  * @summary Plan prices and limits
  */
-export const getPlans = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlansResponse> => {
+export const getPlans = async (params?: GetPlansParams, options?: Parameters<typeof apiFetch>[1]): Promise<PlansResponse> => {
 
-  return apiFetch<PlansResponse>(getGetPlansUrl(),
+  return apiFetch<PlansResponse>(getGetPlansUrl(params),
   {
     ...options,
     method: 'GET'
@@ -74,23 +89,23 @@ export const getPlans = async ( options?: Parameters<typeof apiFetch>[1]): Promi
 
 
 
-export const getGetPlansQueryKey = () => {
+export const getGetPlansQueryKey = (params?: GetPlansParams,) => {
     return [
-    `/api/v1/plans`
+    `/api/v1/plans`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetPlansQueryOptions = <TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getGetPlansQueryOptions = <TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetPlansQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetPlansQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlans>>> = ({ signal }) => getPlans({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlans>>> = ({ signal }) => getPlans(params, { signal, ...requestOptions });
 
 
 
@@ -100,11 +115,11 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetPlansQueryResult = NonNullable<Awaited<ReturnType<typeof getPlans>>>
-export type GetPlansQueryError = ErrorType<unknown>
+export type GetPlansQueryError = ErrorType<HttpValidationProblemDetails>
 
 
-export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>> & Pick<
+export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
+ params: undefined |  GetPlansParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPlans>>,
           TError,
@@ -113,8 +128,8 @@ export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>> & Pick<
+export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
+ params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPlans>>,
           TError,
@@ -123,20 +138,20 @@ export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
+ params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary Plan prices and limits
  */
 
-export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
+ params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetPlansQueryOptions(options)
+  const queryOptions = getGetPlansQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

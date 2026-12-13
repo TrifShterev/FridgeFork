@@ -452,7 +452,7 @@ public sealed class RegistrationTests(SqlServerFixture database) : AccountTestBa
     // ---------------------------------------------------------------- the prices
 
     [Fact]
-    public async Task Plans_ArePublic_WithTheComputedPrices_AndAShortCache()
+    public async Task Plans_ArePublic_WithTheGrossPrices_AndAShortCache()
     {
         await StartAccountAsync();
 
@@ -464,9 +464,9 @@ public sealed class RegistrationTests(SqlServerFixture database) : AccountTestBa
         json.GetProperty("currency").GetString().ShouldBe("EUR");
         json.GetProperty("proMonthly").GetProperty("price").GetDecimal().ShouldBe(4.99m);
         json.GetProperty("proMonthly").GetProperty("period").GetString().ShouldBe("month");
-        json.GetProperty("proYearly").GetProperty("price").GetDecimal().ShouldBe(53.89m);
-        json.GetProperty("proYearly").GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(4.49m);
-        json.GetProperty("proYearly").GetProperty("discountPercent").GetDecimal().ShouldBe(10m);
+        json.GetProperty("proYearly").GetProperty("price").GetDecimal().ShouldBe(49.99m);
+        json.GetProperty("proYearly").GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(4.17m);
+        json.GetProperty("proYearly").GetProperty("savePercent").GetInt32().ShouldBe(17);
         json.GetProperty("proYearly").GetProperty("period").GetString().ShouldBe("year");
     }
 
@@ -475,8 +475,8 @@ public sealed class RegistrationTests(SqlServerFixture database) : AccountTestBa
     {
         await StartAccountAsync(new Dictionary<string, string?>
         {
-            ["Plans:MonthlyPrice"] = "10",
-            ["Plans:YearlyDiscountPercent"] = "20",
+            ["Plans:Regions:Europe:Pro:Monthly"] = "10",
+            ["Plans:Regions:Europe:Pro:Yearly"] = "96",
             ["Plans:Currency"] = "BGN",
         });
 
@@ -487,5 +487,6 @@ public sealed class RegistrationTests(SqlServerFixture database) : AccountTestBa
         json.GetProperty("proMonthly").GetProperty("price").GetDecimal().ShouldBe(10m);
         json.GetProperty("proYearly").GetProperty("price").GetDecimal().ShouldBe(96m);
         json.GetProperty("proYearly").GetProperty("monthlyEquivalent").GetDecimal().ShouldBe(8m);
+        json.GetProperty("proYearly").GetProperty("savePercent").GetInt32().ShouldBe(20);
     }
 }

@@ -3,7 +3,7 @@
 // for good (only after typing the e-mail). The status filter shows active accounts (the default), deleted ones or all.
 // Not run in this change: the user runs E2E. The erase test creates its own account, so the seeded accounts stay put.
 import { signInAsAdminThroughForm } from '../support/auth';
-import { E2E_ADMIN, E2E_COMPANY, E2E_COMPANY_ADMIN, E2E_COMPANY_USER, E2E_SUPER_ADMIN } from '../support/e2eData';
+import { E2E_ADMIN, E2E_BUSINESS_ADMIN, E2E_COMPANY, E2E_COMPANY_ADMIN, E2E_COMPANY_USER, E2E_SUPER_ADMIN } from '../support/e2eData';
 
 const NEW_PASSWORD = 'Managed-Correct-Password-9!';
 
@@ -73,11 +73,11 @@ describe('Admin user management (SuperAdmin)', { testIsolation: false, retries: 
   it('lists users and filters by e-mail', () => {
     cy.dataCy('admin-users-list').should('be.visible');
     cy.dataCy('admin-users-row').should('have.length.greaterThan', 0);
-    // "admin@e2e…" is a substring of "superadmin@e2e…" and of "companyadmin@e2e…", so the Admin filter finds all three accounts.
+    // "admin@e2e…" is a substring of "superadmin@e2e…" , "companyadmin@e2e…" and "businessadmin@e2e…", so the Admin filter finds all four accounts.
     cy.dataCy('admin-users-filter-search').clear().type(E2E_ADMIN.email);
-    cy.dataCy('admin-users-row').should('have.length', 3);
+    cy.dataCy('admin-users-row').should('have.length', 4);
     cy.dataCy('admin-users-row-email').then(($emails) => {
-      expect($emails.toArray().map((el) => el.textContent)).to.have.members([E2E_ADMIN.email, E2E_SUPER_ADMIN.email, E2E_COMPANY_ADMIN.email]);
+      expect($emails.toArray().map((el) => el.textContent)).to.have.members([E2E_ADMIN.email, E2E_SUPER_ADMIN.email, E2E_COMPANY_ADMIN.email, E2E_BUSINESS_ADMIN.email]);
     });
     cy.dataCy('admin-users-filter-search').clear().type(E2E_SUPER_ADMIN.email);
     cy.dataCy('admin-users-row').should('have.length', 1);

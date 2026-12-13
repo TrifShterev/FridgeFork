@@ -10,6 +10,7 @@ using FridgeFork.Application.Admin;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Products.Matching;
 using FridgeFork.Application.Suggestions.Local;
+using FridgeFork.Application.Users;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Fridge;
@@ -41,6 +42,7 @@ public sealed partial class ScanFridgePhotoHandler(
     IUserFridgeStore fridge,
     CatalogueIndex index,
     ICurrentUser caller,
+    PlanAccessResolver plans,
     SnapFridgeOptions options,
     ScanMonthlyCap monthlyCap,
     TimeProvider timeProvider,
@@ -51,12 +53,12 @@ public sealed partial class ScanFridgePhotoHandler(
     /// Pro 403 <c>feature-requires-pro</c>. The endpoint calls it before it reads the upload, so a caller who may not scan
     /// never gets a body or media-type error (413 / 415 / 400). <see cref="HandleAsync"/> runs it again.
     /// </summary>
-    public void EnsureAccess() => SnapFridgeAccess.Require(caller, options);
+    public Task EnsureAccessAsync(CancellationToken cancellationToken) => SnapFridgeAccess.RequireAsync(caller, plans, options, cancellationToken);
 
     public async Task<FridgeScanDto> HandleAsync(ScanFridgePhotoCommand command, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var (userId, level) = SnapFridgeAccess.Require(caller, options);
+        var (userId, level) = await SnapFridgeAccess.RequireAsync(caller, plans, options, cancellationToken);
         var dailyLimit = SnapFridgeRules.DailyLimitFor(level, options);
         _ = index.Current; // 503 catalogue-not-ready before anything is reserved
 
@@ -275,11 +277,11 @@ public sealed partial class ScanFridgePhotoHandler(
 }
 
 /// <summary>Use case: the caller's quota over the rolling 24-hour window (<c>GET /me/fridge/scans/quota</c>). Pro and above.</summary>
-public sealed class GetScanQuotaHandler(IFridgeScanStore scans, ICurrentUser caller, SnapFridgeOptions options, TimeProvider timeProvider)
+public sealed class GetScanQuotaHandler(IFridgeScanStore scans, ICurrentUser caller, PlanAccessResolver plans, SnapFridgeOptions options, TimeProvider timeProvider)
 {
     public async Task<ScanQuotaDto> HandleAsync(CancellationToken cancellationToken)
     {
-        var (userId, level) = SnapFridgeAccess.Require(caller, options);
+        var (userId, level) = await SnapFridgeAccess.RequireAsync(caller, plans, options, cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var usage = await scans.GetUsageAsync(userId, SnapFridgeRules.WindowStart(now), now - SnapFridgeRules.StaleProcessingAfter, cancellationToken);
         return ScanDetections.Quota(SnapFridgeRules.DailyLimitFor(level, options), usage, now);
@@ -287,12 +289,12 @@ public sealed class GetScanQuotaHandler(IFridgeScanStore scans, ICurrentUser cal
 }
 
 /// <summary>Use case: a page of the caller's scan history, newest first (<c>GET /me/fridge/scans</c>). Pro and above.</summary>
-public sealed class ListScansHandler(IFridgeScanStore scans, ICurrentUser caller, SnapFridgeOptions options)
+public sealed class ListScansHandler(IFridgeScanStore scans, ICurrentUser caller, PlanAccessResolver plans, SnapFridgeOptions options)
 {
     public async Task<FridgeScanListResponse> HandleAsync(ListScansQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var (userId, _) = SnapFridgeAccess.Require(caller, options);
+        var (userId, _) = await SnapFridgeAccess.RequireAsync(caller, plans, options, cancellationToken);
         var page = await scans.ListAsync(userId, (query.Page - 1) * query.PageSize, query.PageSize, cancellationToken);
         return new FridgeScanListResponse(
             [
@@ -314,13 +316,14 @@ public sealed class GetScanHandler(
     IUserFridgeStore fridge,
     CatalogueIndex index,
     ICurrentUser caller,
+    PlanAccessResolver plans,
     SnapFridgeOptions options,
     TimeProvider timeProvider)
 {
     public async Task<FridgeScanDto> HandleAsync(ScanIdQuery query, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var (userId, level) = SnapFridgeAccess.Require(caller, options);
+        var (userId, level) = await SnapFridgeAccess.RequireAsync(caller, plans, options, cancellationToken);
         var catalogue = index.Current;
         var scan = await scans.GetAsync(userId, query.ScanId, cancellationToken)
             ?? throw new EntityNotFoundException("FridgeScan", query.ScanId.ToString());
@@ -355,6 +358,7 @@ public sealed partial class ConfirmScanHandler(
     IFridgeScanStore scans,
     CatalogueIndex index,
     ICurrentUser caller,
+    PlanAccessResolver plans,
     SnapFridgeOptions options,
     FridgeOptions fridgeOptions,
     ILogger<ConfirmScanHandler> logger)
@@ -362,7 +366,7 @@ public sealed partial class ConfirmScanHandler(
     public async Task<ConfirmScanResponse> HandleAsync(ConfirmScanCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var (userId, _) = SnapFridgeAccess.Require(caller, options);
+        var (userId, _) = await SnapFridgeAccess.RequireAsync(caller, plans, options, cancellationToken);
         var data = index.Current;
         var items = command.Body.Items;
 
@@ -472,12 +476,12 @@ public sealed partial class ConfirmScanHandler(
 /// Use case: delete one of the caller's scans from the history (<c>DELETE /me/fridge/scans/{id}</c>). Pro and above. Never
 /// touches the fridge. 404 when the caller has no such scan.
 /// </summary>
-public sealed class DeleteScanHandler(IFridgeScanStore scans, ICurrentUser caller, SnapFridgeOptions options)
+public sealed class DeleteScanHandler(IFridgeScanStore scans, ICurrentUser caller, PlanAccessResolver plans, SnapFridgeOptions options)
 {
     public async Task HandleAsync(ScanIdQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        var (userId, _) = SnapFridgeAccess.Require(caller, options);
+        var (userId, _) = await SnapFridgeAccess.RequireAsync(caller, plans, options, cancellationToken);
         if (!await scans.DeleteAsync(userId, query.ScanId, cancellationToken))
         {
             throw new EntityNotFoundException("FridgeScan", query.ScanId.ToString());

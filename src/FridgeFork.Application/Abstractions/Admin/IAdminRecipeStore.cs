@@ -11,7 +11,7 @@ namespace FridgeFork.Application.Abstractions.Admin;
 /// <c>PATCH /admin/recipes/{id}</c>). Implemented by domain-data, registered <b>scoped</b> by <c>AddPersistence()</c>.
 /// <para>
 /// <b>Recipe management (contract change):</b> every origin is managed here, not only the catalogue.
-/// <see cref="GetAsync"/> returns Catalogue, Web and User recipes, <b>soft-deleted ones included</b> (with
+/// <see cref="GetAsync"/> returns Catalogue and User recipes, <b>soft-deleted ones included</b> (with
 /// <see cref="AdminRecipeRecord.DeletedAt"/> set), and fills every <c>init</c> member of <see cref="AdminRecipeRecord"/>.
 /// The writes (<see cref="SaveTranslationAsync"/>, <see cref="UpdateClassificationAsync"/>) accept every origin too,
 /// and throw <see cref="StateConflictException"/> with code <c>recipe-deleted</c> for a soft-deleted recipe.

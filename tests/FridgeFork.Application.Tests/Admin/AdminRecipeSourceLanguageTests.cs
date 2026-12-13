@@ -130,7 +130,7 @@ public sealed class AdminRecipeSourceLanguageTests
 
     [Fact]
     public void SourceLanguageOf_NoSourceRow_FallsBackToBulgarian() =>
-        AdminRecipeResponse.SourceLanguageOf(Record(Origin.Web, Visibility.Public, Row(Language.En, TranslationStatus.Machine), Row(Language.Fi, TranslationStatus.Machine)))
+        AdminRecipeResponse.SourceLanguageOf(Record(Origin.User, Visibility.Public, Row(Language.En, TranslationStatus.Machine), Row(Language.Fi, TranslationStatus.Machine)))
             .ShouldBe(Language.Bg);
 
     [Fact]
@@ -293,7 +293,6 @@ public sealed class AdminRecipeSourceLanguageTests
     // A language the recipe does not have yet: reviewed when approved, otherwise machine (user, web) or draft (catalogue).
     [InlineData(null, true, Origin.User, TranslationStatus.Reviewed, true)]
     [InlineData(null, false, Origin.User, TranslationStatus.Machine, false)]
-    [InlineData(null, false, Origin.Web, TranslationStatus.Machine, false)]
     [InlineData(null, false, Origin.Catalogue, TranslationStatus.Draft, false)]
     // Machine and draft stay unless approved.
     [InlineData(TranslationStatus.Machine, false, Origin.User, TranslationStatus.Machine, false)]

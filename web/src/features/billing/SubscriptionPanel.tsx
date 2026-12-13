@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCancelMySubscription, useResumeMySubscription } from '../../api/generated/endpoints/billing/billing';
 import type { MySubscriptionResponse } from '../../api/generated/model/mySubscriptionResponse';
+import { RenewalMode } from '../../api/generated/model/renewalMode';
 import { SubscriptionStatus } from '../../api/generated/model/subscriptionStatus';
 import { useLanguage } from '../../i18n/useLanguage';
 import { formatMoney } from '../../lib/usePlanPrices';
@@ -17,6 +18,7 @@ import { WithdrawDialog } from './WithdrawDialog';
 
 const STATUS_TONE = {
   pendingStart: 'notice',
+  trialing: 'success',
   active: 'success',
   cancelAtPeriodEnd: 'notice',
   ended: 'neutral',
@@ -71,7 +73,10 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
     });
   };
 
-  const endDate = subscription?.endsAt ?? subscription?.currentPeriodEnd ?? null;
+  const trialing = subscription?.status === SubscriptionStatus.trialing;
+  // An organization's Business subscription (shown to its company admin) is managed by FridgeFork: no cancel, resume or withdraw here.
+  const managed = subscription?.organizationId != null;
+  const endDate = subscription ? (subscription.endsAt ?? (trialing ? subscription.trialEndsAt : null) ?? subscription.currentPeriodEnd ?? null) : null;
 
   return (
     <section className={styles.card} aria-labelledby="billing-subscription-title" data-cy="billing-subscription">
@@ -108,19 +113,41 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
                 <dd data-cy="billing-subscription-starts">{formatDate(lang, subscription.serviceStartsAt)}</dd>
               </>
             ) : null}
-            {subscription.renewsAt && subscription.status === SubscriptionStatus.active ? (
+            {trialing && subscription.trialEndsAt ? (
+              <>
+                <dt>{t('billing.subscription.trialEnds')}</dt>
+                <dd data-cy="billing-subscription-trial-ends">{formatDate(lang, subscription.trialEndsAt)}</dd>
+              </>
+            ) : null}
+            {managed && subscription.quantity != null && subscription.quantity > 0 ? (
+              <>
+                <dt>{t('billing.subscription.kitchens')}</dt>
+                <dd data-cy="billing-subscription-kitchens">{subscription.quantity}</dd>
+              </>
+            ) : null}
+            {subscription.renewsAt && (subscription.status === SubscriptionStatus.active || trialing) ? (
               <>
                 <dt>{t('billing.subscription.renewsOn')}</dt>
                 <dd data-cy="billing-subscription-renews">{formatDate(lang, subscription.renewsAt)}</dd>
               </>
             ) : null}
-            {endDate && subscription.status !== SubscriptionStatus.active && subscription.status !== SubscriptionStatus.pendingStart ? (
+            {endDate && subscription.status !== SubscriptionStatus.active && subscription.status !== SubscriptionStatus.pendingStart && !trialing ? (
               <>
                 <dt>{t('billing.subscription.endsOn')}</dt>
                 <dd data-cy="billing-subscription-ends">{formatDate(lang, endDate)}</dd>
               </>
             ) : null}
           </dl>
+          {trialing && !managed ? (
+            <p className={styles.small} data-cy="billing-subscription-trial-note">
+              {subscription.renewalMode === RenewalMode.prepaid ? t('billing.subscription.trialNotePrepaid') : t('billing.subscription.trialNote')}
+            </p>
+          ) : null}
+          {managed ? (
+            <p className={styles.small} data-cy="billing-subscription-managed-note">
+              {t('billing.subscription.managedNote')}
+            </p>
+          ) : null}
           {subscription.status === SubscriptionStatus.cancelAtPeriodEnd ? (
             <p className={styles.small} data-cy="billing-subscription-canceled-note">
               {t('billing.subscription.canceledNote')}
@@ -133,7 +160,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
             </p>
           ) : null}
           <div className={styles.actions}>
-            {subscription.canCancel ? (
+            {subscription.canCancel && !managed ? (
               <Button
                 variant="outline"
                 size="md"
@@ -145,7 +172,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
                 {t('billing.subscription.cancel')}
               </Button>
             ) : null}
-            {subscription.canResume ? (
+            {subscription.canResume && !managed ? (
               <Button
                 variant="primary"
                 size="md"
@@ -158,7 +185,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
                 {t('billing.subscription.resume')}
               </Button>
             ) : null}
-            {subscription.canWithdraw ? (
+            {subscription.canWithdraw && !managed ? (
               <Button
                 variant="outline"
                 size="md"
@@ -171,7 +198,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
               </Button>
             ) : null}
           </div>
-          {subscription.canWithdraw && subscription.withdrawalDeadline ? (
+          {subscription.canWithdraw && !managed && subscription.withdrawalDeadline ? (
             <p className={styles.small} data-cy="billing-subscription-withdraw-until">
               {t('billing.subscription.withdrawUntil', { date: formatDate(lang, subscription.withdrawalDeadline) })}
             </p>
@@ -185,7 +212,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
             title={t('billing.subscription.cancelTitle')}
             description={
               endDate
-                ? t('billing.subscription.cancelBody', { date: formatDate(lang, endDate) })
+                ? t(trialing ? 'billing.subscription.cancelBodyTrial' : 'billing.subscription.cancelBody', { date: formatDate(lang, endDate) })
                 : t('billing.subscription.cancelBodyNoDate')
             }
             data-cy="billing-subscription-cancel-dialog"

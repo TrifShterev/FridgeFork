@@ -11,7 +11,7 @@
  * Durations are milliseconds.
  */
 export interface UpdateAiFeatureRequest {
-  /** The feature's switch (`web-recipe-search` cannot be switched on). */
+  /** The feature's switch (a feature that is not built cannot be switched on). */
   enabled: boolean;
   /** The primary model (registered). */
   primaryModelId: string;

@@ -86,4 +86,10 @@ public class ApplicationUser : IdentityUser<Guid>
     /// only for CompanyAdmin accounts; null for everyone else.
     /// </summary>
     public int? CompanyUserLimit { get; set; }
+
+    /// <summary>When the account first started a free trial (UTC); null if never. One trial per account.</summary>
+    public DateTime? TrialUsedAt { get; set; }
+
+    /// <summary>The price list of the account, set once at registration from the sign-up country; later profile edits do not change it.</summary>
+    public FridgeFork.Domain.Billing.PriceRegion PriceRegion { get; set; } = FridgeFork.Domain.Billing.PriceRegion.Europe;
 }

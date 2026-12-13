@@ -173,9 +173,9 @@ public static class GuestCatalogue
                 [new(Tomato, false), new(Egg, false), new(Salt, false), new(Basil, true)],
                 Titles("Доматена супа", "Tomato soup", "Tomaattikeitto")) { IsMediterranean = classifyDiets ? true : null, ContentSource = ContentSource.Kaggle },
             new CatalogueRecipeRow(
-                WebPastaId, WebPastaSlug, Origin.Web, Visibility.Public, Course.Main, "italian", 40, Difficulty.Easy, 2, null,
+                WebPastaId, WebPastaSlug, Origin.User, Visibility.Public, Course.Main, "italian", 40, Difficulty.Easy, 2, null,
                 [new(Tomato, false), new(Cheese, false)],
-                [new(Language.Bg, "Паста от мрежата", TranslationStatus.Source), new(Language.En, "Pasta from the web", TranslationStatus.Machine)]) { ContentSource = ContentSource.Web },
+                [new(Language.Bg, "Паста от мрежата", TranslationStatus.Source), new(Language.En, "Pasta from the web", TranslationStatus.Machine)]) { ContentSource = ContentSource.User },
             new CatalogueRecipeRow(
                 DraftId, DraftSlug, Origin.Catalogue, Visibility.Public, Course.Main, "greek", 50, Difficulty.Easy, 4, null,
                 [new(Garlic, false), new(Cheese, false)],

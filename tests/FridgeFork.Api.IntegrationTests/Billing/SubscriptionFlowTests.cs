@@ -42,7 +42,7 @@ public sealed class SubscriptionFlowTests(SqlServerFixture database) : BillingTe
     {
         await StartBillingAsync();
         var (user, session) = await ConsumerAsync();
-        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew", startNow: true);
+        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew");
         await using var scope = App.Factory.Services.CreateAsyncScope();
         var fake = scope.ServiceProvider.GetRequiredService<FridgeFork.Infrastructure.Payments.FakePaymentGateway>();
         var deliveries = fake.Simulate(checkoutId, FridgeFork.Infrastructure.Payments.FakeCheckoutOutcome.Paid);
@@ -89,7 +89,7 @@ public sealed class SubscriptionFlowTests(SqlServerFixture database) : BillingTe
     {
         await StartBillingAsync();
         var (user, session) = await ConsumerAsync();
-        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew", startNow: true);
+        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew");
 
         await CompleteAsync(checkoutId, "pending");
         (await HasPaidRoleAsync(user.Id)).ShouldBeFalse();
@@ -105,7 +105,7 @@ public sealed class SubscriptionFlowTests(SqlServerFixture database) : BillingTe
     {
         await StartBillingAsync();
         var (user, session) = await ConsumerAsync();
-        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew", startNow: true);
+        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew");
 
         await CompleteAsync(checkoutId, "pending");
         await CompleteAsync(checkoutId, "asyncFailed");
@@ -116,58 +116,17 @@ public sealed class SubscriptionFlowTests(SqlServerFixture database) : BillingTe
     }
 
     [Fact]
-    public async Task AnUntickedAutoRenewPurchase_IsATrialWithoutAccess_UntilTheFirstChargeAfterTheDeadline()
-    {
-        await StartBillingAsync();
-        var (user, session) = await ConsumerAsync();
-        var checkoutId = await StartCheckoutAsync(session.AccessToken, "premiumMonthly", "autoRenew", startNow: false);
-
-        await CompleteAsync(checkoutId, "paid");
-
-        (await StatusAsync(session.AccessToken)).ShouldBe("pendingStart");
-        (await HasPaidRoleAsync(user.Id)).ShouldBeFalse("no access before the withdrawal period is over");
-        (await DbAsync(db => db.SubscriptionPayments.CountAsync(Token))).ShouldBe(0, "nothing is charged yet");
-
-        await CompleteAsync(checkoutId, "renew");
-
-        (await StatusAsync(session.AccessToken)).ShouldBe("active");
-        (await RolesOfAsync(user.Id)).ShouldContain(Roles.Premium);
-    }
-
-    [Fact]
     public async Task APrepaidYear_PaidNow_GrantsAccess_WithoutRenewal()
     {
         await StartBillingAsync();
         var (user, session) = await ConsumerAsync();
 
-        await BuyAsync(session.AccessToken, "proYearly", "prepaid", startNow: true);
+        await BuyAsync(session.AccessToken, "proYearly", "prepaid");
 
         var json = (await SubscriptionOfAsync(session.AccessToken)).GetProperty("subscription");
         json.GetProperty("status").GetString().ShouldBe("active");
         json.GetProperty("renewalMode").GetString().ShouldBe("prepaid");
         json.GetProperty("canCancel").GetBoolean().ShouldBeFalse("a prepaid year does not renew");
-        (await HasPaidRoleAsync(user.Id)).ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task ADeferredPrepaidYear_IsPendingStart_UntilTheStartJobRunsAfterTheDeadline()
-    {
-        await StartBillingAsync();
-        var (user, session) = await ConsumerAsync();
-        await BuyAsync(session.AccessToken, "proYearly", "prepaid", startNow: false);
-
-        (await StatusAsync(session.AccessToken)).ShouldBe("pendingStart");
-        (await HasPaidRoleAsync(user.Id)).ShouldBeFalse();
-
-        // Worst case for the deadline: concluded on a local Saturday -> day 14 is a Saturday -> rolled to Monday
-        // end-of-day, just under 17 days later. 18 days is past it whatever weekday the suite runs on.
-        App.Clock.Advance(TimeSpan.FromDays(18));
-        await using (var scope = App.Factory.Services.CreateAsyncScope())
-        {
-            await scope.ServiceProvider.GetRequiredService<StartDuePrepaidHandler>().HandleAsync(Token);
-        }
-
-        (await StatusAsync(session.AccessToken)).ShouldBe("active");
         (await HasPaidRoleAsync(user.Id)).ShouldBeTrue();
     }
 

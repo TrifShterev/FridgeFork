@@ -27,14 +27,14 @@ public enum RecipePrintRule
 /// </summary>
 /// <param name="CanSpinMenus">"Spin the fork!" / "Rewind" on menus (<c>menuRound</c> &gt; 0). User and above, within <paramref name="MenuSpinLimit"/>.</param>
 /// <param name="CanSpinRecipes">"Spin the fork!" / "Rewind" on recipes (<c>recipeRound</c> &gt; 0). User and above, within <paramref name="RecipeSpinLimit"/>.</param>
-/// <param name="RecipeSpinLimit">Recipe spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests. Usage: <c>GET /me/spins/quota</c>.</param>
-/// <param name="MenuSpinLimit">Menu spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests.</param>
+/// <param name="RecipeSpinLimit">Recipe spins per rolling 24 hours: 1 Free, 9 Pro, null (unlimited) Premium, Business and above, 0 for guests. Usage: <c>GET /me/spins/quota</c>.</param>
+/// <param name="MenuSpinLimit">Menu spins per rolling 24 hours: 1 Free, 9 Pro, null (unlimited) Premium, Business and above, 0 for guests.</param>
 /// <param name="CanSaveRecipes">Save and remove recipes. User and above.</param>
-/// <param name="SavedRecipeLimit">The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above. The user's own recipes are never counted.</param>
+/// <param name="SavedRecipeLimit">The cap on visible saved recipes: 1 Free, 49 Pro, 99 Premium, null (no cap) Business, Admin and above. The user's own recipes are never counted.</param>
 /// <param name="CanSaveMenus">Save and remove menus. User and above.</param>
-/// <param name="SavedMenuLimit">The cap on visible saved menus: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="SavedMenuLimit">The cap on visible saved menus: 1 Free, 49 Pro, 99 Premium, null (no cap) Business, Admin and above.</param>
 /// <param name="RecipePrint">
-/// Which recipes may be printed: <c>none</c> (Free), <c>saved</c> (Pro: saved recipes only), <c>any</c> (Premium and above).
+/// Which recipes may be printed: <c>none</c> (Free), <c>saved</c> (Pro: saved recipes only), <c>any</c> (Premium, Business and above).
 /// Whatever the rule, the author's own approved recipes (the recipe page's <c>isMine</c> with <c>visibility</c> public or
 /// private) are always printable, on every plan.
 /// </param>
@@ -42,23 +42,22 @@ public enum RecipePrintRule
 /// <param name="CanUseShoppingList">The shopping list (<c>/me/shopping-list</c>): add missing products, tick them off, remove them. User and above.</param>
 /// <param name="CanSubmitRecipes">Write recipes for the catalogue (<c>/me/recipes</c>); each one waits for an admin's approval. User and above, with a confirmed e-mail.</param>
 /// <param name="CanSearchCatalogue">Catalogue search (<c>GET /recipes/search</c>). User and above.</param>
-/// <param name="CanWebSearch">AI web search (Phase 4). Pro and above.</param>
 /// <param name="CanManageRecipes">Recipe management and translation review (<c>/admin</c>). Admin and above.</param>
 /// <param name="CanManageUsers">User management (<c>/admin/users</c>): create accounts, change plans and soft-delete accounts below Admin. Admin and above.</param>
 /// <param name="CanManageAdmins">Admin accounts, restore of a soft-deleted account and permanent erase. SuperAdmin only.</param>
 /// <param name="CanComment">Post comments and replies on recipes, and edit or delete one's own. User and above.</param>
 /// <param name="CanModerateComments">Admin → Comments: edit, hide, delete and restore any comment. Admin and above.</param>
 /// <param name="CanSnapFridge">SnapMyFridge: scan a fridge photo (<c>/me/fridge/scans</c>). Pro and above while the feature is on (the beta may raise the level).</param>
-/// <param name="SnapFridgeDailyLimit">Scans per rolling 24 hours: 3 for Pro (configurable), null (no limit) for Premium and above, 0 when the caller cannot scan.</param>
+/// <param name="SnapFridgeDailyLimit">Scans per rolling 24 hours: 9 for Pro (configurable), null (no limit) for Premium, Business and above, 0 when the caller cannot scan.</param>
 /// <param name="SnapFridgeInBeta">SnapMyFridge is in a limited beta that does not include the caller yet, although their plan (Pro and above) will: show "coming soon to your plan", not an upsell. False when <c>canSnapFridge</c> is true, when the feature is off, and below Pro.</param>
 /// <param name="CanBuildMenus">My Kitchen → Menus: create and edit named custom menus (<c>/me/menus</c>). Pro and above (<paramref name="CustomMenuLimit"/> null or above 0); otherwise show the locked card.</param>
-/// <param name="CustomMenuLimit">The cap on visible custom menus: 0 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="CustomMenuLimit">The cap on visible custom menus: 0 Free, 19 Pro, 99 Premium, null (no cap) Business, Admin and above.</param>
 /// <param name="CanUseCookbooks">My Kitchen → Cookbooks (<c>/me/cookbooks</c>). Pro and above (<paramref name="CookbookLimit"/> null or above 0).</param>
-/// <param name="CookbookLimit">The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.</param>
+/// <param name="CookbookLimit">The cap on visible cookbooks: 0 Free, 19 Pro, 99 Premium, null (no cap) Business, Admin and above.</param>
 /// <param name="CanUsePlanner">My Kitchen → Planner (<c>/me/meal-plan</c>). Pro and above (<paramref name="PlannerDaysAhead"/> null or above 0).</param>
-/// <param name="PlannerDaysAhead">How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.</param>
+/// <param name="PlannerDaysAhead">How many days after today can be planned: 0 Free, 14 Pro, 366 Premium and Business, null (no horizon) Admin and above. Past days are never limited.</param>
 /// <param name="CanSaveFridges">Save the fridge as an extra, named fridge and switch between fridges (<c>/me/fridges</c>). Pro and above (<paramref name="ExtraFridgeLimit"/> null or above 0); a free account sees the upsell, a guest the plans gate.</param>
-/// <param name="ExtraFridgeLimit">The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.</param>
+/// <param name="ExtraFridgeLimit">The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Business, Admin and above.</param>
 /// <param name="CanRateRecipes">Rate public recipes 1..5 on the Fork-o-meter (<c>PUT /me/recipe-ratings/{id}</c>), except one's own. User and above; guests see the average and get the sign-in gate when they click a fork.</param>
 /// <param name="CanManageCompanyUsers">
 /// The Company area (<c>/company/*</c>): create the company's accounts, change their plans, soft-delete them, view and edit
@@ -86,6 +85,11 @@ public enum RecipePrintRule
 /// SuperAdmin → AI Management (<c>/admin/ai</c>): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin
 /// only (signed in with TOTP); show the nav link only when true.
 /// </param>
+/// <param name="HasBusinessPlan">
+/// The account belongs to an organization with an active Business plan (Business, organization active, not expired): it
+/// has the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company
+/// members and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.
+/// </param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -100,7 +104,6 @@ public sealed record CapabilitiesDto(
     bool CanUseShoppingList,
     bool CanSubmitRecipes,
     bool CanSearchCatalogue,
-    bool CanWebSearch,
     bool CanManageRecipes,
     bool CanManageUsers,
     bool CanManageAdmins,
@@ -123,7 +126,8 @@ public sealed record CapabilitiesDto(
     bool CanManageOrganizations,
     bool CanUseSmartBasket,
     bool SmartBasketEnabled,
-    bool CanManageAi);
+    bool CanManageAi,
+    bool HasBusinessPlan = false);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -134,7 +138,7 @@ public static class Capabilities
     /// <summary>The plan limits used when no configured options are passed (the defaults of <see cref="PlanLimitsOptions"/>).</summary>
     private static readonly PlanLimitsOptions DefaultLimits = new();
 
-    /// <summary>The SnapMyFridge defaults used when no configured options are passed (on, Pro and above, 3 per 24 h for Pro).</summary>
+    /// <summary>The SnapMyFridge defaults used when no configured options are passed (on, Pro and above, 9 per 24 h for Pro).</summary>
     private static readonly SnapFridgeOptions DefaultSnapFridge = new();
 
     /// <summary>The Smart Shopping Basket defaults used when no configured options are passed (on).</summary>
@@ -153,9 +157,26 @@ public static class Capabilities
         bool emailConfirmed = true,
         SnapFridgeOptions? snapFridge = null,
         ShoppingBasketOptions? shoppingBasket = null,
+        bool? smartBasketEnabled = null) =>
+        For(EffectivePlan.Of(level), limits, emailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled);
+
+    /// <summary>
+    /// The capabilities of an effective plan (<see cref="EffectivePlan"/>): the limits are <see cref="PlanLimitsOptions.For(EffectivePlan)"/>
+    /// (the Business tier for a Business account); the features (printing, SnapMyFridge, the Smart Shopping Basket) follow
+    /// <see cref="EffectivePlan.FeatureLevel"/> (Premium for a Business account); staff rights follow the ladder level only.
+    /// </summary>
+    public static CapabilitiesDto For(
+        EffectivePlan plan,
+        PlanLimitsOptions? limits = null,
+        bool emailConfirmed = true,
+        SnapFridgeOptions? snapFridge = null,
+        ShoppingBasketOptions? shoppingBasket = null,
         bool? smartBasketEnabled = null)
     {
-        var tier = (limits ?? DefaultLimits).For(level);
+        ArgumentNullException.ThrowIfNull(plan);
+        var level = plan.Level;
+        var featureLevel = plan.FeatureLevel;
+        var tier = (limits ?? DefaultLimits).For(plan);
         var snap = snapFridge ?? DefaultSnapFridge;
         var basketOn = smartBasketEnabled ?? (shoppingBasket ?? DefaultShoppingBasket).Enabled;
         var signedIn = level >= RoleLevel.User;
@@ -168,20 +189,19 @@ public static class Capabilities
             SavedRecipeLimit: tier.SavedRecipes,
             CanSaveMenus: signedIn,
             SavedMenuLimit: tier.SavedMenus,
-            RecipePrint: RecipePrintFor(level),
+            RecipePrint: RecipePrintFor(featureLevel),
             CanPrintShoppingList: signedIn,
             CanUseShoppingList: signedIn,
             CanSubmitRecipes: signedIn && emailConfirmed,
             CanSearchCatalogue: signedIn,
-            CanWebSearch: level >= RoleLevel.Pro,
             CanManageRecipes: level >= RoleLevel.Admin,
             CanManageUsers: level >= RoleLevel.Admin,
             CanManageAdmins: level >= RoleLevel.SuperAdmin,
             CanComment: signedIn,
             CanModerateComments: level >= RoleLevel.Admin,
-            CanSnapFridge: SnapFridgeRules.CanSnap(level, snap),
-            SnapFridgeDailyLimit: SnapFridgeRules.DailyLimitFor(level, snap),
-            SnapFridgeInBeta: SnapFridgeRules.InBeta(level, snap),
+            CanSnapFridge: SnapFridgeRules.CanSnap(featureLevel, snap),
+            SnapFridgeDailyLimit: SnapFridgeRules.DailyLimitFor(plan, snap),
+            SnapFridgeInBeta: SnapFridgeRules.InBeta(featureLevel, snap),
             CanBuildMenus: signedIn && PlanTierLimits.Includes(tier.CustomMenus),
             CustomMenuLimit: tier.CustomMenus,
             CanUseCookbooks: signedIn && PlanTierLimits.Includes(tier.Cookbooks),
@@ -194,13 +214,15 @@ public static class Capabilities
             CanManageCompanyUsers: false,
             CanModerateCompanyRecipes: false,
             CanManageOrganizations: level >= RoleLevel.SuperAdmin,
-            CanUseSmartBasket: ShoppingBasketAccess.CanUse(level, basketOn),
+            CanUseSmartBasket: ShoppingBasketAccess.CanUse(featureLevel, basketOn),
             SmartBasketEnabled: basketOn,
-            CanManageAi: level >= RoleLevel.SuperAdmin);
+            CanManageAi: level >= RoleLevel.SuperAdmin,
+            HasBusinessPlan: plan.IsBusiness);
     }
 
     /// <summary>
-    /// The capabilities of an account: its effective level, the configured limits, its e-mail confirmation and, for a company
+    /// The capabilities of an account: its effective plan (level, plus the Business tier of an active Business organization),
+    /// the configured limits, its e-mail confirmation and, for a company
     /// admin of an active organization, the company tools. <paramref name="smartBasketEnabled"/>: the account's effective
     /// Smart Shopping Basket switch (<see cref="Features.FeatureAvailabilityExtensions.SmartBasketForAsync"/>); null falls
     /// back to <paramref name="shoppingBasket"/>.
@@ -215,7 +237,7 @@ public static class Capabilities
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
         var companyAdmin = account.IsCompanyAdmin && account.OrganizationActive;
-        return For(account.Level, limits, account.EmailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled) with
+        return For(EffectivePlan.For(account), limits, account.EmailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled) with
         {
             CanManageCompanyUsers = companyAdmin,
             CanModerateCompanyRecipes = companyAdmin,

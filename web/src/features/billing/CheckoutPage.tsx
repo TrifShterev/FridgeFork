@@ -11,7 +11,6 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { formatMoney, usePlanVat } from '../../lib/usePlanPrices';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { Checkbox } from '../../ui/Checkbox/Checkbox';
 import { formatDate, safeCheckoutRedirect } from '../../ui/format';
 import { RadioCard, RadioCardGroup } from '../../ui/RadioCard/RadioCard';
 import { Select } from '../../ui/Select/Select';
@@ -37,8 +36,9 @@ function orderedCountries(lang: string, placeholder: string) {
 }
 
 /**
- * Checkout: plan, billing country, payment-method group, the quote (net, VAT, total), the separate "start now" consent
- * and Pay, which sends the browser to the hosted payment page. Every number and the consent text come from the server.
+ * Checkout: plan, billing country (a VAT preview only: the provider collects the real address), payment-method group, the
+ * quote (the account's region price incl. VAT, the free trial) and Pay, which sends the browser to the hosted payment page.
+ * Every number and the information text come from the server; there is no "start now" box any more.
  */
 export function CheckoutPage() {
   const { t } = useTranslation();
@@ -51,8 +51,6 @@ export function CheckoutPage() {
   const [group, setGroup] = useState<PaymentMethodGroup>(PaymentMethodGroup.autoRenew);
   // The newest answer and the request it belongs to: an answer for an older choice is ignored (never shown).
   const [answer, setAnswer] = useState<{ key: string; quote: CheckoutQuoteResponse | null; error: string | null } | null>(null);
-  // null = not touched yet: the box then shows the server's default (`startNowDefaultTicked`).
-  const [startNow, setStartNow] = useState<boolean | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
   const quoteMutation = useGetCheckoutQuote();
   const checkout = useStartCheckout();
@@ -106,13 +104,11 @@ export function CheckoutPage() {
     );
   }
 
-  const ticked = startNow ?? quote?.startNowDefaultTicked ?? false;
-
   const pay = () => {
     if (!quote) return;
     setPayError(null);
     checkout.mutate(
-      { data: { plan, methodGroup: activeGroup, country, startNow: ticked, wordingVersion: quote.wordingVersion } },
+      { data: { plan, methodGroup: activeGroup, country, wordingVersion: quote.wordingVersion } },
       {
         onSuccess: (response) => {
           const url = safeCheckoutRedirect(response.redirectUrl);
@@ -121,8 +117,7 @@ export function CheckoutPage() {
         },
         onError: (failure) => {
           if (isApiError(failure) && failure.problem.code === 'consent-wording-outdated') {
-            // The consent text changed: fetch the new quote and show its text and default again.
-            setStartNow(null);
+            // The information text changed: fetch the new quote and show its text again.
             setReload((value) => value + 1);
           }
           setPayError(describeBillingError(t, failure));
@@ -286,23 +281,23 @@ export function CheckoutPage() {
                   ))}
                 </ul>
 
+                {quote.trialDays > 0 && quote.trialEndsAt ? (
+                  <p className={styles.success} data-cy="billing-checkout-trial">
+                    {quote.renewsAutomatically
+                      ? t('billing.checkout.trialThen', {
+                          trialEndsAt: formatDate(lang, quote.trialEndsAt),
+                          amountGross: formatMoney(lang, quote.amountGross, quote.currency),
+                          period: t(`billing.period.${yearly ? 'yearly' : 'monthly'}`),
+                        })
+                      : t('billing.checkout.trialPrepaid', { trialEndsAt: formatDate(lang, quote.trialEndsAt) })}
+                  </p>
+                ) : null}
+
                 <div className={styles.consent} data-cy="billing-checkout-consent">
                   {/* The text is the server's, verbatim: it is hashed for the consent record. Plain text only. */}
-                  <Checkbox checked={ticked} onChange={setStartNow} label={quote.startNowText} data-cy="billing-checkout-start-now" />
-                  {ticked ? (
-                    <p className={styles.small} data-cy="billing-checkout-starts-now">
-                      {t('billing.checkout.startsNow')}
-                    </p>
-                  ) : (
-                    <p className={styles.small} data-cy="billing-checkout-deferred">
-                      {t('billing.checkout.deferredStart', { date: formatDate(lang, quote.deferredStartAt) })}
-                    </p>
-                  )}
-                  {quote.compensationMayApply && ticked ? (
-                    <p className={styles.small} data-cy="billing-checkout-compensation">
-                      {t('billing.checkout.compensation')}
-                    </p>
-                  ) : null}
+                  <p className={styles.small} data-cy="billing-checkout-start-now-text">
+                    {quote.startNowText}
+                  </p>
                 </div>
 
                 <p className={styles.small} data-cy="billing-checkout-withdrawal-info">
@@ -330,7 +325,7 @@ export function CheckoutPage() {
             ) : null}
             <div className={styles.actions}>
               <Button variant="primary" size="lg" loading={checkout.isPending} disabled={quote === null} onClick={pay} data-cy="billing-checkout-pay">
-                {quote ? t('billing.checkout.pay', { amount: formatMoney(lang, quote.amountGross, quote.currency) }) : t('billing.checkout.payShort')}
+                {quote ? (quote.trialDays > 0 ? t('billing.checkout.startTrial') : t('billing.checkout.pay', { amount: formatMoney(lang, quote.amountGross, quote.currency) })) : t('billing.checkout.payShort')}
               </Button>
               <ButtonLink to={paths.pro(lang)} variant="ghost" size="lg" data-cy="billing-checkout-back">
                 {t('billing.checkout.back')}

@@ -1,5 +1,5 @@
-import { useGetPlans } from '../api/generated/endpoints/plans/plans';
 import type { PlanLimitsDto } from '../api/generated/model/planLimitsDto';
+import { usePlansQuery } from './usePlanPrices';
 
 /** What one plan allows. null means unlimited, 0 not included. */
 export interface TierLimits {
@@ -23,6 +23,8 @@ export interface PlanLimits {
   free: TierLimits;
   pro: TierLimits;
   premium: TierLimits;
+  /** Per kitchen; null = unlimited. */
+  business: TierLimits;
 }
 
 function tier(dto: PlanLimitsDto): TierLimits {
@@ -57,14 +59,15 @@ const LOADING_LIMITS: PlanLimits = {
   free: NO_LIMITS,
   pro: NO_LIMITS,
   premium: NO_LIMITS,
+  business: NO_LIMITS,
 };
 
 /** The plan limits to show in benefit copy, from GET /plans. `undefined` while loading or when the request fails. */
-export function usePlanLimitsOrUndefined(): PlanLimits | undefined {
-  const query = useGetPlans({ query: { staleTime: 10 * 60_000 } });
+export function usePlanLimitsOrUndefined(country?: string): PlanLimits | undefined {
+  const query = usePlansQuery(country);
   const limits = query.data?.limits;
   if (!limits) return undefined;
-  return { free: tier(limits.free), pro: tier(limits.pro), premium: tier(limits.premium) };
+  return { free: tier(limits.free), pro: tier(limits.pro), premium: tier(limits.premium), business: tier(limits.business) };
 }
 
 /** The plan limits for benefit copy: the server's numbers, or an all-zero placeholder while they load. */

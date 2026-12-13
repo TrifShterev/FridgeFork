@@ -14,7 +14,7 @@ Checked against the code on `main` (`688e57e`): `openapi/v1.json`, the migration
 | 2 Guest MVP + pre-launch | **Code done; deploy not started.** Guest flow, auth core, admin review, CI are built and tested. | `deploy.yml`, Azure / Cloudflare set-up, Azure `load`, reviewers in production (Wave 2.4). CodeQL, `npm audit` / `dotnet list package --vulnerable` and `dependabot.yml`. |
 | Roles & Pro | **Done**, including Premium and CompanyAdmin. | Stripe Checkout + webhook (plans are granted by hand). A few test-backlog items (see that section). |
 | 3 Accounts | **Mostly done.** | Recipe reports, public-recipe revisions, user-recipe photo upload, the breached-password check. Deploy to pre-launch (blocked by Wave 2.4). |
-| 4 AI web engine + launch | **Not started.** No `Suggestions/Web/**`, no `POST /suggestions/web`. | All of Phase 4. Launch-gate data is ready locally: every EN and FI catalogue translation is `Reviewed` in the dev database. |
+| 4 Launch (AI web engine dropped) | **Web engine dropped 2026-12-13** (`docs/plans-pricing-update-plan.md` §6): no `Suggestions/Web/**`, no `POST /suggestions/web`, `WebSearchLogs` table removed. | All of Phase 4. Launch-gate data is ready locally: every EN and FI catalogue translation is `Reviewed` in the dev database. |
 | S SnapMyFridge | **S0–S4 done** (`docs/snapmyfridge-plan.md` §17). | Beta in production (needs Wave 2.4), real home-fridge photo set, GDPR items in `docs/snapmyfridge-gdpr-review.md`. |
 | Kitchen redesign + SEO + blog | **Done**, merged in PR #9 (`docs/redesign-seo-plan.md`). | Blog content review (`docs/blog-drafts/REVIEW.md`). |
 
@@ -172,7 +172,7 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 | 3 me | `GET`/`DELETE /me/fridge` + `POST`/`PATCH`/`DELETE /me/fridge/items/…` · `GET /me/dashboard` · `PUT`/`DELETE /me/saved-recipes/{recipeId}` · `PUT`/`PATCH`/`DELETE /me/saved-menus/{menuId}` · `PUT /me/preferences` and `GET`/`PUT /me/profile` (replace `PATCH /me/settings`) · `GET /me/export` · `DELETE /me` | built. `/me/product-lists` was **dropped**: the shopping list and extra fridges replace it. |
 | 3 user recipes | `GET`/`POST /me/recipes` (create = submit) · `GET`/`PUT`/`DELETE /me/recipes/{id}` · `POST /me/recipes/{id}/visibility-request` · `/retry-translation` | built. **Not built:** `POST /me/recipes/{id}/photo`, `POST /recipes/{id}/report`. |
 | 3 moderation | `GET /admin/submissions` · `POST /admin/submissions/{id}/approve` · `/reject` · `/decline-visibility` · `/retry-translation` · `PUT`/`DELETE /admin/recipes/{id}/photo` | built (replace `moderation-queue` / `publish` / `reject`). **Not built:** `GET /admin/reports`. |
-| 4 | `POST /suggestions/web` | not started |
+| 4 | `POST /suggestions/web` | dropped 2026-12-13 |
 
 ## Phase 1 — Foundation · gate: catalogue imported locally
 
@@ -459,7 +459,7 @@ From here on, the review runs alongside Phases 3 and 4.
 | Shopping list (use, print) | – | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Catalogue search (`GET /recipes/search`) | – | ✓ | ✓ | ✓ | ✓ | ✓ |
 | SnapMyFridge photos, per 24h | – | – | 3 | ∞ | ∞ | ∞ |
-| AI web search (Phase 4) | – | – | ✓ | ✓ | ✓ | ✓ |
+| ~~AI web search~~ (dropped 2026-12-13) | – | – | – | – | – | – |
 | Recipe CRUD, review | – | – | – | – | ✓ | ✓ |
 | Users below Admin: create, change plan, soft-delete (`/admin/users`) | – | – | – | – | ✓ | ✓ |
 | Admin accounts, restore, permanent erase | – | – | – | – | – | ✓ |
@@ -667,6 +667,8 @@ Legal documents: version `2026-11-19`, with Terms and Privacy updated. The opera
 **Gate 3:** CI is green, and the build is deployed to the pre-launch environment.
 
 ## Phase 4 — AI web engine and launch · launch gate: 100% of EN + FI reviewed
+
+> **2026-12-13: the AI web engine is dropped from the product** (user decision, `docs/plans-pricing-update-plan.md` §6). The web-engine items below are historical; only the launch items (mobile audit, security scan, caps, launch gate) remain. Plan prices, limits, trials and the Business plan now follow `docs/plans-pricing-update-plan.md`.
 
 **Agents:** ai-integration, application-api, frontend, qa-test.
 

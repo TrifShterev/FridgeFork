@@ -30,10 +30,13 @@ public static class SpinRules
     public static string WireName(SpinKind kind) => kind == SpinKind.Menu ? "menu" : "recipe";
 
     /// <summary>The spin limit of <paramref name="level"/> for <paramref name="kind"/> (null = unlimited).</summary>
-    public static int? LimitFor(RoleLevel level, SpinKind kind, PlanLimitsOptions limits)
+    public static int? LimitFor(RoleLevel level, SpinKind kind, PlanLimitsOptions limits) => LimitFor(EffectivePlan.Of(level), kind, limits);
+
+    /// <summary>The spin limit of an account's effective plan for <paramref name="kind"/> (null = unlimited; Business: unlimited).</summary>
+    public static int? LimitFor(EffectivePlan plan, SpinKind kind, PlanLimitsOptions limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        var tier = limits.For(level);
+        var tier = limits.For(plan);
         return kind == SpinKind.Menu ? tier.MenuSpins : tier.RecipeSpins;
     }
 
@@ -133,7 +136,12 @@ public sealed class SpinQuotaExceededException : Exception
 /// (matching is in memory), so the free first results work even without a configured database.
 /// </para>
 /// </summary>
-public sealed class SpinCharger(Lazy<ISpinUsageStore> store, ICurrentUser caller, PlanLimitsOptions limits, TimeProvider timeProvider)
+public sealed class SpinCharger(
+    Lazy<ISpinUsageStore> store,
+    ICurrentUser caller,
+    PlanLimitsOptions limits,
+    TimeProvider timeProvider,
+    Lazy<PlanAccessResolver>? plans = null)
 {
     /// <summary>
     /// Charges a recipe spin when <paramref name="recipeRound"/> &gt; 0 and a menu spin when
@@ -153,7 +161,7 @@ public sealed class SpinCharger(Lazy<ISpinUsageStore> store, ICurrentUser caller
         }
 
         var userId = caller.RequireLevel(RoleLevel.User);
-        var level = caller.Level();
+        var level = plans is null ? EffectivePlan.Of(caller.Level()) : await plans.Value.ResolveAsync(cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         if (recipeRound > 0)
         {
@@ -168,7 +176,7 @@ public sealed class SpinCharger(Lazy<ISpinUsageStore> store, ICurrentUser caller
 
     private async Task ReserveAsync(
         Guid userId,
-        RoleLevel level,
+        EffectivePlan level,
         SpinKind kind,
         byte[] queryKey,
         int round,
@@ -198,12 +206,17 @@ public sealed record SpinSectionQuotaDto(int? Limit, int Used, int? Remaining, D
 public sealed record SpinQuotaDto(SpinSectionQuotaDto Recipes, SpinSectionQuotaDto Menus);
 
 /// <summary>Use case: the caller's spin usage and limits. Signed-in users (401 for guests).</summary>
-public sealed class GetSpinQuotaHandler(ISpinUsageStore store, ICurrentUser caller, PlanLimitsOptions limits, TimeProvider timeProvider)
+public sealed class GetSpinQuotaHandler(
+    ISpinUsageStore store,
+    ICurrentUser caller,
+    PlanLimitsOptions limits,
+    TimeProvider timeProvider,
+    PlanAccessResolver plans)
 {
     public async Task<SpinQuotaDto> HandleAsync(CancellationToken cancellationToken)
     {
         var userId = caller.RequireLevel(RoleLevel.User);
-        var level = caller.Level();
+        var level = await plans.ResolveAsync(cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var usage = await store.GetUsageAsync(userId, now - SpinRules.Window, cancellationToken);
         return new SpinQuotaDto(

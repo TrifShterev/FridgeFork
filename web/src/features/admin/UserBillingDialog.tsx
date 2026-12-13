@@ -25,6 +25,7 @@ import { Textarea } from '../../ui/Textarea/Textarea';
 import { useToast } from '../../ui/Toast/toastContext';
 import { describeBillingError } from '../billing/billingErrors';
 import styles from '../billing/Billing.module.css';
+import { PriceRegionEditor } from './PriceRegionEditor';
 
 export interface UserBillingDialogProps {
   /** The account whose billing is shown; the dialog is open while this is set. */
@@ -72,6 +73,8 @@ function BillingBody({ user }: { user: AdminUserDto }) {
 
   return (
     <div className={styles.form} data-cy="admin-billing">
+      <PriceRegionEditor user={user} />
+
       <section aria-labelledby="admin-billing-subs" data-cy="admin-billing-subscriptions">
         <h3 id="admin-billing-subs" className={styles.h3}>
           {t('admin.billing.subscriptions')}

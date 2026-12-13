@@ -169,7 +169,7 @@ public sealed class CatalogueIndexTests
     }
 
     [Fact]
-    public void WebRecipe_ShowsMachineTranslationsButNotDrafts_AndFallsBackToTheSourceLanguage()
+    public void UserRecipe_ShowsMachineTranslationsButNotDrafts_AndFallsBackToTheSourceLanguage()
     {
         IReadOnlyList<CatalogueRecipeTextRow> texts =
         [
@@ -177,7 +177,7 @@ public sealed class CatalogueIndexTests
             new(Language.En, "english", TranslationStatus.Machine),
             new(Language.Fi, "suomi", TranslationStatus.Draft),
         ];
-        var index = new TestCatalogue().Recipe("w", Course.Main, "x", ["a"], origin: Origin.Web, translations: texts).Index();
+        var index = new TestCatalogue().Recipe("w", Course.Main, "x", ["a"], origin: Origin.User, translations: texts).Index();
 
         var recipe = index.Current.RecipesById[R("w")];
 

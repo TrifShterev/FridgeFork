@@ -51,10 +51,10 @@ describe('Sign-up', () => {
     // Step 3: Plan — Free is the default, the prices come from the API.
     cy.dataCy('signup-step-plan').should('be.visible');
     cy.dataCy('signup-plan-free').should('be.checked');
-    cy.dataCy('signup-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', 4.99) }));
+    cy.dataCy('signup-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', 2.99) }));
     // The yearly card shows the per-month price large and the yearly total in its description.
-    cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 4.49) }));
-    cy.dataCy('signup-plan-pro-yearly-description').should('contain.text', t('en', 'plans.yearlyTotal', { total: money('en', 53.89), percent: 10 }));
+    cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t('en', 'plans.proYearly.price', { price: money('en', 2.50) }));
+    cy.dataCy('signup-plan-pro-yearly-description').should('contain.text', t('en', 'plans.yearlyTotal', { total: money('en', 29.99), percent: 16 }));
     cy.dataCy('signup-plan-vat-note').should('have.text', t('en', 'plans.vatNote', {}));
     cy.dataCy('signup-plan-pro-yearly-card').click();
     cy.dataCy('signup-plan-pro-yearly').should('be.checked');
@@ -132,8 +132,8 @@ describe('Sign-up', () => {
     cy.dataCy('signup-avatar-upload-preview').should('be.visible');
     nextStep();
 
-    cy.dataCy('signup-plan-pro-monthly-price').should('have.text', t('bg', 'plans.proMonthly.price', { price: money('bg', 4.99) }));
-    cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t('bg', 'plans.proYearly.price', { price: money('bg', 4.49) }));
+    cy.dataCy('signup-plan-pro-monthly-price').should('have.text', t('bg', 'plans.proMonthly.price', { price: money('bg', 2.99) }));
+    cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t('bg', 'plans.proYearly.price', { price: money('bg', 2.50) }));
     cy.dataCy('signup-plan-vat-note').should('have.text', t('bg', 'plans.vatNote', {}));
     cy.dataCy('signup-plan-pro-monthly-card').click();
     nextStep();
@@ -173,7 +173,7 @@ describe('Sign-up', () => {
     nextStep();
     cy.dataCy('signup-plan-free').should('be.checked');
     cy.dataCy('signup-plan-vat-note').should('have.text', t('fi', 'plans.vatNote', {}));
-    cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t('fi', 'plans.proYearly.price', { price: money('fi', 4.49) }));
+    cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t('fi', 'plans.proYearly.price', { price: money('fi', 2.50) }));
     nextStep();
     tickAllConsents();
     cy.contains(t('fi', 'auth.signup.twoFactorHint')).should('be.visible');
@@ -443,9 +443,9 @@ describe('Sign-up: the plan step prices and VAT note', () => {
       nextStep();
 
       cy.dataCy('signup-step-plan').should('be.visible');
-      cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, 4.49) }));
+      cy.dataCy('signup-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, 2.50) }));
       cy.dataCy('signup-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
-      cy.dataCy('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, 53.89), percent: 10 }));
+      cy.dataCy('signup-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, 29.99), percent: 16 }));
       cy.dataCy('signup-step-plan').invoke('text').should('not.match', /\/\s?(year|vuosi|година)/i);
       cy.dataCy('signup-plan-vat-note').should('be.visible').and('have.text', t(lang, 'plans.vatNote', {}));
     });

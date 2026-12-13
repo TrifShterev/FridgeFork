@@ -44,7 +44,6 @@ public abstract class BillingTestBase(SqlServerFixture database) : DatabaseTest(
     protected static Dictionary<string, string?> CompensationOn() => new()
     {
         ["Billing:Withdrawal:ProportionateCompensationEnabled"] = "true",
-        ["Billing:Withdrawal:StartNowDefaultTicked"] = "false",
         ["Billing:Withdrawal:ApprovedConsentWordingVersions:0"] = FridgeFork.Application.Billing.ConsentWording.CurrentVersion,
     };
 
@@ -67,16 +66,34 @@ public abstract class BillingTestBase(SqlServerFixture database) : DatabaseTest(
         return await JsonOfAsync(response);
     }
 
-    /// <summary>Quotes, then starts the checkout with the quoted wording; returns the checkout id.</summary>
-    protected async Task<string> StartCheckoutAsync(string bearer, string plan, string group, bool startNow, string country = "FI")
+    /// <summary>
+    /// Quotes, then starts the checkout with the quoted wording; returns the checkout id. Since the trials every first purchase gets
+    /// a free trial; most billing tests are about paid subscriptions, so <paramref name="trial"/> defaults to false: the account is
+    /// marked as having used its trial first (<c>TrialUsedAt</c>), and the purchase is charged at once as before. Trial tests pass true.
+    /// </summary>
+    protected async Task<string> StartCheckoutAsync(string bearer, string plan, string group, bool trial = false, string country = "FI")
     {
+        if (!trial)
+        {
+            await MarkTrialUsedAsync(bearer);
+        }
+
         var quote = await QuoteAsync(bearer, plan, group, country);
         using var response = await App.PostAsync(
             Checkout,
-            new { plan, methodGroup = group, country, startNow, wordingVersion = quote.GetProperty("wordingVersion").GetString() },
+            new { plan, methodGroup = group, country, wordingVersion = quote.GetProperty("wordingVersion").GetString() },
             bearer);
         var json = await JsonOfAsync(response);
         return json.GetProperty("checkoutId").GetString()!;
+    }
+
+    /// <summary>Sets <c>TrialUsedAt</c> of the bearer's account, so its next checkout has no free trial.</summary>
+    protected async Task MarkTrialUsedAsync(string bearer)
+    {
+        using var me = await App.GetAsync("/api/v1/me", bearer);
+        var id = (await JsonOfAsync(me)).GetProperty("id").GetGuid();
+        var now = App.Clock.GetUtcNow().UtcDateTime;
+        await DbAsync(async db => await db.Users.Where(u => u.Id == id && u.TrialUsedAt == null).ExecuteUpdateAsync(s => s.SetProperty(u => u.TrialUsedAt, now), Token));
     }
 
     protected async Task<JsonElement> CompleteAsync(string checkoutId, string outcome = "paid")
@@ -86,9 +103,9 @@ public abstract class BillingTestBase(SqlServerFixture database) : DatabaseTest(
     }
 
     /// <summary>Start + paid. Returns the checkout id.</summary>
-    protected async Task<string> BuyAsync(string bearer, string plan = "proYearly", string group = "autoRenew", bool startNow = true)
+    protected async Task<string> BuyAsync(string bearer, string plan = "proYearly", string group = "autoRenew", bool trial = false)
     {
-        var id = await StartCheckoutAsync(bearer, plan, group, startNow);
+        var id = await StartCheckoutAsync(bearer, plan, group, trial);
         await CompleteAsync(id);
         return id;
     }

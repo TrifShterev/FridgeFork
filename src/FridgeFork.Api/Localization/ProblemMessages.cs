@@ -78,6 +78,11 @@ internal sealed class ProblemMessages
     public const string TitleMealPlanDayFull = "Title.MealPlanDayFull";
     public const string TitleFridgeNameTaken = "Title.FridgeNameTaken";
     public const string TitleMainFridge = "Title.MainFridge";
+    public const string TitleOrganizationSubscription = "Title.OrganizationSubscription";
+    public const string TitleNoCompanyAdmin = "Title.NoCompanyAdmin";
+    public const string TitleBusinessSubscriptionExists = "Title.BusinessSubscriptionExists";
+    public const string TitleNoBusinessSubscription = "Title.NoBusinessSubscription";
+    public const string TitleOrganizationInactive = "Title.OrganizationInactive";
     public const string TitleRatingOwnRecipe = "Title.RatingOwnRecipe";
     public const string TitleUserHasAdminHistory = "Title.UserHasAdminHistory";
     public const string TitleLegalAcceptanceRequired = "Title.LegalAcceptanceRequired";

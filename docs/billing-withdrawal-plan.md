@@ -1,4 +1,6 @@
 <!-- Source of truth for the subscription billing + withdrawal/refund round (feature/subscription-billing). Legal texts and rules here are DRAFT and need lawyer review before production. -->
+
+> **Superseded in part (2026-12-13)** by `docs/plans-pricing-update-plan.md`: prices are now VAT-inclusive Stripe prices per region (lookup keys `*_eu` / `*_bg`), every paid plan has a 7-day trial, the "start now" deferred-start path is removed (consent still logged, withdrawals still refund in full), and Business is billed per kitchen through a SuperAdmin checkout link. The withdrawal and refund model below is unchanged.
 # Subscription billing, cancellation, withdrawal and refunds (Stripe)
 
 ## Context

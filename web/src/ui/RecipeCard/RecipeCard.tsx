@@ -35,10 +35,9 @@ export interface RecipeCardProps {
   usedProducts?: readonly string[];
   missingProducts?: readonly string[];
   optionalProducts?: readonly string[];
-  /** Web recipes show "Found on the web"; machine-translated ones "Automatically translated". */
-  isWebRecipe?: boolean;
+  /** Machine-translated recipes (a user recipe shown in another language) show "Automatically translated". */
   isMachineTranslated?: boolean;
-  /** https source link for web recipes (anything else is dropped). */
+  /** https source link (anything else is dropped). */
   sourceUrl?: string | null;
   /** Catalogue recipes link to their named source without nofollow; the default 'web' is the safe nofollow ugc variant. */
   sourceKind?: 'catalogue' | 'web';
@@ -57,7 +56,7 @@ export interface RecipeCardProps {
   className?: string;
   /**
    * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-photo` and `-course` (photo variant), `-no-photo` (placeholder root), `-no-photo-watermark`, `-no-photo-course`, `-save`, `-uses`,
-   * `-rating`, `-used-product`, `-missing`, `-tag-web`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
+   * `-rating`, `-used-product`, `-missing`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
    */
   'data-cy'?: string;
 }
@@ -91,7 +90,6 @@ export function RecipeCard({
   usedProducts,
   missingProducts,
   optionalProducts,
-  isWebRecipe = false,
   isMachineTranslated = false,
   sourceUrl,
   sourceKind = 'web',
@@ -209,18 +207,11 @@ export function RecipeCard({
           </ul>
         ) : null}
 
-        {isWebRecipe || isMachineTranslated ? (
+        {isMachineTranslated ? (
           <div className={styles.tags}>
-            {isWebRecipe ? (
-              <Tag tone="notice" data-cy={sel('tag-web')}>
-                {t('tags.web')}
-              </Tag>
-            ) : null}
-            {isMachineTranslated ? (
-              <Tag tone="notice" data-cy={sel('tag-translated')}>
-                {t('tags.autoTranslated')}
-              </Tag>
-            ) : null}
+            <Tag tone="notice" data-cy={sel('tag-translated')}>
+              {t('tags.autoTranslated')}
+            </Tag>
           </div>
         ) : null}
 
@@ -249,7 +240,7 @@ export function RecipeCard({
           </p>
         ) : null}
 
-        {!compact && (isWebRecipe || sourceKind === 'catalogue') ? (
+        {!compact && sourceKind === 'catalogue' ? (
           <div className={styles.source}>
             <SourceLink href={sourceUrl} kind={sourceKind} data-cy={sel('source')} />
           </div>

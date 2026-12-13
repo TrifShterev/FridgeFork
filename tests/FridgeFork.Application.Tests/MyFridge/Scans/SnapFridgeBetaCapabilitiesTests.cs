@@ -1,5 +1,8 @@
+using FridgeFork.Application.Tests.ShoppingList;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Users;
+using FridgeFork.Application.Tests.Users;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Tests.MyFridge.Scans;
@@ -19,7 +22,7 @@ public sealed class SnapFridgeBetaCapabilitiesTests
     [Theory]
     [InlineData(RoleLevel.None, RoleLevel.Pro, true, false, 0)]
     [InlineData(RoleLevel.User, RoleLevel.Admin, true, false, 0)]
-    [InlineData(RoleLevel.Pro, RoleLevel.Pro, true, false, 3)]
+    [InlineData(RoleLevel.Pro, RoleLevel.Pro, true, false, 9)]
     [InlineData(RoleLevel.Pro, RoleLevel.Premium, true, true, 0)]
     [InlineData(RoleLevel.Premium, RoleLevel.Premium, true, false, null)]
     [InlineData(RoleLevel.Pro, RoleLevel.Admin, true, true, 0)]
@@ -97,41 +100,25 @@ public sealed class SnapFridgeBetaCapabilitiesTests
 /// </summary>
 public sealed class PlansSnapFridgeAvailabilityTests
 {
-    [Fact]
-    public void Compute_WithNullSnapFridgeOptions_UsesTheDefaults_AndReportsAvailable()
-    {
-        var plans = GetPlansHandler.Compute(new PlansOptions(), snapFridge: null);
-
-        plans.SnapFridgeAvailable.ShouldBeTrue();
-    }
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public void Compute_WithoutTheSecondArgument_ReportsAvailable()
-    {
-        GetPlansHandler.Compute(new PlansOptions()).SnapFridgeAvailable.ShouldBeTrue();
-    }
+    public void Compute_WithNullSnapFridgeOptions_UsesTheDefaults_AndReportsAvailable() =>
+        GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe, snapFridge: null).SnapFridgeAvailable.ShouldBeTrue();
 
     [Fact]
-    public void Compute_WithMinLevelAdmin_ReportsNotAvailable()
-    {
-        var plans = GetPlansHandler.Compute(new PlansOptions(), new SnapFridgeOptions { MinLevel = RoleLevel.Admin });
-
-        plans.SnapFridgeAvailable.ShouldBeFalse();
-    }
+    public void Compute_WithMinLevelAdmin_ReportsNotAvailable() =>
+        GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe, new SnapFridgeOptions { MinLevel = RoleLevel.Admin }).SnapFridgeAvailable.ShouldBeFalse();
 
     [Fact]
-    public void Compute_WithTheSwitchOff_ReportsNotAvailable()
-    {
-        var plans = GetPlansHandler.Compute(new PlansOptions(), new SnapFridgeOptions { Enabled = false });
-
-        plans.SnapFridgeAvailable.ShouldBeFalse();
-    }
+    public void Compute_WithTheSwitchOff_ReportsNotAvailable() =>
+        GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe, new SnapFridgeOptions { Enabled = false }).SnapFridgeAvailable.ShouldBeFalse();
 
     [Fact]
     public void Compute_KeepsThePricesWhateverTheSnapFridgeSetting()
     {
-        var withBeta = GetPlansHandler.Compute(new PlansOptions(), new SnapFridgeOptions { MinLevel = RoleLevel.Admin });
-        var withoutBeta = GetPlansHandler.Compute(new PlansOptions(), null);
+        var withBeta = GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe, new SnapFridgeOptions { MinLevel = RoleLevel.Admin });
+        var withoutBeta = GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe, null);
 
         withBeta.ProMonthly.ShouldBe(withoutBeta.ProMonthly);
         withBeta.ProYearly.ShouldBe(withoutBeta.ProYearly);
@@ -139,16 +126,18 @@ public sealed class PlansSnapFridgeAvailabilityTests
     }
 
     [Fact]
-    public void Handle_UsesTheConfiguredSnapFridgeOptions()
+    public async Task Handle_UsesTheConfiguredSnapFridgeOptions()
     {
-        var handler = new GetPlansHandler(new PlansOptions(), new SnapFridgeOptions { MinLevel = RoleLevel.Admin });
+        var handler = new GetPlansHandler(new PlansOptions(), TestCaller.Guest, new FindOnlyAccounts(), new SnapFridgeOptions { MinLevel = RoleLevel.Admin });
 
-        handler.Handle().SnapFridgeAvailable.ShouldBeFalse();
+        (await handler.HandleAsync(new GetPlansQuery(null, null), Token)).SnapFridgeAvailable.ShouldBeFalse();
     }
 
     [Fact]
-    public void Handle_WithNoSnapFridgeOptions_ReportsAvailable()
+    public async Task Handle_WithNoSnapFridgeOptions_ReportsAvailable()
     {
-        new GetPlansHandler(new PlansOptions()).Handle().SnapFridgeAvailable.ShouldBeTrue();
+        var handler = new GetPlansHandler(new PlansOptions(), TestCaller.Guest, new FindOnlyAccounts());
+
+        (await handler.HandleAsync(new GetPlansQuery(null, null), Token)).SnapFridgeAvailable.ShouldBeTrue();
     }
 }

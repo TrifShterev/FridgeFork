@@ -210,3 +210,33 @@
   color: var(--ff-color-ink-muted);
   font-size: var(--ff-text-sm);
 }
+
+/* ---------- Business plan card ---------- */
+.businessGrid {
+  display: grid;
+  gap: var(--ff-space-2) var(--ff-space-5);
+  grid-template-columns: max-content minmax(0, 1fr);
+  margin: 0;
+}
+
+.businessGrid dt {
+  color: var(--ff-color-ink-muted);
+}
+
+.businessGrid dd {
+  margin: 0;
+  font-weight: var(--ff-weight-semibold);
+}
+
+.businessHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-3);
+}
+
+.businessNote {
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-small);
+}

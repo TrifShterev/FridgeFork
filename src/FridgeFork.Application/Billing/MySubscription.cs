@@ -30,7 +30,8 @@ public sealed record MySubscriptionResponse(
 /// <param name="RenewalMode"><c>autoRenew</c> or <c>prepaid</c> (no renewal).</param>
 /// <param name="PaymentMethod"><c>card</c>, <c>klarna</c>, <c>sepaDebit</c>, <c>mobilePay</c> or <c>bankTransfer</c>.</param>
 /// <param name="Status">
-/// <c>pendingStart</c> (deferred start, or a delayed payment not yet arrived), <c>active</c>, <c>cancelAtPeriodEnd</c>
+/// <c>pendingStart</c> (a delayed payment not yet arrived), <c>trialing</c> (free trial with access until
+/// <paramref name="TrialEndsAt"/>), <c>active</c>, <c>cancelAtPeriodEnd</c>
 /// (renewal off, access until <paramref name="EndsAt"/>), <c>ended</c> or <c>withdrawn</c>.
 /// </param>
 /// <param name="ContractConcludedAt">When the contract was concluded (UTC).</param>
@@ -45,6 +46,15 @@ public sealed record MySubscriptionResponse(
 /// <param name="CanWithdraw">Show "Withdraw from contract here": the withdrawal period runs and no withdrawal is pending.</param>
 /// <param name="CanCancel">Renewal can be stopped now.</param>
 /// <param name="CanResume">Renewal can be turned back on now.</param>
+/// <param name="TrialEndsAt">
+/// When the free trial ends (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be paid
+/// before (through the e-mailed link) or access ends.
+/// </param>
+/// <param name="OrganizationId">
+/// Set for an organization's Business subscription (shown to its company admin): no withdrawal, cancel or resume here (all
+/// flags false); FridgeFork manages it.
+/// </param>
+/// <param name="Quantity">Business: the paid kitchens; 1 for personal plans.</param>
 public sealed record SubscriptionDto(
     Guid Id,
     string ContractRef,
@@ -65,7 +75,10 @@ public sealed record SubscriptionDto(
     DateTimeOffset? WithdrawalDeadline,
     bool CanWithdraw,
     bool CanCancel,
-    bool CanResume);
+    bool CanResume,
+    DateTimeOffset? TrialEndsAt = null,
+    Guid? OrganizationId = null,
+    int Quantity = 1);
 
 /// <summary>One payment.</summary>
 /// <param name="Id">Payment id.</param>
@@ -164,6 +177,7 @@ public sealed class CancelMySubscriptionHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var subscription = await store.FindCurrentSubscriptionAsync(userId, cancellationToken)
             ?? throw new StateConflictException(BillingProblemCodes.NoSubscription, "There is no running subscription.");
+        BillingPlans.RejectOrganization(subscription);
         if (subscription.RenewalMode != RenewalMode.AutoRenew || subscription.ProviderSubscriptionId is null)
         {
             throw new StateConflictException(BillingProblemCodes.SubscriptionNotRenewing, "A prepaid year does not renew.");
@@ -216,6 +230,7 @@ public sealed class ResumeMySubscriptionHandler(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var subscription = await store.FindCurrentSubscriptionAsync(userId, cancellationToken)
             ?? throw new StateConflictException(BillingProblemCodes.NoSubscription, "There is no running subscription.");
+        BillingPlans.RejectOrganization(subscription);
         if (subscription.RenewalMode != RenewalMode.AutoRenew || subscription.ProviderSubscriptionId is null)
         {
             throw new StateConflictException(BillingProblemCodes.SubscriptionNotCanceled, "This subscription cannot be resumed.");
@@ -224,7 +239,7 @@ public sealed class ResumeMySubscriptionHandler(
         if (subscription.Status == SubscriptionStatus.CancelAtPeriodEnd)
         {
             _ = await gateway.ResumeAsync(subscription.ProviderSubscriptionId, cancellationToken);
-            subscription.Status = subscription.ServiceStartedAt is null ? SubscriptionStatus.PendingStart : SubscriptionStatus.Active;
+            subscription.Status = SubscriptionMapping.ResumedStatus(subscription, now);
             subscription.CanceledAt = null;
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
             await audit.WriteAsync(
@@ -249,14 +264,17 @@ public static class SubscriptionMapping
     {
         ArgumentNullException.ThrowIfNull(s);
         var running = BillingPlans.IsRunning(s.Status);
+        var organization = BillingPlans.IsOrganization(s);
         var autoRenew = s.RenewalMode == RenewalMode.AutoRenew && s.ProviderSubscriptionId is not null;
         DateTime? renewsAt = autoRenew && s.Status is SubscriptionStatus.Active ? s.CurrentPeriodEnd
+            : autoRenew && s.Status is SubscriptionStatus.Trialing ? s.TrialEndsAt ?? s.CurrentPeriodEnd
             : autoRenew && s.Status is SubscriptionStatus.PendingStart ? s.ServiceStartsAt ?? s.CurrentPeriodEnd
             : null;
         DateTime? endsAt = s.Status == SubscriptionStatus.CancelAtPeriodEnd || (running && s.RenewalMode == RenewalMode.Prepaid)
             ? s.CurrentPeriodEnd
             : null;
-        var canWithdraw = running && !withdrawalPending && s.WithdrawalDeadline is { } deadline && nowUtc <= deadline;
+        var canWithdraw = !organization && running && !withdrawalPending && s.WithdrawalDeadline is { } deadline && nowUtc <= deadline;
+        var selfService = autoRenew && !organization;
         return new SubscriptionDto(
             s.Id,
             BillingPlans.ContractRef(s.Id),
@@ -276,8 +294,24 @@ public static class SubscriptionMapping
             Utc.From(s.CanceledAt),
             Utc.From(s.WithdrawalDeadline),
             canWithdraw,
-            autoRenew && s.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart,
-            autoRenew && s.Status == SubscriptionStatus.CancelAtPeriodEnd);
+            selfService && s.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing,
+            selfService && s.Status == SubscriptionStatus.CancelAtPeriodEnd,
+            Utc.From(s.TrialEndsAt),
+            s.OrganizationId,
+            Math.Max(1, s.Quantity));
+    }
+
+    /// <summary>
+    /// The status a subscription returns to when its renewal is turned back on: <see cref="SubscriptionStatus.Trialing"/>
+    /// while the free trial still runs, else <see cref="SubscriptionStatus.PendingStart"/> before any access, else
+    /// <see cref="SubscriptionStatus.Active"/>.
+    /// </summary>
+    public static SubscriptionStatus ResumedStatus(Subscription s, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        return s.TrialEndsAt is { } trialEnd && trialEnd > nowUtc && (s.CurrentPeriodEnd is null || s.CurrentPeriodEnd <= trialEnd)
+            ? SubscriptionStatus.Trialing
+            : s.ServiceStartedAt is null ? SubscriptionStatus.PendingStart : SubscriptionStatus.Active;
     }
 
     public static SubscriptionPaymentDto ToDto(SubscriptionPayment p)

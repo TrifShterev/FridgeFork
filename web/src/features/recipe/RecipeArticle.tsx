@@ -111,7 +111,7 @@ function Cover({ title, course, seed, photoUrl, onPhotoError, credit }: CoverPro
   );
 }
 
-/** Where the recipe comes from: the dataset licence, the followed gotvach.bg link, or the web source link. */
+/** Where the recipe comes from: the dataset licence, or the followed gotvach.bg link. */
 function Attribution({ recipe }: { recipe: RecipeDetailDto }) {
   const { t } = useTranslation();
   const source = recipe.contentSource;
@@ -138,17 +138,6 @@ function Attribution({ recipe }: { recipe: RecipeDetailDto }) {
         </h2>
         <p className={styles.attributionText}>{t('recipe.attributionSite')}</p>
         <SourceLink href={recipe.sourceUrl} kind="catalogue" data-cy="recipe-attribution-source" />
-      </section>
-    );
-  }
-  if (source === 'web' && recipe.sourceUrl) {
-    return (
-      <section className={styles.attribution} aria-labelledby="recipe-source-title" data-cy="recipe-attribution">
-        <h2 id="recipe-source-title" className={styles.h3}>
-          {t('recipe.sourceTitle')}
-        </h2>
-        <p className={styles.attributionText}>{t('recipe.attributionWeb')}</p>
-        <SourceLink href={recipe.sourceUrl} kind="web" data-cy="recipe-attribution-source" />
       </section>
     );
   }
@@ -208,7 +197,7 @@ export function RecipeArticle({
 }: RecipeArticleProps) {
   const { t } = useTranslation();
   const course = toCourse(recipe.course);
-  const isWeb = recipe.origin === Origin.web;
+  const isUserRecipe = recipe.origin === Origin.user;
   const crumbs = recipeCrumbs(recipe, lang, t);
   const usedCount = fridgeIds
     ? recipe.ingredients.filter((ingredient) => !ingredient.isPantryStaple && fridgeIds.has(ingredient.productId)).length
@@ -264,12 +253,7 @@ export function RecipeArticle({
                 {companyName ? t('recipe.companySharedTag', { company: companyName }) : t('recipe.companySharedTagPlain')}
               </Tag>
             ) : null}
-            {isWeb ? (
-              <Tag tone="notice" size="large" data-cy="recipe-tag-web">
-                {t('tags.web')}
-              </Tag>
-            ) : null}
-            {isWeb && recipe.language !== lang ? (
+            {isUserRecipe && recipe.language !== lang ? (
               <Tag tone="notice" size="large" data-cy="recipe-tag-translated">
                 {t('tags.autoTranslated')}
               </Tag>
@@ -399,8 +383,7 @@ export function RecipeArticle({
                 commentCount={related.commentCount}
                 {...cardRating(related)}
                 {...(related.difficulty ? { difficulty: related.difficulty } : {})}
-                isWebRecipe={related.origin === 'web'}
-                isMachineTranslated={related.origin === 'web' && related.language !== lang}
+                isMachineTranslated={related.origin === 'user' && related.language !== lang}
                 data-cy="recipe-related-ticket"
               />
             ))}

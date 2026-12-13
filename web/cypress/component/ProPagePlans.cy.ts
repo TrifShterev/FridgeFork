@@ -3,7 +3,7 @@
 // request links. Stubbed network. Owner: qa-test.
 import { createElement } from 'react';
 import { ProPage } from '../../src/features/pro/ProPage';
-import { holdPlans, PLANS, PRO_USER, stubPlans } from '../support/accountFixtures';
+import { holdPlans, PLANS, PLANS_BG, PRO_USER, stubPlans } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t } from '../support/i18n';
 import { endSession, mountConnected, USER } from '../support/mountConnected';
@@ -25,7 +25,8 @@ describe('Pro page: the plan cards', () => {
 
       // The comparison table lists every row against every plan; the cards lead with at most four.
       dc('pro-compare-customMenus-free').should('contain.text', t(lang, 'pro.compare.notIncluded'));
-      dc('pro-compare-savedRecipes-pro').should('contain.text', '3');
+      dc('pro-compare-savedRecipes-pro').should('contain.text', '49');
+      dc('pro-compare-savedRecipes-business').should('contain.text', t(lang, 'pro.compare.unlimited'));
       dc('pro-compare-spins-premium').should('contain.text', t(lang, 'pro.compare.unlimited'));
       dc('pro-compare-snap-premium').should('contain.text', t(lang, 'pro.compare.unlimited'));
       dc('pro-compare-planner-pro').should('contain.text', t(lang, 'pro.compare.days', { count: 14 }));
@@ -37,7 +38,7 @@ describe('Pro page: the plan cards', () => {
     mountConnected('en', createElement(ProPage));
     cy.wait('@getPlans');
 
-    (['free', 'pro', 'premium'] as const).forEach((plan) => {
+    (['free', 'pro', 'premium', 'business'] as const).forEach((plan) => {
       dc(`pro-${plan}-bullets`).find('li').should('have.length.at.most', 4);
     });
     dc('pro-free-bullets').should('not.contain.text', t('en', 'pro.compare.notIncluded'));
@@ -53,14 +54,17 @@ describe('Pro page: the plan cards', () => {
     dc('pro-plan-name-free').should('have.length', 1);
   });
 
-  it('every price surface says the prices include VAT', () => {
+  it('every price surface says the prices include VAT, and every paid card shows the trial badge', () => {
     stubPlans();
     mountConnected('en', createElement(ProPage));
     cy.wait('@getPlans');
 
     dc('pro-vat-note').should('have.text', t('en', 'plans.vatNote', {}));
-    dc('pro-pro-vat').should('have.text', t('en', 'pro.compare.inclVat', {}));
-    dc('pro-premium-vat').should('have.text', t('en', 'pro.compare.inclVat', {}));
+    (['pro', 'premium', 'business'] as const).forEach((plan) => {
+      dc(`pro-${plan}-vat`).should('have.text', t('en', 'pro.compare.inclVat', {}));
+      dc(`pro-${plan}-trial`).should('have.text', t('en', 'pro.trial.badge', { count: 7 }));
+    });
+    dc('pro-free-price').should('not.contain.text', t('en', 'pro.compare.inclVat', {}));
   });
 
   it('a Free account has Free marked current, and Pro suggested when it is asked for (?plan=pro)', () => {
@@ -99,5 +103,72 @@ describe('Pro page: the plan cards', () => {
     cy.get('h1').should('have.length', 1);
     dc('pro-plan-name-pro').should('match', 'h2');
     cy.get('h3').should('have.length.at.most', 0);
+  });
+});
+
+describe('Pro page: four plans, regions, Business and Shop the Fork', () => {
+  LANGS.forEach((lang) => {
+    it(`/${lang}: shows Free, Pro, Premium and Business, and no web search row anywhere`, () => {
+      stubPlans();
+      mountConnected(lang, createElement(ProPage));
+      cy.wait('@getPlans');
+
+      (['free', 'pro', 'premium', 'business'] as const).forEach((plan) => {
+        dc(`pro-plan-name-${plan}`).should('have.text', t(lang, `pro.compare.planName.${plan}`));
+      });
+      dc('pro-compare').should('not.contain.text', 'web').and('not.contain.text', 'Web');
+      cy.get('[data-cy$="-row-web"], [data-cy="pro-compare-row-web"]').should('not.exist');
+    });
+  });
+
+  it('the Business card says "Talk to us", links to the partners form and has the onboarding note', () => {
+    stubPlans();
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    dc('pro-business-talk').should('contain.text', t('en', 'pro.business.talk')).and('have.attr', 'href').and('match', /\/contact#partners$/);
+    dc('pro-business-onboarding').should('contain.text', t('en', 'pro.business.onboarding'));
+    dc('pro-business-price-monthly').should('contain.text', '99.99');
+    dc('pro-request-business').should('not.exist');
+  });
+
+  it('the Shop the Fork row and the Business shopping benefit show only while shopTheForkEnabled', () => {
+    stubPlans({ ...PLANS, shopTheForkEnabled: false });
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+    dc('pro-compare-row-shop').should('not.exist');
+    dc('pro-business-benefit-shop').should('not.exist');
+    dc('pro-business-benefit-manage').should('exist');
+  });
+
+  it('with shopTheForkEnabled the row (included from Pro up, not in Free) and the Business benefit appear', () => {
+    stubPlans({ ...PLANS, shopTheForkEnabled: true });
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    dc('pro-compare-shop-free').should('contain.text', t('en', 'pro.compare.notIncluded'));
+    dc('pro-compare-shop-pro').should('contain.text', t('en', 'pro.compare.included'));
+    dc('pro-compare-shop-business').should('contain.text', t('en', 'pro.compare.included'));
+    dc('pro-business-benefit-shop').should('exist');
+  });
+
+  it('the Bulgaria price list is shown as the API sends it', () => {
+    stubPlans(PLANS_BG);
+    mountConnected('bg', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    dc('pro-price-monthly').invoke('text').should('match', /2[.,]99/);
+    dc('pro-premium-price-monthly').invoke('text').should('match', /5[.,]99/);
+    dc('pro-business-price-monthly').invoke('text').should('match', /59[.,]99/);
+  });
+
+  it('the yearly toggle shows the yearly total, the monthly equivalent and the saving the server computed', () => {
+    stubPlans();
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    dc('pro-billing-yearly').click();
+    dc('pro-price-yearly').should('contain.text', '4.17');
+    dc('pro-prices').should('contain.text', '49.99').and('contain.text', '17');
   });
 });

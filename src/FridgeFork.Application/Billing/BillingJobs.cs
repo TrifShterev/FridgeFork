@@ -295,7 +295,8 @@ public sealed class RenewPrepaidHandler(
 
         var subscription = await store.GetSubscriptionAsync(claims.SubscriptionId, cancellationToken);
         if (account is null || target is null || target.IsDeleted || subscription is null || subscription.UserId != claims.UserId
-            || subscription.RenewalMode != RenewalMode.Prepaid || subscription.Status is not (SubscriptionStatus.Active or SubscriptionStatus.Ended))
+            || subscription.RenewalMode != RenewalMode.Prepaid
+            || subscription.Status is not (SubscriptionStatus.Active or SubscriptionStatus.Ended or SubscriptionStatus.Trialing))
         {
             return Fail("invalid", language);
         }
@@ -312,10 +313,22 @@ public sealed class RenewPrepaidHandler(
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var hasPayments = await store.HasPaymentsAsync(subscription.Id, cancellationToken);
+        var trialPayment = subscription.Status == SubscriptionStatus.Trialing && subscription.TrialEndsAt is not null && !hasPayments;
+        if (subscription.Status == SubscriptionStatus.Trialing && !trialPayment)
+        {
+            return Fail("invalid", language);
+        }
+
+        if (subscription.TrialEndsAt is { } trialEnds && now <= trialEnds && hasPayments)
+        {
+            return Fail("already-renewed", language); // the trial's pay link, used again after the year was paid
+        }
+
         var knownCustomer = await store.FindProviderCustomerIdAsync(claims.UserId, gateway.Provider, cancellationToken);
         var customerId = await gateway.GetOrCreateCustomerAsync(
             new BillingCustomer(claims.UserId, account.Email, account.DisplayName, language), knownCustomer, cancellationToken);
-        var quote = await gateway.QuoteAsync(new QuoteRequest(subscription.Tier, BillingPeriod.Yearly, PaymentMethodGroup.Prepaid, QuoteCountry), cancellationToken);
+        var quote = await gateway.QuoteAsync(new QuoteRequest(subscription.Tier, BillingPeriod.Yearly, PaymentMethodGroup.Prepaid, QuoteCountry, subscription.Region), cancellationToken);
         var consentId = Guid.CreateVersion7();
         var lang = language.ToCode();
         var session = await gateway.CreateCheckoutAsync(
@@ -324,26 +337,31 @@ public sealed class RenewPrepaidHandler(
                 subscription.Tier,
                 BillingPeriod.Yearly,
                 PaymentMethodGroup.Prepaid,
-                new CheckoutMetadata(claims.UserId, consentId, subscription.Tier, BillingPeriod.Yearly, StartImmediately: true),
-                TrialEndsAt: null,
+                new CheckoutMetadata(claims.UserId, consentId, subscription.Tier, BillingPeriod.Yearly, StartImmediately: true, subscription.Region),
+                TrialDays: null,
                 language,
                 QuoteCountry,
                 $"{baseUrl}/{lang}/checkout/return?session_id={{CHECKOUT_SESSION_ID}}",
                 $"{baseUrl}/{lang}/account?tab=plan&renew=canceled",
-                "renewal-" + consentId.ToString("N")),
+                (trialPayment ? "trial-pay-" : "renewal-") + consentId.ToString("N"),
+                subscription.Region),
             cancellationToken);
 
+        var note = trialPayment ? ConsentWording.TrialPayText(language) : ConsentWording.RenewalText(language);
         await store.AddConsentAsync(
             new ImmediateStartConsent
             {
                 Id = consentId,
                 UserId = claims.UserId,
                 CheckoutId = session.CheckoutId,
+
+                // The trial's pay link pays for the trial row itself (the webhook records the payment on it).
+                SubscriptionId = trialPayment ? subscription.Id : null,
                 Ticked = true,
                 InitiallyTicked = true, // no box was shown: never an express request, so never compensation
                 ConsentedAt = now,
-                WordingVersion = ConsentWording.RenewalLinkVersion,
-                WordingTextHash = ConsentWording.Hash(ConsentWording.RenewalText(language)),
+                WordingVersion = trialPayment ? ConsentWording.TrialPayLinkVersion : ConsentWording.RenewalLinkVersion,
+                WordingTextHash = ConsentWording.Hash(note),
                 Language = language,
                 Tier = subscription.Tier,
                 Period = BillingPeriod.Yearly,
@@ -354,4 +372,187 @@ public sealed class RenewPrepaidHandler(
 
         return new RenewPrepaidResult(session.Url, null);
     }
+}
+
+/// <summary>
+/// Job step (with <c>Billing:Jobs:Enabled</c>): e-mails the pay link of a running prepaid free trial (D5) on the configured
+/// trial days (<c>Billing:PrepaidTrial:PayLinkDays</c>, default 4 and 6, counted from the trial start). Each stage is sent
+/// once (<see cref="IBillingStore.TryClaimRenewalReminderAsync"/> with <see cref="ClaimOffset"/> + day, so the claims never
+/// collide with the renewal reminders); a late run sends only the latest stage reached. The link
+/// (<c>GET /billing/renew?token=…</c>) works until the trial end and opens a payment page for the yearly prepaid price of
+/// the account's region. Skipped: deleted accounts, company members and staff. Sends nothing while the store cannot record
+/// claims.
+/// </summary>
+public sealed partial class SendPrepaidTrialPayLinksHandler(
+    IBillingStore store,
+    IUserAdministration users,
+    IUserAccounts accounts,
+    IRenewalLinkTokens tokens,
+    IEmailSender email,
+    BillingOptions options,
+    PlansOptions plans,
+    AppOptions app,
+    TimeProvider timeProvider,
+    ILogger<SendPrepaidTrialPayLinksHandler> logger)
+{
+    /// <summary>Added to the trial day in the reminder-claim key (the renewal reminders use the plain days before the end).</summary>
+    public const int ClaimOffset = 1000;
+
+    public async Task<BillingJobResult> HandleAsync(CancellationToken cancellationToken)
+    {
+        var baseUrl = app.NormalizedBaseUrl();
+        var stages = options.PrepaidTrial.EffectivePayLinkDays(); // smallest first
+        if (baseUrl is null || stages.Count == 0)
+        {
+            return new BillingJobResult(0, 0);
+        }
+
+        if (!store.SupportsRenewalReminderClaims)
+        {
+            LogNoClaims(logger);
+            return new BillingJobResult(0, 0);
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var running = await store.ListPrepaidTrialsAsync(now, now.AddDays(Math.Max(plans.TrialDays, 1) + 1), Math.Clamp(options.Jobs.BatchSize, 1, 1000), cancellationToken);
+        int processed = 0, failed = 0;
+        foreach (var subscription in running)
+        {
+            try
+            {
+                if (await SendForAsync(subscription, stages, now, baseUrl, cancellationToken))
+                {
+                    processed++;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogPayLinkFailed(logger, ex, subscription.Id);
+                failed++;
+            }
+        }
+
+        return new BillingJobResult(processed, failed);
+    }
+
+    private async Task<bool> SendForAsync(Subscription subscription, IReadOnlyList<int> stages, DateTime now, string baseUrl, CancellationToken ct)
+    {
+        if (subscription.TrialEndsAt is not { } trialEnd || trialEnd <= now || subscription.ServiceStartedAt is not { } started)
+        {
+            return false;
+        }
+
+        // The latest stage reached: e.g. day 6.5 → the day-6 link.
+        var elapsed = now - started;
+        var stage = stages.Where(d => elapsed >= TimeSpan.FromDays(d)).DefaultIfEmpty(-1).Max();
+        if (stage < 0 || await store.HasPaymentsAsync(subscription.Id, ct))
+        {
+            return false;
+        }
+
+        var target = await users.FindAsync(subscription.UserId, ct);
+        var account = await accounts.FindByIdAsync(subscription.UserId, ct);
+        if (target is null || target.IsDeleted || target.IsOrganizationMember || target.IsCompanyAdmin
+            || target.Level >= RoleLevel.Admin || account is null)
+        {
+            return false;
+        }
+
+        if (!await store.TryClaimRenewalReminderAsync(subscription.Id, ClaimOffset + stage, now, ct))
+        {
+            return false;
+        }
+
+        foreach (var earlier in stages.Where(d => d < stage))
+        {
+            _ = await store.TryClaimRenewalReminderAsync(subscription.Id, ClaimOffset + earlier, now, ct); // late run: never send them after this one
+        }
+
+        var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, ct);
+        var language = account.PreferredLanguage ?? consent?.Language ?? Language.En;
+        var token = tokens.Issue(subscription.UserId, subscription.Id, trialEnd);
+        var url = $"{baseUrl}{SendPrepaidRenewalRemindersHandler.RenewPath}?token={Uri.EscapeDataString(token)}";
+        var yearly = plans.PricesFor(subscription.Region).For(subscription.Tier, BillingPeriod.Yearly);
+        await email.SendAsync(
+            PrepaidTrialPaymentEmail.Create(
+                account.Email,
+                language,
+                subscription.Tier,
+                trialEnd,
+                yearly,
+                plans.Currency,
+                url,
+                BillingPlans.ContractRef(subscription.Id),
+                options.Withdrawal.ResolveTimeZone()),
+            ct);
+        return true;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Prepaid trial pay links are due but the billing store cannot record reminder claims yet; nothing sent")]
+    private static partial void LogNoClaims(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Prepaid trial pay link for subscription {SubscriptionId} failed; retried next run")]
+    private static partial void LogPayLinkFailed(ILogger logger, Exception exception, Guid subscriptionId);
+}
+
+/// <summary>
+/// Job step (with <c>Billing:Jobs:Enabled</c>): prepaid free trials whose end has passed unpaid become
+/// <see cref="SubscriptionStatus.Ended"/> (access already lapsed with <c>ProExpiresAt</c> = the trial end; the paid role is
+/// removed here too), so the account can buy again. Audited (<c>billing.trial-lapsed</c>). A payment that still arrives
+/// through a pay link opened before the end activates the year (the webhook).
+/// </summary>
+public sealed partial class EndExpiredPrepaidTrialsHandler(
+    IBillingStore store,
+    SubscriptionAccess access,
+    IAuditLogWriter audit,
+    BillingOptions options,
+    TimeProvider timeProvider,
+    ILogger<EndExpiredPrepaidTrialsHandler> logger)
+{
+    private static readonly DateTime Epoch = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    public async Task<BillingJobResult> HandleAsync(CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var over = await store.ListPrepaidTrialsAsync(Epoch, now, Math.Clamp(options.Jobs.BatchSize, 1, 1000), cancellationToken);
+        int processed = 0, failed = 0;
+        foreach (var subscription in over)
+        {
+            try
+            {
+                if (await store.HasPaymentsAsync(subscription.Id, cancellationToken))
+                {
+                    continue; // paid meanwhile: the webhook activates it
+                }
+
+                subscription.Status = SubscriptionStatus.Ended;
+                subscription.CanceledAt ??= subscription.TrialEndsAt ?? now;
+                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+                await access.RevokeAsync(subscription, "trial-ended-unpaid", cancellationToken);
+                await audit.WriteAsync(
+                    new AuditEntry(
+                        null,
+                        AuditActions.BillingTrialLapsed,
+                        "Subscription",
+                        subscription.Id.ToString(),
+                        null,
+                        JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                        {
+                            ["trialEndsAt"] = Utc.From(subscription.TrialEndsAt),
+                        })),
+                    cancellationToken);
+                processed++;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogEndFailed(logger, ex, subscription.Id);
+                failed++;
+            }
+        }
+
+        return new BillingJobResult(processed, failed);
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Ending the unpaid prepaid trial {SubscriptionId} failed; retried next run")]
+    private static partial void LogEndFailed(ILogger logger, Exception exception, Guid subscriptionId);
 }

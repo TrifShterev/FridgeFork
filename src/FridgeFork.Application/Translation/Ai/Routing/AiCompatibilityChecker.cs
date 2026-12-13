@@ -48,7 +48,7 @@ public static class AiCompatibilityCodes
 /// <item>With structured outputs on, the model must list <c>structured_outputs</c> or <c>response_format</c>.</item>
 /// <item>The context length must reach the feature's minimum.</item>
 /// <item>Both models are enabled, and the primary differs from the fallback.</item>
-/// <item><c>web-recipe-search</c> cannot be enabled (not built).</item>
+/// <item>A feature that is reserved but not built (<c>CanBeEnabled</c> false; none today) cannot be enabled.</item>
 /// </list>
 /// A capability the provider never reported (empty lists, null context) cannot be judged: it gives a warning, not an error, so
 /// seeded "existing" assignments stay valid until the model is refreshed.

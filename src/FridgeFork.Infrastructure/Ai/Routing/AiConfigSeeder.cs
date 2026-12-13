@@ -10,8 +10,7 @@ namespace FridgeFork.Infrastructure.Ai.Routing;
 /// <para>
 /// <see cref="OpenRouterOptions.ModelFor"/>, <see cref="OpenRouterOptions.FallbackFor"/> and <see cref="OpenRouterOptions.EffectiveBulkModel"/>
 /// are used here and nowhere else: they are the seed source. Per-model flags (<c>SendsTemperature</c>, <c>DisableReasoning</c>) come from
-/// today's prefix lists. Every route is <c>Existing</c> and every model <c>Seeded</c>. <c>web-recipe-search</c> is seeded disabled.
-/// </para>
+/// today's prefix lists. Every route is <c>Existing</c> and every model <c>Seeded</c>./// </para>
 /// Pure: the same options give the same snapshot (apart from the new ids and the timestamp).
 /// </summary>
 public static class AiConfigSeeder
@@ -177,11 +176,6 @@ public static class AiConfigSeeder
 
     private static (string Primary, string? Fallback) SlugsOf(OpenRouterOptions options, AiFeatureInfo feature)
     {
-        if (feature.Key == AiFeatureKeys.WebRecipeSearch)
-        {
-            return (options.WebSearchModel, options.FallbackModel);
-        }
-
         if (feature.IsBatch)
         {
             return (options.EffectiveBulkModel, options.BulkFallbackModel);

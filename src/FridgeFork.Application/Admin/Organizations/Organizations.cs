@@ -110,6 +110,9 @@ public sealed record CompanyAdminDto(Guid UserId, string Email, string? DisplayN
 /// <param name="MemberCount">Members that are not soft-deleted (company admins included).</param>
 /// <param name="DeletedMemberCount">Soft-deleted members (they still keep the organization from being deleted).</param>
 /// <param name="CompanyAdmins">Its company admins, soft-deleted ones included, by e-mail.</param>
+/// <param name="Plan"><c>none</c> or <c>business</c> (set by the Business subscription; stays <c>business</c> after it ends).</param>
+/// <param name="BusinessKitchens">Paid kitchens of the Business plan, or null.</param>
+/// <param name="BusinessExpiresAt">When the Business access ends (UTC; trial or period end + grace), or null.</param>
 public sealed record OrganizationDetailDto(
     Guid Id,
     string Name,
@@ -122,7 +125,10 @@ public sealed record OrganizationDetailDto(
     bool IsActive,
     int MemberCount,
     int DeletedMemberCount,
-    IReadOnlyList<CompanyAdminDto> CompanyAdmins)
+    IReadOnlyList<CompanyAdminDto> CompanyAdmins,
+    Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
+    int? BusinessKitchens = null,
+    DateTimeOffset? BusinessExpiresAt = null)
 {
     internal static OrganizationDetailDto From(OrganizationDetail detail, IReadOnlyDictionary<Guid, CompanyUserQuota> quotas) => new(
         detail.Id,
@@ -136,7 +142,10 @@ public sealed record OrganizationDetailDto(
         detail.IsActive,
         detail.MemberCount,
         detail.DeletedMemberCount,
-        [.. detail.CompanyAdmins.Select(a => CompanyAdminDto.From(a, quotas.TryGetValue(a.UserId, out var quota) ? quota : CompanyUserQuota.None))]);
+        [.. detail.CompanyAdmins.Select(a => CompanyAdminDto.From(a, quotas.TryGetValue(a.UserId, out var quota) ? quota : CompanyUserQuota.None))],
+        detail.Plan,
+        detail.BusinessKitchens,
+        Utc.From(detail.BusinessExpiresAt));
 }
 
 /// <summary>A new organization, or its new values (<c>POST</c> / <c>PUT /api/v1/admin/organizations</c>).</summary>
@@ -208,11 +217,16 @@ public sealed class OrganizationIdCommandValidator : AbstractValidator<Organizat
 /// Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change
 /// it later with <c>PUT .../company-admins/{userId}/user-limit</c>.
 /// </param>
+/// <param name="CountryCode">
+/// The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once
+/// (<c>BG</c> → <c>bulgaria</c>, anything else or none → <c>europe</c>).
+/// </param>
 public sealed record CreateCompanyAdminRequest(
     string Email,
     string? DisplayName,
     string Password,
-    [property: System.Text.Json.Serialization.JsonRequired] int UserLimit)
+    [property: System.Text.Json.Serialization.JsonRequired] int UserLimit,
+    string? CountryCode = null)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
     public override string ToString() => $"CreateCompanyAdminRequest {{ UserLimit = {UserLimit} }}";
@@ -230,6 +244,8 @@ public sealed class CreateCompanyAdminRequestValidator : AbstractValidator<Creat
             .MinimumLength(CreateUserRequestValidator.MinPasswordLength)
             .MaximumLength(CreateUserRequestValidator.MaxPasswordLength);
         RuleFor(r => r.UserLimit).InclusiveBetween(CompanyUserLimits.Min, CompanyUserLimits.Max);
+        RuleFor(r => r.CountryCode).Matches(@"\A[A-Za-z]{2}\z").When(r => r.CountryCode is not null)
+            .WithMessage("'countryCode' must be an ISO 3166-1 alpha-2 code.");
     }
 }
 
@@ -562,7 +578,8 @@ public sealed class CreateCompanyAdminHandler(
     IUserAdministration users,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    Application.Users.PlansOptions? plans = null)
 {
     public async Task<AdminUserDto> HandleAsync(CreateCompanyAdminCommand command, CancellationToken cancellationToken)
     {
@@ -583,7 +600,9 @@ public sealed class CreateCompanyAdminHandler(
                 organization.Id,
                 CompanyAdmin: true,
                 CreatedBy: actor.ActorId,
-                CompanyUserLimit: body.UserLimit),
+                CompanyUserLimit: body.UserLimit,
+                CountryCode: Application.Users.PriceRegions.NormalizeCountry(body.CountryCode),
+                PriceRegion: (plans ?? new Application.Users.PlansOptions()).RegionForCountry(Application.Users.PriceRegions.NormalizeCountry(body.CountryCode))),
             cancellationToken);
         var user = CompanyUserCreation.Require(result);
 

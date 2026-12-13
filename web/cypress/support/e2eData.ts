@@ -128,3 +128,21 @@ export const E2E_OTHER_CO_USER = {
   email: 'otherco@e2e.fridgefork.test',
   password: 'E2e-OtherCo-Passw0rd!',
 } as const;
+
+/** The company admin of the seeded Business organization "E2E Business Kitchens" (3 paid kitchens, active far ahead); no 2FA. */
+export const E2E_BUSINESS_ADMIN = {
+  email: 'businessadmin@e2e.fridgefork.test',
+  password: 'E2e-BusinessAdmin-Passw0rd!',
+} as const;
+
+/** A plain member of the seeded Business organization: the organization's plan lifts its limits. */
+export const E2E_KITCHEN1 = {
+  email: 'kitchen1@e2e.fridgefork.test',
+  password: 'E2e-Kitchen1-Passw0rd!',
+} as const;
+
+/** An account whose price region is Bulgaria (the seed sets it directly). */
+export const E2E_BG_USER = {
+  email: 'bguser@e2e.fridgefork.test',
+  password: 'E2e-BgUser-Passw0rd!',
+} as const;

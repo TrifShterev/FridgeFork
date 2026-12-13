@@ -15,7 +15,8 @@ $env:STRIPE_API_KEY = ($line -replace '^Billing:Stripe:SecretKey = ', '').Trim()
 
 $events = @(
     'checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
-    'invoice.paid', 'invoice.payment_failed', 'customer.subscription.updated', 'customer.subscription.deleted',
+    'invoice.paid', 'invoice.payment_failed', 'customer.subscription.created', 'customer.subscription.updated',
+    'customer.subscription.deleted', 'customer.subscription.trial_will_end',
     'payment_intent.succeeded', 'charge.refunded', 'refund.updated'
 ) -join ','
 

@@ -225,3 +225,59 @@ describe('Withdraw dialog: preview, confirm, receipt', () => {
     dc('billing-withdraw-confirm').should('be.disabled');
   });
 });
+
+describe('Subscription panel: a free trial', () => {
+  it('a trialing auto-renew subscription shows the trial end, the trial note and offers cancel (no charge yet)', () => {
+    mountPanel(subscription({ status: 'trialing', trialEndsAt: '2026-12-20T12:00:00Z', renewsAt: '2026-12-20T12:00:00Z', canWithdraw: true }));
+
+    dc('billing-subscription-trial-ends').should('contain.text', '2026');
+    dc('billing-subscription-trial-note').should('have.text', t('en', 'billing.subscription.trialNote'));
+    dc('billing-subscription-cancel').should('be.visible');
+  });
+
+  it('a trialing prepaid year shows the prepaid trial note', () => {
+    mountPanel(subscription({ status: 'trialing', renewalMode: 'prepaid', trialEndsAt: '2026-12-20T12:00:00Z', canCancel: false }));
+
+    dc('billing-subscription-trial-note').should('have.text', t('en', 'billing.subscription.trialNotePrepaid'));
+    dc('billing-subscription-cancel').should('not.exist');
+  });
+
+  it('cancelling during the trial uses the trial wording in its confirmation', () => {
+    mountPanel(subscription({ status: 'trialing', trialEndsAt: '2026-12-20T12:00:00Z' }));
+
+    dc('billing-subscription-cancel').click();
+
+    dc('billing-subscription-cancel-dialog').should('be.visible').and('contain.text', t('en', 'billing.subscription.cancelBodyTrial', { date: '' }).split('{{')[0].slice(0, 10));
+  });
+
+  it('an active (non-trial) subscription shows no trial rows', () => {
+    mountPanel(subscription());
+
+    dc('billing-subscription-trial-ends').should('not.exist');
+    dc('billing-subscription-trial-note').should('not.exist');
+  });
+});
+
+describe('Subscription panel: an organization\'s Business subscription', () => {
+  it('shows the kitchens and the managed note, and hides cancel, resume and withdraw', () => {
+    mountPanel(
+      subscription({
+        organizationId: '99999999-9999-9999-9999-999999999999',
+        tier: 'business',
+        plan: 'businessMonthly',
+        period: 'monthly',
+        quantity: 3,
+        canCancel: true,
+        canResume: true,
+        canWithdraw: true,
+      }),
+    );
+
+    dc('billing-subscription-kitchens').should('have.text', '3');
+    dc('billing-subscription-managed-note').should('have.text', t('en', 'billing.subscription.managedNote'));
+    dc('billing-subscription-cancel').should('not.exist');
+    dc('billing-subscription-resume').should('not.exist');
+    dc('billing-subscription-withdraw').should('not.exist');
+    dc('billing-subscription-trial-note').should('not.exist');
+  });
+});

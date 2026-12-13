@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.
  * OpenAPI spec version: v1
  */
+import type { PriceRegion } from './priceRegion';
 import type { RequestedPlan } from './requestedPlan';
 import type { RoleLevel } from './roleLevel';
 
@@ -67,4 +68,9 @@ export interface AdminUserDto {
      * (403 `user-not-manageable` for an Admin).
      */
   isCompanyAdmin: boolean;
+  /**
+     * The account's price list (`europe` or `bulgaria`): set once at creation from the sign-up country, changed only
+     * with `PUT /admin/users/{id}/price-region`. A running subscription keeps the price it was bought at.
+     */
+  priceRegion: PriceRegion;
 }

@@ -96,7 +96,7 @@ public sealed class IsOwnSemanticsTests
 
     [Theory]
     [InlineData(RoleLevel.User, 1)]
-    [InlineData(RoleLevel.Pro, 3)]
+    [InlineData(RoleLevel.Pro, 49)]
     [InlineData(RoleLevel.Premium, 99)]
     public async Task AColleaguesSharedRecipe_CountsAgainstTheTierCap(RoleLevel level, int cap)
     {

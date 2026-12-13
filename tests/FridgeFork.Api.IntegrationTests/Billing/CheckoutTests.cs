@@ -74,39 +74,6 @@ public sealed class CheckoutTests(SqlServerFixture database) : BillingTestBase(d
     }
 
     [Fact]
-    public async Task TheQuote_ShowsTheGrossPrice_TheBoxState_AndTheDeferredStart()
-    {
-        await StartBillingAsync();
-        var (_, session) = await ConsumerAsync();
-
-        var quote = await QuoteAsync(session.AccessToken, "proYearly", country: "FI");
-
-        quote.GetProperty("amountNet").GetDecimal().ShouldBe(53.89m);
-        quote.GetProperty("vatRatePercent").GetDecimal().ShouldBe(25.5m);
-        quote.GetProperty("amountGross").GetDecimal().ShouldBe(quote.GetProperty("amountNet").GetDecimal() + quote.GetProperty("vat").GetDecimal());
-        quote.GetProperty("period").GetString().ShouldBe("year");
-        quote.GetProperty("renewsAutomatically").GetBoolean().ShouldBeTrue();
-        quote.GetProperty("startNowDefaultTicked").GetBoolean().ShouldBeTrue();
-        quote.GetProperty("compensationMayApply").GetBoolean().ShouldBeFalse();
-        quote.GetProperty("startNowText").GetString().ShouldNotBeNullOrWhiteSpace();
-        quote.GetProperty("deferredStartAt").GetDateTimeOffset().ShouldBeGreaterThan(quote.GetProperty("withdrawalDeadline").GetDateTimeOffset());
-    }
-
-    [Fact]
-    public async Task TheCompensationSentence_AppearsOnlyWhenTheRuleCanApply()
-    {
-        await StartBillingAsync(CompensationOn());
-        var (_, session) = await ConsumerAsync();
-
-        using var response = await App.PostAsync(Quote + "?lang=en", new { plan = "proYearly", methodGroup = "autoRenew", country = "FI" }, session.AccessToken);
-        var quote = await JsonOfAsync(response);
-
-        quote.GetProperty("compensationMayApply").GetBoolean().ShouldBeTrue();
-        quote.GetProperty("startNowDefaultTicked").GetBoolean().ShouldBeFalse();
-        quote.GetProperty("startNowText").GetString()!.ShouldContain("proportionate");
-    }
-
-    [Fact]
     public async Task PrepaidOnAMonthlyPlan_Is400()
     {
         await StartBillingAsync();
@@ -124,7 +91,7 @@ public sealed class CheckoutTests(SqlServerFixture database) : BillingTestBase(d
         var (user, session) = await ConsumerAsync();
 
         using var response = await App.PostAsync(
-            Checkout, new { plan = "proYearly", methodGroup = "autoRenew", country = "FI", startNow = true, wordingVersion = "1999-01-01" }, session.AccessToken);
+            Checkout, new { plan = "proYearly", methodGroup = "autoRenew", country = "FI", wordingVersion = "1999-01-01" }, session.AccessToken);
 
         var problem = await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
         problem.GetProperty("code").GetString().ShouldBe("consent-wording-outdated");
@@ -137,7 +104,7 @@ public sealed class CheckoutTests(SqlServerFixture database) : BillingTestBase(d
         await StartBillingAsync();
         var (user, session) = await ConsumerAsync();
 
-        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew", startNow: true);
+        var checkoutId = await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew");
 
         var consent = await DbAsync(db => db.ImmediateStartConsents.AsNoTracking().SingleAsync(c => c.UserId == user.Id, Token));
         consent.CheckoutId.ShouldBe(checkoutId);
@@ -147,24 +114,11 @@ public sealed class CheckoutTests(SqlServerFixture database) : BillingTestBase(d
         consent.WordingTextHash.Length.ShouldBe(64);
         consent.Tier.ShouldBe(BillingTier.Pro);
         consent.Period.ShouldBe(BillingPeriod.Yearly);
-        consent.QuotedGross.ShouldBeGreaterThan(53.89m);
+        consent.QuotedGross.ShouldBe(49.99m);
         consent.Currency.ShouldBe("EUR");
         consent.ConfirmationSentAt.ShouldBeNull();
         (await HasPaidRoleAsync(user.Id)).ShouldBeFalse("a started checkout grants nothing");
         (await StatusAsync(session.AccessToken)).ShouldBe("none");
-    }
-
-    [Fact]
-    public async Task ASelfTickedBox_IsStoredAsNotInitiallyTicked_WhenTheProfileDoesNotPreTick()
-    {
-        await StartBillingAsync(CompensationOn());
-        var (user, session) = await ConsumerAsync();
-
-        await StartCheckoutAsync(session.AccessToken, "proYearly", "autoRenew", startNow: true);
-
-        var consent = await DbAsync(db => db.ImmediateStartConsents.AsNoTracking().SingleAsync(c => c.UserId == user.Id, Token));
-        consent.Ticked.ShouldBeTrue();
-        consent.InitiallyTicked.ShouldBeFalse();
     }
 
     [Fact]

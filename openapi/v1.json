@@ -139,8 +139,17 @@
           "Plans"
         ],
         "summary": "Plan prices and limits",
-        "description": "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. `limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). Public, never behind the launch switch.",
+        "description": "The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Every `price` is the **gross amount, VAT included** (`pricesIncludeVat` is always true): show it as is and format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: \"Shop the Fork\" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Cached privately for up to 5 minutes and varies by `Authorization`, so a switch change can take that long to show. Bad `country`: 400. Public, never behind the launch switch.",
         "operationId": "GetPlans",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -148,6 +157,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlansResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -3218,7 +3237,7 @@
           "Admin"
         ],
         "summary": "Create a User, Pro, Premium or Admin account (Admin)",
-        "description": "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` otherwise; SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.",
+        "description": "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` otherwise; SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). `countryCode` (optional, two letters) is stored as the profile country and sets the price region once (`BG` → `bulgaria`, else `europe`). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.",
         "operationId": "CreateUser",
         "requestBody": {
           "content": {
@@ -3460,6 +3479,104 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChangeUserRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/users/{id}/price-region": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change an account's price region (Admin)",
+        "description": "`region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.",
+        "operationId": "SetUserPriceRegion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUserPriceRegionRequest"
               }
             }
           },
@@ -7610,7 +7727,7 @@
           "Auth"
         ],
         "summary": "Sign up with e-mail and password",
-        "description": "Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-11-29`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.",
+        "description": "Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-12-13`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.",
         "operationId": "Register",
         "requestBody": {
           "content": {
@@ -12126,6 +12243,368 @@
         ]
       }
     },
+    "/api/v1/admin/organizations/{id}/business": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "An organization's Business plan and subscription (SuperAdmin)",
+        "description": "`plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount`, `cancelAtPeriodEnd`. 404 unknown organization.",
+        "operationId": "GetOrganizationBusiness",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSubscriptionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/business-checkout": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "E-mail a Business checkout link to the company admin (SuperAdmin)",
+        "description": "`kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens, the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).",
+        "operationId": "SendBusinessCheckout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessCheckoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessCheckoutLinkDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/business-kitchens": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change the paid kitchens of a Business subscription (SuperAdmin)",
+        "description": "`kitchens` 1–500. Updates the Stripe subscription quantity with proration (the difference is on the next invoice); the organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.",
+        "operationId": "SetBusinessKitchens",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessKitchensRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSubscriptionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/organizations/{id}/business-cancel": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Cancel a Business subscription at the period end (SuperAdmin)",
+        "description": "The subscription will not renew; Business access stays until the period (or trial) end. Repeating it is harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.",
+        "operationId": "CancelBusinessSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSubscriptionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/company": {
       "get": {
         "tags": [
@@ -12161,6 +12640,53 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CompanyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/company/business": {
+      "get": {
+        "tags": [
+          "Company"
+        ],
+        "summary": "My company's Business plan",
+        "description": "The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount` (list price × kitchens incl. VAT, null when it does not renew) and `currency`. All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.",
+        "operationId": "GetCompanyBusiness",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSubscriptionDto"
                 }
               }
             }
@@ -17067,7 +17593,7 @@
           "Billing"
         ],
         "summary": "Price with VAT and the terms for the checkout page",
-        "description": "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, the \"start now\" box's initial state (`startNowDefaultTicked`: render it like this), `startNowText` (show it exactly; plain text), `wordingVersion` (send it back), `compensationMayApply`, the withdrawal deadline for a purchase now and `deferredStartAt` (the start when the box is unticked). 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 `payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).",
+        "description": "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, `startNowText` (the information shown next to Pay: show it exactly; plain text; there is no checkbox), `wordingVersion` (send it back), `compensationMayApply` (always false), the free trial (`trialDays`: 7 when the account never had one, else 0; `trialEndsAt`: when it would end) and the withdrawal deadline for a purchase now. 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 `payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).",
         "operationId": "GetCheckoutQuote",
         "requestBody": {
           "content": {
@@ -17174,7 +17700,7 @@
           "Billing"
         ],
         "summary": "Start a hosted checkout",
-        "description": "Stores the \"start now\" consent (`startNow` = the box's state when Pay was pressed, with the shown `wordingVersion`; an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote), creates the payment page and returns `redirectUrl`: send the browser there. After paying the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `active` (or `pendingStart` for a deferred start / a delayed payment), then call `POST /auth/refresh` so the token carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 / 503 rules as the quote.",
+        "description": "Every purchase starts at once. Stores the \"start now\" consent with the shown `wordingVersion` (an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns `redirectUrl`: send the browser there. After it the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or `active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, `redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the trial ends. Prepaid without a trial: the payment page as above. Same 403 / 409 / 502 / 503 rules as the quote.",
         "operationId": "StartCheckout",
         "requestBody": {
           "content": {
@@ -17281,7 +17807,7 @@
           "Billing"
         ],
         "summary": "My subscription, payments and refunds",
-        "description": "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`. Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.",
+        "description": "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.",
         "operationId": "GetMySubscription",
         "responses": {
           "401": {
@@ -17318,7 +17844,7 @@
           "Billing"
         ],
         "summary": "Stop the renewal (access continues to the period end)",
-        "description": "The subscription will not renew; the plan stays until `endsAt` and nothing is refunded (a refund within 14 days is a withdrawal). Sends a confirmation e-mail. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-renewing` for a prepaid year. Returns the subscription.",
+        "description": "The subscription will not renew; the plan stays until `endsAt` and nothing is refunded (a refund within 14 days is a withdrawal). Sends a confirmation e-mail. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-renewing` for a prepaid year, `organization-subscription` for a company's Business subscription. During a free trial nothing is charged and access stays until the trial end. Returns the subscription.",
         "operationId": "CancelMySubscription",
         "responses": {
           "401": {
@@ -17385,7 +17911,7 @@
           "Billing"
         ],
         "summary": "Turn the renewal back on",
-        "description": "Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-canceled` (prepaid). Returns the subscription.",
+        "description": "Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-canceled` (prepaid), `organization-subscription`. Returns the subscription.",
         "operationId": "ResumeMySubscription",
         "responses": {
           "401": {
@@ -17499,7 +18025,7 @@
           "Billing"
         ],
         "summary": "Step 2: \"Confirm withdrawal\"",
-        "description": "`confirm` must be true. Withdraws from the caller's contract: refunds (in full unless the compensation rule applies) to the original payment method, ends the subscription at once, the plan becomes Free and the other sessions end (then call `POST /auth/refresh`). Returns the receipt: `receivedAt` (show the date **and time**), `status` (`refunded`, `noPayment`, or `received` = the refund is completed by hand by `refundDueBy`), the amounts and `ackSentAt` (the e-mail acknowledgement). Repeating it returns the earlier receipt with `alreadyReceived` true. 409 `withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`. Works while legal documents are pending.",
+        "description": "`confirm` must be true. Withdraws from the caller's contract: refunds (in full unless the compensation rule applies) to the original payment method, ends the subscription at once, the plan becomes Free and the other sessions end (then call `POST /auth/refresh`). Returns the receipt: `receivedAt` (show the date **and time**), `status` (`refunded`, `noPayment`, or `received` = the refund is completed by hand by `refundDueBy`), the amounts and `ackSentAt` (the e-mail acknowledgement). Repeating it returns the earlier receipt with `alreadyReceived` true. During a free trial nothing was paid: `noPayment`, access ends now. 409 `withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`, `organization-subscription`. Works while legal documents are pending.",
         "operationId": "WithdrawMySubscription",
         "requestBody": {
           "content": {
@@ -19838,7 +20364,8 @@
           "deletedAt",
           "organizationId",
           "organizationName",
-          "isCompanyAdmin"
+          "isCompanyAdmin",
+          "priceRegion"
         ],
         "type": "object",
         "properties": {
@@ -19921,6 +20448,10 @@
           "isCompanyAdmin": {
             "type": "boolean",
             "description": "True for a company admin (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts\n(403 `user-not-manageable` for an Admin)."
+          },
+          "priceRegion": {
+            "description": "The account's price list (`europe` or `bulgaria`): set once at creation from the sign-up country, changed only\nwith `PUT /admin/users/{id}/price-region`. A running subscription keeps the price it was bought at.",
+            "$ref": "#/components/schemas/PriceRegion"
           }
         },
         "description": "An account in user management."
@@ -20399,7 +20930,7 @@
           },
           "canBeEnabled": {
             "type": "boolean",
-            "description": "False for a reserved feature that is not built (`web-recipe-search`)."
+            "description": "False for a reserved feature that is not built (none today: every listed feature can be switched on)."
           },
           "notBuilt": {
             "type": "boolean",
@@ -21949,7 +22480,8 @@
       "BillingTier": {
         "enum": [
           "pro",
-          "premium"
+          "premium",
+          "business"
         ],
         "type": "string",
         "description": "The paid plan level. Its own enum (not RoleLevel) so None/User/Admin cannot be stored by mistake."
@@ -21988,6 +22520,233 @@
         },
         "description": "A page of a recipe hub."
       },
+      "BusinessCheckoutLinkDto": {
+        "required": [
+          "organizationId",
+          "companyAdminUserId",
+          "companyAdminEmail",
+          "kitchens",
+          "period",
+          "region",
+          "unitGross",
+          "currency",
+          "trialDays",
+          "checkoutUrl",
+          "expiresAt",
+          "emailSent"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "description": "The organization.",
+            "format": "uuid"
+          },
+          "companyAdminUserId": {
+            "type": "string",
+            "description": "The company admin the link was sent to.",
+            "format": "uuid"
+          },
+          "companyAdminEmail": {
+            "type": "string",
+            "description": "… and their e-mail."
+          },
+          "kitchens": {
+            "type": "integer",
+            "description": "Paid kitchens.",
+            "format": "int32"
+          },
+          "period": {
+            "description": "`monthly` or `yearly`.",
+            "$ref": "#/components/schemas/BillingPeriod"
+          },
+          "region": {
+            "description": "The price list (from the organization's country: `BG` → `bulgaria`, else `europe`).",
+            "$ref": "#/components/schemas/PriceRegion"
+          },
+          "unitGross": {
+            "type": "number",
+            "description": "The list price of one kitchen per period.",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217."
+          },
+          "trialDays": {
+            "type": "integer",
+            "description": "The free trial of this offer, or 0 (the organization had a Business trial before).",
+            "format": "int32"
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "description": "The signed link (also usable by the SuperAdmin to forward it)."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the link stops working (UTC).",
+            "format": "date-time"
+          },
+          "emailSent": {
+            "type": "boolean",
+            "description": "False when the e-mail could not be sent (forward CheckoutUrl by hand)."
+          }
+        },
+        "description": "The e-mailed Business offer."
+      },
+      "BusinessCheckoutRequest": {
+        "required": [
+          "kitchens",
+          "period"
+        ],
+        "type": "object",
+        "properties": {
+          "kitchens": {
+            "type": "integer",
+            "description": "Paid kitchens (the Stripe quantity), 1–500.",
+            "format": "int32"
+          },
+          "period": {
+            "description": "`monthly` or `yearly`.",
+            "$ref": "#/components/schemas/BillingPeriod"
+          },
+          "companyAdminUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Which company admin of the organization gets the link (and buys); null = the first live one by e-mail.",
+            "format": "uuid"
+          }
+        },
+        "description": "A Business offer to e-mail (`POST /api/v1/admin/organizations/{id}/business-checkout`, SuperAdmin)."
+      },
+      "BusinessKitchensRequest": {
+        "required": [
+          "kitchens"
+        ],
+        "type": "object",
+        "properties": {
+          "kitchens": {
+            "type": "integer",
+            "description": "1–500. Prorated at once: the difference is added to the next invoice.",
+            "format": "int32"
+          }
+        },
+        "description": "New paid kitchens (`PUT /api/v1/admin/organizations/{id}/business-kitchens`, SuperAdmin)."
+      },
+      "BusinessSubscriptionDto": {
+        "required": [
+          "organizationId",
+          "plan",
+          "kitchens",
+          "businessExpiresAt",
+          "active",
+          "subscriptionId",
+          "status",
+          "period",
+          "trialEndsAt",
+          "currentPeriodEnd",
+          "nextAmount",
+          "currency",
+          "cancelAtPeriodEnd"
+        ],
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "description": "The organization.",
+            "format": "uuid"
+          },
+          "plan": {
+            "description": "`none` or `business`.",
+            "$ref": "#/components/schemas/OrganizationPlan"
+          },
+          "kitchens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Paid kitchens, or null.",
+            "format": "int32"
+          },
+          "businessExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the Business access ends (UTC; trial or period end + grace), or null.",
+            "format": "date-time"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "True while the Business access runs (BusinessExpiresAt in the future)."
+          },
+          "subscriptionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The current (else the newest) Business subscription, or null when there never was one.",
+            "format": "uuid"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Its status (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), or null.",
+                "$ref": "#/components/schemas/SubscriptionStatus"
+              }
+            ]
+          },
+          "period": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`monthly` or `yearly`, or null.",
+                "$ref": "#/components/schemas/BillingPeriod"
+              }
+            ]
+          },
+          "trialEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When its free trial ends (UTC), or null.",
+            "format": "date-time"
+          },
+          "currentPeriodEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The end of the current period (UTC), or null.",
+            "format": "date-time"
+          },
+          "nextAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The next charge incl. VAT (list price per kitchen × kitchens) when it renews, else null. Reverse-charge B2B invoices may\ndiffer (Stripe computes the tax from the company's address and VAT id).",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217."
+          },
+          "cancelAtPeriodEnd": {
+            "type": "boolean",
+            "description": "True when it ends at CurrentPeriodEnd without renewing."
+          }
+        },
+        "description": "An organization's Business plan and subscription (`GET /company/business`, `/admin/organizations/{id}/business`)."
+      },
       "CapabilitiesDto": {
         "required": [
           "canSpinMenus",
@@ -22003,7 +22762,6 @@
           "canUseShoppingList",
           "canSubmitRecipes",
           "canSearchCatalogue",
-          "canWebSearch",
           "canManageRecipes",
           "canManageUsers",
           "canManageAdmins",
@@ -22043,7 +22801,7 @@
               "null",
               "integer"
             ],
-            "description": "Recipe spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests. Usage: `GET /me/spins/quota`.",
+            "description": "Recipe spins per rolling 24 hours: 1 Free, 9 Pro, null (unlimited) Premium, Business and above, 0 for guests. Usage: `GET /me/spins/quota`.",
             "format": "int32"
           },
           "menuSpinLimit": {
@@ -22051,7 +22809,7 @@
               "null",
               "integer"
             ],
-            "description": "Menu spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests.",
+            "description": "Menu spins per rolling 24 hours: 1 Free, 9 Pro, null (unlimited) Premium, Business and above, 0 for guests.",
             "format": "int32"
           },
           "canSaveRecipes": {
@@ -22063,7 +22821,7 @@
               "null",
               "integer"
             ],
-            "description": "The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above. The user's own recipes are never counted.",
+            "description": "The cap on visible saved recipes: 1 Free, 49 Pro, 99 Premium, null (no cap) Business, Admin and above. The user's own recipes are never counted.",
             "format": "int32"
           },
           "canSaveMenus": {
@@ -22075,11 +22833,11 @@
               "null",
               "integer"
             ],
-            "description": "The cap on visible saved menus: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.",
+            "description": "The cap on visible saved menus: 1 Free, 49 Pro, 99 Premium, null (no cap) Business, Admin and above.",
             "format": "int32"
           },
           "recipePrint": {
-            "description": "Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above).\nWhatever the rule, the author's own approved recipes (the recipe page's `isMine` with `visibility` public or\nprivate) are always printable, on every plan.",
+            "description": "Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium, Business and above).\nWhatever the rule, the author's own approved recipes (the recipe page's `isMine` with `visibility` public or\nprivate) are always printable, on every plan.",
             "$ref": "#/components/schemas/RecipePrintRule"
           },
           "canPrintShoppingList": {
@@ -22097,10 +22855,6 @@
           "canSearchCatalogue": {
             "type": "boolean",
             "description": "Catalogue search (`GET /recipes/search`). User and above."
-          },
-          "canWebSearch": {
-            "type": "boolean",
-            "description": "AI web search (Phase 4). Pro and above."
           },
           "canManageRecipes": {
             "type": "boolean",
@@ -22131,7 +22885,7 @@
               "null",
               "integer"
             ],
-            "description": "Scans per rolling 24 hours: 3 for Pro (configurable), null (no limit) for Premium and above, 0 when the caller cannot scan.",
+            "description": "Scans per rolling 24 hours: 9 for Pro (configurable), null (no limit) for Premium, Business and above, 0 when the caller cannot scan.",
             "format": "int32"
           },
           "snapFridgeInBeta": {
@@ -22147,7 +22901,7 @@
               "null",
               "integer"
             ],
-            "description": "The cap on visible custom menus: 0 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.",
+            "description": "The cap on visible custom menus: 0 Free, 19 Pro, 99 Premium, null (no cap) Business, Admin and above.",
             "format": "int32"
           },
           "canUseCookbooks": {
@@ -22159,7 +22913,7 @@
               "null",
               "integer"
             ],
-            "description": "The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.",
+            "description": "The cap on visible cookbooks: 0 Free, 19 Pro, 99 Premium, null (no cap) Business, Admin and above.",
             "format": "int32"
           },
           "canUsePlanner": {
@@ -22171,7 +22925,7 @@
               "null",
               "integer"
             ],
-            "description": "How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.",
+            "description": "How many days after today can be planned: 0 Free, 14 Pro, 366 Premium and Business, null (no horizon) Admin and above. Past days are never limited.",
             "format": "int32"
           },
           "canSaveFridges": {
@@ -22183,7 +22937,7 @@
               "null",
               "integer"
             ],
-            "description": "The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.",
+            "description": "The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Business, Admin and above.",
             "format": "int32"
           },
           "canRateRecipes": {
@@ -22213,6 +22967,11 @@
           "canManageAi": {
             "type": "boolean",
             "description": "SuperAdmin → AI Management (`/admin/ai`): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin\nonly (signed in with TOTP); show the nav link only when true."
+          },
+          "hasBusinessPlan": {
+            "type": "boolean",
+            "description": "The account belongs to an organization with an active Business plan (Business, organization active, not expired): it\nhas the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company\nmembers and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.",
+            "default": false
           }
         },
         "description": "What the signed-in user may do. Computed on the server from the role level (`Capabilities.For`), so the\nweb app never re-derives the rules; the server checks them again on every request. Every limit is per account;\n<b>null</b> means unlimited."
@@ -22459,7 +23218,7 @@
           },
           "country": {
             "type": "string",
-            "description": "The billing country, ISO 3166-1 alpha-2 (e.g. `FI`); decides the VAT."
+            "description": "The billing country, ISO 3166-1 alpha-2 (e.g. `FI`): only previews the VAT included in the price. The price is the\naccount's region price (`priceRegion` on `GET /me`), whatever the country; at checkout Stripe charges the VAT\nof the address the customer enters."
           }
         },
         "description": "A price question for the checkout page (`POST /api/v1/me/billing/checkout-quote`)."
@@ -22477,12 +23236,12 @@
           "amountGross",
           "period",
           "renewsAutomatically",
-          "startNowDefaultTicked",
           "compensationMayApply",
           "wordingVersion",
           "startNowText",
           "withdrawalDeadline",
-          "deferredStartAt"
+          "trialDays",
+          "trialEndsAt"
         ],
         "type": "object",
         "properties": {
@@ -22511,12 +23270,12 @@
           },
           "amountNet": {
             "type": "number",
-            "description": "Price without VAT, per period.",
+            "description": "The part of the price without VAT, per period (gross − VAT).",
             "format": "double"
           },
           "vat": {
             "type": "number",
-            "description": "VAT.",
+            "description": "The VAT included in the price for Country.",
             "format": "double"
           },
           "vatRatePercent": {
@@ -22526,7 +23285,7 @@
           },
           "amountGross": {
             "type": "number",
-            "description": "The total charged per period (incl. VAT). Show this as the price.",
+            "description": "The total charged per period, VAT included: always the account's region price from `GET /plans`, whatever the\ncountry. Show this as the price.",
             "format": "double"
           },
           "period": {
@@ -22537,13 +23296,9 @@
             "type": "boolean",
             "description": "True for `autoRenew`; prepaid years do not renew (a reminder e-mail comes before the end)."
           },
-          "startNowDefaultTicked": {
-            "type": "boolean",
-            "description": "The initial state of the \"start now\" box: render it like this, never hard-code it."
-          },
           "compensationMayApply": {
             "type": "boolean",
-            "description": "True when withdrawing after an early start may cost a proportionate amount (shown in StartNowText)."
+            "description": "True when withdrawing after the start may cost a proportionate amount (shown in StartNowText). Always\nfalse since the \"start now\" box was removed: every withdrawal refunds in full."
           },
           "wordingVersion": {
             "type": "string",
@@ -22551,16 +23306,24 @@
           },
           "startNowText": {
             "type": "string",
-            "description": "The box's text in the request language, plain text: show it exactly (it is what the consent stores a hash of)."
+            "description": "The information text shown next to Pay (the subscription starts at once, the withdrawal right), in the request language,\nplain text: show it exactly (the consent stores a hash of it). There is no checkbox."
           },
           "withdrawalDeadline": {
             "type": "string",
             "description": "When the withdrawal period would end for a purchase made now (UTC).",
             "format": "date-time"
           },
-          "deferredStartAt": {
-            "type": "string",
-            "description": "When access and the first charge start if the box is unticked (UTC): just after the deadline.",
+          "trialDays": {
+            "type": "integer",
+            "description": "The free trial this purchase gets, in days: `Plans:TrialDays` (7) when the account never had a trial, else 0.",
+            "format": "int32"
+          },
+          "trialEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the free trial of a purchase made now would end (UTC), or null without a trial. Auto-renew: the first charge of\nAmountGross happens then unless cancelled before (\"Free until {date}, then {price}\"). Prepaid: no\npayment page now; pay the year before this date through the link we e-mail.",
             "format": "date-time"
           }
         },
@@ -22919,6 +23682,31 @@
           "isActive": {
             "type": "boolean",
             "description": "False when the SuperAdmin deactivated the organization: the company tools are closed; membership and shared recipes stay."
+          },
+          "plan": {
+            "description": "The organization's plan (`none` or `business`).",
+            "$ref": "#/components/schemas/OrganizationPlan"
+          },
+          "businessKitchens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The kitchens the Business plan is paid for, or null.",
+            "format": "int32"
+          },
+          "businessExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the Business plan ends (UTC), or null.",
+            "format": "date-time"
+          },
+          "businessActive": {
+            "type": "boolean",
+            "description": "True while the Business plan gives every member Business limits and Premium features (plan `business`, the\norganization active and `businessExpiresAt` in the future); same as `capabilities.hasBusinessPlan`.",
+            "default": false
           }
         },
         "description": "The organization (company) a signed-in account belongs to."
@@ -23627,7 +24415,6 @@
         "enum": [
           "gotvach",
           "kaggle",
-          "web",
           "user",
           "admin"
         ],
@@ -23865,6 +24652,13 @@
             "type": "integer",
             "description": "Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change\nit later with `PUT .../company-admins/{userId}/user-limit`.",
             "format": "int32"
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once\n(`BG` → `bulgaria`, anything else or none → `europe`)."
           }
         },
         "description": "A new company admin account (`POST /api/v1/admin/organizations/{id}/company-admins`)."
@@ -23896,6 +24690,13 @@
           "password": {
             "type": "string",
             "description": "The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it\nover on a secure channel."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once\n(`BG` → `bulgaria`, anything else or none → `europe`)."
           }
         },
         "description": "A new member account (`POST /api/v1/company/users`)."
@@ -23949,6 +24750,13 @@
             ],
             "description": "For `pro` and `premium` only: when the plan ends (UTC, in the future), or null for no expiry.",
             "format": "date-time"
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once\n(`BG` → `bulgaria`, anything else or none → `europe`)."
           }
         },
         "description": "A new account (`POST /api/v1/admin/users`)."
@@ -23993,7 +24801,8 @@
           "acceptedLegalVersion",
           "pendingLegal",
           "company",
-          "createdAt"
+          "createdAt",
+          "priceRegion"
         ],
         "type": "object",
         "properties": {
@@ -24115,6 +24924,10 @@
             ],
             "description": "When the account was created (UTC; \"Member since\"), or null when unknown.",
             "format": "date-time"
+          },
+          "priceRegion": {
+            "description": "The account's price list (`europe` or `bulgaria`): set once at registration from the sign-up country, never by\na profile edit (only an Admin changes it). `GET /plans` and checkout use it for a signed-in caller.",
+            "$ref": "#/components/schemas/PriceRegion"
           }
         },
         "description": "The signed-in user, as the web app shows it."
@@ -25117,6 +25930,18 @@
           "isCompanyAdmin": {
             "type": "boolean",
             "description": "True when the account holds the `CompanyAdmin` role of its organization. Defaults to false."
+          },
+          "priceRegion": {
+            "description": "The account's price list (`ApplicationUser.PriceRegion`). domain-data fills it; defaults to Europe.",
+            "$ref": "#/components/schemas/PriceRegion"
+          },
+          "trialUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the account first started a free trial (UTC), or null (`ApplicationUser.TrialUsedAt`).",
+            "format": "date-time"
           }
         },
         "description": "The account and profile. No credential of any kind."
@@ -25838,6 +26663,31 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "region": {
+            "description": "The price list the subscription was bought at (`Subscription.Region`). domain-data fills it.",
+            "$ref": "#/components/schemas/PriceRegion"
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Seats (kitchens) of a Business subscription; 1 for personal plans (`Subscription.Quantity`).",
+            "format": "int32"
+          },
+          "trialEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the free trial ends (UTC), or null when there was none (`Subscription.TrialEndsAt`).",
+            "format": "date-time"
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The organization a Business subscription belongs to, or null (`Subscription.OrganizationId`).",
+            "format": "uuid"
           }
         },
         "description": "A subscription contract (every column of `Subscription` except `UserId`)."
@@ -28379,6 +29229,26 @@
               "$ref": "#/components/schemas/CompanyAdminDto"
             },
             "description": "Its company admins, soft-deleted ones included, by e-mail."
+          },
+          "plan": {
+            "description": "`none` or `business` (set by the Business subscription; stays `business` after it ends).",
+            "$ref": "#/components/schemas/OrganizationPlan"
+          },
+          "businessKitchens": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Paid kitchens of the Business plan, or null.",
+            "format": "int32"
+          },
+          "businessExpiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the Business access ends (UTC; trial or period end + grace), or null.",
+            "format": "date-time"
           }
         },
         "description": "One organization in full (`GET /api/v1/admin/organizations/{id}`)."
@@ -28525,6 +29395,15 @@
         },
         "description": "A page of organizations."
       },
+      "OrganizationPlan": {
+        "enum": [
+          "none",
+          "business"
+        ],
+        "type": "string",
+        "description": "The paid plan of an organization. Stored by name.",
+        "default": "none"
+      },
       "OrganizationStatusFilter": {
         "enum": [
           "active",
@@ -28563,7 +29442,6 @@
       "Origin": {
         "enum": [
           "catalogue",
-          "web",
           "user"
         ],
         "type": "string"
@@ -28667,10 +29545,12 @@
           "proMonthly",
           "proYearly",
           "premiumMonthly",
-          "premiumYearly"
+          "premiumYearly",
+          "businessMonthly",
+          "businessYearly"
         ],
         "type": "string",
-        "description": "The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`,\n`premiumMonthly`, `premiumYearly`."
+        "description": "The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`,\n`premiumMonthly`, `premiumYearly`, `businessMonthly`, `businessYearly`. The Business choices only name\nprices (`GET /plans`): Business is sold to organizations, so they are never requestable and never a consumer\ncheckout plan."
       },
       "PlanLimitsDto": {
         "required": [
@@ -28767,19 +29647,17 @@
           "price",
           "period",
           "monthlyEquivalent",
-          "discountPercent",
-          "priceInclVat",
-          "monthlyEquivalentInclVat"
+          "savePercent"
         ],
         "type": "object",
         "properties": {
           "plan": {
-            "description": "proMonthly, proYearly, premiumMonthly or premiumYearly.",
+            "description": "proMonthly, proYearly, premiumMonthly, premiumYearly, businessMonthly or businessYearly.",
             "$ref": "#/components/schemas/PlanChoice"
           },
           "price": {
             "type": "number",
-            "description": "What is charged per period (2 decimals).",
+            "description": "What is charged per period, VAT included (2 decimals). Business: per kitchen.",
             "format": "double"
           },
           "period": {
@@ -28788,26 +29666,16 @@
           },
           "monthlyEquivalent": {
             "type": "number",
-            "description": "The price per month (2 decimals): the yearly price ÷ 12 for the yearly plan.",
+            "description": "The price per month (2 decimals): the yearly price ÷ 12 for a yearly plan.",
             "format": "double"
           },
-          "discountPercent": {
-            "type": "number",
-            "description": "The discount on 12 monthly payments, in percent (0 for monthly).",
-            "format": "double"
-          },
-          "priceInclVat": {
-            "type": "number",
-            "description": "Price with VAT at `displayVatRatePercent` (2 decimals): an estimate for the plans page (\"incl. VAT\"); the\n        exact VAT for the buyer's country comes from the checkout quote.",
-            "format": "double"
-          },
-          "monthlyEquivalentInclVat": {
-            "type": "number",
-            "description": "MonthlyEquivalent with the same VAT estimate (2 decimals).",
-            "format": "double"
+          "savePercent": {
+            "type": "integer",
+            "description": "The saving of the yearly plan against 12 monthly payments, a whole percent: round((1 − yearly ÷ (12 × monthly)) × 100),\nhalf away from zero (Pro Europe 17, Pro Bulgaria 16). 0 for monthly plans.",
+            "format": "int32"
           }
         },
-        "description": "One plan price."
+        "description": "One plan price. Every amount <b>includes VAT</b>: the buyer pays exactly this, whatever the country."
       },
       "PlanRequestFilter": {
         "enum": [
@@ -28837,7 +29705,8 @@
         "required": [
           "free",
           "pro",
-          "premium"
+          "premium",
+          "business"
         ],
         "type": "object",
         "properties": {
@@ -28852,27 +29721,49 @@
           "premium": {
             "description": "Premium.",
             "$ref": "#/components/schemas/PlanLimitsDto"
+          },
+          "business": {
+            "description": "Business: each account (kitchen) of a Business organization, its company admin included.",
+            "$ref": "#/components/schemas/PlanLimitsDto"
           }
         },
-        "description": "The limits of the Free, Pro and Premium plans (Admin and above are unlimited and not listed)."
+        "description": "The limits of the Free, Pro, Premium and Business plans (Admin and above are unlimited and not listed)."
       },
       "PlansResponse": {
         "required": [
           "currency",
+          "region",
+          "pricesIncludeVat",
+          "trialDays",
           "proMonthly",
           "proYearly",
           "premiumMonthly",
           "premiumYearly",
+          "businessMonthly",
+          "businessYearly",
           "snapFridgeAvailable",
           "limits",
-          "displayVatRatePercent",
-          "checkoutEnabled"
+          "checkoutEnabled",
+          "shopTheForkEnabled"
         ],
         "type": "object",
         "properties": {
           "currency": {
             "type": "string",
             "description": "ISO 4217 currency, e.g. `EUR`. Format the amounts with `Intl.NumberFormat`."
+          },
+          "region": {
+            "description": "The price list used: `bulgaria` or `europe`. A signed-in caller always gets their account's region (set at\nregistration); a guest gets the region of `country` when given, else of the request language (`bg` →\nBulgaria), else Europe.",
+            "$ref": "#/components/schemas/PriceRegion"
+          },
+          "pricesIncludeVat": {
+            "type": "boolean",
+            "description": "Always true: show \"incl. VAT\"; the checkout charges exactly these amounts."
+          },
+          "trialDays": {
+            "type": "integer",
+            "description": "The free trial of every paid plan, in days (\"7 days free, then …\").",
+            "format": "int32"
           },
           "proMonthly": {
             "description": "The monthly Pro plan.",
@@ -28890,6 +29781,14 @@
             "description": "The yearly Premium plan.",
             "$ref": "#/components/schemas/PlanPriceDto"
           },
+          "businessMonthly": {
+            "description": "The monthly Business plan, per kitchen (an onboarding fee is agreed and invoiced separately).",
+            "$ref": "#/components/schemas/PlanPriceDto"
+          },
+          "businessYearly": {
+            "description": "The yearly Business plan, per kitchen.",
+            "$ref": "#/components/schemas/PlanPriceDto"
+          },
           "snapFridgeAvailable": {
             "type": "boolean",
             "description": "True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off\nor in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit."
@@ -28898,17 +29797,16 @@
             "description": "The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here.",
             "$ref": "#/components/schemas/PlansLimitsDto"
           },
-          "displayVatRatePercent": {
-            "type": "number",
-            "description": "The VAT rate of the \"incl. VAT\" estimates (`Plans:DisplayVatRatePercent`, default 25.5, Finland): say \"final VAT at checkout\".",
-            "format": "double"
-          },
           "checkoutEnabled": {
             "type": "boolean",
             "description": "True when plans can be bought online (Subscribe → checkout); false keeps the \"request a plan\" flow."
+          },
+          "shopTheForkEnabled": {
+            "type": "boolean",
+            "description": "True while \"Shop the Fork\" (the Smart Shopping Basket) is switched on for the caller: show its comparison row only then.\nA signed-in caller gets their effective switch (the same value as `capabilities.smartBasketEnabled` on\n`GET /me`: their company's override while active, else the global switch); a guest gets the global switch (the\nAdmin-saved switch, else `ShoppingBasket:Enabled`). Plan rules (Pro and above) apply on top."
           }
         },
-        "description": "The Pro and Premium prices (`GET /api/v1/plans`)."
+        "description": "The plan prices of one region and every plan's limits (`GET /api/v1/plans`)."
       },
       "PostCommentRequest": {
         "required": [
@@ -28931,6 +29829,14 @@
           }
         },
         "description": "A new comment or reply (`POST /recipes/{recipeId}/comments`)."
+      },
+      "PriceRegion": {
+        "enum": [
+          "europe",
+          "bulgaria"
+        ],
+        "type": "string",
+        "description": "The price list a buyer sees and pays. Stored by name. Set once at registration from the sign-up country."
       },
       "ProblemDetails": {
         "type": "object",
@@ -29246,7 +30152,7 @@
             "$ref": "#/components/schemas/Language"
           },
           "origin": {
-            "description": "Catalogue, web or user recipe.",
+            "description": "Catalogue or user recipe (`web` only on recipes saved before AI web search was removed).",
             "$ref": "#/components/schemas/Origin"
           },
           "course": {
@@ -31048,6 +31954,19 @@
         },
         "description": "The body of `PUT /api/v1/me/shopping-basket/preference`."
       },
+      "SetUserPriceRegionRequest": {
+        "required": [
+          "region"
+        ],
+        "type": "object",
+        "properties": {
+          "region": {
+            "description": "The new price list: `europe` or `bulgaria`.",
+            "$ref": "#/components/schemas/PriceRegion"
+          }
+        },
+        "description": "A price-region change (`PUT /api/v1/admin/users/{id}/price-region`)."
+      },
       "ShopHintDto": {
         "required": [
           "productId",
@@ -31954,7 +32873,6 @@
           "plan",
           "methodGroup",
           "country",
-          "startNow",
           "wordingVersion"
         ],
         "type": "object",
@@ -31969,18 +32887,14 @@
           },
           "country": {
             "type": "string",
-            "description": "The billing country, ISO 3166-1 alpha-2."
-          },
-          "startNow": {
-            "type": "boolean",
-            "description": "The state of the \"start now\" box when the buyer pressed Pay. True: access and the first charge start at once. False: they\nwait until the 14-day withdrawal period is over (auto-renew: a trial until then; prepaid: paid now, access later)."
+            "description": "The billing country, ISO 3166-1 alpha-2 (VAT preview only; Stripe collects the real address)."
           },
           "wordingVersion": {
             "type": "string",
             "description": "The `wordingVersion` of the quote whose `startNowText` was shown."
           }
         },
-        "description": "Starts a checkout (`POST /api/v1/me/billing/checkout`)."
+        "description": "Starts a checkout (`POST /api/v1/me/billing/checkout`). Every purchase starts at once (with the free trial when eligible)."
       },
       "StartCheckoutResponse": {
         "required": [
@@ -31992,15 +32906,23 @@
         "properties": {
           "checkoutId": {
             "type": "string",
-            "description": "The provider's session id (the return page gets it as `session_id`)."
+            "description": "The provider's session id (the return page gets it as `session_id`); for a prepaid trial, FridgeFork's own reference."
           },
           "redirectUrl": {
             "type": "string",
-            "description": "The hosted payment page."
+            "description": "The hosted payment page; for a prepaid trial (nothing to pay now) the web app's checkout return page."
           },
           "expiresAt": {
             "type": "string",
-            "description": "When the payment page stops working (UTC).",
+            "description": "When the payment page stops working (UTC); for a prepaid trial, now.",
+            "format": "date-time"
+          },
+          "trialEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Set when a prepaid free trial already started (access is granted at once; refresh the token): when it ends unless the\nyear is paid. Null otherwise (an auto-renewing trial starts when the provider confirms the checkout).",
             "format": "date-time"
           }
         },
@@ -32306,7 +33228,7 @@
             "$ref": "#/components/schemas/PaymentMethodType"
           },
           "status": {
-            "description": "`pendingStart` (deferred start, or a delayed payment not yet arrived), `active`, `cancelAtPeriodEnd`\n        (renewal off, access until EndsAt), `ended` or `withdrawn`.",
+            "description": "`pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until\n        TrialEndsAt), `active`, `cancelAtPeriodEnd`\n        (renewal off, access until EndsAt), `ended` or `withdrawn`.",
             "$ref": "#/components/schemas/SubscriptionStatus"
           },
           "contractConcludedAt": {
@@ -32389,6 +33311,28 @@
           "canResume": {
             "type": "boolean",
             "description": "Renewal can be turned back on now."
+          },
+          "trialEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the free trial ends (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be paid\nbefore (through the e-mailed link) or access ends.",
+            "format": "date-time"
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Set for an organization's Business subscription (shown to its company admin): no withdrawal, cancel or resume here (all\nflags false); FridgeFork manages it.",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Business: the paid kitchens; 1 for personal plans.",
+            "format": "int32",
+            "default": 1
           }
         },
         "description": "A subscription contract."
@@ -32527,9 +33471,11 @@
           "active",
           "cancelAtPeriodEnd",
           "ended",
-          "withdrawn"
+          "withdrawn",
+          "trialing"
         ],
-        "type": "string"
+        "type": "string",
+        "description": "Trialing is a free trial WITH access (PendingStart is the old deferred start, without access)."
       },
       "SuggestionGate": {
         "enum": [
@@ -32542,8 +33488,7 @@
       },
       "SuggestionSource": {
         "enum": [
-          "local",
-          "web"
+          "local"
         ],
         "type": "string",
         "description": "Which engine produced a result."
@@ -32790,7 +33735,7 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "description": "The feature's switch (`web-recipe-search` cannot be switched on)."
+            "description": "The feature's switch (a feature that is not built cannot be switched on)."
           },
           "primaryModelId": {
             "type": "string",

@@ -9,8 +9,8 @@ public sealed class CheckoutValidatorTests
     private readonly StartCheckoutRequestValidator _start = new();
     private readonly CheckoutQuoteRequestValidator _quote = new();
 
-    private static StartCheckoutRequest Valid(PlanChoice plan = PlanChoice.ProYearly, PaymentMethodGroup group = PaymentMethodGroup.AutoRenew, string country = "FI", string wording = "2026-12-01") =>
-        new(plan, group, country, true, wording);
+    private static StartCheckoutRequest Valid(PlanChoice plan = PlanChoice.ProYearly, PaymentMethodGroup group = PaymentMethodGroup.AutoRenew, string country = "FI", string wording = "2026-12-13") =>
+        new(plan, group, country, wording);
 
     [Fact]
     public void AValidRequest_Passes()

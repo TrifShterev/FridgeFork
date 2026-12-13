@@ -23,28 +23,42 @@ export interface CheckoutQuoteResponse {
   country: string;
   /** ISO 4217, e.g. `EUR`. */
   currency: string;
-  /** Price without VAT, per period. */
+  /** The part of the price without VAT, per period (gross − VAT). */
   amountNet: number;
-  /** VAT. */
+  /** The VAT included in the price for Country. */
   vat: number;
   /** VAT rate, e.g. 25.5. */
   vatRatePercent: number;
-  /** The total charged per period (incl. VAT). Show this as the price. */
+  /**
+     * The total charged per period, VAT included: always the account's region price from `GET /plans`, whatever the
+     * country. Show this as the price.
+     */
   amountGross: number;
   /** `month` or `year`. */
   period: string;
   /** True for `autoRenew`; prepaid years do not renew (a reminder e-mail comes before the end). */
   renewsAutomatically: boolean;
-  /** The initial state of the "start now" box: render it like this, never hard-code it. */
-  startNowDefaultTicked: boolean;
-  /** True when withdrawing after an early start may cost a proportionate amount (shown in StartNowText). */
+  /**
+     * True when withdrawing after the start may cost a proportionate amount (shown in StartNowText). Always
+     * false since the "start now" box was removed: every withdrawal refunds in full.
+     */
   compensationMayApply: boolean;
   /** Send this back in `POST /me/billing/checkout`. */
   wordingVersion: string;
-  /** The box's text in the request language, plain text: show it exactly (it is what the consent stores a hash of). */
+  /**
+     * The information text shown next to Pay (the subscription starts at once, the withdrawal right), in the request language,
+     * plain text: show it exactly (the consent stores a hash of it). There is no checkbox.
+     */
   startNowText: string;
   /** When the withdrawal period would end for a purchase made now (UTC). */
   withdrawalDeadline: string;
-  /** When access and the first charge start if the box is unticked (UTC): just after the deadline. */
-  deferredStartAt: string;
+  /** The free trial this purchase gets, in days: `Plans:TrialDays` (7) when the account never had a trial, else 0. */
+  trialDays: number;
+  /**
+     * When the free trial of a purchase made now would end (UTC), or null without a trial. Auto-renew: the first charge of
+     * AmountGross happens then unless cancelled before ("Free until {date}, then {price}"). Prepaid: no
+     * payment page now; pay the year before this date through the link we e-mail.
+     * @nullable
+     */
+  trialEndsAt: string | null;
 }

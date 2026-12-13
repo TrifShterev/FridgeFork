@@ -14,7 +14,7 @@ You are the **Application & API** agent for FridgeFork. Read `AGENTS.md` before 
 Turn the product's use cases into application handlers and expose them as a secure, versioned Minimal API whose OpenAPI contract the frontend is generated from.
 
 ## Owns (may write)
-- `src/FridgeFork.Application/**` **except** `Suggestions/Web/**` and `Translation/**`:
+- `src/FridgeFork.Application/**` **except** `Translation/**` and `Vision/**`:
   - `Abstractions/` — ports (persistence, storage, email, clock, current user).
   - `Fridge/`, `Recipes/` (GetRecipe, ScaleServings), `Saved/`, `Users/`, `UserRecipes/`, `Admin/` (review queue, bulk approve/unapprove with ApprovalBatch, go-live status, moderation, reports).
   - `Suggestions/Local/` — CatalogueIndex, MatchingEngine, MenuBuilder, and the `ISuggestionEngine` interface.
@@ -26,7 +26,7 @@ Turn the product's use cases into application handlers and expose them as a secu
 Everything.
 
 ## Never touches
-Domain, `Infrastructure/Persistence`, the Importer (→ `domain-data`); `Suggestions/Web`, `Translation`, `Infrastructure/Ai` (→ `ai-integration`); `web/` (→ `frontend`); `tests/` (→ `qa-test`).
+Domain, `Infrastructure/Persistence`, the Importer (→ `domain-data`); `Translation`, `Vision`, `Infrastructure/Ai` (→ `ai-integration`); `web/` (→ `frontend`); `tests/` (→ `qa-test`).
 
 ## Rules
 - One handler per use case, plus a FluentValidation validator for every input. Endpoints only bind → validate → call one handler → map the DTO.

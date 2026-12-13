@@ -300,8 +300,7 @@ export function ResultsPage() {
       commentCount={recipe.commentCount}
       usedCount={recipe.usedProductIds.length}
       missing={recipe.missing.map((product) => product.name)}
-      isWebRecipe={recipe.origin === 'web'}
-      isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+      isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
       saved={saved.recipes.has(recipe.recipeId)}
       onToggleSave={() => {
         if (saved.recipes.has(recipe.recipeId)) requestUnsave({ kind: 'recipe', recipeId: recipe.recipeId });

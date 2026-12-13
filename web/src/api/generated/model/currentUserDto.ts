@@ -10,6 +10,7 @@ import type { CapabilitiesDto } from './capabilitiesDto';
 import type { CompanyMembershipDto } from './companyMembershipDto';
 import type { ExternalProvider } from './externalProvider';
 import type { PendingLegalDto } from './pendingLegalDto';
+import type { PriceRegion } from './priceRegion';
 import type { RequestedPlan } from './requestedPlan';
 import type { RoleLevel } from './roleLevel';
 
@@ -77,4 +78,9 @@ export interface CurrentUserDto {
      * @nullable
      */
   createdAt: string | null;
+  /**
+     * The account's price list (`europe` or `bulgaria`): set once at registration from the sign-up country, never by
+     * a profile edit (only an Admin changes it). `GET /plans` and checkout use it for a signed-in caller.
+     */
+  priceRegion: PriceRegion;
 }

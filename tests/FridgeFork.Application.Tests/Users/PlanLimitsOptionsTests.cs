@@ -1,5 +1,6 @@
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Users;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
 using Microsoft.Extensions.Configuration;
 
@@ -18,14 +19,15 @@ public sealed class PlanLimitsOptionsTests
         var limits = new PlanLimitsOptions();
 
         limits.Free.ShouldBe(new PlanTierLimits { RecipeSpins = 1, MenuSpins = 1, SavedRecipes = 1, SavedMenus = 1, CustomMenus = 0, Cookbooks = 0, PlannerDaysAhead = 0, ExtraFridges = 0 });
-        limits.Pro.ShouldBe(new PlanTierLimits { RecipeSpins = 5, MenuSpins = 5, SavedRecipes = 3, SavedMenus = 3, CustomMenus = 3, Cookbooks = 2, PlannerDaysAhead = 14, ExtraFridges = 1 });
+        limits.Pro.ShouldBe(new PlanTierLimits { RecipeSpins = 9, MenuSpins = 9, SavedRecipes = 49, SavedMenus = 49, CustomMenus = 19, Cookbooks = 19, PlannerDaysAhead = 14, ExtraFridges = 1 });
+        limits.Business.ShouldBe(new PlanTierLimits { RecipeSpins = null, MenuSpins = null, SavedRecipes = null, SavedMenus = null, CustomMenus = null, Cookbooks = null, PlannerDaysAhead = 366, ExtraFridges = null });
         limits.Premium.ShouldBe(new PlanTierLimits { RecipeSpins = null, MenuSpins = null, SavedRecipes = 99, SavedMenus = 99, CustomMenus = 99, Cookbooks = 99, PlannerDaysAhead = 366, ExtraFridges = 3 });
         PlanLimitsOptions.SectionName.ShouldBe("Limits");
     }
 
     [Theory]
     [InlineData(RoleLevel.User, 1, 1, 1, 1)]
-    [InlineData(RoleLevel.Pro, 5, 5, 3, 3)]
+    [InlineData(RoleLevel.Pro, 9, 9, 49, 49)]
     [InlineData(RoleLevel.Premium, null, null, 99, 99)]
     [InlineData(RoleLevel.Admin, null, null, null, null)]
     [InlineData(RoleLevel.SuperAdmin, null, null, null, null)]
@@ -116,7 +118,7 @@ public sealed class PlanLimitsOptionsTests
         limits.Free.RecipeSpins.ShouldBe(2);
         limits.Free.MenuSpins.ShouldBe(1, "a value missing from configuration keeps its default");
         limits.Pro.SavedRecipes.ShouldBe(7);
-        limits.Pro.RecipeSpins.ShouldBe(5);
+        limits.Pro.RecipeSpins.ShouldBe(9);
         limits.Premium.RecipeSpins.ShouldBe(12);
         limits.Premium.MenuSpins.ShouldBeNull("the Premium default is unlimited");
     }
@@ -137,13 +139,14 @@ public sealed class PlanLimitsOptionsTests
 public sealed class PlanLimitsOnThePlansResponseTests
 {
     [Fact]
-    public void TheDefaults_ReportFreeProAndPremium()
+    public void TheDefaults_ReportFreeProPremiumAndBusiness()
     {
-        var limits = GetPlansHandler.Compute(new PlansOptions()).Limits;
+        var limits = GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe).Limits;
 
         limits.Free.ShouldBe(new PlanLimitsDto(RecipeSpins: 1, MenuSpins: 1, SavedRecipes: 1, SavedMenus: 1, SnapPhotos: 0, CustomMenus: 0, Cookbooks: 0, PlannerDaysAhead: 0, ExtraFridges: 0));
-        limits.Pro.ShouldBe(new PlanLimitsDto(RecipeSpins: 5, MenuSpins: 5, SavedRecipes: 3, SavedMenus: 3, SnapPhotos: 3, CustomMenus: 3, Cookbooks: 2, PlannerDaysAhead: 14, ExtraFridges: 1));
+        limits.Pro.ShouldBe(new PlanLimitsDto(RecipeSpins: 9, MenuSpins: 9, SavedRecipes: 49, SavedMenus: 49, SnapPhotos: 9, CustomMenus: 19, Cookbooks: 19, PlannerDaysAhead: 14, ExtraFridges: 1));
         limits.Premium.ShouldBe(new PlanLimitsDto(RecipeSpins: null, MenuSpins: null, SavedRecipes: 99, SavedMenus: 99, SnapPhotos: null, CustomMenus: 99, Cookbooks: 99, PlannerDaysAhead: 366, ExtraFridges: 3));
+        limits.Business.ShouldBe(new PlanLimitsDto(RecipeSpins: null, MenuSpins: null, SavedRecipes: null, SavedMenus: null, SnapPhotos: null, CustomMenus: null, Cookbooks: null, PlannerDaysAhead: 366, ExtraFridges: null));
     }
 
     [Fact]
@@ -151,7 +154,7 @@ public sealed class PlanLimitsOnThePlansResponseTests
     {
         var beta = new SnapFridgeOptions { MinLevel = RoleLevel.Admin };
 
-        var limits = GetPlansHandler.Compute(new PlansOptions(), beta, new PlanLimitsOptions()).Limits;
+        var limits = GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe, beta, new PlanLimitsOptions()).Limits;
 
         limits.Pro.SnapPhotos.ShouldBe(0);
         limits.Premium.SnapPhotos.ShouldBe(0);
@@ -162,7 +165,7 @@ public sealed class PlanLimitsOnThePlansResponseTests
     {
         var configured = new PlanLimitsOptions { Pro = new PlanTierLimits { RecipeSpins = 9, MenuSpins = 8, SavedRecipes = 7, SavedMenus = 6 } };
 
-        GetPlansHandler.Compute(new PlansOptions(), null, configured).Limits.Pro
-            .ShouldBe(new PlanLimitsDto(9, 8, 7, 6, 3, null, null, null, null));
+        GetPlansHandler.Compute(new PlansOptions(), PriceRegion.Europe, null, configured).Limits.Pro
+            .ShouldBe(new PlanLimitsDto(9, 8, 7, 6, 9, null, null, null, null));
     }
 }

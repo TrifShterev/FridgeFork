@@ -68,15 +68,6 @@ public sealed class AiModelTesterTests
     }
 
     [Fact]
-    public async Task WebRecipeSearch_IsNotTestable()
-    {
-        var result = await Tester(Fake()).RunAsync(Model(), AiFeatureKeys.WebRecipeSearch, null, Token);
-
-        result.Passed.ShouldBeFalse();
-        result.ErrorCode.ShouldBe(AiModelTestCodes.FeatureNotTestable);
-    }
-
-    [Fact]
     public async Task AnUnknownFeature_Throws()
     {
         await Should.ThrowAsync<ArgumentOutOfRangeException>(async () => await Tester(Fake()).RunAsync(Model(), "no-such-feature", null, Token));

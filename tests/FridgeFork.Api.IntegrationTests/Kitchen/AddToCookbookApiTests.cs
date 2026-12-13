@@ -199,7 +199,7 @@ public sealed class AddToCookbookApiTests(SqlServerFixture database) : KitchenAp
     [Fact]
     public async Task AtTheCookbookCap_ANewCookbook_Is409_CookbookKind_AndNothingIsWritten()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
         var token = session.AccessToken;
         var first = (await CreateCookbookOkAsync(token, "One")).GetProperty("id").GetGuid();
@@ -220,7 +220,7 @@ public sealed class AddToCookbookApiTests(SqlServerFixture database) : KitchenAp
     [Fact]
     public async Task AtTheSaveCap_AnUnsavedRecipe_Is409_RecipeKind_NoCookbookAndNoEntry()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (user, session) = await SignedInAsync(RoleLevel.Pro);
         var token = session.AccessToken;
         await SaveRecipesAsync(token, ShoppingSeed.Soup, ShoppingSeed.Pasta, ShoppingSeed.Cake);

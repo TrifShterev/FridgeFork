@@ -154,7 +154,7 @@ export function SignUpWizard({
               <AccountStep draft={draft} onChange={update} errors={errors} external={external} providerHrefs={providerHrefs} loginHref={loginHref} />
             ) : null}
             {step === 'profile' ? <ProfileStep draft={draft} onChange={update} errors={errors} /> : null}
-            {step === 'plan' ? <PlanStep value={draft.plan} onChange={(plan) => { update({ plan }); }} error={errors.plan} /> : null}
+            {step === 'plan' ? <PlanStep value={draft.plan} onChange={(plan) => { update({ plan }); }} error={errors.plan} country={draft.countryCode} /> : null}
             {step === 'agreements' ? <AgreementsStep draft={draft} onChange={update} errors={errors} turnstile={turnstile} /> : null}
           </section>
 

@@ -12,13 +12,13 @@ public static class RecipeVisibility
 {
     /// <summary>
     /// True when a translation in this state may be shown: <see cref="TranslationStatus.Source"/> and
-    /// <see cref="TranslationStatus.Reviewed"/> always, <see cref="TranslationStatus.Machine"/> only on Web and User
+    /// <see cref="TranslationStatus.Reviewed"/> always, <see cref="TranslationStatus.Machine"/> only on User
     /// recipes. Drafts never.
     /// </summary>
     public static bool IsShown(Origin origin, TranslationStatus status) => status switch
     {
         TranslationStatus.Source or TranslationStatus.Reviewed => true,
-        TranslationStatus.Machine => origin is Origin.Web or Origin.User,
+        TranslationStatus.Machine => origin == Origin.User,
         _ => false,
     };
 
@@ -28,7 +28,7 @@ public static class RecipeVisibility
     /// <item>Catalogue: Public, and <b>every</b> one of bg, en and fi present as Source or Reviewed, with at most one
     /// Source. The source language (BG for the original catalogue, EN for imported English recipes) is Source; the
     /// other two must be Reviewed. Draft and Machine never list a catalogue recipe.</item>
-    /// <item>Web and User: Public, with at least one shown translation.</item>
+    /// <item>User: Public, with at least one shown translation.</item>
     /// </list>
     /// </summary>
     public static bool IsListed(Origin origin, Visibility visibility, IReadOnlyDictionary<Language, TranslationStatus> statuses)

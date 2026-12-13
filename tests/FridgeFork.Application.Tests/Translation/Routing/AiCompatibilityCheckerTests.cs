@@ -61,10 +61,9 @@ public sealed class AiCompatibilityCheckerTests
     }
 
     [Fact]
-    public void FeatureNotBuilt_WhenEnablingWebSearch_ButNotWhenLeftDisabled()
+    public void RemovedWebSearchFeatureKey_IsUnknown()
     {
-        ShouldHave(Check(AiFeatureKeys.WebRecipeSearch, Model("a/b"), enabled: true), AiCompatibilityCodes.FeatureNotBuilt);
-        Check(AiFeatureKeys.WebRecipeSearch, Model("a/b"), enabled: false).ShouldBeEmpty();
+        ShouldHave(Check("web-recipe-search", Model("a/b"), enabled: true), AiCompatibilityCodes.FeatureUnknown);
     }
 
     [Fact]

@@ -11,7 +11,6 @@ import {
   money,
   NEW_USER,
   PLANS,
-  PLANS_WITHOUT_PREMIUM,
   PRO_USER,
   PREMIUM_USER,
   problemResponse,
@@ -51,11 +50,11 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       dc('account-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
       dc('account-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, PLANS.proYearly.monthlyEquivalent) }));
       // The yearly card also shows the yearly total in its description.
-      dc('account-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: PLANS.proYearly.discountPercent }));
+      dc('account-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: PLANS.proYearly.savePercent }));
       dc('account-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('account-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.price) }));
-      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
-      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.savePercent }));
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.savePercent }));
       dc('account-plan-request').should('have.text', t(lang, 'account.plan.request', { plan: t(lang, 'pro.compare.planName.pro') })).and('be.enabled');
     });
 
@@ -157,15 +156,6 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
     dc('account-plan-error').should('have.text', t('en', 'errors.network'));
   });
 
-  it('a /plans answer without the Premium tier still shows the Pro prices, and the Premium cards without prices', () => {
-    mountPlan(FREE_USER, 'en', PLANS_WITHOUT_PREMIUM);
-    cy.wait('@getPlans');
-
-    dc('account-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', PLANS.proMonthly.price) }));
-    dc('account-plan-premium-monthly').should('exist');
-    dc('account-plan-premium-monthly-price').should('not.exist');
-    dc('account-plan-premium-yearly-price').should('not.exist');
-  });
 });
 
 describe('Account Plan tab: a Pro member asks for Premium', () => {

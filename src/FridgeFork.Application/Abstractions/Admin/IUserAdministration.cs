@@ -42,6 +42,30 @@ public interface IUserAdministration
     Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, bool clearPlanRequest, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Sets the account's price region (<c>ApplicationUser.PriceRegion</c>) and nothing else (no security stamp change: the
+    /// region is not in the token). Returns the account after the change, or null when it does not exist. A running
+    /// subscription keeps the price it was bought at; the new region applies to the next checkout.
+    /// </summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="region">The new region.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <remarks>The default body (for test doubles written before this member) refuses; the Identity store implements it.</remarks>
+    Task<ManagedUser?> SetPriceRegionAsync(Guid userId, Domain.Billing.PriceRegion region, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This user store cannot change price regions.");
+
+    /// <summary>
+    /// Records that the account started its one free trial (<c>ApplicationUser.TrialUsedAt</c> = <paramref name="atUtc"/>)
+    /// when it is still null; nothing else changes (no security stamp change). True when this call set it, false when it was
+    /// set before or the account does not exist.
+    /// </summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="atUtc">When the trial started.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <remarks>The default body (for test doubles written before this member) records nothing; the Identity store implements it.</remarks>
+    Task<bool> MarkTrialUsedAsync(Guid userId, DateTime atUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
+
+    /// <summary>
     /// Soft-deletes an account, in one transaction: <c>DeletedAt</c> = <paramref name="nowUtc"/>, <c>DeletedBy</c> =
     /// <paramref name="deletedBy"/>, lockout enabled with <c>LockoutEnd</c> = <see cref="DateTimeOffset.MaxValue"/>, and a
     /// new security stamp. Idempotent: an account that is already deleted keeps its first <c>DeletedAt</c> /
@@ -175,6 +199,7 @@ public sealed record ManagedUserPage(IReadOnlyList<ManagedUser> Items, int Total
 /// <param name="DeletedAt">When the account was soft-deleted (UTC), or null when it is active.</param>
 /// <param name="OrganizationId">The organization (company) the account belongs to, or null.</param>
 /// <param name="OrganizationName">That organization's name, or null.</param>
+/// <param name="PriceRegion">The account's price list (set at creation from the registration country; changed only by an Admin).</param>
 public sealed record ManagedUser(
     Guid Id,
     string Email,
@@ -188,7 +213,8 @@ public sealed record ManagedUser(
     DateTime? PlanRequestedAt = null,
     DateTime? DeletedAt = null,
     Guid? OrganizationId = null,
-    string? OrganizationName = null)
+    string? OrganizationName = null,
+    Domain.Billing.PriceRegion PriceRegion = Domain.Billing.PriceRegion.Europe)
 {
     /// <summary>True when the account holds the <c>CompanyAdmin</c> role (outside the ladder: <see cref="Level"/> ignores it).</summary>
     public bool IsCompanyAdmin => Roles.IsCompanyAdmin(StoredRoles);
@@ -226,6 +252,8 @@ public sealed record ManagedUser(
 /// <see cref="CreateUserFailure.CompanyUserLimitReached"/> with <see cref="CreateUserResult.Quota"/>. Needs
 /// <paramref name="CreatedBy"/>.
 /// </param>
+/// <param name="CountryCode">The country entered for the account (ISO 3166-1 alpha-2, upper case; stored as its profile country), or null.</param>
+/// <param name="PriceRegion">The account's price region, derived by the caller from <paramref name="CountryCode"/> (else Europe).</param>
 public sealed record NewManagedUser(
     string Email,
     string? DisplayName,
@@ -236,7 +264,9 @@ public sealed record NewManagedUser(
     bool CompanyAdmin = false,
     Guid? CreatedBy = null,
     int? CompanyUserLimit = null,
-    bool EnforceCreatorLimit = false)
+    bool EnforceCreatorLimit = false,
+    string? CountryCode = null,
+    Domain.Billing.PriceRegion PriceRegion = Domain.Billing.PriceRegion.Europe)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
     public override string ToString() => $"NewManagedUser {{ Email = {Email}, Level = {Level} }}";

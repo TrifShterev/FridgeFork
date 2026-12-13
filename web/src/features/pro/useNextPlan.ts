@@ -10,7 +10,10 @@ export type UpsellPlan = 'pro' | 'premium';
  * staff have nothing to upgrade to). Display only; what a plan allows always comes from capabilities.
  */
 export function useNextPlan(): UpsellPlan | null {
-  const level = useCurrentUser()?.roleLevel;
+  const user = useCurrentUser();
+  const level = user?.roleLevel;
+  // A Business kitchen already has everything unlimited.
+  if (user?.capabilities.hasBusinessPlan === true) return null;
   if (level === RoleLevel.premium || level === RoleLevel.admin || level === RoleLevel.superAdmin) return null;
   return level === RoleLevel.pro ? 'premium' : 'pro';
 }

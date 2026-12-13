@@ -15,10 +15,12 @@ export function adminIndexLoader({ params }: LoaderFunctionArgs): Response {
   return redirect(paths.adminReview(isLanguage(segment) ? segment : detectBrowserLanguage()));
 }
 
-/** "/:lang/company" → the company users list. */
-export function companyIndexLoader({ params }: LoaderFunctionArgs): Response {
+/** "/:lang/company" → the company users list, keeping the query. */
+export function companyIndexLoader({ params, request }: LoaderFunctionArgs): Response {
   const segment = params.lang ?? '';
-  return redirect(paths.companyUsers(isLanguage(segment) ? segment : detectBrowserLanguage()));
+  // The query stays (`?business=started` is where the Business checkout sends the company admin back to).
+  const { search } = new URL(request.url);
+  return redirect(`${paths.companyUsers(isLanguage(segment) ? segment : detectBrowserLanguage())}${search}`);
 }
 
 /**

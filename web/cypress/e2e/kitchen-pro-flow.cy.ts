@@ -1,6 +1,6 @@
 // My Kitchen, the Pro journey end to end against the real API (the E2E seed, the fake AI, nothing external): a Pro account
 // builds a custom menu from its saved recipes, puts it in a cookbook, plans it for a day, adds the planned week to the shopping
-// list and finds the menu and the cookbook by search; a custom menu past the plan cap is refused with a toast; a day past
+// list and finds the menu and the cookbook by search; a custom menu past the plan cap (19) is refused with a toast; a day past
 // the planner horizon is refused with a toast; a saved menu is renamed and its name cleared (the theme title comes back).
 // Data: the seeded Pro account (E2E_PRO). The saved menu is made through the API (PUT /me/saved-menus, its id from the
 // cypress.config.ts savedMenuKey task). Everything this spec creates is named with the "QA Kitchen" prefix and the
@@ -102,7 +102,7 @@ function seedMenu(token: string, name: string): void {
 
 describe('My Kitchen, the Pro journey (E2E)', () => {
   beforeEach(() => {
-    // Start from a clean shared Pro account whatever ran before (other specs may leave saved recipes: Pro caps saves at 3).
+    // Start from a clean shared Pro account whatever ran before (other specs may leave saved recipes: Pro caps saves at 49).
     freshAccount(E2E_PRO);
     cleanKitchen();
     apiLogin(E2E_PRO).then((token) => {
@@ -195,24 +195,25 @@ describe('My Kitchen, the Pro journey (E2E)', () => {
   });
 
   it('a custom menu past the plan cap is refused with the limit toast', () => {
-    // Two custom menus are seeded, the page loads with room for one (the create button is enabled), a third is seeded
-    // behind the page's back, and the editor's save is the one the server refuses.
+    // 18 of the 19 custom menus a Pro plan allows are seeded, the page loads with room for one (the create button is
+    // enabled), the 19th is seeded behind the page's back, and the editor's save is the one the server refuses.
     apiLogin(E2E_PRO).then((token) => {
-      seedMenu(token, `${PREFIX} cap a ${RUN}`);
-      seedMenu(token, `${PREFIX} cap b ${RUN}`);
+      for (let i = 1; i <= 18; i += 1) {
+        seedMenu(token, `${PREFIX} cap ${i} ${RUN}`);
+      }
     });
     cy.visit('/en/dashboard?tab=menus');
     cy.dataCy('kitchen-menu-create').should('not.be.disabled');
 
     apiLogin(E2E_PRO).then((token) => {
-      seedMenu(token, `${PREFIX} cap c ${RUN}`);
+      seedMenu(token, `${PREFIX} cap 19 ${RUN}`);
     });
     cy.dataCy('kitchen-menu-create').click();
     cy.dataCy('kitchen-menu-editor-name').type(`${PREFIX} refused ${RUN}`);
     cy.dataCy('kitchen-menu-editor-picker-item').eq(0).check();
     cy.dataCy('kitchen-menu-editor-save').click();
 
-    cy.dataCy('kitchen-error-toast').should('contain.text', '3');
+    cy.dataCy('kitchen-error-toast').should('contain.text', '19');
   });
 
   it('a day past the planner horizon is typed freely, shows the upgrade prompt with the plan\'s 14 days and blocks the submit', () => {
