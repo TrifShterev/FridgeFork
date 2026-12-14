@@ -192,7 +192,9 @@ Search done 2026-12-13 across `src`, `web`, `tests`, `docs` and the blog. **The 
 - **Upsell texts** that quote numbers keep reading them from `GET /plans`; check every `UpsellPrompt` / `ProGateBanner` string for hard-coded "3" or "5".
 - **i18n** bg/en/fi parity (lint checks it). The FI and BG copy needs a native review.
 
-## 8. Legal (all drafts, lawyer review before `CheckoutEnabled=true`)
+## 8. Legal
+
+> **2026-12-14, user decision:** the Terms and Privacy texts of version 2026-12-13 are accepted as they are. No lawyer review or signature is needed before `CheckoutEnabled=true`. The remaining launch gates are the native FI and BG copy review and the manual Stripe sandbox test (§11).
 
 - **Terms** "Plans and payments":
   - prices incl. VAT and regional prices;
@@ -262,7 +264,7 @@ Search done 2026-12-13 across `src`, `web`, `tests`, `docs` and the blog. **The 
 
 - Live Stripe: run `stripe-setup.ps1 -Live`, archive the old live prices, add the webhook events, check the FI `standard` + `oss_union` registrations.
 - Turn on "Send emails about upcoming trial endings" in the Stripe Billing settings, or rely on `TrialEndingEmail` (not both).
-- `Billing:CheckoutEnabled` stays false until the lawyer review of §8.
+- `Billing:CheckoutEnabled` stays false until the manual Stripe sandbox test passes (the lawyer review of §8 was dropped by the user on 2026-12-14).
 
 ## 12. Wave results
 

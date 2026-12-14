@@ -561,7 +561,7 @@ export const useDeleteMyAccount = <TError = ErrorType<HttpValidationProblemDetai
 }
 
 /**
- * Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed, or be the caller's own approved recipe (public or private; another user's private recipe is 404). The caller's own recipes are never capped and never counted. Otherwise every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes (Free 1, Pro 3, Premium 99; null = no cap for Admin and above): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a downgrade makes it visible again, within the cap. 204 on success.
+ * Idempotent: saving a recipe that is already saved changes nothing and is never refused. The recipe must be listed, or be the caller's own approved recipe (public or private; another user's private recipe is 404). The caller's own recipes are never capped and never counted. Otherwise every plan keeps at most `capabilities.savedRecipeLimit` visible saved recipes (the numbers per plan are in `GET /plans`; null = no cap): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `recipe` and `limit`. Saving a recipe that was hidden by a downgrade makes it visible again, within the cap. 204 on success.
  * @summary Save a recipe
  */
 export const saveRecipe = async (recipeId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -709,7 +709,7 @@ export const useRemoveSavedRecipe = <TError = ErrorType<HttpValidationProblemDet
 }
 
 /**
- * Every signed-in account. Send the menu card's `menuId` in the URL and its starter, main and dessert recipe ids (and its `cuisine` as `theme`) in the body; `menuId` must be the id of exactly those three recipes (400 otherwise). The three recipes must be listed (404 otherwise). Idempotent: saving it again changes nothing and is never refused. Every plan keeps at most `capabilities.savedMenuLimit` visible saved menus (Free 1, Pro 3, Premium 99; null = no cap): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `menu` and `limit`. 204 on success.
+ * Every signed-in account. Send the menu card's `menuId` in the URL and its starter, main and dessert recipe ids (and its `cuisine` as `theme`) in the body; `menuId` must be the id of exactly those three recipes (400 otherwise). The three recipes must be listed (404 otherwise). Idempotent: saving it again changes nothing and is never refused. Every plan keeps at most `capabilities.savedMenuLimit` visible saved menus (the numbers per plan are in `GET /plans`; null = no cap): at the cap a new save answers 409 with `code` = `saved-limit-reached`, `kind` = `menu` and `limit`. 204 on success.
  * @summary Save a menu
  */
 export const saveMenu = async (menuId: string,
@@ -1225,7 +1225,7 @@ export const getGetSpinQuotaUrl = () => {
 }
 
 /**
- * The caller's "Spin the fork!" usage in the rolling 24-hour window, for recipes and for menus: `limit` (null = unlimited), `used`, `remaining` (null when unlimited) and `resetsAt` (when the oldest counted spin leaves the window and one more spin is free; null when nothing is counted). Free 1 + 1, Pro 5 + 5, Premium and above unlimited. The first set of fridge results never counts.
+ * The caller's "Spin the fork!" usage in the rolling 24-hour window, for recipes and for menus: `limit` (null = unlimited), `used`, `remaining` (null when unlimited) and `resetsAt` (when the oldest counted spin leaves the window and one more spin is free; null when nothing is counted). The limits per plan are in `GET /plans`. The first set of fridge results never counts, and a round already counted for the same fridge search is not counted again (see `POST /suggestions`).
  * @summary My spin quota
  */
 export const getSpinQuota = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SpinQuotaDto> => {

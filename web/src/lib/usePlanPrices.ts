@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { useIsBootstrapping, useIsSignedIn } from '../api/authToken';
 import { getGetPlansQueryKey, useGetPlans } from '../api/generated/endpoints/plans/plans';
 import type { GetPlansParams } from '../api/generated/model/getPlansParams';
@@ -12,7 +13,12 @@ export function formatMoney(lang: string, amount: number, currency: string): str
   return new Intl.NumberFormat(lang, { style: 'currency', currency }).format(amount);
 }
 
-const PLANS_STALE_MS = 10 * 60_000;
+const PLANS_STALE_MS = 30_000;
+
+/** Drops every cached GET /plans (any country, language or auth state): call after an admin change that alters what /plans answers. */
+export function invalidatePlans(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: getGetPlansQueryKey() });
+}
 
 /**
  * GET /plans, the one source of prices (gross, VAT included) and limits. The server picks the price region: the account's

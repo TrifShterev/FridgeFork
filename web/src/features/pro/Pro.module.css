@@ -371,3 +371,13 @@
   list-style: none;
   font-size: var(--ff-text-small);
 }
+
+/* The Shop the Fork line of a paid plan: first in the list, tinted so it is not missed. */
+.shopLine {
+  margin: 0;
+  padding: var(--ff-space-3);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
+  font-weight: var(--ff-weight-bold);
+}

@@ -152,6 +152,40 @@ describe('Pro page: four plans, regions, Business and Shop the Fork', () => {
     dc('pro-business-benefit-shop').should('exist');
   });
 
+  LANGS.forEach((lang) => {
+    it(`/${lang}: with shopTheForkEnabled the paid cards carry the Shop the Fork line, Free does not, and no card bullet repeats it`, () => {
+      stubPlans({ ...PLANS, shopTheForkEnabled: true });
+      mountConnected(lang, createElement(ProPage));
+      cy.wait('@getPlans');
+
+      (['pro', 'premium', 'business'] as const).forEach((plan) => {
+        dc(`pro-${plan}-shop`).should('have.text', t(lang, 'plans.shopLine'));
+        dc(`pro-${plan}-row-shop`).should('not.exist');
+      });
+      dc('pro-free-shop').should('not.exist');
+      dc('pro-free-row-shop').should('not.exist');
+    });
+  });
+
+  it('with shopTheForkEnabled off no card carries the Shop the Fork line', () => {
+    stubPlans({ ...PLANS, shopTheForkEnabled: false });
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    (['free', 'pro', 'premium', 'business'] as const).forEach((plan) => {
+      dc(`pro-${plan}-shop`).should('not.exist');
+    });
+  });
+
+  it('the spins row is called Spin the Fork and its value reads "N for recipes + N for menus"', () => {
+    stubPlans();
+    mountConnected('en', createElement(ProPage));
+    cy.wait('@getPlans');
+
+    dc('pro-compare').should('contain.text', t('en', 'pro.compare.rows.spins')).and('not.contain.text', '(each)');
+    dc('pro-compare-spins-pro').should('contain.text', t('en', 'pro.compare.spinsPair', { count: PLANS.limits.pro.recipeSpins }));
+  });
+
   it('the Bulgaria price list is shown as the API sends it', () => {
     stubPlans(PLANS_BG);
     mountConnected('bg', createElement(ProPage));

@@ -225,7 +225,7 @@
       },
       "premium": {
         "title": "Premium",
-        "item1": "Rajattomat resepti- ja menupyöräytykset",
+        "item1": "Rajaton Pyöräytä haarukkaa resepteille ja menuille",
         "item2": "Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}",
         "item3": "Minkä tahansa reseptin tulostus ja rajattomat SnapMyFridge-kuvat"
       },
@@ -2505,6 +2505,7 @@
       "notIncluded": "Ei sisälly",
       "soon": "Tulossa pian",
       "perDay_one": "{{count}} 24 tunnissa",
+      "spinsPair": "{{count}} resepteille + {{count}} menuille, 24 tunnissa",
       "perDay_other": "{{count}} 24 tunnissa",
       "days_one": "{{count}} päivä eteenpäin",
       "days_other": "{{count}} päivää eteenpäin",
@@ -2521,7 +2522,7 @@
         "business": "Yrityksesi jokainen keittiö rajoituksetta, yksityisillä resepteillä ja menuilla."
       },
       "rows": {
-        "spins": "Resepti- ja menupyöräytykset (kumpikin)",
+        "spins": "Pyöräytä haarukkaa",
         "savedRecipes": "Tallennetut reseptit",
         "savedMenus": "Tallennetut menut",
         "extraFridges": "Lisäjääkaapit",
@@ -2771,6 +2772,7 @@
       "price": "Ilmainen",
       "description": "Jääkaappisi, ehdotukset, menut ja haku valikoimasta. Pyöräytykset 24 tunnissa: {{spins}} resepteille ja {{spins}} menuille. Tallennetut reseptit: {{recipes}}, tallennetut menut: {{menus}}."
     },
+    "shopLine": "Sisältää Shop the Fork -toiminnon: lähetä ostoslistasi suoraan kauppoihin.",
     "proMonthly": {
       "title": "Pro kuukausittain",
       "tagline": "Cappuccinon hinnalla",

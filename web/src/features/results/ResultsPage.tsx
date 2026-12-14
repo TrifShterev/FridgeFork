@@ -44,7 +44,10 @@ import { BlogLink } from '../blog/BlogLink';
 import { cardRating } from './cardRating';
 import styles from './ResultsPage.module.css';
 import { SpinAccountFailed, SpinControls, SpinFailed, type SpinSection } from './SpinControls';
+import { loadSpinRounds, saveSpinRounds, type SpinRounds } from './spinRounds';
 import { suggestionsQueryOptions, suggestionsScope, useSuggestions } from './useSuggestions';
+
+type OwnedRounds = SpinRounds & { owner: string | null };
 
 /** The server accepts rounds 0 to 20. */
 const MAX_ROUND = 20;
@@ -83,11 +86,21 @@ export function ResultsPage() {
   const scope = suggestionsScope(items, cookingTime, diets);
   // `maxRecipes` / `maxMenus` are the highest rounds reached in this scope: those are already charged (or cached),
   // so a spin back up to them is never blocked by the quota. Only a round beyond them is a new spin.
-  const [rounds, setRounds] = useState({ scope, recipes: 0, menus: 0, maxRecipes: 0, maxMenus: 0 });
-  const recipeRound = rounds.scope === scope ? rounds.recipes : 0;
-  const menuRound = rounds.scope === scope ? rounds.menus : 0;
-  const recipeReached = rounds.scope === scope ? rounds.maxRecipes : 0;
-  const menuReached = rounds.scope === scope ? rounds.maxMenus : 0;
+  // They are kept per signed-in owner in localStorage (spinRounds.ts): after a remount or reload the next Spin must ask for
+  // the round above the highest one reached, because the server replays rounds already counted without moving the counter.
+  const owner = user?.id ?? null;
+  const [rounds, setRounds] = useState<OwnedRounds>(() => ({ owner, ...loadSpinRounds(owner, scope) }));
+  // The account arrives after the first render and the scope can change: read the saved rounds of this owner and scope then.
+  const roundsFor = (state: OwnedRounds): OwnedRounds =>
+    state.owner === owner && state.scope === scope ? state : { owner, ...loadSpinRounds(owner, scope) };
+  const current = roundsFor(rounds);
+  const recipeRound = current.recipes;
+  const menuRound = current.menus;
+  const recipeReached = current.maxRecipes;
+  const menuReached = current.maxMenus;
+  useEffect(() => {
+    if (rounds.owner !== null && rounds.owner === owner) saveSpinRounds(owner, rounds);
+  }, [owner, rounds]);
 
   // A show belongs to one scope: another fridge or filter ends it (the old tickets are gone anyway).
   const resetRecipeShow = recipeShow.reset;
@@ -110,6 +123,7 @@ export function ResultsPage() {
 
   const setRound = (section: SpinSection, round: number) => {
     setRounds({
+      owner,
       scope,
       recipes: recipeRound,
       menus: menuRound,
@@ -148,16 +162,18 @@ export function ResultsPage() {
   if (recipeOver && rolledBack.recipes !== recipeQuery.errorUpdatedAt) {
     setRolledBack((current) => ({ ...current, recipes: recipeQuery.errorUpdatedAt }));
     // The refused round was never charged, so it is not "reached" either.
-    setRounds((current) => {
-      const back = Math.max(0, current.recipes - 1);
-      return { ...current, recipes: back, maxRecipes: Math.min(current.maxRecipes, back) };
+    setRounds((previous) => {
+      const base = roundsFor(previous);
+      const back = Math.max(0, base.recipes - 1);
+      return { ...base, recipes: back, maxRecipes: Math.min(base.maxRecipes, back) };
     });
   }
   if (menuOver && rolledBack.menus !== menuQuery.errorUpdatedAt) {
     setRolledBack((current) => ({ ...current, menus: menuQuery.errorUpdatedAt }));
-    setRounds((current) => {
-      const back = Math.max(0, current.menus - 1);
-      return { ...current, menus: back, maxMenus: Math.min(current.maxMenus, back) };
+    setRounds((previous) => {
+      const base = roundsFor(previous);
+      const back = Math.max(0, base.menus - 1);
+      return { ...base, menus: back, maxMenus: Math.min(base.maxMenus, back) };
     });
   }
 

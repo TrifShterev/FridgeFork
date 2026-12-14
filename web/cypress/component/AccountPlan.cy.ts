@@ -58,6 +58,23 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       dc('account-plan-request').should('have.text', t(lang, 'account.plan.request', { plan: t(lang, 'pro.compare.planName.pro') })).and('be.enabled');
     });
 
+    it(`/${lang}: the four paid cards carry the Shop the Fork line while the switch is on`, () => {
+      mountPlan(FREE_USER, lang, { ...PLANS, shopTheForkEnabled: true });
+      cy.wait('@getPlans');
+
+      (['pro-monthly', 'pro-yearly', 'premium-monthly', 'premium-yearly'] as const).forEach((card) => {
+        dc(`account-plan-${card}-shop`).should('have.text', t(lang, 'plans.shopLine'));
+      });
+    });
+
+    it(`/${lang}: no card carries the Shop the Fork line while the switch is off`, () => {
+      mountPlan(FREE_USER, lang, { ...PLANS, shopTheForkEnabled: false });
+      cy.wait('@getPlans');
+
+      dc('account-plan-pro-yearly-price').should('be.visible');
+      cy.get('[data-cy$="-shop"]').should('not.exist');
+    });
+
     it(`/${lang}: the plan tab says the prices include VAT, and the yearly total is in the yearly card only`, () => {
       mountPlan(FREE_USER, lang);
       cy.wait('@getPlans');

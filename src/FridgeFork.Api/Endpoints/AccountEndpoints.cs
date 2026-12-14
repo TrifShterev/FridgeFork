@@ -532,8 +532,9 @@ internal static class AccountEndpoints
                 }
 
                 // The answer depends on the caller (account region, their Shop the Fork switch) and the language: never a
-                // shared cache.
-                context.Response.Headers.CacheControl = "private, max-age=300";
+                // shared cache. no-cache: the browser revalidates every time, so an Admin switch (Shop the Fork, checkout)
+                // or a price-region change shows on the next request.
+                context.Response.Headers.CacheControl = "private, no-cache";
                 context.Response.Headers.Vary = "Authorization, Accept-Language";
                 return TypedResults.Ok(await handler.HandleAsync(query, cancellationToken));
             })
@@ -558,8 +559,9 @@ internal static class AccountEndpoints
                 "(false while it is switched off or in a limited beta; then do not list it as a benefit). " +
                 "`shopTheForkEnabled`: \"Shop the Fork\" (the Smart Shopping Basket) is switched on for the caller, so show " +
                 "its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` " +
-                "on `GET /me`), guest = the global switch (Admin-saved, else configuration). Cached privately for up to 5 " +
-                "minutes and varies by `Authorization`, so a switch change can take that long to show. Bad `country`: " +
+                "on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: " +
+                "private, no-cache` (revalidated on every request, so a switch or region change shows at once) and " +
+                "varies by `Authorization` and `Accept-Language`. Bad `country`: " +
                 "400. Public, never behind the launch switch.");
 
         v1.MapGet("/media/{**key}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (

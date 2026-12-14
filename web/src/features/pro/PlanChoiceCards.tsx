@@ -35,6 +35,13 @@ export function PlanChoiceCards({ cyPrefix, includeFree = false, includePro = tr
     ) : null;
   // Same query (and cache entry) as usePlanPrices: the skeleton shows only while it loads, never after it failed.
   const plansQuery = usePlansQuery(country);
+  // Shop the Fork is Pro and above, and shown only while GET /plans says the caller's switch is on.
+  const shopLine = (card: string) =>
+    plansQuery.data?.shopTheForkEnabled === true ? (
+      <span className={styles.shopLine} data-cy={`${cyPrefix}-${card}-shop`}>
+        {t('plans.shopLine')}
+      </span>
+    ) : null;
   const pending = plansQuery.isPending ? (
     <span className={styles.priceSkeleton} aria-hidden="true">
       <Skeleton shape="text" width="sm" />
@@ -62,6 +69,7 @@ export function PlanChoiceCards({ cyPrefix, includeFree = false, includePro = tr
               <>
                 <strong className={styles.tagline}>{t('plans.proMonthly.tagline')}</strong>
                 {trial}
+                {shopLine('pro-monthly')}
                 {limits ? <span>{t('plans.proMonthly.description', tierParams(limits.pro))}</span> : null}
               </>
             }
@@ -80,6 +88,7 @@ export function PlanChoiceCards({ cyPrefix, includeFree = false, includePro = tr
                   </strong>
                 ) : null}
                 {trial}
+                {shopLine('pro-yearly')}
                 <span>{t('plans.proYearly.description')}</span>
               </>
             }
@@ -95,6 +104,7 @@ export function PlanChoiceCards({ cyPrefix, includeFree = false, includePro = tr
           <>
             <strong className={styles.tagline}>{t('plans.premiumMonthly.tagline')}</strong>
             {trial}
+            {shopLine('premium-monthly')}
             {limits ? <span>{t('plans.premiumMonthly.description', tierParams(limits.premium))}</span> : null}
           </>
         }
@@ -113,6 +123,7 @@ export function PlanChoiceCards({ cyPrefix, includeFree = false, includePro = tr
               </strong>
             ) : null}
             {trial}
+            {shopLine('premium-yearly')}
             <span>{t('plans.premiumYearly.description')}</span>
           </>
         }

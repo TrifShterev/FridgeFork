@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { getListUsersQueryKey, useSetUserPriceRegion } from '../../api/generated/endpoints/admin/admin';
 import type { AdminUserDto } from '../../api/generated/model/adminUserDto';
 import { PriceRegion } from '../../api/generated/model/priceRegion';
+import { invalidatePlans } from '../../lib/usePlanPrices';
 import { Button } from '../../ui/Button/Button';
 import { Select } from '../../ui/Select/Select';
 import { useToast } from '../../ui/Toast/toastContext';
@@ -34,6 +35,7 @@ export function PriceRegionEditor({ user }: { user: AdminUserDto }) {
           setRegion(updated.priceRegion);
           toast.show({ message: t('admin.priceRegion.saved', { email: user.email }), tone: 'success', 'data-cy': 'admin-price-region-toast' });
           void queryClient.invalidateQueries({ queryKey: [getListUsersQueryKey()[0]] });
+          invalidatePlans(queryClient);
         },
         onError: (failure) => {
           setError(describeAdminError(t, failure));

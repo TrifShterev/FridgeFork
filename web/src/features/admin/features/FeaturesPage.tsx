@@ -15,6 +15,7 @@ import { OrganizationFeatureMode } from '../../../api/generated/model/organizati
 import { QueryErrorView } from '../../../app/QueryErrorView';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { invalidatePlans } from '../../../lib/usePlanPrices';
 import { Button } from '../../../ui/Button/Button';
 import { formatDate } from '../../../ui/format';
 import { Input } from '../../../ui/Input/Input';
@@ -80,6 +81,7 @@ function SmartBasketCard({ data }: { data: FeatureSwitchDto }) {
     queryClient.setQueryData(getGetFeatureSwitchQueryKey(SMART_BASKET), updated);
     void queryClient.invalidateQueries({ queryKey: getGetFeatureSwitchQueryKey(SMART_BASKET) });
     void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+    invalidatePlans(queryClient);
     toast.show({ message: t('admin.features.saved'), tone: 'success', 'data-cy': 'admin-features-saved-toast' });
   };
   const failed = (failure: unknown) => {

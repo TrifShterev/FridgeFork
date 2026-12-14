@@ -132,6 +132,12 @@ public sealed class SpinQuotaExceededException : Exception
 /// Each section with a round above 0 is reserved in the spin ledger with the caller's tier limit; the same search and
 /// round inside the window is charged once.
 /// <para>
+/// A replay of a round already charged (rewind, reload, a language switch, a client that starts over from round 1) is
+/// free and returns the same deterministic answer. Every round not charged before counts, also one that comes back empty:
+/// the charge is taken before matching, so the 429 never depends on the catalogue, and clients only ask for the next
+/// round while the previous answer's <c>hasMoreRecipes</c> / <c>hasMoreMenus</c> is true.
+/// </para>
+/// <para>
 /// The spin store is resolved lazily, only when a section actually spins: a round-0 search stays database-free
 /// (matching is in memory), so the free first results work even without a configured database.
 /// </para>

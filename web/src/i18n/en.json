@@ -225,7 +225,7 @@
       },
       "premium": {
         "title": "Premium",
-        "item1": "Unlimited recipe and menu spins",
+        "item1": "Unlimited Spin the Fork, for recipes and menus",
         "item2": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
         "item3": "Print any recipe and unlimited SnapMyFridge photos"
       },
@@ -2505,6 +2505,7 @@
       "notIncluded": "Not included",
       "soon": "Coming soon",
       "perDay_one": "{{count}} every 24 hours",
+      "spinsPair": "{{count}} for recipes + {{count}} for menus, every 24 hours",
       "perDay_other": "{{count}} every 24 hours",
       "days_one": "{{count}} day ahead",
       "days_other": "{{count}} days ahead",
@@ -2521,7 +2522,7 @@
         "business": "Every kitchen of your business, unlimited, with private recipes and menus."
       },
       "rows": {
-        "spins": "Recipe and menu spins (each)",
+        "spins": "Spin the Fork",
         "savedRecipes": "Saved recipes",
         "savedMenus": "Saved menus",
         "extraFridges": "Extra fridges",
@@ -2771,6 +2772,7 @@
       "price": "Free",
       "description": "Your fridge, matches, menus and catalogue search. Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus. Saved recipes: {{recipes}}, saved menus: {{menus}}."
     },
+    "shopLine": "Includes Shop the Fork: send your shopping list to supermarkets.",
     "proMonthly": {
       "title": "Pro monthly",
       "tagline": "At the price of a cappuccino",

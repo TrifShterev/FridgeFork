@@ -80,7 +80,7 @@ function countText(t: TFunction, n: number | null, kind: 'count' | 'perDay' | 'd
 function rowValue(t: TFunction, row: RowKey, plan: Plan, tier: TierLimits, snapAvailable: boolean): string {
   switch (row) {
     case 'spins':
-      return countText(t, tier.spins, 'perDay');
+      return tier.spins !== null && tier.spins > 0 ? t('pro.compare.spinsPair', { count: tier.spins }) : countText(t, tier.spins, 'perDay');
     case 'savedRecipes':
       return countText(t, tier.savedRecipes, 'count');
     case 'savedMenus':
@@ -131,9 +131,11 @@ function PlanCard({ plan, tier, prices, snapAvailable, rows, shopEnabled, billin
   const titleId = `pro-plan-title-${plan}`;
   const name = t(`pro.compare.planName.${plan}`);
   const included = (row: RowKey) => rowValue(t, row, plan, tier, snapAvailable) !== t('pro.compare.notIncluded');
+  // Shop the Fork has its own highlighted line above the list on paid cards, so it is not repeated as a bullet there.
+  const cardRows: readonly RowKey[] = rows.filter((row) => row !== 'shop');
   const bulletRows = full
-    ? rows
-    : BULLET_ORDER.filter((row) => rows.includes(row) && included(row)).slice(0, MAX_BULLETS);
+    ? cardRows
+    : BULLET_ORDER.filter((row) => cardRows.includes(row) && included(row)).slice(0, MAX_BULLETS);
 
   return (
     <li className={styles.planItem} data-cy={`pro-plan-${plan}`}>
@@ -203,6 +205,12 @@ function PlanCard({ plan, tier, prices, snapAvailable, rows, shopEnabled, billin
             <Skeleton shape="text" width="lg" />
           </SkeletonGroup>
         )}
+
+        {shopEnabled && plan !== 'free' ? (
+          <p className={styles.shopLine} data-cy={`pro-${plan}-shop`}>
+            {t('plans.shopLine')}
+          </p>
+        ) : null}
 
         <ul className={styles.bullets} data-cy={`pro-${plan}-bullets`}>
           {bulletRows.map((row) => (

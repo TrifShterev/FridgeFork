@@ -449,6 +449,38 @@ describe('Sign-up wizard: the plan step', () => {
       cy.get('[data-cy="signup-plan-trial"]').should('have.length', 4).first().should('have.text', t(lang, 'plans.trialNote', { count: 7 }));
     });
 
+    it(`/${lang}: the paid cards carry the Shop the Fork line while the switch is on, Free never`, () => {
+      stubBasics();
+      stubPlans({ ...PLANS, shopTheForkEnabled: true });
+      mountSignUp(lang);
+      fillAccount();
+      next();
+      fillProfile();
+      next();
+      stepIs('plan');
+      cy.wait('@getPlans');
+
+      (['pro-monthly', 'pro-yearly', 'premium-monthly', 'premium-yearly'] as const).forEach((card) => {
+        dc(`signup-plan-${card}-shop`).should('have.text', t(lang, 'plans.shopLine'));
+      });
+      dc('signup-plan-free-shop').should('not.exist');
+    });
+
+    it(`/${lang}: no card carries the Shop the Fork line while the switch is off`, () => {
+      stubBasics();
+      stubPlans({ ...PLANS, shopTheForkEnabled: false });
+      mountSignUp(lang);
+      fillAccount();
+      next();
+      fillProfile();
+      next();
+      stepIs('plan');
+      cy.wait('@getPlans');
+
+      dc('signup-plan-pro-yearly-price').should('be.visible');
+      cy.get('[data-cy$="-shop"]').should('not.exist');
+    });
+
     it(`/${lang}: the VAT note is under the cards`, () => {
       stubBasics();
       mountSignUp(lang);

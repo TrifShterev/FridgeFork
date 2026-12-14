@@ -24,6 +24,7 @@ import { Tag } from '../../../ui/Tag/Tag';
 import { useToast } from '../../../ui/Toast/toastContext';
 import styles from '../Admin.module.css';
 import userStyles from '../AdminUsers.module.css';
+import { invalidatePlans } from '../../../lib/usePlanPrices';
 import { describeBusinessAdminError, invalidateOrganizations, parseKitchens } from './organizationErrors';
 
 type Dialog = 'checkout' | 'kitchens' | 'cancel';
@@ -58,6 +59,7 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getGetOrganizationBusinessQueryKey(organization.id) });
     invalidateOrganizations(queryClient);
+    invalidatePlans(queryClient);
   };
   const close = () => {
     setDialog(null);

@@ -452,14 +452,20 @@ public sealed class RegistrationTests(SqlServerFixture database) : AccountTestBa
     // ---------------------------------------------------------------- the prices
 
     [Fact]
-    public async Task Plans_ArePublic_WithTheGrossPrices_AndAShortCache()
+    public async Task Plans_ArePublic_WithTheGrossPrices_AndRevalidatedEveryTime()
     {
         await StartAccountAsync();
 
         using var response = await App.GetAsync("/api/v1/plans");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.Header("Cache-Control").ShouldNotBeNull().ShouldContain("max-age=300");
+        var cache = response.Header("Cache-Control").ShouldNotBeNull();
+        cache.ShouldContain("private");
+        cache.ShouldContain("no-cache");
+        cache.ShouldNotContain("max-age");
+        var vary = string.Join(",", response.Headers.Vary);
+        vary.ShouldContain("Authorization", Case.Insensitive);
+        vary.ShouldContain("Accept-Language", Case.Insensitive);
         var json = await TestApp.JsonAsync(response);
         json.GetProperty("currency").GetString().ShouldBe("EUR");
         json.GetProperty("proMonthly").GetProperty("price").GetDecimal().ShouldBe(4.99m);
