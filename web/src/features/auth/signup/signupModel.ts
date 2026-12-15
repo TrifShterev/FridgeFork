@@ -142,6 +142,8 @@ export interface PlanPrices {
   yearlyPerMonth: string;
   /** 10 */
   savePercent: number;
+  /** False when the price excludes VAT (Business): the card says so instead of "incl. VAT". Absent = included. */
+  taxInclusive?: boolean;
 }
 
 /** The provider an external (social) sign-up started with. */

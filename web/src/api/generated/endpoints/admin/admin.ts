@@ -4669,7 +4669,7 @@ export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount`, `cancelAtPeriodEnd`. 404 unknown organization.
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
  * @summary An organization's Business plan and subscription (SuperAdmin)
  */
 export const getOrganizationBusiness = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {
@@ -4770,7 +4770,7 @@ export const getSendBusinessCheckoutUrl = (id: string,) => {
 }
 
 /**
- * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens, the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
+ * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
  * @summary E-mail a Business checkout link to the company admin (SuperAdmin)
  */
 export const sendBusinessCheckout = async (id: string,
@@ -4859,7 +4859,7 @@ export const useSendBusinessCheckout = <TError = ErrorType<HttpValidationProblem
 }
 
 /**
- * `kitchens` 1–500. Updates the Stripe subscription quantity with proration (the difference is on the next invoice); the organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
+ * `kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
  * @summary Change the paid kitchens of a Business subscription (SuperAdmin)
  */
 export const setBusinessKitchens = async (id: string,
@@ -4948,7 +4948,7 @@ export const useSetBusinessKitchens = <TError = ErrorType<HttpValidationProblemD
 }
 
 /**
- * The subscription will not renew; Business access stays until the period (or trial) end. Repeating it is harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.
+ * The subscription will not renew; Business access stays until exactly the period (or trial) end (`businessExpiresAt` loses the late-payment grace). Repeating it is harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.
  * @summary Cancel a Business subscription at the period end (SuperAdmin)
  */
 export const cancelBusinessSubscription = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {

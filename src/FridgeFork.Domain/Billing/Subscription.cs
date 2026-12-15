@@ -38,4 +38,10 @@ public class Subscription : Entity
 
     /// <summary>The price list the subscription was bought at.</summary>
     public PriceRegion Region { get; set; } = PriceRegion.Europe;
+
+    /// <summary>UTC time a renewal or first invoice payment failed; cleared when the invoice is paid or the subscription ends.</summary>
+    public DateTime? PaymentFailedAt { get; set; }
+
+    /// <summary>Provider invoice id of the failed payment, so the e-mail is sent once per failed invoice.</summary>
+    public string? PaymentFailedInvoiceId { get; set; }
 }

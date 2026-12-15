@@ -14,6 +14,8 @@ export interface PlanChoiceCardsProps {
   includePro?: boolean;
   /** Guests only: the country chosen in the sign-up wizard; the server then answers with that country's price region. */
   country?: string;
+  /** Hide the free-trial notes (a signed-in account that already used its trial). */
+  hideTrial?: boolean;
 }
 
 /**
@@ -21,14 +23,14 @@ export interface PlanChoiceCardsProps {
  * Render inside a `RadioCardGroup`. Prices are gross (VAT included; the page adds the note) and stay visible as skeletons
  * while GET /plans loads; the limits text waits for the same call rather than showing a wrong number.
  */
-export function PlanChoiceCards({ cyPrefix, includeFree = false, includePro = true, country }: PlanChoiceCardsProps) {
+export function PlanChoiceCards({ cyPrefix, includeFree = false, includePro = true, country, hideTrial = false }: PlanChoiceCardsProps) {
   const { t } = useTranslation();
   const prices = usePlanPrices(country);
   const limits = usePlanLimitsOrUndefined(country);
   const trialDays = prices?.trialDays ?? 0;
   // The trailing space keeps the trial sentence apart from the description span that follows it (both are inline).
   const trial =
-    trialDays > 0 ? (
+    trialDays > 0 && !hideTrial ? (
       <>
         <span data-cy={`${cyPrefix}-trial`}>{t('plans.trialNote', { count: trialDays })}</span>{' '}
       </>

@@ -5,6 +5,8 @@ import { OrganizationPlan } from '../../api/generated/model/organizationPlan';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
 import { formatMoney } from '../../lib/usePlanPrices';
+import { nextCharge } from '../billing/nextCharge';
+import { PaymentFailedNotice } from '../billing/PaymentFailedNotice';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { formatDate } from '../../ui/format';
@@ -27,7 +29,7 @@ function noticeOf(value: string | null) {
 }
 
 /**
- * The company admin's Business plan: plan, paid kitchens, status, trial end, period end and the next charge (incl. VAT),
+ * The company admin's Business plan: plan, paid kitchens, status, trial end, period end and the next charge,
  * from GET /company/business. FridgeFork manages the subscription, so there is no cancel or change button here.
  */
 export function CompanyBusinessCard() {
@@ -38,6 +40,7 @@ export function CompanyBusinessCard() {
   const notice = noticeOf(searchParams.get('business'));
   const business = query.data;
 
+  const nextInvoice = business ? nextCharge(business) : null;
   const dismiss = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('business');
@@ -88,6 +91,15 @@ export function CompanyBusinessCard() {
         </>
       ) : (
         <>
+          {business.paymentFailedAt ? (
+            <PaymentFailedNotice
+              message={t('company.business.paymentFailed', { date: formatDate(lang, business.paymentFailedAt) })}
+              payInvoiceUrl={business.payInvoiceUrl}
+              payLabel={t('company.business.payInvoice')}
+              noticeCy="company-business-payment-failed"
+              linkCy="company-business-pay-invoice"
+            />
+          ) : null}
           <dl className={styles.businessGrid} data-cy="company-business-details">
             <dt>{t('company.business.plan')}</dt>
             <dd data-cy="company-business-plan">{t('company.business.planName')}</dd>
@@ -111,11 +123,12 @@ export function CompanyBusinessCard() {
                 <dd data-cy="company-business-period-end">{formatDate(lang, business.currentPeriodEnd)}</dd>
               </>
             ) : null}
-            {business.nextAmount !== null ? (
+            {nextInvoice ? (
               <>
                 <dt>{t('company.business.nextAmount')}</dt>
                 <dd data-cy="company-business-next-amount">
-                  {formatMoney(lang, business.nextAmount, business.currency)} {t('company.business.inclVat')}
+                  {formatMoney(lang, nextInvoice.amount, business.currency)}{' '}
+                  {t(nextInvoice.kind === 'incl' ? 'company.business.inclVat' : nextInvoice.kind === 'reverse' ? 'company.business.reverseCharge' : 'company.business.exclVat')}
                 </dd>
               </>
             ) : null}

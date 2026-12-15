@@ -23,7 +23,8 @@ export interface BusinessSubscriptionDto {
      */
   kitchens: number | null;
   /**
-     * When the Business access ends (UTC; trial or period end + grace), or null.
+     * When the Business access ends (UTC): trial or period end + the late-payment grace while it renews, exactly the trial or
+     * period end once cancelled; or null.
      * @nullable
      */
   businessExpiresAt: string | null;
@@ -37,7 +38,9 @@ export interface BusinessSubscriptionDto {
   status: null | SubscriptionStatus;
   period: null | BillingPeriod;
   /**
-     * When its free trial ends (UTC), or null.
+     * When the free trial ends (UTC), only while the trial still runs (status `trialing`, or `cancelAtPeriodEnd`
+     * cancelled during the trial, and the trial end still ahead); null otherwise, also once the trial ended early and the
+     * subscription is `active`. Show "Trial ends …" only when it is set.
      * @nullable
      */
   trialEndsAt: string | null;
@@ -47,8 +50,11 @@ export interface BusinessSubscriptionDto {
      */
   currentPeriodEnd: string | null;
   /**
-     * The next charge incl. VAT (list price per kitchen × kitchens) when it renews, else null. Reverse-charge B2B invoices may
-     * differ (Stripe computes the tax from the company's address and VAT id).
+     * What the next invoice will charge (the total, VAT included where it applies) when it renews, else null. Business prices
+     * are <b>net</b> (VAT-exclusive): when the provider's preview of the next invoice is available, this is its real total
+     * (the customer's VAT, or none with reverse charge, and pending kitchen credits included) and
+     * NextVatAmount is set. When the preview is not available NextVatAmount is null and
+     * this equals NextAmountNet (list price × kitchens): show it as "excl. VAT" then.
      * @nullable
      */
   nextAmount: number | null;
@@ -56,4 +62,34 @@ export interface BusinessSubscriptionDto {
   currency: string;
   /** True when it ends at CurrentPeriodEnd without renewing. */
   cancelAtPeriodEnd: boolean;
+  /**
+     * True when the latest paid invoice of this subscription charged money but no VAT (EU reverse charge for a company with a
+     * valid VAT id, or no VAT due in its country): the next charge is expected without VAT too. False before the first paid
+     * invoice (e.g. during the trial) and when VAT was charged.
+     */
+  reverseCharge: boolean;
+  /**
+     * The next charge without VAT (when it renews), else null.
+     * @nullable
+     */
+  nextAmountNet?: number | null;
+  /**
+     * The VAT of the next charge from the provider's preview (0 with reverse charge), or null when it is not known (no
+     * preview): then say "excl. VAT; VAT is added where it applies".
+     * @nullable
+     */
+  nextVatAmount?: number | null;
+  /**
+     * When a charge of the running Business subscription failed (UTC; the first failure while it waits for a payment), or
+     * null. The provider retries automatically and access continues; show the failed-payment message with
+     * PayInvoiceUrl. Cleared when the invoice is paid or the subscription ends.
+     * @nullable
+     */
+  paymentFailedAt?: string | null;
+  /**
+     * While PaymentFailedAt is set: the provider's hosted page (https) where the open invoice can be paid
+     * with another card; else null (also when the provider did not answer). Open it as an external link.
+     * @nullable
+     */
+  payInvoiceUrl?: string | null;
 }

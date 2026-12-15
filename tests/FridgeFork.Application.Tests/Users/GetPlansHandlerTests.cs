@@ -34,8 +34,20 @@ public sealed class GetPlansHandlerTests
         plans.ProYearly.ShouldBe(new PlanPriceDto(PlanChoice.ProYearly, 49.99m, "year", 4.17m, 17));
         plans.PremiumMonthly.ShouldBe(new PlanPriceDto(PlanChoice.PremiumMonthly, 8.99m, "month", 8.99m, 0));
         plans.PremiumYearly.ShouldBe(new PlanPriceDto(PlanChoice.PremiumYearly, 89.99m, "year", 7.50m, 17));
-        plans.BusinessMonthly.ShouldBe(new PlanPriceDto(PlanChoice.BusinessMonthly, 99.99m, "month", 99.99m, 0));
-        plans.BusinessYearly.ShouldBe(new PlanPriceDto(PlanChoice.BusinessYearly, 999m, "year", 83.25m, 17));
+        plans.BusinessMonthly.ShouldBe(new PlanPriceDto(PlanChoice.BusinessMonthly, 99.99m, "month", 99.99m, 0, TaxInclusive: false));
+        plans.BusinessYearly.ShouldBe(new PlanPriceDto(PlanChoice.BusinessYearly, 999m, "year", 83.25m, 17, TaxInclusive: false));
+    }
+
+    [Fact]
+    public void OnlyBusiness_IsListedExcludingVat()
+    {
+        foreach (var region in new[] { PriceRegion.Europe, PriceRegion.Bulgaria })
+        {
+            var plans = GetPlansHandler.Compute(new PlansOptions(), region);
+
+            new[] { plans.ProMonthly, plans.ProYearly, plans.PremiumMonthly, plans.PremiumYearly }.ShouldAllBe(p => p.TaxInclusive);
+            new[] { plans.BusinessMonthly, plans.BusinessYearly }.ShouldAllBe(p => !p.TaxInclusive);
+        }
     }
 
     [Fact]
@@ -49,7 +61,8 @@ public sealed class GetPlansHandlerTests
         plans.PremiumMonthly.Price.ShouldBe(5.99m);
         plans.PremiumYearly.ShouldBe(new PlanPriceDto(PlanChoice.PremiumYearly, 59.99m, "year", 5.00m, 17));
         plans.BusinessMonthly.Price.ShouldBe(59.99m);
-        plans.BusinessYearly.ShouldBe(new PlanPriceDto(PlanChoice.BusinessYearly, 599m, "year", 49.92m, 17));
+        plans.BusinessMonthly.TaxInclusive.ShouldBeFalse();
+        plans.BusinessYearly.ShouldBe(new PlanPriceDto(PlanChoice.BusinessYearly, 599m, "year", 49.92m, 17, TaxInclusive: false));
     }
 
     [Theory]

@@ -11,6 +11,7 @@ import { formatDate } from '../../ui/format';
 import { Modal } from '../../ui/Modal/Modal';
 import { Tag } from '../../ui/Tag/Tag';
 import { useToast } from '../../ui/Toast/toastContext';
+import { PaymentFailedNotice } from './PaymentFailedNotice';
 import { describeBillingError } from './billingErrors';
 import styles from './Billing.module.css';
 import { useRefreshAccount } from './useRefreshAccount';
@@ -76,7 +77,9 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
   const trialing = subscription?.status === SubscriptionStatus.trialing;
   // An organization's Business subscription (shown to its company admin) is managed by FridgeFork: no cancel, resume or withdraw here.
   const managed = subscription?.organizationId != null;
-  const endDate = subscription ? (subscription.endsAt ?? (trialing ? subscription.trialEndsAt : null) ?? subscription.currentPeriodEnd ?? null) : null;
+  const closed = subscription?.status === SubscriptionStatus.ended || subscription?.status === SubscriptionStatus.withdrawn;
+  // A closed subscription shows when it ended, never the old period end as a future "access until".
+  const endDate = subscription ? closed ? (subscription.endsAt ?? subscription.canceledAt ?? null) : (subscription.endsAt ?? (trialing ? subscription.trialEndsAt : null) ?? subscription.currentPeriodEnd ?? null) : null;
 
   return (
     <section className={styles.card} aria-labelledby="billing-subscription-title" data-cy="billing-subscription">
@@ -98,6 +101,15 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
             </Tag>
             <strong data-cy="billing-subscription-plan">{t(`plans.${subscription.plan}.title`)}</strong>
           </p>
+          {subscription.paymentFailedAt ? (
+            <PaymentFailedNotice
+              message={t('billing.subscription.paymentFailed', { plan: t(`plans.${subscription.plan}.title`), date: formatDate(lang, subscription.paymentFailedAt) })}
+              payInvoiceUrl={subscription.payInvoiceUrl}
+              payLabel={t('billing.subscription.payInvoice')}
+              noticeCy="billing-subscription-payment-failed"
+              linkCy="billing-subscription-pay-invoice"
+            />
+          ) : null}
           <dl className={styles.receipt} data-cy="billing-subscription-details">
             <dt>{t('billing.subscription.method')}</dt>
             <dd data-cy="billing-subscription-method">
@@ -133,7 +145,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
             ) : null}
             {endDate && subscription.status !== SubscriptionStatus.active && subscription.status !== SubscriptionStatus.pendingStart && !trialing ? (
               <>
-                <dt>{t('billing.subscription.endsOn')}</dt>
+                <dt>{t(closed ? 'billing.subscription.endedOn' : 'billing.subscription.endsOn')}</dt>
                 <dd data-cy="billing-subscription-ends">{formatDate(lang, endDate)}</dd>
               </>
             ) : null}

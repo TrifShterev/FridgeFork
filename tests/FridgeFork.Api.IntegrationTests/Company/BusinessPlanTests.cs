@@ -114,9 +114,12 @@ public sealed class BusinessPlanTests(SqlServerFixture database) : CompanyApiTes
 
         link.GetProperty("emailSent").GetBoolean().ShouldBeTrue();
         link.GetProperty("region").GetString().ShouldBe("europe");
-        link.GetProperty("unitGross").GetDecimal().ShouldBe(99.99m);
+        link.GetProperty("unitNet").GetDecimal().ShouldBe(99.99m);
+        link.TryGetProperty("unitGross", out _).ShouldBeFalse();
         link.GetProperty("trialDays").GetInt32().ShouldBe(7);
-        App.Emails.Sent.ShouldContain(m => string.Equals(m.To, tenant.Admin.Email, StringComparison.OrdinalIgnoreCase));
+        var mail = App.Emails.Sent.Single(m => string.Equals(m.To, tenant.Admin.Email, StringComparison.OrdinalIgnoreCase) && m.Subject.Contains("Business", StringComparison.Ordinal));
+        mail.TextBody.ShouldContain("excl. VAT", Case.Insensitive, "Business is listed without VAT");
+        mail.TextBody.ShouldNotContain("incl. VAT", Case.Insensitive);
     }
 
     [Fact]

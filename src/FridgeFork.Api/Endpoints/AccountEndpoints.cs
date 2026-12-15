@@ -542,9 +542,12 @@ internal static class AccountEndpoints
             .WithName("GetPlans")
             .WithSummary("Plan prices and limits")
             .WithDescription(
-                "The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Every " +
-                "`price` is the **gross amount, VAT included** (`pricesIncludeVat` is always true): show it as is and format " +
-                "with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at " +
+                "The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Each " +
+                "plan price has `taxInclusive`: Pro and Premium `price` is the **gross amount, VAT included** " +
+                "(`taxInclusive` true; `pricesIncludeVat`, kept for them, is true): show it as is (\"incl. VAT\"). Business " +
+                "`price` is **net, VAT excluded** (`taxInclusive` false): show \"excl. VAT\"; VAT is added where it applies " +
+                "(e.g. Finland 25.5 %; reverse charge 0 % for an EU company with a VAT id). Format with " +
+                "`Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at " +
                 "registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` " +
                 "(two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request " +
                 "language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan " +

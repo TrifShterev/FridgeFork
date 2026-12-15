@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Email;
+using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Billing;
@@ -265,6 +266,7 @@ public sealed class RenewPrepaidHandler(
     IBillingStore store,
     IPaymentGateway gateway,
     IUserAccounts accounts,
+    IUserProfiles profiles,
     IUserAdministration users,
     BillingOptions options,
     AppOptions app,
@@ -326,8 +328,11 @@ public sealed class RenewPrepaidHandler(
         }
 
         var knownCustomer = await store.FindProviderCustomerIdAsync(claims.UserId, gateway.Provider, cancellationToken);
+        var profile = await profiles.GetAsync(claims.UserId, cancellationToken);
         var customerId = await gateway.GetOrCreateCustomerAsync(
-            new BillingCustomer(claims.UserId, account.Email, account.DisplayName, language), knownCustomer, cancellationToken);
+            new BillingCustomer(claims.UserId, account.Email, account.DisplayName, language, Country: BillingCountry.Normalize(profile?.CountryCode)),
+            knownCustomer,
+            cancellationToken);
         var quote = await gateway.QuoteAsync(new QuoteRequest(subscription.Tier, BillingPeriod.Yearly, PaymentMethodGroup.Prepaid, QuoteCountry, subscription.Region), cancellationToken);
         var consentId = Guid.CreateVersion7();
         var lang = language.ToCode();

@@ -12,7 +12,8 @@ using FridgeFork.Domain.Users;
 namespace FridgeFork.Application.Users;
 
 /// <summary>
-/// The <c>Plans</c> configuration section: the regional, <b>VAT-inclusive</b> (gross) prices of Pro, Premium and Business,
+/// The <c>Plans</c> configuration section: the regional list prices of Pro and Premium (<b>VAT-inclusive</b>, gross) and of
+/// Business (per kitchen, <b>VAT-exclusive</b>, net: decision L of 2026-12-15),
 /// the free-trial length and the region rules. Registered as a singleton by the API (read lazily from configuration), with
 /// these defaults when the section or a value is missing; the defaults equal <c>appsettings.json</c> and the Stripe prices
 /// made by <c>docs/billing/stripe-setup.ps1</c>. The web app never hard-codes a price: it reads <c>GET /plans</c>.
@@ -41,7 +42,7 @@ public sealed record PlansOptions
     public Dictionary<string, PriceRegion> RegionByLanguage { get; init; } =
         new(StringComparer.OrdinalIgnoreCase) { ["bg"] = PriceRegion.Bulgaria };
 
-    /// <summary>The gross prices per region (<c>Plans:Regions:{Europe,Bulgaria}:{Pro,Premium,Business}:{Monthly,Yearly}</c>).</summary>
+    /// <summary>The list prices per region (Pro / Premium gross, Business net) (<c>Plans:Regions:{Europe,Bulgaria}:{Pro,Premium,Business}:{Monthly,Yearly}</c>).</summary>
     public RegionalPlanPrices Regions { get; init; } = new();
 
     /// <summary>The region of a country; <see cref="DefaultRegion"/> when the country is null or unmapped.</summary>
@@ -87,7 +88,7 @@ public sealed record RegionalPlanPrices
     };
 }
 
-/// <summary>One region's gross prices (VAT included).</summary>
+/// <summary>One region's list prices: Pro and Premium gross (VAT included), Business net (VAT excluded).</summary>
 public sealed record PlanPriceList
 {
     /// <summary>Pro (default: the Europe prices).</summary>
@@ -99,7 +100,7 @@ public sealed record PlanPriceList
     /// <summary>Business, per kitchen (default: the Europe prices).</summary>
     public TierPrices Business { get; init; } = new() { Monthly = 99.99m, Yearly = 999m };
 
-    /// <summary>The gross price of one unit of a tier for a period.</summary>
+    /// <summary>The list price of one unit (gross for Pro / Premium, net for Business) of a tier for a period.</summary>
     public decimal For(BillingTier tier, BillingPeriod period)
     {
         var prices = tier switch
@@ -112,7 +113,7 @@ public sealed record PlanPriceList
     }
 }
 
-/// <summary>The monthly and yearly gross price of one tier (fixed amounts; the yearly one is not computed from a discount).</summary>
+/// <summary>The monthly and yearly list price of one tier (fixed amounts; the yearly one is not computed from a discount).</summary>
 public sealed record TierPrices
 {
     /// <summary>The price of one month.</summary>
@@ -191,21 +192,31 @@ public static class PlanChoices
     }
 }
 
-/// <summary>One plan price. Every amount <b>includes VAT</b>: the buyer pays exactly this, whatever the country.</summary>
+/// <summary>
+/// One plan price. Pro and Premium amounts <b>include VAT</b> (the buyer pays exactly this, whatever the country); Business
+/// amounts <b>exclude VAT</b> (B2B: VAT is added where it applies). <see cref="TaxInclusive"/> says which.
+/// </summary>
 /// <param name="Plan">proMonthly, proYearly, premiumMonthly, premiumYearly, businessMonthly or businessYearly.</param>
-/// <param name="Price">What is charged per period, VAT included (2 decimals). Business: per kitchen.</param>
+/// <param name="Price">
+/// The list price per period (2 decimals): VAT included when <paramref name="TaxInclusive"/>, else net. Business: per kitchen.
+/// </param>
 /// <param name="Period">The billing period: <c>month</c> or <c>year</c>.</param>
 /// <param name="MonthlyEquivalent">The price per month (2 decimals): the yearly price ÷ 12 for a yearly plan.</param>
 /// <param name="SavePercent">
 /// The saving of the yearly plan against 12 monthly payments, a whole percent: round((1 − yearly ÷ (12 × monthly)) × 100),
 /// half away from zero (Pro Europe 17, Pro Bulgaria 16). 0 for monthly plans.
 /// </param>
+/// <param name="TaxInclusive">
+/// True (Pro, Premium): <paramref name="Price"/> includes VAT: show "incl. VAT". False (Business): it is net: show
+/// "excl. VAT"; VAT is added where it applies (e.g. Finland 25.5 %; an EU company with a valid VAT id pays none, reverse charge).
+/// </param>
 public sealed record PlanPriceDto(
     PlanChoice Plan,
     decimal Price,
     string Period,
     decimal MonthlyEquivalent,
-    int SavePercent);
+    int SavePercent,
+    bool TaxInclusive = true);
 
 /// <summary>The plan prices of one region and every plan's limits (<c>GET /api/v1/plans</c>).</summary>
 /// <param name="Currency">ISO 4217 currency, e.g. <c>EUR</c>. Format the amounts with <c>Intl.NumberFormat</c>.</param>
@@ -214,7 +225,10 @@ public sealed record PlanPriceDto(
 /// registration); a guest gets the region of <c>country</c> when given, else of the request language (<c>bg</c> →
 /// Bulgaria), else Europe.
 /// </param>
-/// <param name="PricesIncludeVat">Always true: show "incl. VAT"; the checkout charges exactly these amounts.</param>
+/// <param name="PricesIncludeVat">
+/// Always true: the <b>Pro and Premium</b> prices include VAT (show "incl. VAT"; the checkout charges exactly these amounts).
+/// Business prices exclude VAT: read each price's <c>taxInclusive</c>.
+/// </param>
 /// <param name="TrialDays">The free trial of every paid plan, in days ("7 days free, then …").</param>
 /// <param name="ProMonthly">The monthly Pro plan.</param>
 /// <param name="ProYearly">The yearly Pro plan.</param>
@@ -323,7 +337,7 @@ public static class PriceRegions
 /// <summary>
 /// Use case: the plan prices of the caller's region and every plan's limits. The region: a signed-in caller's account
 /// region (<c>ApplicationUser.PriceRegion</c>, set once at registration; <c>country</c> is then ignored), a guest's
-/// <see cref="PriceRegions.ForGuest"/>. Prices are the configured gross amounts (<see cref="PlansOptions"/>); the yearly
+/// <see cref="PriceRegions.ForGuest"/>. Prices are the configured list amounts (Pro / Premium gross, Business net) (<see cref="PlansOptions"/>); the yearly
 /// saving is computed (<see cref="SavePercent"/>). Also whether the plans include SnapMyFridge today
 /// (<see cref="SnapFridgeRules.AvailableToPro"/>), whether "Shop the Fork" is switched on for the caller
 /// (<see cref="ShopTheForkForAsync"/>) and the limits of each plan (<see cref="PlanLimitsOptions"/>).
@@ -404,7 +418,7 @@ public sealed class GetPlansHandler(
         var prices = options.PricesFor(used);
         var (proMonthly, proYearly) = Tier(prices.Pro, PlanChoice.ProMonthly, PlanChoice.ProYearly);
         var (premiumMonthly, premiumYearly) = Tier(prices.Premium, PlanChoice.PremiumMonthly, PlanChoice.PremiumYearly);
-        var (businessMonthly, businessYearly) = Tier(prices.Business, PlanChoice.BusinessMonthly, PlanChoice.BusinessYearly);
+        var (businessMonthly, businessYearly) = Tier(prices.Business, PlanChoice.BusinessMonthly, PlanChoice.BusinessYearly, taxInclusive: false);
         return new PlansResponse(
             options.Currency,
             used,
@@ -456,13 +470,14 @@ public sealed class GetPlansHandler(
             tier.ExtraFridges);
     }
 
-    private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(TierPrices? prices, PlanChoice monthlyPlan, PlanChoice yearlyPlan)
+    private static (PlanPriceDto Monthly, PlanPriceDto Yearly) Tier(
+        TierPrices? prices, PlanChoice monthlyPlan, PlanChoice yearlyPlan, bool taxInclusive = true)
     {
         var monthly = Round(prices?.Monthly ?? 0m);
         var yearly = Round(prices?.Yearly ?? 0m);
         return (
-            new PlanPriceDto(monthlyPlan, monthly, "month", monthly, 0),
-            new PlanPriceDto(yearlyPlan, yearly, "year", Round(yearly / 12m), SavePercent(monthly, yearly)));
+            new PlanPriceDto(monthlyPlan, monthly, "month", monthly, 0, taxInclusive),
+            new PlanPriceDto(yearlyPlan, yearly, "year", Round(yearly / 12m), SavePercent(monthly, yearly), taxInclusive));
     }
 
     private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);

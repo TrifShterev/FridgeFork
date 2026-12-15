@@ -31,6 +31,7 @@ internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subsc
         builder.Property(s => s.ProviderCustomerId).Ref();
         builder.Property(s => s.ProviderSubscriptionId).Ref();
         builder.Property(s => s.ProviderCheckoutId).Ref();
+        builder.Property(s => s.PaymentFailedInvoiceId).Ref();
         builder.Property(s => s.Region).Name().HasDefaultValue(PriceRegion.Europe);
         builder.Property(s => s.Quantity).HasDefaultValue(1);
 

@@ -34,7 +34,7 @@
           "Me"
         ],
         "summary": "The signed-in user",
-        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. An expired Pro or Premium is a `user`. Guests: 401.",
+        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide \"payment failed\" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.",
         "operationId": "GetCurrentUser",
         "responses": {
           "200": {
@@ -139,7 +139,7 @@
           "Plans"
         ],
         "summary": "Plan prices and limits",
-        "description": "The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Every `price` is the **gross amount, VAT included** (`pricesIncludeVat` is always true): show it as is and format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: \"Shop the Fork\" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: private, no-cache` (revalidated on every request, so a switch or region change shows at once) and varies by `Authorization` and `Accept-Language`. Bad `country`: 400. Public, never behind the launch switch.",
+        "description": "The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Each plan price has `taxInclusive`: Pro and Premium `price` is the **gross amount, VAT included** (`taxInclusive` true; `pricesIncludeVat`, kept for them, is true): show it as is (\"incl. VAT\"). Business `price` is **net, VAT excluded** (`taxInclusive` false): show \"excl. VAT\"; VAT is added where it applies (e.g. Finland 25.5 %; reverse charge 0 % for an EU company with a VAT id). Format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: \"Shop the Fork\" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: private, no-cache` (revalidated on every request, so a switch or region change shows at once) and varies by `Authorization` and `Accept-Language`. Bad `country`: 400. Public, never behind the launch switch.",
         "operationId": "GetPlans",
         "parameters": [
           {
@@ -12249,7 +12249,7 @@
           "Admin"
         ],
         "summary": "An organization's Business plan and subscription (SuperAdmin)",
-        "description": "`plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount`, `cancelAtPeriodEnd`. 404 unknown organization.",
+        "description": "`plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show \"Trial ends …\" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say \"excl. VAT\" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.",
         "operationId": "GetOrganizationBusiness",
         "parameters": [
           {
@@ -12317,7 +12317,7 @@
           "Admin"
         ],
         "summary": "E-mail a Business checkout link to the company admin (SuperAdmin)",
-        "description": "`kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens, the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).",
+        "description": "`kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).",
         "operationId": "SendBusinessCheckout",
         "parameters": [
           {
@@ -12415,7 +12415,7 @@
           "Admin"
         ],
         "summary": "Change the paid kitchens of a Business subscription (SuperAdmin)",
-        "description": "`kitchens` 1–500. Updates the Stripe subscription quantity with proration (the difference is on the next invoice); the organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.",
+        "description": "`kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.",
         "operationId": "SetBusinessKitchens",
         "parameters": [
           {
@@ -12523,7 +12523,7 @@
           "Admin"
         ],
         "summary": "Cancel a Business subscription at the period end (SuperAdmin)",
-        "description": "The subscription will not renew; Business access stays until the period (or trial) end. Repeating it is harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.",
+        "description": "The subscription will not renew; Business access stays until exactly the period (or trial) end (`businessExpiresAt` loses the late-payment grace). Repeating it is harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.",
         "operationId": "CancelBusinessSubscription",
         "parameters": [
           {
@@ -12658,7 +12658,7 @@
           "Company"
         ],
         "summary": "My company's Business plan",
-        "description": "The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt`, `currentPeriodEnd`, `nextAmount` (list price × kitchens incl. VAT, null when it does not renew) and `currency`. All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.",
+        "description": "The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt` (only while the free trial runs, else null), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (the VAT from the payment provider's preview of the next invoice, 0 with reverse charge; null when unknown) and `nextAmount` (the total the next invoice charges; equals `nextAmountNet` when `nextVatAmount` is null: then say \"excl. VAT\"), `reverseCharge` (the latest paid invoice had no VAT), `currency`, and `paymentFailedAt` + `payInvoiceUrl` (a charge failed: the provider retries and access continues; show a message with the https link to pay the open invoice with another card, or the plain message when the link is null). All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.",
         "operationId": "GetCompanyBusiness",
         "responses": {
           "401": {
@@ -17593,7 +17593,7 @@
           "Billing"
         ],
         "summary": "Price with VAT and the terms for the checkout page",
-        "description": "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, `startNowText` (the information shown next to Pay: show it exactly; plain text; there is no checkbox), `wordingVersion` (send it back), `compensationMayApply` (always false), the free trial (`trialDays`: 7 when the account never had one, else 0; `trialEndsAt`: when it would end) and the withdrawal deadline for a purchase now. 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 `payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).",
+        "description": "`plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, `startNowText` (the information shown next to Pay: show it exactly; plain text; there is no checkbox), `wordingVersion` (send it back), `compensationMayApply` (always false), the free trial (`trialDays`: 7 when the account never had one, else 0; `trialEndsAt`: when it would end) and the withdrawal deadline for a purchase now. 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 400 `code` = `billing-country-unsupported` when the provider cannot tax the billing `country` (e.g. `US`, which needs a postcode): a user fix, ask for another billing country (nothing was charged); 502 `payment-provider-error` only when the provider failed or did not answer; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).",
         "operationId": "GetCheckoutQuote",
         "requestBody": {
           "content": {
@@ -17700,7 +17700,7 @@
           "Billing"
         ],
         "summary": "Start a hosted checkout",
-        "description": "Every purchase starts at once. Stores the \"start now\" consent with the shown `wordingVersion` (an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns `redirectUrl`: send the browser there. After it the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or `active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, `redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the trial ends. Prepaid without a trial: the payment page as above. Same 403 / 409 / 502 / 503 rules as the quote.",
+        "description": "Every purchase starts at once. Stores the \"start now\" consent with the shown `wordingVersion` (an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns `redirectUrl`: send the browser there. After it the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or `active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, `redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the trial ends. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile country (else `country`) as the billing address country; the buyer can change it there. Same 400 `billing-country-unsupported` / 403 / 409 / 502 / 503 rules as the quote.",
         "operationId": "StartCheckout",
         "requestBody": {
           "content": {
@@ -17807,7 +17807,7 @@
           "Billing"
         ],
         "summary": "My subscription, payments and refunds",
-        "description": "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.",
+        "description": "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.",
         "operationId": "GetMySubscription",
         "responses": {
           "401": {
@@ -22528,7 +22528,7 @@
           "kitchens",
           "period",
           "region",
-          "unitGross",
+          "unitNet",
           "currency",
           "trialDays",
           "checkoutUrl",
@@ -22564,9 +22564,9 @@
             "description": "The price list (from the organization's country: `BG` → `bulgaria`, else `europe`).",
             "$ref": "#/components/schemas/PriceRegion"
           },
-          "unitGross": {
+          "unitNet": {
             "type": "number",
-            "description": "The list price of one kitchen per period.",
+            "description": "The list price of one kitchen per period, <b>excl. VAT</b> (Business prices are net: VAT is added where it applies, e.g.\nFinland 25.5 %; an EU company with a valid VAT id pays no VAT, reverse charge). Show it as \"excl. VAT\".",
             "format": "double"
           },
           "currency": {
@@ -22629,7 +22629,7 @@
         "properties": {
           "kitchens": {
             "type": "integer",
-            "description": "1–500. Prorated at once: the difference is added to the next invoice.",
+            "description": "1–500. More kitchens: the prorated difference for the rest of the period is invoiced and charged at once (nothing during\nthe free trial). Fewer: a credit on the next invoice (no refund).",
             "format": "int32"
           }
         },
@@ -22649,7 +22649,8 @@
           "currentPeriodEnd",
           "nextAmount",
           "currency",
-          "cancelAtPeriodEnd"
+          "cancelAtPeriodEnd",
+          "reverseCharge"
         ],
         "type": "object",
         "properties": {
@@ -22675,7 +22676,7 @@
               "null",
               "string"
             ],
-            "description": "When the Business access ends (UTC; trial or period end + grace), or null.",
+            "description": "When the Business access ends (UTC): trial or period end + the late-payment grace while it renews, exactly the trial or\nperiod end once cancelled; or null.",
             "format": "date-time"
           },
           "active": {
@@ -22717,7 +22718,7 @@
               "null",
               "string"
             ],
-            "description": "When its free trial ends (UTC), or null.",
+            "description": "When the free trial ends (UTC), only while the trial still runs (status `trialing`, or `cancelAtPeriodEnd`\ncancelled during the trial, and the trial end still ahead); null otherwise, also once the trial ended early and the\nsubscription is `active`. Show \"Trial ends …\" only when it is set.",
             "format": "date-time"
           },
           "currentPeriodEnd": {
@@ -22733,7 +22734,7 @@
               "null",
               "number"
             ],
-            "description": "The next charge incl. VAT (list price per kitchen × kitchens) when it renews, else null. Reverse-charge B2B invoices may\ndiffer (Stripe computes the tax from the company's address and VAT id).",
+            "description": "What the next invoice will charge (the total, VAT included where it applies) when it renews, else null. Business prices\nare <b>net</b> (VAT-exclusive): when the provider's preview of the next invoice is available, this is its real total\n(the customer's VAT, or none with reverse charge, and pending kitchen credits included) and\nNextVatAmount is set. When the preview is not available NextVatAmount is null and\nthis equals NextAmountNet (list price × kitchens): show it as \"excl. VAT\" then.",
             "format": "double"
           },
           "currency": {
@@ -22743,6 +22744,41 @@
           "cancelAtPeriodEnd": {
             "type": "boolean",
             "description": "True when it ends at CurrentPeriodEnd without renewing."
+          },
+          "reverseCharge": {
+            "type": "boolean",
+            "description": "True when the latest paid invoice of this subscription charged money but no VAT (EU reverse charge for a company with a\nvalid VAT id, or no VAT due in its country): the next charge is expected without VAT too. False before the first paid\ninvoice (e.g. during the trial) and when VAT was charged."
+          },
+          "nextAmountNet": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The next charge without VAT (when it renews), else null.",
+            "format": "double"
+          },
+          "nextVatAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The VAT of the next charge from the provider's preview (0 with reverse charge), or null when it is not known (no\npreview): then say \"excl. VAT; VAT is added where it applies\".",
+            "format": "double"
+          },
+          "paymentFailedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When a charge of the running Business subscription failed (UTC; the first failure while it waits for a payment), or\nnull. The provider retries automatically and access continues; show the failed-payment message with\nPayInvoiceUrl. Cleared when the invoice is paid or the subscription ends.",
+            "format": "date-time"
+          },
+          "payInvoiceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "While PaymentFailedAt is set: the provider's hosted page (https) where the open invoice can be paid\nwith another card; else null (also when the provider did not answer). Open it as an external link."
           }
         },
         "description": "An organization's Business plan and subscription (`GET /company/business`, `/admin/organizations/{id}/business`)."
@@ -24802,7 +24838,9 @@
           "pendingLegal",
           "company",
           "createdAt",
-          "priceRegion"
+          "priceRegion",
+          "trialUsedAt",
+          "paymentFailedAt"
         ],
         "type": "object",
         "properties": {
@@ -24928,6 +24966,22 @@
           "priceRegion": {
             "description": "The account's price list (`europe` or `bulgaria`): set once at registration from the sign-up country, never by\na profile edit (only an Admin changes it). `GET /plans` and checkout use it for a signed-in caller.",
             "$ref": "#/components/schemas/PriceRegion"
+          },
+          "trialUsedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the account started its one free trial (UTC), or null when it never had one. While set, no plan offers a free trial\nto this account (hide \"Try it free for 7 days\"; the checkout quote's `trialDays` is 0).",
+            "format": "date-time"
+          },
+          "paymentFailedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When a charge of the account's running subscription failed (UTC), or null; for a company admin, the company's Business\nsubscription. While set, show an app-wide \"payment failed\" banner: the provider retries automatically and access\ncontinues; the link to pay the open invoice is `payInvoiceUrl` on `GET /me/subscription` (company admin:\n`GET /company/business`). Cleared when the invoice is paid or the subscription ends.",
+            "format": "date-time"
           }
         },
         "description": "The signed-in user, as the web app shows it."
@@ -29657,7 +29711,7 @@
           },
           "price": {
             "type": "number",
-            "description": "What is charged per period, VAT included (2 decimals). Business: per kitchen.",
+            "description": "The list price per period (2 decimals): VAT included when TaxInclusive, else net. Business: per kitchen.",
             "format": "double"
           },
           "period": {
@@ -29673,9 +29727,14 @@
             "type": "integer",
             "description": "The saving of the yearly plan against 12 monthly payments, a whole percent: round((1 − yearly ÷ (12 × monthly)) × 100),\nhalf away from zero (Pro Europe 17, Pro Bulgaria 16). 0 for monthly plans.",
             "format": "int32"
+          },
+          "taxInclusive": {
+            "type": "boolean",
+            "description": "True (Pro, Premium): Price includes VAT: show \"incl. VAT\". False (Business): it is net: show\n\"excl. VAT\"; VAT is added where it applies (e.g. Finland 25.5 %; an EU company with a valid VAT id pays none, reverse charge).",
+            "default": true
           }
         },
-        "description": "One plan price. Every amount <b>includes VAT</b>: the buyer pays exactly this, whatever the country."
+        "description": "One plan price. Pro and Premium amounts <b>include VAT</b> (the buyer pays exactly this, whatever the country); Business\namounts <b>exclude VAT</b> (B2B: VAT is added where it applies). bool PlanPriceDto.TaxInclusive says which."
       },
       "PlanRequestFilter": {
         "enum": [
@@ -29758,7 +29817,7 @@
           },
           "pricesIncludeVat": {
             "type": "boolean",
-            "description": "Always true: show \"incl. VAT\"; the checkout charges exactly these amounts."
+            "description": "Always true: the <b>Pro and Premium</b> prices include VAT (show \"incl. VAT\"; the checkout charges exactly these amounts).\nBusiness prices exclude VAT: read each price's `taxInclusive`."
           },
           "trialDays": {
             "type": "integer",
@@ -33333,6 +33392,21 @@
             "description": "Business: the paid kitchens; 1 for personal plans.",
             "format": "int32",
             "default": 1
+          },
+          "paymentFailedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When a charge of this running subscription failed (UTC; the first failure while it waits for a payment), or null. The\nprovider retries automatically and access continues; show \"Your payment failed: pay the open invoice\" with\nPayInvoiceUrl. Cleared when the invoice is paid or the subscription ends.",
+            "format": "date-time"
+          },
+          "payInvoiceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "`GET /me/subscription` only, while PaymentFailedAt is set: the provider's hosted page (https) where\n        the open invoice can be paid with another card; null otherwise (also when the provider has no such page or did not\n        answer: then point to the Plan page). Open it as an external link."
           }
         },
         "description": "A subscription contract."

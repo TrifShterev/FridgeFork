@@ -10,6 +10,9 @@
  * New paid kitchens (`PUT /api/v1/admin/organizations/{id}/business-kitchens`, SuperAdmin).
  */
 export interface BusinessKitchensRequest {
-  /** 1–500. Prorated at once: the difference is added to the next invoice. */
+  /**
+     * 1–500. More kitchens: the prorated difference for the rest of the period is invoiced and charged at once (nothing during
+     * the free trial). Fewer: a credit on the next invoice (no refund).
+     */
   kitchens: number;
 }

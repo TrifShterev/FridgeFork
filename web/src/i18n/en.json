@@ -1597,6 +1597,7 @@
         "expiredOn": "Expired {{date}}",
         "trialEnds": "Trial ends {{date}}",
         "nextAmount": "Next charge {{amount}} incl. VAT",
+        "nextAmountReverse": "Next charge {{amount}}, no VAT (reverse charge)",
         "canceling": "Ends at period end",
         "send": "Send Business checkout",
         "change": "Change kitchens",
@@ -1612,7 +1613,7 @@
         "sendConfirm": "Send checkout link",
         "sentOk": "The checkout link was sent to {{email}}.",
         "sentNoEmail": "The e-mail could not be sent. Forward this link to {{email}} yourself.",
-        "offer": "{{kitchens}} kitchens at {{price}} per kitchen per {{period}}, incl. VAT. Free trial: {{trial}} days.",
+        "offer": "{{kitchens}} kitchens at {{price}} per kitchen per {{period}} excl. VAT. Free trial: {{trial}} days.",
         "link": "Checkout link",
         "changeTitle": "Change kitchens",
         "changeBody": "The paid number of kitchens changes now and the next invoice is adjusted in proportion. The company user limit follows it.",
@@ -1622,7 +1623,10 @@
         "cancelBody": "The subscription stops renewing and the Business access ends at the end of the paid period. This cannot be undone from here.",
         "cancelKeep": "Keep Business",
         "cancelConfirm": "Cancel Business",
-        "cancelDone": "Business canceled."
+        "cancelDone": "Business canceled.",
+        "paymentFailed": "The last payment failed on {{date}}. It is retried automatically; the plan ends if it cannot be collected.",
+        "payInvoice": "Open invoice",
+        "nextAmountNet": "Next charge {{amount}} excl. VAT"
       }
     },
     "photo": {
@@ -2542,7 +2546,8 @@
       "caption": "What each plan includes",
       "feature": "What you get",
       "inclVat": "incl. VAT",
-      "included": "Included"
+      "included": "Included",
+      "exclVat": "excl. VAT, VAT added where it applies"
     },
     "snapLink": "What is SnapMyFridge?",
     "billedMonthly": "Billed every month",
@@ -2575,7 +2580,8 @@
       "thenYearly": "then {{price}}/year"
     },
     "youAreBusiness": "Your kitchen is on Business",
-    "businessManaged": "Your plan is managed by your company."
+    "businessManaged": "Your plan is managed by your company.",
+    "billedYearlyExcl": "Billed yearly: {{total}} excl. VAT (save {{percent}}%)"
   },
   "productPicker": {
     "change": "Change product",
@@ -2787,6 +2793,7 @@
     "save": "Save {{percent}}%",
     "bestValue": "Best value",
     "vatNote": "All prices include VAT.",
+    "vatNoteMixed": "Pro and Premium prices include VAT. Business prices exclude VAT; VAT is added where it applies.",
     "premiumMonthly": {
       "title": "Premium monthly",
       "tagline": "Pro, plus unlimited spins and photos",
@@ -3070,6 +3077,10 @@
       "cancelled": "Your Pro request is cancelled.",
       "choose": "Request a plan",
       "chooseLead": "Pick a plan. We will activate it by hand, because payments are not available yet.",
+      "activeUntil": "Your plan is active until {{date}}.",
+      "chooseCheckout": "Choose a plan",
+      "chooseCheckoutLead": "Pick a plan and pay securely.",
+      "chooseCheckoutLeadTrial": "Pick a plan and pay securely. Paid plans start with a 7-day free trial.",
       "request": "Request {{plan}}",
       "savedToast": "Your Pro request is saved.",
       "error": "We couldn't update your plan. Please try again.",
@@ -4102,6 +4113,7 @@
       "periodEnd": "Current period ends",
       "nextAmount": "Next charge",
       "inclVat": "incl. VAT",
+      "reverseCharge": "no VAT (reverse charge)",
       "accessUntil": "Access until",
       "canceling": "The subscription ends at the end of the period and will not renew.",
       "managed": "FridgeFork manages this subscription. Contact us to change the number of kitchens or to cancel.",
@@ -4111,7 +4123,10 @@
         "unavailable": "Business checkout is not available right now. Please try again later or contact us.",
         "already-subscribed": "Your company already has a Business subscription.",
         "canceled": "Checkout was canceled and nothing was charged. Use the link in your e-mail to try again."
-      }
+      },
+      "paymentFailed": "The payment for Business failed on {{date}}. We retry automatically. You can also pay the open invoice with another card. If it cannot be collected, the plan ends.",
+      "payInvoice": "Pay the open invoice",
+      "exclVat": "excl. VAT"
     }
   },
   "stub": {
@@ -4586,6 +4601,7 @@
       "prepaid-yearly-only": "Paying once is possible for yearly plans only.",
       "consent-wording-outdated": "The terms on this page changed. Please read them again and press Pay once more.",
       "payment-provider-error": "The payment provider did not answer. Nothing was charged. Please try again.",
+      "billing-country-unsupported": "We can't bill this country online. Choose another billing country or contact us.",
       "tax-not-configured": "Payments are not available yet: tax calculation is not configured. Nothing was charged.",
       "withdrawal-period-over": "The 14-day withdrawal period is over.",
       "withdrawal-not-eligible": "This subscription cannot be withdrawn from online. Contact us.",
@@ -4693,6 +4709,7 @@
       "startsOn": "Starts on",
       "renewsOn": "Renews on",
       "endsOn": "Access until",
+      "endedOn": "Ended on",
       "canceledNote": "Renewal is stopped. You keep your plan until the end of the period you paid for.",
       "statuses": {
         "pendingStart": "Starts soon",
@@ -4725,7 +4742,9 @@
       "trialNote": "You are not charged during the trial. The first payment happens when it ends, unless you cancel before.",
       "trialNotePrepaid": "Pay for the year before the trial ends, from the link we email you. Otherwise your access ends.",
       "managedNote": "FridgeFork manages this subscription for your company. Contact us to change or cancel it.",
-      "cancelBodyTrial": "Nothing will be charged. You keep your plan until the trial ends on {{date}}."
+      "cancelBodyTrial": "Nothing will be charged. You keep your plan until the trial ends on {{date}}.",
+      "paymentFailed": "The payment for {{plan}} failed on {{date}}. We retry automatically. You can also pay the open invoice with another card. If it cannot be collected, the plan ends.",
+      "payInvoice": "Pay the open invoice"
     },
     "withdraw": {
       "title": "Withdraw from contract",
@@ -4887,5 +4906,10 @@
       "pistachio": "Pistachios",
       "macadamia": "Macadamia nuts"
     }
+  },
+  "paymentBanner": {
+    "text": "Your last payment failed. We'll retry automatically — update your payment to keep your plan.",
+    "link": "Update payment",
+    "dismiss": "Hide for now"
   }
 }

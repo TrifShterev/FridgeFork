@@ -69,9 +69,12 @@ internal static class BillingEndpoints
                 "(`trialDays`: 7 when the account never had one, else 0; `trialEndsAt`: when it would end) and the withdrawal " +
                 "deadline for a purchase now. " +
                 "403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, " +
-                "`plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 " +
-                "`payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete " +
-                "(an operator fix, not transient: show \"checkout temporarily unavailable\", never an untaxed price).");
+                "`plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 400 `code` = " +
+                "`billing-country-unsupported` when the provider cannot tax the billing `country` (e.g. `US`, which needs a " +
+                "postcode): a user fix, ask for another billing country (nothing was charged); 502 `payment-provider-error` " +
+                "only when the provider failed or did not answer; 503 `code` = `tax-not-configured` when the provider's tax " +
+                "set-up is incomplete (an operator fix, not transient: show \"checkout temporarily unavailable\", never an " +
+                "untaxed price).");
 
         billing.MapPost("/checkout", async (
                 StartCheckoutRequest request,
@@ -92,7 +95,9 @@ internal static class BillingEndpoints
                 "`active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token " +
                 "carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, " +
                 "`redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the " +
-                "trial ends. Prepaid without a trial: the payment page as above. Same 403 / 409 / 502 / 503 rules as the quote.");
+                "trial ends. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile " +
+                "country (else `country`) as the billing address country; the buyer can change it there. Same 400 " +
+                "`billing-country-unsupported` / 403 / 409 / 502 / 503 rules as the quote.");
     }
 
     private static void MapMySubscription(RouteGroupBuilder v1)
@@ -112,7 +117,9 @@ internal static class BillingEndpoints
                 "`active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and " +
                 "`canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free " +
                 "trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its " +
-                "company admin: all three flags false). Plus every " +
+                "company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access " +
+                "continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page " +
+                "to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every " +
                 "payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.");
 
         me.MapPost("/cancel", async (CancelMySubscriptionHandler handler, HttpContext context, CancellationToken cancellationToken) =>
@@ -461,7 +468,8 @@ internal sealed record PaymentWebhookAck(PaymentWebhookOutcome Outcome);
 /// <param name="Outcome">
 /// <c>paid</c> (default), <c>pending</c>, <c>asyncSucceeded</c>, <c>asyncFailed</c>, <c>renew</c>, <c>end</c>,
 /// <c>failNextRefund</c>, <c>trialWillEnd</c> (the 3-day reminder of a free trial), <c>trialEnd</c> (the trial ends: first
-/// charge, or the end when it was cancelled).
+/// charge, or the end when it was cancelled), <c>paymentFailed</c> (the next charge fails: an open invoice with a hosted pay
+/// URL and <c>invoice.payment_failed</c>; repeat it for a provider retry; <c>renew</c> then pays it, <c>end</c> gives up).
 /// </param>
 internal sealed record FakeCheckoutCompleteRequest(FakeCheckoutOutcome? Outcome);
 

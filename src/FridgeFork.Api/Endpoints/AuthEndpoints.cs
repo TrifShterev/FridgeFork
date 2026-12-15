@@ -222,7 +222,11 @@ internal static class AuthEndpoints
                 "`acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the " +
                 "changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is " +
                 "set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents " +
-                "and send them to `POST /me/legal-acceptance`. An expired Pro or Premium is a `user`. Guests: 401.");
+                "and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running " +
+                "subscription failed (for a company admin: of the company's Business subscription), else null: show an " +
+                "app-wide \"payment failed\" banner while set (the provider retries and access continues; the pay link is " +
+                "`payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired " +
+                "Pro or Premium is a `user`. Guests: 401.");
 
         return v1;
     }

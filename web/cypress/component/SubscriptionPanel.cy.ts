@@ -2,6 +2,7 @@
 // confirmation dialog) and resume, and "Withdraw from contract here" -> preview -> "Confirm withdrawal" -> receipt with the
 // date AND time. Stubbed network. Owner: qa-test.
 import { createElement } from 'react';
+import { formatDate } from '../../src/ui/format';
 import { SubscriptionPanel } from '../../src/features/billing/SubscriptionPanel';
 import type { MySubscriptionResponse } from '../../src/api/generated/model/mySubscriptionResponse';
 import { problemResponse } from '../support/accountFixtures';
@@ -279,5 +280,87 @@ describe('Subscription panel: an organization\'s Business subscription', () => {
     dc('billing-subscription-resume').should('not.exist');
     dc('billing-subscription-withdraw').should('not.exist');
     dc('billing-subscription-trial-note').should('not.exist');
+  });
+});
+
+describe('Subscription panel: the end date of a closed subscription', () => {
+  ['ended', 'withdrawn'].forEach((status) => {
+    it(`${status} with endsAt: "Ended on" shows endsAt, never the old period end`, () => {
+      mountPanel(subscription({ status, endsAt: '2026-12-05T10:00:00Z', canceledAt: '2026-12-01T10:00:00Z', currentPeriodEnd: '2027-11-28T10:00:00Z', canCancel: false, canWithdraw: false }));
+
+      cy.contains('dt', t('en', 'billing.subscription.endedOn')).should('exist');
+      dc('billing-subscription-ends').should('contain.text', '2026').and('not.contain.text', '2027');
+      cy.contains('dt', t('en', 'billing.subscription.endsOn')).should('not.exist');
+    });
+
+    it(`${status} without endsAt falls back to canceledAt`, () => {
+      mountPanel(subscription({ status, endsAt: null, canceledAt: '2026-12-02T10:00:00Z', currentPeriodEnd: '2027-11-28T10:00:00Z', canCancel: false, canWithdraw: false }));
+
+      cy.contains('dt', t('en', 'billing.subscription.endedOn')).should('exist');
+      dc('billing-subscription-ends').should('contain.text', '2026').and('not.contain.text', '2027');
+    });
+
+    it(`${status} with no dates at all shows no end row`, () => {
+      mountPanel(subscription({ status, endsAt: null, canceledAt: null, currentPeriodEnd: '2027-11-28T10:00:00Z', canCancel: false, canWithdraw: false }));
+
+      dc('billing-subscription').should('be.visible');
+      dc('billing-subscription-ends').should('not.exist');
+    });
+  });
+
+  it('an active subscription is unchanged: no end row', () => {
+    mountPanel(subscription());
+
+    dc('billing-subscription').should('be.visible');
+    dc('billing-subscription-ends').should('not.exist');
+  });
+
+  it('a cancelled subscription still says "Access until" with the period end', () => {
+    mountPanel(subscription({ status: 'cancelAtPeriodEnd', canCancel: false, canResume: true }));
+
+    cy.contains('dt', t('en', 'billing.subscription.endsOn')).should('exist');
+    dc('billing-subscription-ends').should('contain.text', '2027');
+  });
+});
+
+describe('Subscription panel: a failed payment', () => {
+  const FAILED_AT = '2026-12-14T10:00:00Z';
+  const failed = (over: Record<string, unknown> = {}) =>
+    mountPanel(subscription({ paymentFailedAt: FAILED_AT, payInvoiceUrl: 'https://pay.example.test/invoice/in_1', ...over }));
+
+  it('says which plan failed and when, with an external link to the open invoice', () => {
+    failed();
+
+    dc('billing-subscription-payment-failed')
+      .should('be.visible')
+      .and('contain.text', t('en', 'billing.subscription.paymentFailed', { plan: t('en', 'plans.proYearly.title'), date: formatDate('en', FAILED_AT) }));
+    dc('billing-subscription-pay-invoice')
+      .should('have.attr', 'href', 'https://pay.example.test/invoice/in_1')
+      .and('have.attr', 'target', '_blank')
+      .and('have.attr', 'rel', 'noopener noreferrer')
+      .and('have.text', t('en', 'billing.subscription.payInvoice'));
+  });
+
+  [null, undefined, 'http://pay.example.test/invoice/in_1', 'javascript:alert(1)'].forEach((url) => {
+    it(`${String(url)} as the pay URL: the message stays, no link`, () => {
+      failed({ payInvoiceUrl: url });
+
+      dc('billing-subscription-payment-failed').should('be.visible');
+      dc('billing-subscription-pay-invoice').should('not.exist');
+    });
+  });
+
+  it('paymentFailedAt null: nothing is shown', () => {
+    failed({ paymentFailedAt: null, payInvoiceUrl: null });
+
+    dc('billing-subscription-details').should('be.visible');
+    dc('billing-subscription-payment-failed').should('not.exist');
+    dc('billing-subscription-pay-invoice').should('not.exist');
+  });
+
+  it('a Premium plan is named in the message', () => {
+    failed({ plan: 'premiumMonthly', tier: 'premium', period: 'monthly' });
+
+    dc('billing-subscription-payment-failed').should('contain.text', t('en', 'plans.premiumMonthly.title'));
   });
 });

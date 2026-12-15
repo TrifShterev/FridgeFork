@@ -23,6 +23,8 @@ internal sealed class ProblemMessages
     public const string TitlePaymentProviderError = "Title.PaymentProviderError";
     public const string TitleTaxNotConfigured = "Title.TaxNotConfigured";
     public const string DetailTaxNotConfigured = "Detail.TaxNotConfigured";
+    public const string TitleBillingCountryUnsupported = "Title.BillingCountryUnsupported";
+    public const string DetailBillingCountryUnsupported = "Detail.BillingCountryUnsupported";
     public const string TitlePrelaunch = "Title.Prelaunch";
     public const string DetailPrelaunch = "Detail.Prelaunch";
     public const string TitleCatalogueNotReady = "Title.CatalogueNotReady";

@@ -70,6 +70,7 @@ function tierPrices(lang: string, currency: string, monthly: PlanPriceDto, yearl
     yearly: formatMoney(lang, yearly.price, currency),
     yearlyPerMonth: formatMoney(lang, yearly.monthlyEquivalent, currency),
     savePercent: yearly.savePercent,
+    taxInclusive: monthly.taxInclusive !== false,
   };
 }
 

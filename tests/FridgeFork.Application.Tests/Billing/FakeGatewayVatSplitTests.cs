@@ -34,8 +34,6 @@ public sealed class FakeGatewayVatSplitTests
     [InlineData(BillingTier.Pro, BillingPeriod.Yearly, 49.99)]
     [InlineData(BillingTier.Premium, BillingPeriod.Monthly, 8.99)]
     [InlineData(BillingTier.Premium, BillingPeriod.Yearly, 89.99)]
-    [InlineData(BillingTier.Business, BillingPeriod.Monthly, 99.99)]
-    [InlineData(BillingTier.Business, BillingPeriod.Yearly, 999)]
     public async Task TheGrossIsAlwaysTheListPrice_WhateverTheCountry(BillingTier tier, BillingPeriod period, double listed)
     {
         foreach (var country in new[] { "FI", "DE", "SE" })
@@ -44,5 +42,22 @@ public sealed class FakeGatewayVatSplitTests
 
             quote.AmountGross.ShouldBe((decimal)listed, country);
         }
+    }
+
+    // Business is listed EXCLUDING VAT: the list price is the net, VAT is added on top (half away from zero).
+    [Theory]
+    [InlineData("FI", BillingPeriod.Yearly, 999, 254.75, 1253.75)]
+    [InlineData("DE", BillingPeriod.Yearly, 999, 189.81, 1188.81)]
+    [InlineData("SE", BillingPeriod.Yearly, 999, 249.75, 1248.75)]
+    [InlineData("FI", BillingPeriod.Monthly, 99.99, 25.50, 125.49)]
+    [InlineData("DE", BillingPeriod.Monthly, 99.99, 19.00, 118.99)]
+    public async Task TheBusinessListPrice_IsTheNet_AndTheVatIsAddedOnTop(string country, BillingPeriod period, double listed, double vat, double gross)
+    {
+        var quote = await Gateway().QuoteAsync(new QuoteRequest(BillingTier.Business, period, PaymentMethodGroup.AutoRenew, country), Token);
+
+        quote.AmountNet.ShouldBe((decimal)listed);
+        quote.Vat.ShouldBe((decimal)vat);
+        quote.AmountGross.ShouldBe((decimal)gross);
+        (quote.AmountNet + quote.Vat).ShouldBe(quote.AmountGross);
     }
 }

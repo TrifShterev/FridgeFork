@@ -2,6 +2,7 @@
 // /company/business, the amounts incl. VAT, no cancel or change button, and the ?business= notices (with dismiss) that the
 // Business checkout link sends the company admin back with. Stubbed network. Owner: qa-test.
 import { createElement } from 'react';
+import { formatDate } from '../../src/ui/format';
 import { CompanyBusinessCard } from '../../src/features/company/CompanyBusinessCard';
 import { problemResponse } from '../support/accountFixtures';
 import { dc } from '../support/dc';
@@ -21,9 +22,15 @@ const ACTIVE = {
   period: 'monthly',
   trialEndsAt: null,
   currentPeriodEnd: '2027-01-13T00:00:00Z',
-  nextAmount: 299.97,
+  // Business is net: 299.97 + 19 % VAT (the provider's preview of the next invoice).
+  nextAmountNet: 299.97,
+  nextVatAmount: 56.99,
+  nextAmount: 356.96,
   currency: 'EUR',
   cancelAtPeriodEnd: false,
+  reverseCharge: false,
+  paymentFailedAt: null,
+  payInvoiceUrl: null,
 };
 
 function mountCard(body: unknown, entry = '/en/company') {
@@ -42,7 +49,7 @@ describe('Company Business card', () => {
 
     dc('company-business-active').should('contain.text', t('en', 'company.business.active'));
     dc('company-business-kitchens').should('have.text', '3');
-    dc('company-business-next-amount').should('contain.text', '299.97').and('contain.text', t('en', 'company.business.inclVat'));
+    dc('company-business-next-amount').should('contain.text', '356.96').and('contain.text', t('en', 'company.business.inclVat'));
     dc('company-business-period-end').should('exist');
     dc('company-business-trial-ends').should('not.exist');
     dc('company-business-managed').should('have.text', t('en', 'company.business.managed'));
@@ -101,5 +108,105 @@ describe('Company Business card: the ?business= notices', () => {
     cy.wait('@business');
 
     dc('company-business-notice').should('not.exist');
+  });
+});
+
+describe('Company Business card: reverse charge and the trial end', () => {
+  it('reverseCharge false: the next amount says "incl. VAT"', () => {
+    mountCard({ ...ACTIVE, reverseCharge: false });
+    cy.wait('@business');
+
+    dc('company-business-next-amount').should('contain.text', t('en', 'company.business.inclVat')).and('not.contain.text', t('en', 'company.business.reverseCharge'));
+  });
+
+  it('reverseCharge true: the next amount says reverse charge and never "incl. VAT"', () => {
+    mountCard({ ...ACTIVE, reverseCharge: true });
+    cy.wait('@business');
+
+    dc('company-business-next-amount').should('contain.text', '356.96').and('contain.text', t('en', 'company.business.reverseCharge'));
+    dc('company-business-next-amount').invoke('text').should('not.contain', t('en', 'company.business.inclVat'));
+  });
+
+  it('trialEndsAt null hides the trial end; a date shows it', () => {
+    mountCard({ ...ACTIVE, status: 'active', trialEndsAt: null, reverseCharge: false });
+    cy.wait('@business');
+    dc('company-business').should('be.visible');
+    dc('company-business-trial-ends').should('not.exist');
+  });
+});
+
+describe('Company Business card: the next charge and its VAT wording', () => {
+  const next = (over: Record<string, unknown>) => {
+    mountCard({ ...ACTIVE, ...over });
+    cy.wait('@business');
+  };
+
+  it('a VAT amount above 0: the total incl. VAT', () => {
+    next({ nextAmountNet: 299.97, nextVatAmount: 56.99, nextAmount: 356.96, reverseCharge: false });
+
+    dc('company-business-next-amount').should('contain.text', '356.96').and('contain.text', t('en', 'company.business.inclVat'));
+    dc('company-business-next-amount').invoke('text').should('not.contain', t('en', 'company.business.reverseCharge')).and('not.contain', t('en', 'company.business.exclVat'));
+  });
+
+  it('a VAT amount of 0: "no VAT (reverse charge)" with the total', () => {
+    next({ nextAmountNet: 299.97, nextVatAmount: 0, nextAmount: 299.97, reverseCharge: false });
+
+    dc('company-business-next-amount').should('contain.text', '299.97').and('contain.text', t('en', 'company.business.reverseCharge'));
+    dc('company-business-next-amount').invoke('text').should('not.contain', t('en', 'company.business.inclVat'));
+  });
+
+  it('reverseCharge true wins over a missing VAT amount', () => {
+    next({ nextAmountNet: 299.97, nextVatAmount: null, nextAmount: 299.97, reverseCharge: true });
+
+    dc('company-business-next-amount').should('contain.text', t('en', 'company.business.reverseCharge'));
+  });
+
+  it('no VAT amount known: the net amount, excl. VAT', () => {
+    next({ nextAmountNet: 299.97, nextVatAmount: null, nextAmount: 299.97, reverseCharge: false });
+
+    dc('company-business-next-amount').should('contain.text', '299.97').and('contain.text', t('en', 'company.business.exclVat'));
+    dc('company-business-next-amount').invoke('text').should('not.contain', t('en', 'company.business.inclVat'));
+  });
+
+  it('nothing to charge (cancelled, both amounts null): no next-charge row', () => {
+    next({ nextAmountNet: null, nextVatAmount: null, nextAmount: null, cancelAtPeriodEnd: true });
+
+    dc('company-business-details').should('be.visible');
+    dc('company-business-next-amount').should('not.exist');
+  });
+});
+
+describe('Company Business card: a failed payment', () => {
+  const failed = (over: Record<string, unknown> = {}) => {
+    mountCard({ ...ACTIVE, paymentFailedAt: '2026-12-14T10:00:00Z', payInvoiceUrl: 'https://pay.example.test/invoice/in_1', ...over });
+    cy.wait('@business');
+  };
+
+  it('shows the message with the date and an external link to the open invoice', () => {
+    failed();
+
+    dc('company-business-payment-failed').should('be.visible').and('contain.text', t('en', 'company.business.paymentFailed', { date: formatDate('en', '2026-12-14T10:00:00Z') }));
+    dc('company-business-pay-invoice')
+      .should('have.attr', 'href', 'https://pay.example.test/invoice/in_1')
+      .and('have.attr', 'target', '_blank')
+      .and('have.attr', 'rel', 'noopener noreferrer')
+      .and('have.text', t('en', 'company.business.payInvoice'));
+  });
+
+  [null, 'http://pay.example.test/invoice/in_1', 'javascript:alert(1)'].forEach((url) => {
+    it(`${String(url)} as the pay URL: the message without a link`, () => {
+      failed({ payInvoiceUrl: url });
+
+      dc('company-business-payment-failed').should('be.visible');
+      dc('company-business-pay-invoice').should('not.exist');
+    });
+  });
+
+  it('paymentFailedAt null: no message', () => {
+    failed({ paymentFailedAt: null, payInvoiceUrl: null });
+
+    dc('company-business-details').should('be.visible');
+    dc('company-business-payment-failed').should('not.exist');
+    dc('company-business-pay-invoice').should('not.exist');
   });
 });

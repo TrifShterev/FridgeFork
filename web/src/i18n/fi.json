@@ -1597,6 +1597,7 @@
         "expiredOn": "Päättyi {{date}}",
         "trialEnds": "Kokeilu päättyy {{date}}",
         "nextAmount": "Seuraava veloitus {{amount}} sis. ALV",
+        "nextAmountReverse": "Seuraava veloitus {{amount}}, ei ALV:tä (käännetty verovelvollisuus)",
         "canceling": "Päättyy jakson lopussa",
         "send": "Lähetä Business-maksu",
         "change": "Muuta keittiöiden määrää",
@@ -1612,7 +1613,7 @@
         "sendConfirm": "Lähetä maksulinkki",
         "sentOk": "Maksulinkki lähetettiin osoitteeseen {{email}}.",
         "sentNoEmail": "Sähköpostia ei voitu lähettää. Välitä tämä linkki itse osoitteeseen {{email}}.",
-        "offer": "{{kitchens}} keittiötä hintaan {{price}} / keittiö / {{period}}, sis. ALV. Ilmainen kokeilu: {{trial}} päivää.",
+        "offer": "{{kitchens}} keittiötä hintaan {{price}} per keittiö per {{period}} ilman ALV:tä. Ilmainen kokeilu: {{trial}} päivää.",
         "link": "Maksulinkki",
         "changeTitle": "Muuta keittiöiden määrää",
         "changeBody": "Maksettujen keittiöiden määrä muuttuu heti, ja seuraava lasku oikaistaan suhteellisesti. Yrityksen käyttäjäraja seuraa sitä.",
@@ -1622,7 +1623,10 @@
         "cancelBody": "Tilaus lakkaa uusiutumasta ja Business-käyttöoikeus päättyy maksetun jakson lopussa. Tätä ei voi perua täältä.",
         "cancelKeep": "Säilytä Business",
         "cancelConfirm": "Peruuta Business",
-        "cancelDone": "Business peruutettu."
+        "cancelDone": "Business peruutettu.",
+        "paymentFailed": "Viimeisin maksu epäonnistui {{date}}. Sitä yritetään automaattisesti uudelleen; paketti päättyy, jos maksua ei saada perittyä.",
+        "payInvoice": "Avoin lasku",
+        "nextAmountNet": "Seuraava veloitus {{amount}} ilman ALV:tä"
       }
     },
     "photo": {
@@ -2542,7 +2546,8 @@
       "caption": "Mitä kukin paketti sisältää",
       "feature": "Mitä saat",
       "inclVat": "sis. ALV",
-      "included": "Sisältyy"
+      "included": "Sisältyy",
+      "exclVat": "ilman ALV:tä, ALV lisätään tarvittaessa"
     },
     "snapLink": "Mikä SnapMyFridge on?",
     "billedMonthly": "Laskutetaan joka kuukausi",
@@ -2575,7 +2580,8 @@
       "thenYearly": "sen jälkeen {{price}}/vuosi"
     },
     "youAreBusiness": "Keittiösi on Business-paketissa",
-    "businessManaged": "Pakettisi määräytyy yrityksesi kautta."
+    "businessManaged": "Pakettisi määräytyy yrityksesi kautta.",
+    "billedYearlyExcl": "Laskutetaan vuosittain: {{total}} ilman ALV:tä (säästät {{percent}} %)"
   },
   "productPicker": {
     "change": "Vaihda tuote",
@@ -2787,6 +2793,7 @@
     "save": "Säästä {{percent}} %",
     "bestValue": "Edullisin",
     "vatNote": "Kaikki hinnat sisältävät ALV:n.",
+    "vatNoteMixed": "Pro- ja Premium-hinnat sisältävät ALV:n. Business-hinnat eivät sisällä ALV:tä; ALV lisätään, jos sitä sovelletaan.",
     "premiumMonthly": {
       "title": "Premium kuukausittain",
       "tagline": "Pro sekä rajattomat pyöräytykset ja kuvat",
@@ -3070,6 +3077,10 @@
       "cancelled": "Pro-pyyntösi on peruttu.",
       "choose": "Pyydä pakettia",
       "chooseLead": "Valitse paketti. Otamme sen käyttöön käsin, koska maksaminen ei ole vielä käytössä.",
+      "activeUntil": "Pakettisi on voimassa {{date}} asti.",
+      "chooseCheckout": "Valitse paketti",
+      "chooseCheckoutLead": "Valitse paketti ja maksa turvallisesti.",
+      "chooseCheckoutLeadTrial": "Valitse paketti ja maksa turvallisesti. Maksulliset paketit alkavat 7 päivän ilmaisella kokeilulla.",
       "request": "Pyydä {{plan}}",
       "savedToast": "Pro-pyyntösi on tallennettu.",
       "error": "Pakettiasi ei voitu päivittää. Yritä uudelleen.",
@@ -4102,6 +4113,7 @@
       "periodEnd": "Nykyinen jakso päättyy",
       "nextAmount": "Seuraava veloitus",
       "inclVat": "sis. ALV",
+      "reverseCharge": "ei ALV:tä (käännetty verovelvollisuus)",
       "accessUntil": "Käyttöoikeus voimassa",
       "canceling": "Tilaus päättyy jakson lopussa eikä uusiudu.",
       "managed": "FridgeFork hallinnoi tätä tilausta. Ota yhteyttä, jos haluat muuttaa keittiöiden määrää tai peruuttaa tilauksen.",
@@ -4111,7 +4123,10 @@
         "unavailable": "Business-maksu ei ole juuri nyt käytettävissä. Yritä myöhemmin uudelleen tai ota yhteyttä.",
         "already-subscribed": "Yritykselläsi on jo Business-tilaus.",
         "canceled": "Maksu peruutettiin, eikä mitään veloitettu. Yritä uudelleen sähköpostin linkistä."
-      }
+      },
+      "paymentFailed": "Business-paketin maksu epäonnistui {{date}}. Yritämme automaattisesti uudelleen. Voit myös maksaa avoimen laskun toisella kortilla. Jos maksua ei saada perittyä, paketti päättyy.",
+      "payInvoice": "Maksa avoin lasku",
+      "exclVat": "ilman ALV:tä"
     }
   },
   "stub": {
@@ -4586,6 +4601,7 @@
       "prepaid-yearly-only": "Kertamaksu on mahdollinen vain vuosipaketeille.",
       "consent-wording-outdated": "Tämän sivun ehdot muuttuivat. Lue ne uudelleen ja paina Maksa uudelleen.",
       "payment-provider-error": "Maksupalvelu ei vastannut. Mitään ei veloitettu. Yritä uudelleen.",
+      "billing-country-unsupported": "Emme voi laskuttaa tätä maata verkossa. Valitse toinen laskutusmaa tai ota meihin yhteyttä.",
       "tax-not-configured": "Maksaminen ei ole vielä mahdollista: veron laskentaa ei ole määritetty. Mitään ei veloitettu.",
       "withdrawal-period-over": "14 päivän peruutusaika on päättynyt.",
       "withdrawal-not-eligible": "Tätä tilausta ei voi peruuttaa verkossa. Ota meihin yhteyttä.",
@@ -4693,6 +4709,7 @@
       "startsOn": "Alkaa",
       "renewsOn": "Uusiutuu",
       "endsOn": "Käyttöoikeus päättyy",
+      "endedOn": "Päättyi",
       "canceledNote": "Uusiutuminen on lopetettu. Paketti pysyy voimassa maksamasi jakson loppuun.",
       "statuses": {
         "pendingStart": "Alkaa pian",
@@ -4725,7 +4742,9 @@
       "trialNote": "Kokeilun aikana ei veloiteta. Ensimmäinen veloitus tehdään sen päätyttyä, ellet peruuta sitä ennen.",
       "trialNotePrepaid": "Maksa vuosi ennen kokeilun päättymistä sähköpostitse lähettämästämme linkistä. Muuten käyttöoikeutesi päättyy.",
       "managedNote": "FridgeFork hallinnoi tätä tilausta yrityksellesi. Ota yhteyttä, jos haluat muuttaa tai peruuttaa sen.",
-      "cancelBodyTrial": "Mitään ei veloiteta. Paketti pysyy voimassa kokeilun loppuun {{date}} asti."
+      "cancelBodyTrial": "Mitään ei veloiteta. Paketti pysyy voimassa kokeilun loppuun {{date}} asti.",
+      "paymentFailed": "Paketin {{plan}} maksu epäonnistui {{date}}. Yritämme automaattisesti uudelleen. Voit myös maksaa avoimen laskun toisella kortilla. Jos maksua ei saada perittyä, paketti päättyy.",
+      "payInvoice": "Maksa avoin lasku"
     },
     "withdraw": {
       "title": "Peruuta sopimus",
@@ -4887,5 +4906,10 @@
       "pistachio": "Pistaasi",
       "macadamia": "Macadamiapähkinä"
     }
+  },
+  "paymentBanner": {
+    "text": "Viimeisin maksusi epäonnistui. Yritämme automaattisesti uudelleen — päivitä maksutapasi, jotta pidät pakettisi.",
+    "link": "Päivitä maksu",
+    "dismiss": "Piilota toistaiseksi"
   }
 }

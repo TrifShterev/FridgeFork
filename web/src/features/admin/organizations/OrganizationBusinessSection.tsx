@@ -14,6 +14,8 @@ import { OrganizationPlan } from '../../../api/generated/model/organizationPlan'
 import type { OrganizationDetailDto } from '../../../api/generated/model/organizationDetailDto';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { formatMoney } from '../../../lib/usePlanPrices';
+import { nextCharge } from '../../billing/nextCharge';
+import { PaymentFailedNotice } from '../../billing/PaymentFailedNotice';
 import { Button } from '../../../ui/Button/Button';
 import { formatDate } from '../../../ui/format';
 import { Input } from '../../../ui/Input/Input';
@@ -34,6 +36,12 @@ type Dialog = 'checkout' | 'kitchens' | 'cancel';
  * every rule (409 `business-subscription-exists`, `no-company-admin`, ...); this only shows its answer. Business is sold
  * sales-led: the checkout link goes to the company admin by e-mail, never to a public page.
  */
+const NEXT_KEY = {
+  incl: 'admin.organizations.business.nextAmount',
+  reverse: 'admin.organizations.business.nextAmountReverse',
+  excl: 'admin.organizations.business.nextAmountNet',
+} as const;
+
 export function OrganizationBusinessSection({ organization }: { organization: OrganizationDetailDto }) {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -53,6 +61,7 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
   const [sent, setSent] = useState<BusinessCheckoutLinkDto | null>(null);
 
   const business = query.data;
+  const next = business ? nextCharge(business) : null;
   const liveAdmins = organization.companyAdmins.filter((admin) => admin.deletedAt === null);
   const hasSubscription = business?.subscriptionId != null;
 
@@ -155,6 +164,15 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
         </p>
       ) : (
         <>
+          {business.paymentFailedAt ? (
+            <PaymentFailedNotice
+              message={t('admin.organizations.business.paymentFailed', { date: formatDate(lang, business.paymentFailedAt) })}
+              payInvoiceUrl={business.payInvoiceUrl}
+              payLabel={t('admin.organizations.business.payInvoice')}
+              noticeCy="admin-org-business-payment-failed"
+              linkCy="admin-org-business-pay-invoice"
+            />
+          ) : null}
           <div className={styles.rowTags}>
             <Tag tone={business.plan === OrganizationPlan.business ? 'success' : 'neutral'} data-cy="admin-org-business-plan">
               {t(business.plan === OrganizationPlan.business ? 'admin.organizations.business.planBusiness' : 'admin.organizations.business.planNone')}
@@ -179,9 +197,9 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
                 {t('admin.organizations.business.trialEnds', { date: formatDate(lang, business.trialEndsAt) })}
               </Tag>
             ) : null}
-            {business.nextAmount !== null ? (
+            {next ? (
               <Tag tone="neutral" data-cy="admin-org-business-next">
-                {t('admin.organizations.business.nextAmount', { amount: formatMoney(lang, business.nextAmount, business.currency) })}
+                {t(NEXT_KEY[next.kind], { amount: formatMoney(lang, next.amount, business.currency) })}
               </Tag>
             ) : null}
             {business.cancelAtPeriodEnd ? (
@@ -243,7 +261,7 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
             <p data-cy="admin-org-business-sent-offer">
               {t('admin.organizations.business.offer', {
                 kitchens: sent.kitchens,
-                price: formatMoney(lang, sent.unitGross, sent.currency),
+                price: formatMoney(lang, sent.unitNet, sent.currency),
                 period: t(`billing.period.${sent.period}`),
                 trial: sent.trialDays,
               })}

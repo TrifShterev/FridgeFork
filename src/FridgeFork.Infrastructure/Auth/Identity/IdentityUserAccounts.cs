@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Users;
@@ -613,6 +614,17 @@ public sealed class IdentityUserAccounts(
         DateTimeOffset? businessExpiresAt = organization?.BusinessExpiresAt is { } businessEnd
             ? new DateTimeOffset(DateTime.SpecifyKind(businessEnd, DateTimeKind.Utc))
             : null;
+
+        // A failed charge the provider is retrying: the account's running personal subscription, or for a company admin the
+        // organization's running Business subscription (GET /me's app-wide banner). Indexed by UserId / OrganizationId.
+        var companyAdminOrganizationId = organization is not null && Roles.IsCompanyAdmin(roles) ? user.OrganizationId : null;
+        var paymentFailedAt = await db.Subscriptions.AsNoTracking()
+            .Where(s => s.PaymentFailedAt != null
+                && (s.Status == SubscriptionStatus.PendingStart || s.Status == SubscriptionStatus.Trialing
+                    || s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.CancelAtPeriodEnd)
+                && ((s.OrganizationId == null && s.UserId == user.Id)
+                    || (companyAdminOrganizationId != null && s.OrganizationId == companyAdminOrganizationId)))
+            .MinAsync(s => s.PaymentFailedAt);
         return new UserAccount(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
@@ -645,7 +657,8 @@ public sealed class IdentityUserAccounts(
             organization?.BusinessKitchens,
             businessExpiresAt,
             organization is not null
-                && FridgeFork.Application.Users.BusinessAccess.IsActive(organization.Plan, organization.DeactivatedAt is null, businessExpiresAt, now));
+                && FridgeFork.Application.Users.BusinessAccess.IsActive(organization.Plan, organization.DeactivatedAt is null, businessExpiresAt, now),
+            paymentFailedAt is { } failedAt ? new DateTimeOffset(DateTime.SpecifyKind(failedAt, DateTimeKind.Utc)) : null);
     }
 
     /// <summary>

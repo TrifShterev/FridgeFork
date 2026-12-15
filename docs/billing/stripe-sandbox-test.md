@@ -19,7 +19,7 @@ Test mode only. Use Stripe's published test cards, never a real card.
 | 2 | FI | /en/pro | Pro €4.99 / €49.99 and Premium €8.99 / €89.99 | – |
 | 3 | Guest | /bg/pro, then /en/pro | BG prices in bg, EU prices in en | – |
 | 4 | BG | Pro monthly → "Start free trial". Checkout with card `4242 4242 4242 4242`, any future date, any CVC, billing address in Bulgaria | Back in the app: plan Pro, status "trial", ends in 7 days, nothing charged today | Subscription `trialing`, trial end in 7 days. The first invoice is €2.99 incl. 20 % VAT (€0.50) |
-| 5 | FI | Premium yearly, card 4242, address in Finland | Premium, trialing | First invoice €89.99 incl. 25.5 % VAT (€18.29) |
+| 5 | FI | Premium yearly, card 4242, address in Finland | Premium, trialing | First invoice €89.99 incl. 25.5 % VAT (€18.28) |
 | 6 | FI | After case 5, start another checkout | No second trial: "Subscribe" and a charge today | `trial_period_days` absent, invoice paid now |
 | 7 | BG | End the trial early: Dashboard → subscription → "End trial now", or `stripe subscriptions update <sub> --trial-end now` | Status active; the receipt email (`.local/` mail pickup) | Invoice paid €2.99 |
 | 8 | BG | Trial-ending email: a test clock (below), advanced to 3 days before the trial end | The "trial ends soon" email | `customer.subscription.trial_will_end` delivered (200 in `stripe listen`) |

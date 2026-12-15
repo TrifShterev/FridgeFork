@@ -21,6 +21,7 @@ import { RequestedPlan } from '../../api/generated/model/requestedPlan';
 import { isApiError } from '../../api/problem';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { useTrialUsed } from '../../lib/useTrialUsed';
 import { usePlanVat } from '../../lib/usePlanPrices';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
@@ -67,6 +68,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const downgrade = useDowngradeMyPlan();
   const [searchParams] = useSearchParams();
   const { checkoutEnabled } = usePlanVat();
+  const trialUsed = useTrialUsed();
   const subscriptionQuery = useGetMySubscription();
   const subscriptionData = subscriptionQuery.data;
   // A running subscription gives the plan: it is changed here (cancel, resume, withdraw), not asked for by hand.
@@ -162,7 +164,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
         ) : null}
         {isPro && !isStaff && user.proExpiresAt ? (
           <p className={styles.muted} data-cy="account-plan-until">
-            {t('account.plan.proUntil', { date: formatDate(lang, user.proExpiresAt) })}
+            {t('account.plan.activeUntil', { date: formatDate(lang, user.proExpiresAt) })}
           </p>
         ) : null}
 
@@ -228,9 +230,9 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
       {!isStaff && !isPremium && managedBy === null && !live ? (
         <section className={styles.card} aria-labelledby="account-plan-choose-title" data-cy="account-plan-choose">
           <h2 id="account-plan-choose-title" className={styles.h2}>
-            {t('account.plan.choose')}
+            {t(checkoutEnabled ? 'account.plan.chooseCheckout' : 'account.plan.choose')}
           </h2>
-          <p className={styles.muted}>{t('account.plan.chooseLead')}</p>
+          <p className={styles.muted}>{t(checkoutEnabled ? (trialUsed ? 'account.plan.chooseCheckoutLead' : 'account.plan.chooseCheckoutLeadTrial') : 'account.plan.chooseLead')}</p>
           <RadioCardGroup
             legend={t('plans.legend')}
             hideLegend
@@ -241,7 +243,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             }}
             data-cy="account-plan-options"
           >
-            <PlanChoiceCards cyPrefix="account-plan" includePro={!isPro} />
+            <PlanChoiceCards cyPrefix="account-plan" includePro={!isPro} hideTrial={trialUsed} />
           </RadioCardGroup>
           <p className={styles.muted} data-cy="account-plan-vat-note">
             {t('plans.vatNote')}

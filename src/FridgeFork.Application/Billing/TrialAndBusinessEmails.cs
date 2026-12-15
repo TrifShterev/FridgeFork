@@ -8,39 +8,48 @@ namespace FridgeFork.Application.Billing;
 
 /// <summary>
 /// The reminder before an auto-renewing free trial ends (sent on <c>customer.subscription.trial_will_end</c>, three days
-/// before): the trial end date, the amount incl. VAT that will be charged then, and how to cancel. Plain text, bg / en / fi.
-/// DRAFT: needs lawyer review.
+/// before): the trial end date, the amount that will be charged then (Pro / Premium: incl. VAT; Business: excl. VAT, VAT
+/// added where it applies), and how to cancel. Plain text, bg / en / fi. DRAFT: needs lawyer review.
 /// </summary>
 public static class TrialEndingEmail
 {
-    private sealed record Texts(string Subject, string Body, string PerMonth, string PerYear);
+    private sealed record Texts(string Subject, string Body, string PerMonth, string PerYear, string VatIncluded, string VatExcluded);
 
     private static readonly Texts Bg = new(
         "Безплатният Ви пробен период FridgeFork {0} изтича на {1}",
-        "Здравейте,\n\nБезплатният Ви пробен период FridgeFork {0} изтича на {1}. Тогава ще бъдат таксувани {2} {3} (с ДДС) и абонаментът ще продължи автоматично.\n\nНе искате да продължите? Прекратете абонамента в профила си преди тази дата и няма да бъдете таксувани: {4}\n\nНомер на договора: {5}\n\nFridgeFork",
+        "Здравейте,\n\nБезплатният Ви пробен период FridgeFork {0} изтича на {1}. Тогава ще бъдат таксувани {2} {3} ({6}) и абонаментът ще продължи автоматично.\n\nНе искате да продължите? Прекратете абонамента в профила си преди тази дата и няма да бъдете таксувани: {4}\n\nНомер на договора: {5}\n\nFridgeFork",
         "на месец",
-        "на година");
+        "на година",
+        "с ДДС",
+        "без ДДС; ДДС се начислява, където е приложимо");
 
     private static readonly Texts En = new(
         "Your free FridgeFork {0} trial ends on {1}",
-        "Hello,\n\nYour free FridgeFork {0} trial ends on {1}. Then {2} {3} (VAT included) will be charged and the subscription continues automatically.\n\nDon't want to continue? Cancel in your account before that date and nothing will be charged: {4}\n\nContract reference: {5}\n\nFridgeFork",
+        "Hello,\n\nYour free FridgeFork {0} trial ends on {1}. Then {2} {3} ({6}) will be charged and the subscription continues automatically.\n\nDon't want to continue? Cancel in your account before that date and nothing will be charged: {4}\n\nContract reference: {5}\n\nFridgeFork",
         "per month",
-        "per year");
+        "per year",
+        "VAT included",
+        "excl. VAT; VAT is added where it applies");
 
     private static readonly Texts Fi = new(
         "Maksuton FridgeFork {0} -kokeilujaksosi päättyy {1}",
-        "Hei,\n\nMaksuton FridgeFork {0} -kokeilujaksosi päättyy {1}. Silloin veloitetaan {2} {3} (sis. ALV) ja tilaus jatkuu automaattisesti.\n\nEtkö halua jatkaa? Peruuta tilaus tililläsi ennen tätä päivää, niin mitään ei veloiteta: {4}\n\nSopimusnumero: {5}\n\nFridgeFork",
+        "Hei,\n\nMaksuton FridgeFork {0} -kokeilujaksosi päättyy {1}. Silloin veloitetaan {2} {3} ({6}) ja tilaus jatkuu automaattisesti.\n\nEtkö halua jatkaa? Peruuta tilaus tililläsi ennen tätä päivää, niin mitään ei veloiteta: {4}\n\nSopimusnumero: {5}\n\nFridgeFork",
         "kuukaudessa",
-        "vuodessa");
+        "vuodessa",
+        "sis. ALV",
+        "ei sis. ALV:tä; ALV lisätään, jos sitä sovelletaan");
 
-    /// <summary>Builds the e-mail. <paramref name="baseUrl"/> is the web app (no trailing slash).</summary>
+    /// <summary>
+    /// Builds the e-mail. <paramref name="baseUrl"/> is the web app (no trailing slash). <paramref name="amount"/> is the
+    /// tier's list price × quantity: gross for Pro / Premium, net for Business (<see cref="BillingPlans.PriceIncludesVat"/>).
+    /// </summary>
     public static EmailMessage Create(
         string to,
         Language language,
         BillingTier tier,
         BillingPeriod period,
         DateTime trialEndsAtUtc,
-        decimal amountGross,
+        decimal amount,
         string currency,
         string contractRef,
         TimeZoneInfo timeZone,
@@ -61,12 +70,84 @@ public static class TrialEndingEmail
                 t.Body,
                 tier,
                 when,
-                BillingEmailFormat.Money(amountGross, currency, culture),
+                BillingEmailFormat.Money(amount, currency, culture),
                 period == BillingPeriod.Yearly ? t.PerYear : t.PerMonth,
                 account,
-                contractRef),
+                contractRef,
+                BillingPlans.PriceIncludesVat(tier) ? t.VatIncluded : t.VatExcluded),
             HtmlBody: null);
     }
+}
+
+/// <summary>
+/// A renewal or first charge (also the first charge after a free trial, or a Business kitchen proration) failed (decision E
+/// of 2026-12-15, sent once per failed invoice on <c>invoice.payment_failed</c>): the plan, the amount of the open invoice,
+/// that the provider retries automatically, the link to pay the open invoice with another card (the provider's hosted
+/// invoice page; else the account's Plan page or the Company page), and that the plan ends if the payment cannot be
+/// collected. Plain text, bg / en / fi. DRAFT: needs review.
+/// </summary>
+public static class PaymentFailedEmail
+{
+    private sealed record Texts(string Subject, string Intro, string PayLink, string AccountLink, string Ends, string Reference);
+
+    private static readonly Texts Bg = new(
+        "Плащането за FridgeFork {0} не бе успешно",
+        "Здравейте,\n\nПлащането от {1} за плана Ви FridgeFork {0} не можа да бъде събрано. Ще опитаме отново автоматично.",
+        "За да запазите плана си, платете неплатената фактура с друга карта тук: {0}",
+        "За да запазите плана си, вижте неплатеното плащане в профила си: {0}",
+        "Ако плащането не може да бъде събрано, планът ще приключи.",
+        "Номер на договора: {0}");
+
+    private static readonly Texts En = new(
+        "Your FridgeFork {0} payment failed",
+        "Hello,\n\nThe payment of {1} for your FridgeFork {0} plan could not be collected. We will retry it automatically.",
+        "To keep your plan, pay the open invoice with another card here: {0}",
+        "To keep your plan, see the open payment in your account: {0}",
+        "If the payment cannot be collected, the plan ends.",
+        "Contract reference: {0}");
+
+    private static readonly Texts Fi = new(
+        "FridgeFork {0} -maksusi epäonnistui",
+        "Hei,\n\nFridgeFork {0} -tilauksesi maksua ({1}) ei voitu veloittaa. Yritämme veloitusta automaattisesti uudelleen.",
+        "Jos haluat pitää tilauksesi, maksa avoin lasku toisella kortilla täällä: {0}",
+        "Jos haluat pitää tilauksesi, katso avoin maksu tililläsi: {0}",
+        "Jos maksua ei saada veloitettua, tilaus päättyy.",
+        "Sopimusnumero: {0}");
+
+    /// <summary>
+    /// Builds the e-mail. <paramref name="payUrl"/> is the provider's hosted invoice page, or null: then
+    /// <paramref name="accountUrl"/> (the Plan or Company page) is linked instead.
+    /// </summary>
+    public static EmailMessage Create(
+        string to,
+        Language language,
+        BillingTier tier,
+        decimal amount,
+        string currency,
+        string? payUrl,
+        string accountUrl,
+        string contractRef)
+    {
+        ArgumentNullException.ThrowIfNull(to);
+        ArgumentNullException.ThrowIfNull(accountUrl);
+        var t = language switch { Language.En => En, Language.Fi => Fi, _ => Bg };
+        var culture = BillingEmailFormat.Culture(language);
+        var lines = new[]
+        {
+            F(t.Intro, tier, BillingEmailFormat.Money(amount, currency, culture)),
+            string.Empty,
+            payUrl is not null ? F(t.PayLink, payUrl) : F(t.AccountLink, accountUrl),
+            string.Empty,
+            t.Ends,
+            string.Empty,
+            F(t.Reference, contractRef),
+            string.Empty,
+            "FridgeFork",
+        };
+        return new EmailMessage(to, F(t.Subject, tier), string.Join('\n', lines), HtmlBody: null);
+    }
+
+    private static string F(string format, params object?[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
 }
 
 /// <summary>
@@ -118,7 +199,7 @@ public static class PrepaidTrialPaymentEmail
 /// <param name="OrganizationName">The organization.</param>
 /// <param name="Kitchens">Paid kitchens.</param>
 /// <param name="Period">Monthly or yearly.</param>
-/// <param name="UnitGross">The price of one kitchen per period, incl. VAT where VAT applies.</param>
+/// <param name="UnitNet">The price of one kitchen per period, excl. VAT (VAT is added where it applies; reverse charge 0 %).</param>
 /// <param name="Currency">ISO 4217.</param>
 /// <param name="TrialDays">The free trial in days, or 0 (the organization had a Business trial before).</param>
 /// <param name="CheckoutUrl">The signed checkout link.</param>
@@ -128,7 +209,7 @@ public sealed record BusinessOffer(
     string OrganizationName,
     int Kitchens,
     BillingPeriod Period,
-    decimal UnitGross,
+    decimal UnitNet,
     string Currency,
     int TrialDays,
     string CheckoutUrl,
@@ -160,7 +241,7 @@ public static class BusinessCheckoutEmail
         "Вашият абонамент FridgeFork Business за {0}",
         "Здравейте,\n\nПодготвихме абонамента FridgeFork Business за {0}. Завършете поръчката чрез защитената връзка по-долу; там можете да въведете фирмените данни и ДДС номера си.",
         "Кухни: {0}",
-        "Цена: {0} на кухня {1}, общо {2} {1}",
+        "Цена: {0} на кухня {1}, общо {2} {1} (без ДДС; ДДС се начислява, където е приложимо)",
         "на месец",
         "на година",
         "Първите {0} дни са безплатни; първото плащане е след края на пробния период, освен ако не прекратите преди това.",
@@ -174,7 +255,7 @@ public static class BusinessCheckoutEmail
         "Your FridgeFork Business subscription for {0}",
         "Hello,\n\nWe have prepared the FridgeFork Business subscription for {0}. Complete it through the secure link below; there you can enter your company details and VAT number.",
         "Kitchens: {0}",
-        "Price: {0} per kitchen {1}, {2} {1} in total",
+        "Price: {0} per kitchen {1}, {2} {1} in total (excl. VAT; VAT is added where it applies)",
         "per month",
         "per year",
         "The first {0} days are free; the first charge comes after the trial unless you cancel before.",
@@ -188,7 +269,7 @@ public static class BusinessCheckoutEmail
         "FridgeFork Business -tilauksenne: {0}",
         "Hei,\n\nOlemme valmistelleet FridgeFork Business -tilauksen yritykselle {0}. Viimeistelkää tilaus alla olevan suojatun linkin kautta; siellä voitte antaa yrityksen tiedot ja ALV-tunnuksen.",
         "Keittiöt: {0}",
-        "Hinta: {0} keittiöltä {1}, yhteensä {2} {1}",
+        "Hinta: {0} keittiöltä {1}, yhteensä {2} {1} (ei sis. ALV:tä; ALV lisätään, jos sitä sovelletaan)",
         "kuukaudessa",
         "vuodessa",
         "Ensimmäiset {0} päivää ovat maksuttomia; ensimmäinen veloitus tulee kokeilujakson jälkeen, ellette peruuta sitä ennen.",
@@ -212,9 +293,9 @@ public static class BusinessCheckoutEmail
             string.Empty,
             F(t.Kitchens, offer.Kitchens),
             F(t.Price,
-                BillingEmailFormat.Money(offer.UnitGross, offer.Currency, culture),
+                BillingEmailFormat.Money(offer.UnitNet, offer.Currency, culture),
                 per,
-                BillingEmailFormat.Money(offer.UnitGross * offer.Kitchens, offer.Currency, culture)),
+                BillingEmailFormat.Money(offer.UnitNet * offer.Kitchens, offer.Currency, culture)),
             offer.TrialDays > 0 ? F(t.Trial, offer.TrialDays) : t.NoTrial,
             t.Onboarding,
             string.Empty,

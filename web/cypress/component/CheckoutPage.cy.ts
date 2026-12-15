@@ -36,14 +36,30 @@ function quoteBody(over: Record<string, unknown> = {}) {
   };
 }
 
-function mountCheckout(quote: Record<string, unknown> = {}, plans = { ...PLANS, checkoutEnabled: true }, entry = '/en/checkout?plan=proYearly') {
+const PROFILE_PATH = '/api/v1/me/profile';
+const SUBSCRIPTION_PATH = '/api/v1/me/subscription';
+
+/** The account's profile; `countryCode` null = none given. A later stub beats the default one of `beforeEach`. */
+function stubProfile(countryCode: string | null, delay = 0): void {
+  cy.intercept({ method: 'GET', pathname: PROFILE_PATH }, { body: { displayName: 'Cook', countryCode }, delay }).as('profile');
+}
+
+function stubSubscription(subscription: Record<string, unknown> | null): void {
+  cy.intercept({ method: 'GET', pathname: SUBSCRIPTION_PATH }, { body: { subscription, payments: [], refunds: [], checkoutEnabled: true } }).as('mySubscription');
+}
+
+function mountCheckout(quote: Record<string, unknown> = {}, plans = { ...PLANS, checkoutEnabled: true }, entry = '/en/checkout?plan=proYearly', user = USER) {
   stubPlans(plans);
   cy.intercept({ method: 'POST', pathname: QUOTE_PATH }, (req) => {
     const body = req.body as { plan: string; methodGroup: string };
     req.reply({ body: quoteBody({ plan: body.plan, methodGroup: body.methodGroup, renewsAutomatically: body.methodGroup === 'autoRenew', ...quote }) });
   }).as('quote');
-  return mountConnected('en', createElement(CheckoutPage), { user: USER, route: { path: '/:lang/checkout', entry } });
+  return mountConnected('en', createElement(CheckoutPage), { user, route: { path: '/:lang/checkout', entry } });
 }
+
+beforeEach(() => {
+  stubProfile(null);
+});
 
 afterEach(() => {
   endSession();
@@ -94,6 +110,142 @@ describe('Checkout page: the quote and the free trial', () => {
 
     dc('billing-checkout-consent').should('contain.text', 'Server wording with a proportionate amount.');
     dc('billing-checkout-compensation').should('not.exist');
+  });
+});
+
+describe('Checkout page: the billing country starts as the profile country', () => {
+  [
+    ['FI', 'FI'],
+    ['BG', 'BG'],
+  ].forEach(([profileCountry, expected]) => {
+    it(`a profile country ${profileCountry} is the first quoted country, whatever the browser language`, () => {
+      stubProfile(profileCountry);
+      mountCheckout();
+
+      cy.wait('@quote').its('request.body.country').should('eq', expected);
+      dc('billing-checkout-country').should('have.value', expected);
+    });
+  });
+
+  it('a lower-case profile country is upper-cased', () => {
+    stubProfile('bg');
+    mountCheckout();
+
+    cy.wait('@quote').its('request.body.country').should('eq', 'BG');
+  });
+
+  it('no quote is sent before the profile answers', () => {
+    stubProfile('BG', 800);
+    mountCheckout();
+
+    cy.get('@quote.all').should('have.length', 0);
+    cy.wait('@profile');
+    cy.wait('@quote').its('request.body.country').should('eq', 'BG');
+    cy.get('@quote.all').should('have.length', 1);
+  });
+
+  it('a country picked by hand is not overwritten when the profile arrives later', () => {
+    stubProfile('FI', 800);
+    mountCheckout();
+
+    dc('billing-checkout-country').select('DE');
+    cy.wait('@profile');
+    cy.wait('@quote').its('request.body.country').should('eq', 'DE');
+    dc('billing-checkout-country').should('have.value', 'DE');
+    cy.get('@quote.all').should('have.length', 1);
+  });
+
+  it('without a profile country the old language / browser-region fallback applies', () => {
+    stubProfile(null);
+    mountCheckout();
+
+    cy.wait('@quote')
+      .its('request.body.country')
+      .then((country) => {
+        const region = (navigator.language.split('-')[1] ?? '').toUpperCase();
+        expect(country).to.eq(/^[A-Z]{2}$/.test(region) ? region : 'FI');
+      });
+  });
+});
+
+describe('Checkout page: an unbillable country', () => {
+  const unsupported = () => problemResponse(400, 'billing-country-unsupported', { code: 'billing-country-unsupported' });
+
+  it('a refused quote shows the country error, disables Pay and shows neither generic error', () => {
+    stubPlans({ ...PLANS, checkoutEnabled: true });
+    cy.intercept({ method: 'POST', pathname: QUOTE_PATH }, unsupported()).as('quote');
+    mountConnected('en', createElement(CheckoutPage), { user: USER, route: { path: '/:lang/checkout', entry: '/en/checkout?plan=proYearly' } });
+    cy.wait('@quote');
+
+    dc('billing-checkout-country-error').should('be.visible').and('have.text', t('en', 'billing.errors.billing-country-unsupported'));
+    dc('billing-checkout-pay').should('be.disabled');
+    dc('billing-checkout-quote-error').should('not.exist');
+    dc('billing-checkout-error').should('not.exist');
+  });
+
+  it('switching the country clears the error and asks for a new quote', () => {
+    stubPlans({ ...PLANS, checkoutEnabled: true });
+    cy.intercept({ method: 'POST', pathname: QUOTE_PATH }, (req) => {
+      const body = req.body as { plan: string; methodGroup: string; country: string };
+      req.reply(body.country === 'DE' ? { body: quoteBody({ plan: body.plan, methodGroup: body.methodGroup, country: 'DE' }) } : unsupported());
+    }).as('quote');
+    stubProfile('BG');
+    mountConnected('en', createElement(CheckoutPage), { user: USER, route: { path: '/:lang/checkout', entry: '/en/checkout?plan=proYearly' } });
+    cy.wait('@quote').its('request.body.country').should('eq', 'BG');
+    dc('billing-checkout-country-error').should('be.visible');
+
+    dc('billing-checkout-country').select('DE');
+
+    cy.wait('@quote').its('request.body.country').should('eq', 'DE');
+    dc('billing-checkout-country-error').should('not.exist');
+    dc('billing-checkout-pay').should('be.enabled');
+  });
+
+  it('a refused checkout call shows the country error, keeps Pay disabled and shows no generic error', () => {
+    mountCheckout();
+    cy.intercept({ method: 'POST', pathname: CHECKOUT_PATH }, unsupported()).as('checkout');
+    cy.wait('@quote');
+
+    dc('billing-checkout-pay').click();
+
+    cy.wait('@checkout');
+    dc('billing-checkout-country-error').should('be.visible');
+    dc('billing-checkout-pay').should('be.disabled');
+    dc('billing-checkout-error').should('not.exist');
+    dc('billing-checkout-quote-error').should('not.exist');
+  });
+
+  it('a 502 payment-provider-error is still the generic error, not the country error', () => {
+    mountCheckout();
+    cy.intercept({ method: 'POST', pathname: CHECKOUT_PATH }, problemResponse(502, 'payment-provider-error', { code: 'payment-provider-error' })).as('checkout');
+    cy.wait('@quote');
+
+    dc('billing-checkout-pay').click();
+
+    cy.wait('@checkout');
+    dc('billing-checkout-error').should('have.text', t('en', 'billing.errors.payment-provider-error'));
+    dc('billing-checkout-country-error').should('not.exist');
+    dc('billing-checkout-pay').should('be.enabled');
+  });
+});
+
+describe('Checkout page: the free-trial notes follow trialUsedAt', () => {
+  it('trialUsedAt set: the plan cards show no "Try it free" note, even when the quote offers a trial', () => {
+    stubSubscription(null);
+    mountCheckout({}, undefined, '/en/checkout?plan=proYearly', { ...USER, trialUsedAt: '2026-12-01T10:00:00Z' });
+    cy.wait('@quote');
+
+    dc('billing-plan-options').should('be.visible');
+    dc('billing-plan-trial').should('not.exist');
+  });
+
+  it('trialUsedAt null and no subscription: the notes are shown', () => {
+    stubSubscription(null);
+    mountCheckout();
+    cy.wait('@quote');
+    cy.wait('@mySubscription');
+
+    dc('billing-plan-trial').should('exist');
   });
 });
 

@@ -98,6 +98,10 @@ internal static class ProblemTypes
     // is possible until an operator fixes it (503; nothing was charged).
     public const string TaxNotConfigured = Base + "tax-not-configured";
 
+    // Billing: the provider cannot tax or bill the chosen billing country (e.g. US needs a postcode; 400 with `code` =
+    // `billing-country-unsupported`; nothing was charged): choose another billing country.
+    public const string BillingCountryUnsupported = Base + "billing-country-unsupported";
+
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch
     {

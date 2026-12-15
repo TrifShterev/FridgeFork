@@ -136,6 +136,10 @@ public interface IUserAccounts
 /// (<c>Users.BusinessAccess.IsActive</c>: Business, organization active, <c>BusinessExpiresAt</c> later than now). Feeds the
 /// capabilities on <c>GET /me</c>; per-request limit checks re-read it (<c>Users.PlanAccessResolver</c>).
 /// </param>
+/// <param name="PaymentFailedAt">
+/// When a charge of the account's running personal subscription failed and is being retried (UTC), or null; for a company
+/// admin, the running Business subscription of the organization (<c>Subscription.PaymentFailedAt</c>).
+/// </param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -167,7 +171,8 @@ public sealed record UserAccount(
     Domain.Organizations.OrganizationPlan OrganizationPlan = Domain.Organizations.OrganizationPlan.None,
     int? BusinessKitchens = null,
     DateTimeOffset? BusinessExpiresAt = null,
-    bool BusinessPlanActive = false)
+    bool BusinessPlanActive = false,
+    DateTimeOffset? PaymentFailedAt = null)
 {
     /// <summary>
     /// True when the account is the company admin of its organization: it holds the <c>CompanyAdmin</c> role (outside the

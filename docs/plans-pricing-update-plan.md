@@ -44,7 +44,7 @@ Business adds: manage availability, expiry dates and amounts of every product in
 
 ### 3.1 Price model
 
-- Stripe prices become **tax-inclusive** (`tax_behavior=inclusive`). The buyer pays exactly the listed amount in every country; Stripe Tax works the VAT out of it. Example, Pro monthly:
+- Stripe prices become **tax-inclusive** (`tax_behavior=inclusive`). The buyer pays exactly the listed amount in every country; Stripe Tax works the VAT out of it. *(2026-12-15, decision L: this applies to Pro and Premium only. Business prices are **tax-exclusive**: €999 / €599 per kitchen per year (€99.99 / €59.99 monthly) net, VAT added where it applies.)* Example, Pro monthly:
 
   | Buyer country | Gross | VAT | Net to FridgeFork (before fees) |
   |---|---|---|---|
@@ -151,7 +151,7 @@ Recommendation:
   1. SuperAdmin creates the organization and its CompanyAdmin as today.
   2. SuperAdmin presses **"Send Business checkout"** (kitchens, monthly/yearly, region).
   3. The CA gets an email with a link to our endpoint, which opens a fresh Stripe Checkout with `tax_id_collection` and billing address.
-- **B2B tax:** Stripe Tax applies the reverse charge for a valid EU VAT ID outside Finland. With tax-inclusive prices, a reverse-charged business pays the full €99.99 with 0 % VAT. See D8.
+- **B2B tax:** Stripe Tax applies the reverse charge for a valid EU VAT ID outside Finland. ~~With tax-inclusive prices, a reverse-charged business pays the full €99.99 with 0 % VAT.~~ *(2026-12-15, decision L: Business prices are tax-exclusive. Every business pays €99.99 / €999 (BG €59.99 / €599) net per kitchen; a Finnish business pays +25.5 % VAT on top, an EU business with a VAT ID 0 % by reverse charge.)* See D8.
 - **No consumer withdrawal right** for Business (B2B). The withdrawal UI is hidden for organization subscriptions; the Terms get a short B2B section.
 - **"Shop directly from FridgeFork to chosen suppliers"** (clarified by the user 2026-12-13). "Chosen" means suppliers **chosen by FridgeFork**: the Admin-managed retailer list of the Smart Shopping Basket.
   - That list is filtered by country. Restricted wholesalers such as Meira Nova and Valio Aimo can be granted per organization.
@@ -216,7 +216,7 @@ Search done 2026-12-13 across `src`, `web`, `tests`, `docs` and the blog. **The 
 | D5 | Trial with MobilePay / bank transfer | ★ trial without payment, pay link before day 7 · trial only with card/Klarna/SEPA · drop prepaid methods |
 | D6 | Repeat-trial abuse | ★ one trial per account · plus card fingerprint |
 | D7 | The "start now" box | ★ remove the deferred-start path, keep info + consent log · keep both |
-| D8 | Business price for reverse-charged EU businesses | ★ same €99.99 (incl. VAT, 0 % applied) · quote Business net + VAT (B2B norm) |
+| D8 | Business price for reverse-charged EU businesses | ~~★ same €99.99 (incl. VAT, 0 % applied)~~ · **net + VAT (B2B norm), user decision L 2026-12-15** |
 | D9 | "Shop the Fork" | ★ the plans-page name of the Smart Shopping Basket (shop at FridgeFork-selected suppliers, products matched, order finished on the supplier's site); the row is shown only while the switch is on · always shown |
 | D10 | Existing sandbox subscriptions on old prices | ★ cancel them, archive the old prices (sandbox only, nobody pays live) |
 | D11 | User changes their profile country after registration | ★ price region stays as at registration (only an Admin changes it) · region follows the current profile country |
@@ -347,3 +347,48 @@ Search done 2026-12-13 across `src`, `web`, `tests`, `docs` and the blog. **The 
   - `GET /plans.shopTheForkEnabled` drives the Shop the Fork row for guests and users.
   - The last web-search comments are gone.
 - **W5 qa-test (Sonnet, alone):** dispatched 2026-12-13.
+- **Stripe sandbox test (2026-12-14, orchestrator with the user; `docs/billing/stripe-sandbox-test.md`):**
+  - Setup: the stored `Billing:Stripe:WebhookSecret` was stale (every webhook got 400 `WebhookSignatureException`); updated to the current `stripe listen --print-secret` value, then all events got 200.
+  - **Pass:**
+    - 1/2/3: BG account and `bg` guests see €2.99/€29.99, €5.99/€59.99, €59.99/€599; FI account and `en` guests see €4.99/€49.99, €8.99/€89.99, €99.99/€999. `GET /plans` sends `private, no-cache`.
+    - 4: BG Pro monthly trial: 7 days, €0 today, app `Trialing` until Dec 21, Stripe `trialing`.
+    - 5: FI Premium yearly trial; after "end trial now" the invoice is €89.99 incl. €18.28 VAT (25.5 %), the same as the app's preview.
+    - 6: after a used trial the checkout says "Pay €4.99" and Stripe "Subscribe … €4.99 per month" (no trial).
+    - 7: BG "end trial now": invoice paid €2.99 incl. €0.50 VAT; app `Active`, payment row €2.49 + €0.50, access until period end + 3 days.
+    - 8: `trial_will_end` (trial end moved to +2 days) → 200 and the reminder e-mail sent.
+    - 9: card 4000 0000 0000 0341: trial starts; at trial end `invoice.payment_failed` (logged only), Stripe `past_due` with retries; when Stripe cancels, the app sets `Ended` and removes Pro.
+    - 10: cancel during the trial: Stripe `cancel_at_period_end`, nothing charged; app "Ends at period end".
+    - 13: withdrawal of the paid FI year: full €89.99 refund in Stripe, app `Withdrawn`, role back to User, `TrialUsedAt` kept. The POST took 13.9 s.
+  - **Business (same day, test company "Sandbox Kitchens GmbH", DE, its own company admin):**
+    - 11: SuperAdmin sent the link (3 kitchens, yearly, 7-day trial); Stripe showed "7 days free, then €2,997.00 per year". With a German address and VAT ID `DE123456789` (Stripe `eu_vat`, pending) the trial started and the org became Business, 3 kitchens. After "end trial now": invoice paid €2,997.00 = 3 × €999, VAT 0, `reverse_charge`.
+    - 12: kitchens 3 → 4 in Admin: Stripe quantity 4; proration −€2,997.00 + €3,995.99 = +€998.99 (VAT 0) on the **next** invoice, i.e. at the yearly renewal; org 4 kitchens, company-admin user limit 4.
+  - **Defects:**
+    - A (frontend, high): the checkout billing country defaults from the UI language/browser region (US), not the profile country; the quote then fails with 502 "The payment provider did not answer" for every new user until the country is changed.
+    - B (application-api): Stripe Checkout pre-selects Finland for a BG account; the customer's address country is not passed, so a BG customer who does not change it is taxed as FI.
+    - C (frontend): "Pro is active until …" is shown on Premium.
+    - D (frontend): plan cards still say "Try it free for 7 days" after the trial was used.
+    - E (application-api, product): after a failed renewal the app row stays `Trialing`/`Active` while Stripe is `past_due`; no "update your card" prompt.
+    - F (frontend): the Plan tab's "Request a plan … payments are not available yet" copy shows while checkout is enabled.
+    - G (frontend): an ended subscription shows "Access until <old period end>".
+    - H (application-api): a cancelled trial keeps `ProExpiresAt` = trial end + 3-day grace ("active until Dec 19" for a trial ending Dec 16); grace should apply only to renewing subscriptions.
+    - I (application-api): `checkout-quote` maps a Stripe `invalid_request_error` (e.g. US without a postcode) to 502 "provider did not answer"; it should be a clear 400.
+    - B also hits Business: Stripe Checkout pre-selected Finland for the German company.
+    - J (low): the Admin Business panel still shows "Trial ends …" after the trial ended, and "Next charge … incl. VAT" for a reverse-charge customer.
+    - K (decision): a kitchen added mid-year on a yearly Business plan is billed only at the next renewal. Charging it now needs `proration_behavior=always_invoice`.
+    - L (decision): prices are VAT-inclusive, so an EU business with a VAT ID (reverse charge) pays €999 net per kitchen, while a business in Finland pays €999 incl. €202.97 VAT (€796.03 net).
+    - Note: cancelled requests are logged as unhandled 500 `SqlException … Operation cancelled by user` (`/me/fridges`, `/me/subscription`).
+  - **Fixed (2026-12-14, after the test):**
+    - A: the checkout country defaults to the profile `countryCode`; the quote waits for the profile; a hand-picked country wins.
+    - B: the Stripe customer gets `address.country` from the profile (Business: the org country, else the company admin's profile country) when it has none yet; an address the customer entered is never overwritten. Re-test with fresh accounts: the test customers above already saved FI.
+    - C, F, G: Plan tab "Your plan is active until …", checkout-aware "Choose a plan" copy, ended subscriptions show "Ended on …".
+    - D: `GET /me` sends `trialUsedAt`; the "Try it free" notes key off it.
+    - H: grace only for renewing subscriptions (`BillingOptions.AccessUntil`); cancel/cancelled trial/prepaid end exactly at the period or trial end, resume restores the grace; same for Business `BusinessExpiresAt`. Audit `billing.access-end-changed`. Rows cancelled before the fix keep their old expiry until their next webhook.
+    - I: a Stripe tax-location rejection gives 400 `billing-country-unsupported` (bg/en/fi) on checkout-quote and checkout, shown next to the country field; 502 only for provider failures.
+    - J: `trialEndsAt` only while the trial runs; new `reverseCharge` flag (latest paid invoice had VAT 0) drops "incl. VAT" in the Admin and Company panels.
+    - Open: the cancelled-request 500 logging.
+  - **User decisions 2026-12-15, built the same day:**
+    - E: a failed renewal (or first charge after a trial) shows a message and sends an e-mail. `Subscription.PaymentFailedAt` / `PaymentFailedInvoiceId` (migration `20261215_SubscriptionPaymentFailed`); one e-mail and one `billing.payment-failed` audit row per failed invoice (Business: the company admin), linking Stripe's hosted invoice page; `paymentFailedAt` on `GET /me`, `paymentFailedAt` + `payInvoiceUrl` on the subscription and Business reads; app-wide banner plus a message and "Pay the open invoice" link on the Plan tab, company and admin panels. Access is not cut while Stripe retries, and an unpaid period never extends access (Business expiry held at the paid-through point, whatever the webhook order). Only the failed invoice, or a renewal covering the period, clears the failure; a kitchen proration paid meanwhile does not. Known edge: if a proration also fails during an open renewal failure, the pay link points at the proration.
+    - K: adding kitchens charges the prorated difference at once (`always_invoice`); removing kitchens credits the next invoice (`create_prorations`).
+    - L: Business prices are VAT-exclusive (€999 / €599 per kitchen per year net; FI business +25.5 % VAT, EU business with a VAT ID reverse charge). A Finnish business can't get 0 % from a Finnish seller (domestic sale). Pro/Premium stay VAT-inclusive. `PlanPriceDto.taxInclusive`, `BusinessCheckoutLinkDto.unitNet`, `BusinessSubscriptionDto.nextAmountNet`/`nextVatAmount` (from Stripe's invoice preview); plans-page note "Pro and Premium prices include VAT. Business prices exclude VAT". Sandbox: `stripe-setup.ps1` replaced the four `business_*` prices with exclusive ones (old archived); "Sandbox Kitchens GmbH" moved to the new yearly price without proration. Live mode needs the same script run with `-Live` at launch.
+    - Tests: `PaymentFailedTests`, `BusinessPaymentFailedTests`, `PaymentFailedAndVatEmailTests`, `PaymentFailedBanner.cy.ts` and updated billing/plans specs, all green in touched runs. Not run: full suites, E2E (`signup`, `account-plans-and-2fa-copy`, `billing-checkout-withdraw`, `company-admin`), plans-page visual baselines (Business card copy changed; refresh in the container).
+    - Tests: new `AccessEndTests`, `BusinessBillingDetailsTests`, `StripeCountryRejectionTests`; touched component specs green. Visual specs and the billing E2E specs were not re-run.

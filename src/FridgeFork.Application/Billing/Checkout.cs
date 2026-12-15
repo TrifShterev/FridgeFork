@@ -7,6 +7,7 @@ using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Billing;
@@ -188,7 +189,9 @@ public sealed class GetCheckoutQuoteHandler(
 /// <c>Ticked</c> = <c>InitiallyTicked</c> = true, the wording version and the SHA-256 of the exact text, the quoted total,
 /// language, IP and user agent. The withdrawal rules engine is unchanged, so a withdrawal always refunds in full.</item>
 /// <item><b>Auto-renew</b>: a hosted Checkout session; with the free trial (<c>Plans:TrialDays</c>) when the account never
-/// had one (<c>TrialUsedAt</c> null). Access starts from the verified webhook (trialing or paid), never here.</item>
+/// had one (<c>TrialUsedAt</c> null). Access starts from the verified webhook (trialing or paid), never here. The provider
+/// customer's address country is the profile country (else the request's billing country) when it has none yet, so the
+/// hosted page pre-selects it.</item>
 /// <item><b>Prepaid</b>, trial-eligible (D5): no payment page. A <see cref="SubscriptionStatus.Trialing"/> prepaid row is
 /// stored, access is granted until the trial end, <c>TrialUsedAt</c> is set and the contract confirmation is e-mailed; the
 /// billing job e-mails pay links during the trial. Not eligible: today's direct prepaid checkout.</item>
@@ -198,6 +201,7 @@ public sealed class StartCheckoutHandler(
     IPaymentGateway gateway,
     IBillingStore store,
     IUserAccounts accounts,
+    IUserProfiles profiles,
     IUserAdministration users,
     SubscriptionAccess access,
     IAuditLogWriter audit,
@@ -262,9 +266,13 @@ public sealed class StartCheckoutHandler(
             return await StartPrepaidTrialAsync(account, consent, tier, trialDays, baseUrl, lang, now, cancellationToken);
         }
 
+        // The provider customer gets the profile country (else the billing country chosen here) as its address country, so
+        // the hosted page pre-selects it instead of guessing one; the customer can still change it there.
+        var profile = await profiles.GetAsync(userId, cancellationToken);
+        var customerCountry = BillingCountry.Normalize(profile?.CountryCode) ?? country;
         var knownCustomer = await store.FindProviderCustomerIdAsync(userId, gateway.Provider, cancellationToken);
         var customerId = await gateway.GetOrCreateCustomerAsync(
-            new BillingCustomer(userId, account.Email, account.DisplayName, command.Language), knownCustomer, cancellationToken);
+            new BillingCustomer(userId, account.Email, account.DisplayName, command.Language, Country: customerCountry), knownCustomer, cancellationToken);
 
         var session = await gateway.CreateCheckoutAsync(
             new CheckoutRequest(

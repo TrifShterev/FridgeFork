@@ -7,6 +7,7 @@ using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Companies;
 using FridgeFork.Application.Abstractions.Email;
 using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Admin;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Companies;
@@ -31,7 +32,10 @@ namespace FridgeFork.Application.Billing;
 public sealed record BusinessCheckoutRequest(int Kitchens, BillingPeriod Period, Guid? CompanyAdminUserId = null);
 
 /// <summary>New paid kitchens (<c>PUT /api/v1/admin/organizations/{id}/business-kitchens</c>, SuperAdmin).</summary>
-/// <param name="Kitchens">1–500. Prorated at once: the difference is added to the next invoice.</param>
+/// <param name="Kitchens">
+/// 1–500. More kitchens: the prorated difference for the rest of the period is invoiced and charged at once (nothing during
+/// the free trial). Fewer: a credit on the next invoice (no refund).
+/// </param>
 public sealed record BusinessKitchensRequest(int Kitchens);
 
 /// <summary>The Business limits.</summary>
@@ -71,7 +75,10 @@ public sealed class BusinessKitchensRequestValidator : AbstractValidator<Busines
 /// <param name="Kitchens">Paid kitchens.</param>
 /// <param name="Period"><c>monthly</c> or <c>yearly</c>.</param>
 /// <param name="Region">The price list (from the organization's country: <c>BG</c> → <c>bulgaria</c>, else <c>europe</c>).</param>
-/// <param name="UnitGross">The list price of one kitchen per period.</param>
+/// <param name="UnitNet">
+/// The list price of one kitchen per period, <b>excl. VAT</b> (Business prices are net: VAT is added where it applies, e.g.
+/// Finland 25.5 %; an EU company with a valid VAT id pays no VAT, reverse charge). Show it as "excl. VAT".
+/// </param>
 /// <param name="Currency">ISO 4217.</param>
 /// <param name="TrialDays">The free trial of this offer, or 0 (the organization had a Business trial before).</param>
 /// <param name="CheckoutUrl">The signed link (also usable by the SuperAdmin to forward it).</param>
@@ -84,7 +91,7 @@ public sealed record BusinessCheckoutLinkDto(
     int Kitchens,
     BillingPeriod Period,
     PriceRegion Region,
-    decimal UnitGross,
+    decimal UnitNet,
     string Currency,
     int TrialDays,
     string CheckoutUrl,
@@ -95,19 +102,48 @@ public sealed record BusinessCheckoutLinkDto(
 /// <param name="OrganizationId">The organization.</param>
 /// <param name="Plan"><c>none</c> or <c>business</c>.</param>
 /// <param name="Kitchens">Paid kitchens, or null.</param>
-/// <param name="BusinessExpiresAt">When the Business access ends (UTC; trial or period end + grace), or null.</param>
+/// <param name="BusinessExpiresAt">
+/// When the Business access ends (UTC): trial or period end + the late-payment grace while it renews, exactly the trial or
+/// period end once cancelled; or null.
+/// </param>
 /// <param name="Active">True while the Business access runs (<paramref name="BusinessExpiresAt"/> in the future).</param>
 /// <param name="SubscriptionId">The current (else the newest) Business subscription, or null when there never was one.</param>
 /// <param name="Status">Its status (<c>trialing</c>, <c>active</c>, <c>cancelAtPeriodEnd</c>, <c>ended</c>, …), or null.</param>
 /// <param name="Period"><c>monthly</c> or <c>yearly</c>, or null.</param>
-/// <param name="TrialEndsAt">When its free trial ends (UTC), or null.</param>
+/// <param name="TrialEndsAt">
+/// When the free trial ends (UTC), only while the trial still runs (status <c>trialing</c>, or <c>cancelAtPeriodEnd</c>
+/// cancelled during the trial, and the trial end still ahead); null otherwise, also once the trial ended early and the
+/// subscription is <c>active</c>. Show "Trial ends …" only when it is set.
+/// </param>
 /// <param name="CurrentPeriodEnd">The end of the current period (UTC), or null.</param>
 /// <param name="NextAmount">
-/// The next charge incl. VAT (list price per kitchen × kitchens) when it renews, else null. Reverse-charge B2B invoices may
-/// differ (Stripe computes the tax from the company's address and VAT id).
+/// What the next invoice will charge (the total, VAT included where it applies) when it renews, else null. Business prices
+/// are <b>net</b> (VAT-exclusive): when the provider's preview of the next invoice is available, this is its real total
+/// (the customer's VAT, or none with reverse charge, and pending kitchen credits included) and
+/// <paramref name="NextVatAmount"/> is set. When the preview is not available <paramref name="NextVatAmount"/> is null and
+/// this equals <paramref name="NextAmountNet"/> (list price × kitchens): show it as "excl. VAT" then.
 /// </param>
 /// <param name="Currency">ISO 4217.</param>
 /// <param name="CancelAtPeriodEnd">True when it ends at <paramref name="CurrentPeriodEnd"/> without renewing.</param>
+/// <param name="ReverseCharge">
+/// True when the latest paid invoice of this subscription charged money but no VAT (EU reverse charge for a company with a
+/// valid VAT id, or no VAT due in its country): the next charge is expected without VAT too. False before the first paid
+/// invoice (e.g. during the trial) and when VAT was charged.
+/// </param>
+/// <param name="NextAmountNet">The next charge without VAT (when it renews), else null.</param>
+/// <param name="NextVatAmount">
+/// The VAT of the next charge from the provider's preview (0 with reverse charge), or null when it is not known (no
+/// preview): then say "excl. VAT; VAT is added where it applies".
+/// </param>
+/// <param name="PaymentFailedAt">
+/// When a charge of the running Business subscription failed (UTC; the first failure while it waits for a payment), or
+/// null. The provider retries automatically and access continues; show the failed-payment message with
+/// <paramref name="PayInvoiceUrl"/>. Cleared when the invoice is paid or the subscription ends.
+/// </param>
+/// <param name="PayInvoiceUrl">
+/// While <paramref name="PaymentFailedAt"/> is set: the provider's hosted page (https) where the open invoice can be paid
+/// with another card; else null (also when the provider did not answer). Open it as an external link.
+/// </param>
 public sealed record BusinessSubscriptionDto(
     Guid OrganizationId,
     OrganizationPlan Plan,
@@ -121,7 +157,12 @@ public sealed record BusinessSubscriptionDto(
     DateTimeOffset? CurrentPeriodEnd,
     decimal? NextAmount,
     string Currency,
-    bool CancelAtPeriodEnd);
+    bool CancelAtPeriodEnd,
+    bool ReverseCharge,
+    decimal? NextAmountNet = null,
+    decimal? NextVatAmount = null,
+    DateTimeOffset? PaymentFailedAt = null,
+    string? PayInvoiceUrl = null);
 
 /// <summary>Where <c>GET /billing/business-checkout</c> sends the browser.</summary>
 /// <param name="Location">The provider's checkout page, or the web app's company page explaining what went wrong.</param>
@@ -133,7 +174,8 @@ public sealed record BusinessCheckoutLinkResult(Uri Location, string? Failure);
 /// <summary>
 /// Copies a Business subscription's state onto its organization (the subscription is the source of truth):
 /// <c>Plan</c> = Business, <c>BusinessKitchens</c> = quantity, <c>BusinessExpiresAt</c> = trial or period end +
-/// <c>Billing:AccessGraceDays</c>, and the buying company admin's <c>CompanyUserLimit</c> = kitchens. An ended subscription
+/// <c>Billing:AccessGraceDays</c> while it renews (exactly the trial or period end once cancelled; never later than the
+/// stored value while a failed payment is open), and the buying company admin's <c>CompanyUserLimit</c> = kitchens. An ended subscription
 /// keeps the plan and lets the access lapse (the expiry is never extended, and is cut to now); an incomplete one (no
 /// payment yet, no trial) changes nothing. Organization rows never go through <see cref="SubscriptionAccess"/>: no personal
 /// role is granted or revoked. Audited (<c>organizations.business-plan-synced</c>) when something changed.
@@ -172,8 +214,17 @@ public sealed partial class OrganizationBillingSync(
         }
         else
         {
+            // + grace only while it renews: a cancelled subscription (also a cancelled trial) ends exactly at the period end.
             var end = subscription.CurrentPeriodEnd ?? subscription.TrialEndsAt;
-            expires = end is { } e ? options.AutoRenewAccessUntil(e) : detail.BusinessExpiresAt;
+            expires = end is { } e ? options.AccessUntil(subscription, e) : detail.BusinessExpiresAt;
+
+            // A failed payment is open: nothing was paid for a new period, so the expiry never moves forward (a cancellation
+            // may still shorten it). invoice.paid clears the failure first, and then the normal extension applies.
+            if (BillingPlans.OpenPaymentFailure(subscription) is not null
+                && detail.BusinessExpiresAt is { } current && expires is { } next && next > current)
+            {
+                expires = current;
+            }
         }
 
         var changed = detail.Plan != OrganizationPlan.Business || detail.BusinessKitchens != kitchens || detail.BusinessExpiresAt != expires;
@@ -226,14 +277,97 @@ internal static class BusinessReads
             .OrderByDescending(s => s.ContractConcludedAt)
             .FirstOrDefault();
 
-    /// <summary>The organization's Business plan with its current (else newest) subscription.</summary>
+    /// <summary>
+    /// True while the provider's current period is not paid: a failed payment is open on the row
+    /// (<see cref="BillingPlans.OpenPaymentFailure"/>) or the provider reports the subscription past due (whichever webhook
+    /// arrives first). The provider has already moved the period on, but nothing was paid for it.
+    /// </summary>
+    public static bool PeriodUnpaid(Subscription subscription, SubscriptionSnapshot snapshot) =>
+        snapshot.Status == ProviderSubscriptionStatus.PastDue || BillingPlans.OpenPaymentFailure(subscription) is not null;
+
+    /// <summary>
+    /// The paid-through point of a Business subscription: the unbroken chain of paid periods from the trial end
+    /// (<paramref name="trialEnd"/>; else from the earliest payment). A payment counts when its period starts at or before the
+    /// chain's end, so a kitchen proration paid inside the paid time changes nothing, and one paid while a renewal is unpaid
+    /// (it starts after the paid-through point) never moves the point on. <c>Start</c> is the start of the period that
+    /// reaches the point (null when only the trial does). Both null when nothing is paid and there was no trial.
+    /// </summary>
+    /// <remarks>
+    /// A renewal starts exactly where the previous period ended (Stripe advances the billing anchor). A gap in the chain
+    /// would need the provider to leave an unpaid renewal behind and bill the next one; FridgeFork's provider setting cancels
+    /// the subscription when the retries give up instead.
+    /// </remarks>
+    public static (DateTime? Start, DateTime? End) PaidThrough(IEnumerable<SubscriptionPayment> payments, DateTime? trialEnd)
+    {
+        ArgumentNullException.ThrowIfNull(payments);
+        DateTime? start = null;
+        var through = trialEnd;
+        foreach (var payment in payments.OrderBy(p => p.PeriodStart).ThenByDescending(p => p.PeriodEnd))
+        {
+            if (through is null || (payment.PeriodStart <= through && payment.PeriodEnd > through))
+            {
+                start = payment.PeriodStart;
+                through = payment.PeriodEnd;
+            }
+        }
+
+        return (start, through);
+    }
+
+    /// <summary>
+    /// Copies the provider's current period (or the trial end while trialing) onto a Business row, which
+    /// <see cref="OrganizationBillingSync"/> turns into <c>BusinessExpiresAt</c>. While the period is unpaid
+    /// (<see cref="PeriodUnpaid"/>) the row keeps the paid-through point instead (<see cref="PaidThrough"/>: the end of the
+    /// paid periods, else the trial end; a kitchen proration paid meanwhile does not count), so an unpaid renewal never
+    /// extends the organization. A period copied before the payment failed
+    /// (the provider moves the period when it opens the renewal invoice) is pulled back to that point; only
+    /// <c>invoice.paid</c> moves it on.
+    /// </summary>
+    public static async Task ApplyProviderPeriodAsync(
+        IBillingStore store, Subscription subscription, SubscriptionSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        if (!PeriodUnpaid(subscription, snapshot))
+        {
+            subscription.CurrentPeriodStart = snapshot.CurrentPeriodStart ?? subscription.CurrentPeriodStart;
+            subscription.CurrentPeriodEnd = snapshot.Status == ProviderSubscriptionStatus.Trialing && snapshot.TrialEnd is { } trialEnd
+                ? trialEnd
+                : snapshot.CurrentPeriodEnd ?? subscription.CurrentPeriodEnd;
+            return;
+        }
+
+        var payments = await store.ListPaymentsAsync(subscription.Id, cancellationToken);
+        var (paidStart, paidThrough) = PaidThrough(payments, subscription.TrialEndsAt ?? snapshot.TrialEnd);
+        if (paidThrough is { } through)
+        {
+            if (subscription.CurrentPeriodEnd is null || subscription.CurrentPeriodEnd > through)
+            {
+                subscription.CurrentPeriodEnd = through;
+                if (paidStart is { } start)
+                {
+                    subscription.CurrentPeriodStart = start;
+                }
+            }
+        }
+        else if (subscription.CurrentPeriodEnd is null && snapshot.Status == ProviderSubscriptionStatus.PastDue)
+        {
+            // A row built while past due with nothing recorded yet: the unpaid period starts where the paid one ended.
+            subscription.CurrentPeriodEnd = snapshot.CurrentPeriodStart;
+        }
+    }
+
+    /// <summary>
+    /// The organization's Business plan with its current (else newest) subscription. The next charge comes from the
+    /// provider's preview of the next invoice (real VAT) when <paramref name="gateway"/> can give one, else the net list price
+    /// × kitchens; the pay link of a failed invoice is read from the provider only while a failure is open.
+    /// </summary>
     public static async Task<BusinessSubscriptionDto> DtoAsync(
         IOrganizationStore organizations,
         IBillingStore store,
         PlansOptions plans,
         Guid organizationId,
         DateTime nowUtc,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IPaymentGateway? gateway = null)
     {
         var detail = await organizations.GetAsync(organizationId, cancellationToken)
             ?? throw new EntityNotFoundException("Organization", organizationId.ToString());
@@ -241,6 +375,31 @@ internal static class BusinessReads
         var current = all.Where(s => BillingPlans.IsRunning(s.Status)).OrderByDescending(s => s.ContractConcludedAt).FirstOrDefault()
             ?? all.OrderByDescending(s => s.ContractConcludedAt).FirstOrDefault();
         var renews = current is { Status: SubscriptionStatus.Active or SubscriptionStatus.Trialing or SubscriptionStatus.PendingStart };
+        var lastPaid = current is null
+            ? null
+            : (await store.ListPaymentsAsync(current.Id, cancellationToken))
+                .Where(p => p.AmountGross > 0m)
+                .OrderByDescending(p => p.PaidAt)
+                .FirstOrDefault();
+
+        decimal? nextNet = null, nextVat = null, next = null;
+        if (renews)
+        {
+            // Business prices are net: the list price × kitchens, plus the VAT the provider will charge (when it can preview it).
+            nextNet = plans.PricesFor(current!.Region).For(BillingTier.Business, current.Period) * Math.Max(1, current.Quantity);
+            next = nextNet;
+            if (gateway is not null && current.ProviderSubscriptionId is { } providerSubscriptionId
+                && await PreviewAsync(gateway, providerSubscriptionId, cancellationToken) is { } preview)
+            {
+                nextNet = preview.AmountNet;
+                nextVat = preview.Vat;
+                next = preview.AmountGross;
+            }
+        }
+
+        var payInvoiceUrl = gateway is not null && current is not null
+            ? await SubscriptionMapping.PayInvoiceUrlAsync(gateway, current, cancellationToken)
+            : null;
         return new BusinessSubscriptionDto(
             organizationId,
             detail.Plan,
@@ -250,12 +409,39 @@ internal static class BusinessReads
             current?.Id,
             current?.Status,
             current?.Period,
-            Utc.From(current?.TrialEndsAt),
+            Utc.From(current is not null && InTrial(current, nowUtc) ? current.TrialEndsAt : null),
             Utc.From(current?.CurrentPeriodEnd),
-            renews ? plans.PricesFor(current!.Region).For(BillingTier.Business, current.Period) * Math.Max(1, current.Quantity) : null,
+            next,
             plans.Currency,
-            current?.Status == SubscriptionStatus.CancelAtPeriodEnd);
+            current?.Status == SubscriptionStatus.CancelAtPeriodEnd,
+            lastPaid is { Vat: 0m },
+            nextNet,
+            nextVat,
+            Utc.From(current is null ? null : BillingPlans.OpenPaymentFailure(current)),
+            payInvoiceUrl);
     }
+
+    /// <summary>The provider's preview of the next invoice, or null when it has none or does not answer (the page still loads).</summary>
+    private static async Task<InvoiceSnapshot?> PreviewAsync(IPaymentGateway gateway, string providerSubscriptionId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await gateway.PreviewNextInvoiceAsync(providerSubscriptionId, cancellationToken);
+        }
+        catch (PaymentProviderException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The free trial still runs: trialing (or cancelled during the trial), the trial end ahead, and the current period not
+    /// past it (a trial ended early is followed by a paid period that ends later).
+    /// </summary>
+    private static bool InTrial(Subscription subscription, DateTime nowUtc) =>
+        subscription is { Status: SubscriptionStatus.Trialing or SubscriptionStatus.CancelAtPeriodEnd, TrialEndsAt: { } trialEnd }
+        && trialEnd > nowUtc
+        && (subscription.CurrentPeriodEnd is null || subscription.CurrentPeriodEnd <= trialEnd);
 
     /// <summary>The e-mail language of a company admin: their own, else the organization's country language, else English.</summary>
     public static Language LanguageFor(UserAccount? account, string? countryCode) =>
@@ -374,7 +560,9 @@ public sealed partial class SendBusinessCheckoutHandler(
 
 /// <summary>
 /// Use case (SuperAdmin): change the paid kitchens of the organization's running Business subscription. The provider
-/// prorates at once; the organization and the company admin's user limit follow. 409 <c>no-business-subscription</c>.
+/// prorates for the rest of the period: more kitchens are invoiced and charged at once (decision K; a failed charge follows
+/// the failed-payment flow), fewer become a credit on the next invoice. The organization and the company admin's user limit
+/// follow. 409 <c>no-business-subscription</c>.
 /// Audited (<c>organizations.business-kitchens-changed</c>, <c>from</c> and <c>to</c>).
 /// </summary>
 public sealed class SetBusinessKitchensHandler(
@@ -404,7 +592,16 @@ public sealed class SetBusinessKitchensHandler(
         {
             var snapshot = await gateway.SetQuantityAsync(subscription.ProviderSubscriptionId, request.Kitchens, cancellationToken);
             subscription.Quantity = Math.Max(1, snapshot.Quantity);
-            subscription.CurrentPeriodEnd = snapshot.CurrentPeriodEnd ?? subscription.CurrentPeriodEnd;
+            if (BusinessReads.PeriodUnpaid(subscription, snapshot))
+            {
+                // A renewal is unpaid: the period is held at the paid-through point (never moved on by a kitchen change).
+                await BusinessReads.ApplyProviderPeriodAsync(store, subscription, snapshot, cancellationToken);
+            }
+            else
+            {
+                subscription.CurrentPeriodEnd = snapshot.CurrentPeriodEnd ?? subscription.CurrentPeriodEnd;
+            }
+
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
             await sync.SyncAsync(subscription, cancellationToken);
             await audit.WriteAsync(
@@ -423,18 +620,20 @@ public sealed class SetBusinessKitchensHandler(
                 cancellationToken);
         }
 
-        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken, gateway);
     }
 }
 
 /// <summary>
 /// Use case (SuperAdmin): cancel the organization's Business subscription at the period end (or the trial end). Access
-/// stays until then; idempotent. 409 <c>no-business-subscription</c>. Audited (<c>organizations.business-canceled</c>).
+/// stays until exactly then (<c>BusinessExpiresAt</c> loses the late-payment grace); idempotent. 409
+/// <c>no-business-subscription</c>. Audited (<c>organizations.business-canceled</c>).
 /// </summary>
 public sealed class CancelBusinessSubscriptionHandler(
     IPaymentGateway gateway,
     IBillingStore store,
     IOrganizationStore organizations,
+    OrganizationBillingSync sync,
     IAuditLogWriter audit,
     ICurrentUser caller,
     PlansOptions plans,
@@ -459,6 +658,11 @@ public sealed class CancelBusinessSubscriptionHandler(
             subscription.CanceledAt = now;
             subscription.CurrentPeriodEnd ??= snapshot.CurrentPeriodEnd;
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            if (subscription.ServiceStartedAt is not null)
+            {
+                await sync.SyncAsync(subscription, cancellationToken); // BusinessExpiresAt = exactly the period / trial end
+            }
+
             await audit.WriteAsync(
                 new AuditEntry(
                     actor.ActorId,
@@ -474,7 +678,7 @@ public sealed class CancelBusinessSubscriptionHandler(
                 cancellationToken);
         }
 
-        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, now, cancellationToken);
+        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, now, cancellationToken, gateway);
     }
 }
 
@@ -484,12 +688,13 @@ public sealed class GetOrganizationBusinessHandler(
     IBillingStore store,
     ICurrentUser caller,
     PlansOptions plans,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IPaymentGateway gateway)
 {
     public async Task<BusinessSubscriptionDto> HandleAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         caller.RequireSuperAdmin();
-        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken, gateway);
     }
 }
 
@@ -505,12 +710,13 @@ public sealed class GetCompanyBusinessHandler(
     IBillingStore store,
     ICurrentUser caller,
     PlansOptions plans,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IPaymentGateway gateway)
 {
     public async Task<BusinessSubscriptionDto> HandleAsync(CancellationToken cancellationToken)
     {
         var actor = await caller.RequireCompanyAdminAsync(directory, cancellationToken);
-        return await BusinessReads.DtoAsync(organizations, store, plans, actor.OrganizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        return await BusinessReads.DtoAsync(organizations, store, plans, actor.OrganizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken, gateway);
     }
 }
 
@@ -518,8 +724,9 @@ public sealed class GetCompanyBusinessHandler(
 /// Use case: the Business checkout link (<c>GET /api/v1/billing/business-checkout?token=…</c>, anonymous: the signed token
 /// names the organization, the company admin, the kitchens and the period). Creates a fresh hosted checkout: subscription
 /// mode, the Business price of the organization's region × kitchens, the free trial unless the organization had a Business
-/// trial, tax-id collection, card / SEPA Direct Debit, metadata <c>fridgefork_org</c>. Failures go to the web app's company
-/// page with <c>business=&lt;reason&gt;</c>.
+/// trial, tax-id collection, card / SEPA Direct Debit, metadata <c>fridgefork_org</c>. The provider customer (the
+/// organization) gets the organization's country (else the company admin's profile country) as its address country when it
+/// has none, so the hosted page pre-selects it. Failures go to the web app's company page with <c>business=&lt;reason&gt;</c>.
 /// </summary>
 public sealed class StartBusinessCheckoutHandler(
     IBusinessCheckoutTokens tokens,
@@ -527,6 +734,7 @@ public sealed class StartBusinessCheckoutHandler(
     IBillingStore store,
     IPaymentGateway gateway,
     IUserAccounts accounts,
+    IUserProfiles profiles,
     BillingOptions options,
     PlansOptions plans,
     AppOptions app)
@@ -565,9 +773,14 @@ public sealed class StartBusinessCheckoutHandler(
 
         var region = plans.RegionForCountry(detail.CountryCode);
         var trialDays = plans.TrialDays > 0 && !history.Any(s => s.TrialEndsAt is not null) ? plans.TrialDays : 0;
+
+        // The company's billing country: the organization's, else the company admin's profile country. It becomes the
+        // provider customer's address country (when it has none), so the hosted page pre-selects it.
+        var country = BillingCountry.Normalize(detail.CountryCode)
+            ?? BillingCountry.Normalize((await profiles.GetAsync(claims.CompanyAdminId, cancellationToken))?.CountryCode);
         var knownCustomer = history.Select(s => s.ProviderCustomerId).FirstOrDefault(c => c is not null);
         var customerId = await gateway.GetOrCreateCustomerAsync(
-            new BillingCustomer(claims.CompanyAdminId, account.Email, detail.Name, language, claims.OrganizationId), knownCustomer, cancellationToken);
+            new BillingCustomer(claims.CompanyAdminId, account.Email, detail.Name, language, claims.OrganizationId, country), knownCustomer, cancellationToken);
         var attempt = Guid.CreateVersion7();
         var lang = language.ToCode();
         var session = await gateway.CreateCheckoutAsync(
@@ -579,7 +792,7 @@ public sealed class StartBusinessCheckoutHandler(
                 new CheckoutMetadata(claims.CompanyAdminId, attempt, BillingTier.Business, claims.Period, StartImmediately: true, region, claims.OrganizationId),
                 trialDays > 0 ? trialDays : null,
                 language,
-                string.IsNullOrWhiteSpace(detail.CountryCode) ? "FI" : detail.CountryCode.ToUpperInvariant(),
+                country ?? "FI",
                 $"{baseUrl}/{lang}/company?business=started&session_id={{CHECKOUT_SESSION_ID}}",
                 $"{baseUrl}/{lang}/company?business=canceled",
                 "business-" + attempt.ToString("N"),

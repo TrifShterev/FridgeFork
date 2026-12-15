@@ -55,6 +55,16 @@ public sealed record MySubscriptionResponse(
 /// flags false); FridgeFork manages it.
 /// </param>
 /// <param name="Quantity">Business: the paid kitchens; 1 for personal plans.</param>
+/// <param name="PaymentFailedAt">
+/// When a charge of this running subscription failed (UTC; the first failure while it waits for a payment), or null. The
+/// provider retries automatically and access continues; show "Your payment failed: pay the open invoice" with
+/// <paramref name="PayInvoiceUrl"/>. Cleared when the invoice is paid or the subscription ends.
+/// </param>
+/// <param name="PayInvoiceUrl">
+/// <c>GET /me/subscription</c> only, while <paramref name="PaymentFailedAt"/> is set: the provider's hosted page (https) where
+/// the open invoice can be paid with another card; null otherwise (also when the provider has no such page or did not
+/// answer: then point to the Plan page). Open it as an external link.
+/// </param>
 public sealed record SubscriptionDto(
     Guid Id,
     string ContractRef,
@@ -78,7 +88,9 @@ public sealed record SubscriptionDto(
     bool CanResume,
     DateTimeOffset? TrialEndsAt = null,
     Guid? OrganizationId = null,
-    int Quantity = 1);
+    int Quantity = 1,
+    DateTimeOffset? PaymentFailedAt = null,
+    string? PayInvoiceUrl = null);
 
 /// <summary>One payment.</summary>
 /// <param name="Id">Payment id.</param>
@@ -129,7 +141,12 @@ public sealed record SubscriptionRefundDto(
 /// <c>canWithdraw</c> is true while the withdrawal deadline has not passed, the contract is not over and no withdrawal is
 /// waiting; company members never can (they do not buy plans).
 /// </summary>
-public sealed class GetMySubscriptionHandler(IBillingStore store, ICurrentUser caller, BillingOptions options, TimeProvider timeProvider)
+public sealed class GetMySubscriptionHandler(
+    IBillingStore store,
+    ICurrentUser caller,
+    BillingOptions options,
+    TimeProvider timeProvider,
+    IPaymentGateway gateway)
 {
     public async Task<MySubscriptionResponse> HandleAsync(CancellationToken cancellationToken)
     {
@@ -146,6 +163,10 @@ public sealed class GetMySubscriptionHandler(IBillingStore store, ICurrentUser c
             var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
             var withdrawalPending = SubscriptionMapping.HasWithdrawal(withdrawals);
             dto = SubscriptionMapping.ToDto(subscription, now, withdrawalPending);
+            if (dto.PaymentFailedAt is not null)
+            {
+                dto = dto with { PayInvoiceUrl = await SubscriptionMapping.PayInvoiceUrlAsync(gateway, subscription, cancellationToken) };
+            }
         }
 
         var currencyByPayment = payments.ToDictionary(p => p.Id, p => p.Currency);
@@ -158,8 +179,10 @@ public sealed class GetMySubscriptionHandler(IBillingStore store, ICurrentUser c
 }
 
 /// <summary>
-/// Use case: stop the renewal of the signed-in user's subscription (<c>cancel_at_period_end</c> at the provider). The role and
-/// <c>ProExpiresAt</c> stay: paid access continues until the period end. No refund (that is a withdrawal). Idempotent on an
+/// Use case: stop the renewal of the signed-in user's subscription (<c>cancel_at_period_end</c> at the provider). The role
+/// stays and paid access continues until <b>exactly</b> the period (or trial) end: <c>ProExpiresAt</c> loses the
+/// late-payment grace (<c>Billing:AccessGraceDays</c>), which only renewing subscriptions get. No refund (that is a
+/// withdrawal). Idempotent on an
 /// already cancelled subscription. A prepaid year does not renew: 409 <c>subscription-not-renewing</c>; none: 409
 /// <c>no-subscription</c>. Sends the cancellation e-mail and audits <c>billing.subscription-canceled</c>.
 /// </summary>
@@ -190,6 +213,10 @@ public sealed class CancelMySubscriptionHandler(
             subscription.CanceledAt = now;
             subscription.CurrentPeriodEnd ??= snapshot.CurrentPeriodEnd;
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            if (subscription.CurrentPeriodEnd is { } periodEnd)
+            {
+                await access.AdjustAccessEndAsync(subscription, periodEnd, "canceled", cancellationToken);
+            }
 
             var accessUntil = subscription.CurrentPeriodEnd ?? subscription.WithdrawalDeadline ?? now;
             await audit.WriteAsync(
@@ -213,15 +240,17 @@ public sealed class CancelMySubscriptionHandler(
 }
 
 /// <summary>
-/// Use case: turn the renewal back on while the cancelled period still runs. Idempotent on a renewing subscription. Not
-/// cancelled / prepaid: 409 <c>subscription-not-canceled</c>; none: 409 <c>no-subscription</c>. Audits
-/// <c>billing.subscription-resumed</c>.
+/// Use case: turn the renewal back on while the cancelled period still runs; the plan end gets the late-payment grace back
+/// (period or trial end + <c>Billing:AccessGraceDays</c>). Idempotent on a renewing subscription. Not cancelled / prepaid:
+/// 409 <c>subscription-not-canceled</c>; none: 409 <c>no-subscription</c>. Audits <c>billing.subscription-resumed</c>.
 /// </summary>
 public sealed class ResumeMySubscriptionHandler(
     IPaymentGateway gateway,
     IBillingStore store,
+    SubscriptionAccess access,
     IAuditLogWriter audit,
     ICurrentUser caller,
+    BillingOptions options,
     TimeProvider timeProvider)
 {
     public async Task<SubscriptionDto> HandleAsync(CancellationToken cancellationToken)
@@ -242,6 +271,11 @@ public sealed class ResumeMySubscriptionHandler(
             subscription.Status = SubscriptionMapping.ResumedStatus(subscription, now);
             subscription.CanceledAt = null;
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            if (subscription.CurrentPeriodEnd is { } periodEnd)
+            {
+                await access.AdjustAccessEndAsync(subscription, options.AccessUntil(subscription, periodEnd), "resumed", cancellationToken);
+            }
+
             await audit.WriteAsync(
                 new AuditEntry(userId, AuditActions.BillingSubscriptionResumed, "Subscription", subscription.Id.ToString(), caller.IpAddress),
                 cancellationToken);
@@ -298,7 +332,33 @@ public static class SubscriptionMapping
             selfService && s.Status == SubscriptionStatus.CancelAtPeriodEnd,
             Utc.From(s.TrialEndsAt),
             s.OrganizationId,
-            Math.Max(1, s.Quantity));
+            Math.Max(1, s.Quantity),
+            Utc.From(BillingPlans.OpenPaymentFailure(s)));
+    }
+
+    /// <summary>
+    /// The hosted page of the subscription's failed invoice (https), read from the provider only while a payment failure is
+    /// open; null when there is none, the invoice is paid by now, or the provider does not answer (the page then links the
+    /// Plan page instead).
+    /// </summary>
+    public static async Task<string?> PayInvoiceUrlAsync(IPaymentGateway gateway, Subscription s, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(gateway);
+        ArgumentNullException.ThrowIfNull(s);
+        if (BillingPlans.OpenPaymentFailure(s) is null || s.PaymentFailedInvoiceId is not { Length: > 0 } invoiceId)
+        {
+            return null;
+        }
+
+        try
+        {
+            var invoice = await gateway.GetInvoiceAsync(invoiceId, cancellationToken);
+            return invoice is { Paid: false } ? BillingPlans.SafePayUrl(invoice.HostedUrl) : null;
+        }
+        catch (PaymentProviderException)
+        {
+            return null; // the provider is down: the banner still shows, with the Plan page link
+        }
     }
 
     /// <summary>

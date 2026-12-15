@@ -423,6 +423,7 @@ public sealed partial class WithdrawalProcessor(
         {
             subscription.Status = SubscriptionStatus.Withdrawn;
             subscription.CanceledAt ??= now;
+            _ = BillingPlans.ClearPaymentFailure(subscription);
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
         }
 

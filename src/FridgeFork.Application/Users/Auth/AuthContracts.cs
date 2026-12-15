@@ -43,6 +43,16 @@ namespace FridgeFork.Application.Users.Auth;
 /// The account's price list (<c>europe</c> or <c>bulgaria</c>): set once at registration from the sign-up country, never by
 /// a profile edit (only an Admin changes it). <c>GET /plans</c> and checkout use it for a signed-in caller.
 /// </param>
+/// <param name="TrialUsedAt">
+/// When the account started its one free trial (UTC), or null when it never had one. While set, no plan offers a free trial
+/// to this account (hide "Try it free for 7 days"; the checkout quote's <c>trialDays</c> is 0).
+/// </param>
+/// <param name="PaymentFailedAt">
+/// When a charge of the account's running subscription failed (UTC), or null; for a company admin, the company's Business
+/// subscription. While set, show an app-wide "payment failed" banner: the provider retries automatically and access
+/// continues; the link to pay the open invoice is <c>payInvoiceUrl</c> on <c>GET /me/subscription</c> (company admin:
+/// <c>GET /company/business</c>). Cleared when the invoice is paid or the subscription ends.
+/// </param>
 public sealed record CurrentUserDto(
     Guid Id,
     string Email,
@@ -64,7 +74,9 @@ public sealed record CurrentUserDto(
     PendingLegalDto? PendingLegal,
     CompanyMembershipDto? Company,
     DateTimeOffset? CreatedAt,
-    Domain.Billing.PriceRegion PriceRegion)
+    Domain.Billing.PriceRegion PriceRegion,
+    DateTimeOffset? TrialUsedAt,
+    DateTimeOffset? PaymentFailedAt)
 {
     public static CurrentUserDto From(
         UserAccount account,
@@ -97,7 +109,9 @@ public sealed record CurrentUserDto(
             LegalDocuments.PendingLegalFor(account.AcceptedConsents),
             CompanyMembershipDto.From(account),
             account.CreatedAt,
-            account.PriceRegion);
+            account.PriceRegion,
+            account.TrialUsedAt,
+            account.PaymentFailedAt);
     }
 }
 

@@ -42,7 +42,25 @@ public enum FakeCheckoutOutcome
     /// <c>customer.subscription.updated</c>); cancelled during the trial → the subscription ends (<c>customer.subscription.deleted</c>).
     /// </summary>
     TrialEnd = 8,
+
+    /// <summary>
+    /// Auto-renew: the next charge fails (at the period end, or at the trial end). The first time, the next period's invoice
+    /// is opened unpaid (with a hosted pay URL) and the subscription becomes past due; every repeat is a provider retry of
+    /// the same invoice. Sends <c>invoice.payment_failed</c> + <c>customer.subscription.updated</c>. A later
+    /// <see cref="Renew"/> pays the open invoice (<c>invoice.paid</c>); <see cref="End"/> is the provider giving up.
+    /// </summary>
+    PaymentFailed = 9,
 }
+
+/// <summary>A quantity change the fake made (tests check the proration behaviour of decision K).</summary>
+/// <param name="From">The quantity before.</param>
+/// <param name="To">The quantity after.</param>
+/// <param name="ProrationBehavior"><c>always_invoice</c> (more: charged now) or <c>create_prorations</c> (fewer: credit on the next invoice).</param>
+/// <param name="InvoiceId">
+/// The paid proration invoice of an increase (no webhook is sent for it: deliver <c>invoice.paid</c> for it with
+/// <see cref="FakePaymentGateway.CreateDelivery"/>), or null (a decrease, or 0 € during a free trial).
+/// </param>
+public sealed record FakeQuantityChange(int From, int To, string ProrationBehavior, string? InvoiceId);
 
 /// <summary>One signed fake webhook delivery: post <see cref="Body"/> with <see cref="Signature"/> as <c>Stripe-Signature</c>.</summary>
 /// <param name="Body">The raw JSON body.</param>
@@ -51,9 +69,11 @@ public sealed record FakeWebhookDelivery(string Body, string Signature);
 
 /// <summary>
 /// The in-memory, deterministic <see cref="IPaymentGateway"/> for Development, tests and E2E (<c>Billing:Provider=Fake</c>).
-/// Prices are VAT-inclusive like Stripe's: the gross amount is the region's price from <see cref="PlansOptions"/>, and the VAT
-/// is worked out of it with a fixed EU table (net = gross ÷ (1 + rate); BG 20 %, FI 25.5 %, DE 19 %; non-EU 0 %). Nothing leaves
-/// the process. Checkout "pages" are the success URL itself; the Testing-only endpoint
+/// Pro and Premium prices are VAT-inclusive like Stripe's: the gross amount is the region's price from
+/// <see cref="PlansOptions"/>, and the VAT is worked out of it with a fixed EU table (net = gross ÷ (1 + rate); BG 20 %,
+/// FI 25.5 %, DE 19 %; non-EU 0 %). Business prices are VAT-exclusive: the net amount is the price and VAT = net × rate is
+/// added (the fake knows no VAT ids, so no reverse charge). Unpaid invoices get a fake hosted pay URL
+/// (<see cref="HostedUrlBase"/>). Nothing leaves the process. Checkout "pages" are the success URL itself; the Testing-only endpoint
 /// (<c>POST /billing/fake/checkout/{id}/complete</c>) drives the outcome through <see cref="Simulate"/>, which returns
 /// signed webhook deliveries that go through the real webhook handler. State is lost on restart.
 /// </summary>
@@ -74,8 +94,19 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         ["SI"] = 22m, ["ES"] = 21m, ["SE"] = 25m,
     };
 
+    /// <summary>
+    /// The billing country the fake refuses like Stripe refuses a location it cannot tax (quote and checkout throw
+    /// <see cref="PaymentCountryUnsupportedException"/> → 400 <c>billing-country-unsupported</c>): <c>XX</c>, a user-assigned
+    /// ISO code no real country has, so tests can drive the 400 path deterministically.
+    /// </summary>
+    public const string UnsupportedCountry = "XX";
+
+    /// <summary>The fake's hosted invoice page: <c>{HostedUrlBase}{invoiceId}</c> (a reserved <c>.invalid</c> host: never reachable).</summary>
+    public const string HostedUrlBase = "https://pay.fake-provider.invalid/invoice/";
+
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, string> _customers = [];
+    private readonly Dictionary<string, string> _customerCountries = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FakeSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FakeSubscription> _subscriptions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, InvoiceSnapshot> _invoices = new(StringComparer.Ordinal);
@@ -84,6 +115,14 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
     private long _sequence;
 
     public PaymentProvider Provider => PaymentProvider.Fake;
+
+    private static void RejectUnsupported(string? country)
+    {
+        if (string.Equals(country, UnsupportedCountry, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new PaymentCountryUnsupportedException("The fake provider cannot bill the reserved test country XX.");
+        }
+    }
 
     /// <summary>The fixed VAT rate of a country (0 outside the EU).</summary>
     public static decimal VatRateOf(string country) => VatRates.GetValueOrDefault(country.ToUpperInvariant(), 0m);
@@ -100,19 +139,36 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
                 _customers[key] = id;
             }
 
+            // Like Stripe: the address country is set on a new customer or on one without it, never overwritten.
+            if (BillingCountry.Normalize(customer.Country) is { } country)
+            {
+                _customerCountries.TryAdd(id, country);
+            }
+
             return Task.FromResult(id);
+        }
+    }
+
+    /// <summary>The address country the fake customer got (<see cref="BillingCustomer.Country"/>), or null (tests inspect it).</summary>
+    public string? CustomerCountry(string customerId)
+    {
+        lock (_gate)
+        {
+            return _customerCountries.GetValueOrDefault(customerId);
         }
     }
 
     public Task<TaxQuote> QuoteAsync(QuoteRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        RejectUnsupported(request.Country);
         return Task.FromResult(Quote(request.Region, request.Tier, request.Period, request.Country));
     }
 
     public Task<CheckoutSession> CreateCheckoutAsync(CheckoutRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        RejectUnsupported(request.Country);
         lock (_gate)
         {
             var id = Next("cs_fake");
@@ -136,6 +192,43 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         lock (_gate)
         {
             return Task.FromResult(_invoices.GetValueOrDefault(invoiceId));
+        }
+    }
+
+    /// <summary>
+    /// The next invoice: the open (failed) one when there is one, else the next period's charge at the region's price ×
+    /// quantity with the checkout country's VAT (from the trial end during a trial). Null when the subscription is unknown,
+    /// ended or cancelled.
+    /// </summary>
+    public Task<InvoiceSnapshot?> PreviewNextInvoiceAsync(string providerSubscriptionId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (!_subscriptions.TryGetValue(providerSubscriptionId, out var sub)
+                || sub.Status == ProviderSubscriptionStatus.Ended || sub.CancelAtPeriodEnd)
+            {
+                return Task.FromResult<InvoiceSnapshot?>(null);
+            }
+
+            if (sub.OpenInvoiceId is { } open && _invoices.TryGetValue(open, out var openInvoice))
+            {
+                return Task.FromResult<InvoiceSnapshot?>(openInvoice);
+            }
+
+            var start = sub.PeriodEnd;
+            var quote = Quote(sub.Region, sub.Tier, sub.Period, sub.Country, sub.Quantity);
+            return Task.FromResult<InvoiceSnapshot?>(new InvoiceSnapshot(
+                "upcoming_" + sub.Id, sub.Id, sub.CustomerId, Paid: false, null, null, start, Advance(start, sub.Period),
+                quote.AmountNet, quote.Vat, quote.AmountGross, quote.Currency, null));
+        }
+    }
+
+    /// <summary>Every quantity change of a fake subscription, oldest first (tests).</summary>
+    public IReadOnlyList<FakeQuantityChange> QuantityChanges(string providerSubscriptionId)
+    {
+        lock (_gate)
+        {
+            return _subscriptions.TryGetValue(providerSubscriptionId, out var sub) ? [.. sub.QuantityChanges] : [];
         }
     }
 
@@ -177,8 +270,44 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
             s.Period = period;
         });
 
+    /// <summary>
+    /// Like Stripe (decision K): more kitchens → <c>always_invoice</c>: a paid invoice for the prorated difference (the rest
+    /// of the current period; none during a free trial, where it is 0 €), recorded in <see cref="QuantityChanges"/> (no
+    /// webhook is sent); fewer → <c>create_prorations</c> (a credit on the next invoice, nothing now).
+    /// </summary>
     public Task<SubscriptionSnapshot> SetQuantityAsync(string providerSubscriptionId, int quantity, CancellationToken cancellationToken) =>
-        Change(providerSubscriptionId, s => s.Quantity = Math.Max(1, quantity));
+        Change(providerSubscriptionId, s =>
+        {
+            var target = Math.Max(1, quantity);
+            if (target == s.Quantity)
+            {
+                return;
+            }
+
+            var behavior = StripePaymentGateway.ProrationBehaviorFor(s.Quantity, target);
+            string? invoiceId = null;
+            if (target > s.Quantity && s.Status != ProviderSubscriptionStatus.Trialing)
+            {
+                var now = Now();
+                var length = (s.PeriodEnd - s.PeriodStart).Ticks;
+                var fraction = length > 0 && s.PeriodEnd > now ? Math.Clamp((decimal)(s.PeriodEnd - now).Ticks / length, 0m, 1m) : 0m;
+                var full = Quote(s.Region, s.Tier, s.Period, s.Country, target - s.Quantity);
+                var net = Math.Round(full.AmountNet * fraction, 2, MidpointRounding.AwayFromZero);
+                if (net > 0m)
+                {
+                    var vat = Math.Round(net * full.VatRatePercent / 100m, 2, MidpointRounding.AwayFromZero);
+                    var invoice = new InvoiceSnapshot(
+                        Next("in_fake"), s.Id, s.CustomerId, Paid: true, Next("pi_fake"), PaymentMethodType.Card,
+                        now, s.PeriodEnd, net, vat, net + vat, plans.Currency.ToUpperInvariant(), now);
+                    invoice = invoice with { HostedUrl = HostedUrlBase + invoice.InvoiceId };
+                    _invoices[invoice.InvoiceId] = invoice;
+                    invoiceId = invoice.InvoiceId;
+                }
+            }
+
+            s.QuantityChanges.Add(new FakeQuantityChange(s.Quantity, target, behavior, invoiceId));
+            s.Quantity = target;
+        });
 
     public Task<GatewayRefund> RefundAsync(string paymentRef, decimal amount, string currency, Guid refundId, CancellationToken cancellationToken)
     {
@@ -302,6 +431,9 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
                         Renew(session, now, events);
                     }
 
+                    break;
+                case FakeCheckoutOutcome.PaymentFailed:
+                    FailPayment(session, now, events);
                     break;
                 case FakeCheckoutOutcome.FailNextRefund:
                     if (session.PaymentRef is { } prepaidRef)
@@ -449,6 +581,17 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
             throw new InvalidOperationException("The fake subscription has ended.");
         }
 
+        if (sub.OpenInvoiceId is { } openId && _invoices.TryGetValue(openId, out var open))
+        {
+            // A retry (or the customer on the hosted page) finally pays the failed invoice; its period is already current.
+            _invoices[openId] = open with { Paid = true, PaymentRef = Next("pi_fake"), MethodType = PaymentMethodType.Card, PaidAt = now };
+            sub.OpenInvoiceId = null;
+            sub.Status = ProviderSubscriptionStatus.Active;
+            events.Add(Event("invoice.paid", openId, now));
+            events.Add(Event("customer.subscription.updated", sub.Id, now));
+            return;
+        }
+
         var start = sub.PeriodEnd;
         var end = Advance(start, sub.Period);
         sub.PeriodStart = start;
@@ -460,11 +603,49 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         events.Add(Event("customer.subscription.updated", sub.Id, now));
     }
 
+    /// <summary>
+    /// The next charge fails: the first time the next period's invoice is opened unpaid (the period moves on, as Stripe's
+    /// does, and the subscription is past due); a repeat is a retry of the same invoice.
+    /// </summary>
+    private void FailPayment(FakeSession session, DateTime now, List<FakeEventBody> events)
+    {
+        if (session.Request.MethodGroup != PaymentMethodGroup.AutoRenew)
+        {
+            throw new InvalidOperationException("A prepaid year has no renewal to fail.");
+        }
+
+        var sub = RequireSubscription(session);
+        if (sub.Status == ProviderSubscriptionStatus.Ended)
+        {
+            throw new InvalidOperationException("The fake subscription has ended.");
+        }
+
+        if (sub.OpenInvoiceId is null)
+        {
+            var start = sub.PeriodEnd;
+            var end = Advance(start, sub.Period);
+            var quote = Quote(sub.Region, sub.Tier, sub.Period, sub.Country, sub.Quantity);
+            var id = Next("in_fake");
+            _invoices[id] = new InvoiceSnapshot(
+                id, sub.Id, sub.CustomerId, Paid: false, null, null, start, end,
+                quote.AmountNet, quote.Vat, quote.AmountGross, quote.Currency, null, HostedUrlBase + id);
+            sub.OpenInvoiceId = id;
+            sub.PeriodStart = start;
+            sub.PeriodEnd = end;
+            sub.TrialEnd = null;
+        }
+
+        sub.Status = ProviderSubscriptionStatus.PastDue;
+        events.Add(Event("invoice.payment_failed", sub.OpenInvoiceId!, now));
+        events.Add(Event("customer.subscription.updated", sub.Id, now));
+    }
+
     private void AddInvoice(FakeSubscription sub, DateTime start, DateTime end, decimal net, decimal vat, DateTime now, List<FakeEventBody> events)
     {
         var gross = net + vat;
+        var invoiceId = Next("in_fake");
         var invoice = new InvoiceSnapshot(
-            Next("in_fake"),
+            invoiceId,
             sub.Id,
             sub.CustomerId,
             Paid: true,
@@ -476,7 +657,8 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
             vat,
             gross,
             plans.Currency.ToUpperInvariant(),
-            now);
+            now,
+            HostedUrlBase + invoiceId);
         _invoices[invoice.InvoiceId] = invoice;
         events.Add(Event("invoice.paid", invoice.InvoiceId, now));
     }
@@ -492,8 +674,24 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         return new TaxQuote(net, amount - net, amount, ratePercent, currency.ToUpperInvariant());
     }
 
-    private TaxQuote Quote(PriceRegion region, BillingTier tier, BillingPeriod period, string country, int quantity = 1) =>
-        InclusiveQuote(plans.PricesFor(region).For(tier, period) * Math.Max(1, quantity), VatRateOf(country), plans.Currency);
+    /// <summary>
+    /// The VAT-exclusive (Business) quote: net = the listed price (2 decimals), VAT = round(net × rate ÷ 100, 2) half away
+    /// from zero, gross = net + VAT (FI €999 → €254.75 VAT, €1,253.75).
+    /// </summary>
+    internal static TaxQuote ExclusiveQuote(decimal net, decimal ratePercent, string currency)
+    {
+        var amount = Math.Round(net, 2, MidpointRounding.AwayFromZero);
+        var vat = Math.Round(amount * ratePercent / 100m, 2, MidpointRounding.AwayFromZero);
+        return new TaxQuote(amount, vat, amount + vat, ratePercent, currency.ToUpperInvariant());
+    }
+
+    private TaxQuote Quote(PriceRegion region, BillingTier tier, BillingPeriod period, string country, int quantity = 1)
+    {
+        var listed = plans.PricesFor(region).For(tier, period) * Math.Max(1, quantity);
+        return BillingPlans.PriceIncludesVat(tier)
+            ? InclusiveQuote(listed, VatRateOf(country), plans.Currency)
+            : ExclusiveQuote(listed, VatRateOf(country), plans.Currency);
+    }
 
     private Task<SubscriptionSnapshot> Change(string id, Action<FakeSubscription> change)
     {
@@ -633,6 +831,12 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
         public DateTime? CanceledAt { get; set; }
 
         public DateTime? EndedAt { get; set; }
+
+        /// <summary>The failed (open) invoice the provider is retrying, or null.</summary>
+        public string? OpenInvoiceId { get; set; }
+
+        /// <summary>The quantity changes, oldest first.</summary>
+        public List<FakeQuantityChange> QuantityChanges { get; } = [];
 
         public SubscriptionSnapshot Snapshot() => new(
             Id, CustomerId, Status, CancelAtPeriodEnd, PeriodStart, PeriodEnd, TrialEnd, CanceledAt, EndedAt, Tier, Period, Metadata, Region, Quantity);

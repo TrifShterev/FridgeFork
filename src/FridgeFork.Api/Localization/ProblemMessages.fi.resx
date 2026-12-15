@@ -255,4 +255,10 @@
   <data name="Detail.TaxNotConfigured" xml:space="preserve">
     <value>Tämän oston veroja ei voida juuri nyt laskea. Mitään ei veloitettu; yritä myöhemmin uudelleen.</value>
   </data>
+  <data name="Title.BillingCountryUnsupported" xml:space="preserve">
+    <value>Emme voi laskuttaa tähän maahan.</value>
+  </data>
+  <data name="Detail.BillingCountryUnsupported" xml:space="preserve">
+    <value>Maksupalvelu ei pysty laskemaan veroa valitulle laskutusmaalle. Valitse laskutusosoitteesi maa tai jokin toinen maa. Mitään ei veloitettu.</value>
+  </data>
 </root>

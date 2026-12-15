@@ -255,4 +255,10 @@
   <data name="Detail.TaxNotConfigured" xml:space="preserve">
     <value>В момента данъците за тази покупка не могат да бъдат изчислени. Нищо не е таксувано; опитайте отново по-късно.</value>
   </data>
+  <data name="Title.BillingCountryUnsupported" xml:space="preserve">
+    <value>Не можем да таксуваме за тази държава.</value>
+  </data>
+  <data name="Detail.BillingCountryUnsupported" xml:space="preserve">
+    <value>Услугата за плащане не може да изчисли данъка за избраната държава за фактуриране. Изберете държавата на адреса си за фактуриране или друга държава. Нищо не е таксувано.</value>
+  </data>
 </root>

@@ -186,7 +186,7 @@ function PlanCard({ plan, tier, prices, snapAvailable, rows, shopEnabled, billin
                 <p className={styles.priceMain} data-cy={`${PRICE_LINE_CY[plan]}-yearly`}>
                   {t(plan === 'business' ? 'pro.business.priceMonthly' : 'pro.priceMonthly', { price: planPrices.yearlyPerMonth })}
                 </p>
-                <p className={styles.priceSub}>{t('pro.billedYearly', { total: planPrices.yearly, percent: planPrices.savePercent })}</p>
+                <p className={styles.priceSub}>{t(planPrices.taxInclusive === false ? 'pro.billedYearlyExcl' : 'pro.billedYearly', { total: planPrices.yearly, percent: planPrices.savePercent })}</p>
                 {trialDays > 0 ? <p className={styles.priceSub}>{t('pro.trial.thenYearly', { price: planPrices.yearly })}</p> : null}
               </>
             )}
@@ -196,7 +196,7 @@ function PlanCard({ plan, tier, prices, snapAvailable, rows, shopEnabled, billin
               </p>
             ) : null}
             <p className={styles.vat} data-cy={`pro-${plan}-vat`}>
-              {t('pro.compare.inclVat')}
+              {t(planPrices.taxInclusive === false ? 'pro.compare.exclVat' : 'pro.compare.inclVat')}
             </p>
           </div>
         ) : (
@@ -434,7 +434,11 @@ export function ProPage() {
         </SkeletonGroup>
       )}
       <p className={styles.vatNote} data-cy="pro-vat-note">
-        {t('plans.vatNote')}
+        {t(
+          [prices, prices?.premium, prices?.business].some((p) => p?.taxInclusive === false)
+            ? 'plans.vatNoteMixed'
+            : 'plans.vatNote',
+        )}
       </p>
       <p className={styles.vatNote} data-cy="pro-snap-link-note">
         <Link to={paths.snapMyFridge(lang)} className={styles.snapLink} data-cy="pro-snap-link">

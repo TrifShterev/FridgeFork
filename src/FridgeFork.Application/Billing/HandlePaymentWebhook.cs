@@ -48,18 +48,30 @@ public sealed class PaymentWebhookRequestValidator : AbstractValidator<PaymentWe
 /// <list type="bullet">
 /// <item><c>checkout.session.completed</c>: the contract is concluded → a <see cref="Subscription"/> row, the consent is
 /// linked and the durable confirmation e-mail is sent. A trialing subscription starts its free trial (access until the trial
-/// end + grace, <c>TrialUsedAt</c> set). A prepaid checkout that is already paid also records the payment and starts
+/// end + grace while it renews, <c>TrialUsedAt</c> set). A prepaid checkout that is already paid also records the payment and starts
 /// access (for a prepaid trial row paid through the pay link: the year runs from the trial end, or from now if later).</item>
 /// <item><c>checkout.session.async_payment_succeeded</c> / <c>payment_intent.succeeded</c> (prepaid): the delayed payment
 /// arrived → payment + access.</item>
 /// <item><c>checkout.session.async_payment_failed</c>: no payment → the subscription ends unpaid, no access.</item>
 /// <item><c>customer.subscription.created</c> / <c>.updated</c> with status trialing: the free trial (as above); a
-/// cancellation during the trial keeps access until the trial end.</item>
+/// cancellation during the trial keeps access until exactly the trial end (no grace; resuming restores it).</item>
 /// <item><c>invoice.paid</c> with an amount above 0: a <see cref="SubscriptionPayment"/> (the first is <c>IsInitial</c>) and
-/// the tier until the period end + grace. The 0 € trial invoice grants and revokes nothing.</item>
-/// <item><c>customer.subscription.trial_will_end</c>: the trial-ending e-mail (date, amount incl. VAT, how to cancel),
+/// the tier until the period end + grace (exactly the period end when renewal is off). The 0 € trial invoice grants and
+/// revokes nothing.</item>
+/// <item><c>customer.subscription.updated</c> that stops or restarts the renewal: the plan end moves to the exact period
+/// end, or back to period end + grace (<see cref="BillingOptions.AccessUntil"/>).</item>
+/// <item><c>customer.subscription.trial_will_end</c>: the trial-ending e-mail (date, amount — Business excl. VAT — and how to cancel),
 /// unless the subscription is already cancelled.</item>
-/// <item><c>invoice.payment_failed</c>: logged; the provider retries and e-mails the customer.</item>
+/// <item><c>invoice.payment_failed</c> (a renewal, the first charge after a trial, or a Business kitchen proration): the
+/// subscription (personal or Business) records <c>PaymentFailedAt</c> (the first failure) and <c>PaymentFailedInvoiceId</c>;
+/// once per failed invoice (the provider's retries of the same invoice send the event again) the failed-payment e-mail with
+/// the provider's hosted pay link goes out and <c>billing.payment-failed</c> is audited. Access is not cut: the provider
+/// retries, and when it gives up <c>customer.subscription.deleted</c> ends the subscription. The end and a withdrawal clear
+/// both fields; <c>invoice.paid</c> clears them only for the failed invoice or an invoice that covers the unpaid period —
+/// a Business kitchen proration paid while a renewal is unpaid is recorded, nothing more (no clearing, no new period, no
+/// longer expiry). While a renewal is unpaid (a failure is open, or the provider reports past due, in
+/// either event order) a Business row keeps its paid-through period, so <c>BusinessExpiresAt</c> is never extended; the
+/// personal plan end only moves on <c>invoice.paid</c> anyway.</item>
 /// <item><c>customer.subscription.updated</c> / <c>.deleted</c>: renewal state and tier; deleted (or ended) → Ended and the
 /// paid role removed.</item>
 /// <item><c>charge.refunded</c>, <c>refund.*</c>: refund rows follow the provider's status; refunds made in the provider
@@ -116,7 +128,7 @@ public sealed partial class HandlePaymentWebhookHandler(
             => OnCheckoutAsync(evt, now, ct),
         PaymentEventKind.PaymentSucceeded => OnPaymentSucceededAsync(evt, now, ct),
         PaymentEventKind.InvoicePaid => OnInvoicePaidAsync(evt, now, ct),
-        PaymentEventKind.InvoicePaymentFailed => OnInvoicePaymentFailedAsync(evt),
+        PaymentEventKind.InvoicePaymentFailed => OnInvoicePaymentFailedAsync(evt, now, ct),
         PaymentEventKind.SubscriptionCreated or PaymentEventKind.SubscriptionUpdated or PaymentEventKind.SubscriptionDeleted
             => OnSubscriptionChangedAsync(evt, now, ct),
         PaymentEventKind.TrialWillEnd => OnTrialWillEndAsync(evt, ct),
@@ -145,6 +157,7 @@ public sealed partial class HandlePaymentWebhookHandler(
             {
                 subscription.Status = SubscriptionStatus.Ended;
                 subscription.CanceledAt ??= now;
+                _ = BillingPlans.ClearPaymentFailure(subscription);
                 await store.UpdateSubscriptionAsync(subscription, ct);
             }
 
@@ -354,8 +367,9 @@ public sealed partial class HandlePaymentWebhookHandler(
     /// <summary>
     /// A personal subscription the provider reports as trialing: <see cref="SubscriptionStatus.Trialing"/> (or
     /// <see cref="SubscriptionStatus.CancelAtPeriodEnd"/> when cancelled during the trial), <c>TrialEndsAt</c>, and the
-    /// period = the trial. Access is granted (trial end + grace) and <c>TrialUsedAt</c> set when the trial is new or moved.
-    /// A subscription that has payments, or is over, is left alone.
+    /// period = the trial. Access is granted (trial end + grace; exactly the trial end when cancelled) and <c>TrialUsedAt</c>
+    /// set when the trial is new or moved; a cancel or resume of an unchanged trial only moves the access end. A
+    /// subscription that has payments, or is over, is left alone.
     /// </summary>
     private async Task ApplyTrialAsync(Subscription subscription, SubscriptionSnapshot snapshot, DateTime now, CancellationToken ct)
     {
@@ -374,6 +388,8 @@ public sealed partial class HandlePaymentWebhookHandler(
             return;
         }
 
+        var renewalToggled = !trialMoved
+            && (subscription.Status == SubscriptionStatus.CancelAtPeriodEnd) != (target == SubscriptionStatus.CancelAtPeriodEnd);
         subscription.Status = target;
         subscription.TrialEndsAt = trialEnd;
         subscription.ServiceStartedAt ??= snapshot.CurrentPeriodStart is { } s && s <= now ? s : now;
@@ -389,11 +405,18 @@ public sealed partial class HandlePaymentWebhookHandler(
         await store.UpdateSubscriptionAsync(subscription, ct);
         if (!trialMoved)
         {
+            if (renewalToggled)
+            {
+                // Cancelled during the trial: access ends exactly at the trial end; turned back on: the grace returns.
+                await access.AdjustAccessEndAsync(
+                    subscription, options.AccessUntil(subscription, trialEnd), target == SubscriptionStatus.CancelAtPeriodEnd ? "canceled" : "resumed", ct);
+            }
+
             return;
         }
 
         _ = await users.MarkTrialUsedAsync(subscription.UserId, now, ct);
-        await access.GrantAsync(subscription, options.AutoRenewAccessUntil(trialEnd), "trial", ct);
+        await access.GrantAsync(subscription, options.AccessUntil(subscription, trialEnd), "trial", ct);
         await audit.WriteAsync(
             new AuditEntry(
                 null,
@@ -428,6 +451,7 @@ public sealed partial class HandlePaymentWebhookHandler(
         {
             subscription.Status = SubscriptionStatus.Ended;
             subscription.CanceledAt ??= snapshot.CanceledAt ?? snapshot.EndedAt ?? now;
+            _ = BillingPlans.ClearPaymentFailure(subscription);
         }
         else if (snapshot.Status == ProviderSubscriptionStatus.Incomplete)
         {
@@ -445,10 +469,10 @@ public sealed partial class HandlePaymentWebhookHandler(
                 : SubscriptionStatus.Active;
             subscription.CanceledAt = snapshot.CancelAtPeriodEnd ? subscription.CanceledAt ?? snapshot.CanceledAt ?? now : null;
             subscription.ServiceStartedAt ??= now;
-            subscription.CurrentPeriodStart = snapshot.CurrentPeriodStart ?? subscription.CurrentPeriodStart;
-            subscription.CurrentPeriodEnd = snapshot.Status == ProviderSubscriptionStatus.Trialing && snapshot.TrialEnd is { } te
-                ? te
-                : snapshot.CurrentPeriodEnd ?? subscription.CurrentPeriodEnd;
+
+            // While the renewal is unpaid (PaymentFailedAt set, or the provider says past due — whichever event comes first)
+            // the period stays at the paid-through point, so BusinessExpiresAt never moves on for an unpaid period.
+            await BusinessReads.ApplyProviderPeriodAsync(store, subscription, snapshot, ct);
         }
 
         await store.UpdateSubscriptionAsync(subscription, ct);
@@ -548,7 +572,33 @@ public sealed partial class HandlePaymentWebhookHandler(
             return;
         }
 
-        var isInitial = !await store.HasPaymentsAsync(subscription.Id, ct);
+        // The paid-through point before this invoice (a redelivery of it is left out, so a retry decides the same way).
+        var organization = BillingPlans.IsOrganization(subscription);
+        var earlier = (await store.ListPaymentsAsync(subscription.Id, ct))
+            .Where(p => !string.Equals(p.ProviderInvoiceId, invoice.InvoiceId, StringComparison.Ordinal))
+            .ToList();
+        var paidThrough = organization
+            ? BusinessReads.PaidThrough(earlier, subscription.TrialEndsAt).End
+            : earlier.Count > 0 ? earlier.Max(p => p.PeriodEnd) : subscription.TrialEndsAt;
+
+        // A Business kitchen proration (charged at once since decision K) bills the rest of the current period: it never moves
+        // the period. It ends within the known period, or — while a renewal is unpaid — it starts after the paid-through point
+        // (a kitchen added during the unpaid period). Every other paid invoice starts the period it pays for.
+        var midPeriod = organization
+            && ((subscription.CurrentPeriodEnd is { } knownEnd && invoice.PeriodEnd <= knownEnd)
+                || (paidThrough is { } paidEnd && invoice.PeriodStart > paidEnd));
+
+        // The failed-payment state ends only when the unpaid money comes in: the failed invoice itself (a retry or the hosted
+        // page), or an invoice that covers the unpaid period (it runs past the paid-through point and is no proration). A
+        // proration paid meanwhile is recorded but neither clears the failure nor moves the period or the expiry.
+        var failureRecorded = subscription.PaymentFailedAt is not null || subscription.PaymentFailedInvoiceId is not null;
+        var paysFailure = !failureRecorded || PaysOpenFailure(subscription, invoice, paidThrough, organization);
+        if (failureRecorded && paysFailure && BillingPlans.ClearPaymentFailure(subscription))
+        {
+            await store.UpdateSubscriptionAsync(subscription, ct);
+        }
+
+        var isInitial = earlier.Count == 0 && !await store.HasPaymentsAsync(subscription.Id, ct);
         var added = await store.AddPaymentIfNewAsync(
             new SubscriptionPayment
             {
@@ -576,8 +626,19 @@ public sealed partial class HandlePaymentWebhookHandler(
             return;
         }
 
-        subscription.CurrentPeriodStart = invoice.PeriodStart;
-        subscription.CurrentPeriodEnd = invoice.PeriodEnd;
+        if (!paysFailure)
+        {
+            // Recorded only: the failed renewal is still unpaid, so the period, the plan end and BusinessExpiresAt stay put.
+            LogPaidWhileFailureOpen(logger, invoice.InvoiceId, subscription.Id, subscription.PaymentFailedInvoiceId);
+            return;
+        }
+
+        if (!midPeriod)
+        {
+            subscription.CurrentPeriodStart = invoice.PeriodStart;
+            subscription.CurrentPeriodEnd = invoice.PeriodEnd;
+        }
+
         subscription.ServiceStartedAt ??= invoice.PeriodStart <= now ? invoice.PeriodStart : now;
         subscription.PaymentMethodType = invoice.MethodType ?? subscription.PaymentMethodType;
         if (subscription.Status is SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing)
@@ -586,21 +647,88 @@ public sealed partial class HandlePaymentWebhookHandler(
         }
 
         await store.UpdateSubscriptionAsync(subscription, ct);
-        if (BillingPlans.IsOrganization(subscription))
+        if (organization)
         {
             await organizationSync.SyncAsync(subscription, ct);
             return;
         }
 
-        // Period end + Billing:AccessGraceDays: a late SEPA debit or a payment retry does not cut access; an ended
-        // subscription still revokes at once (customer.subscription.deleted).
-        await access.GrantAsync(subscription, options.AutoRenewAccessUntil(invoice.PeriodEnd), isInitial ? "initial" : "renewal", ct);
+        // Period end + Billing:AccessGraceDays while it renews: a late SEPA debit or a payment retry does not cut access. A
+        // cancelled subscription ends exactly at the period end; an ended one still revokes at once (customer.subscription.deleted).
+        await access.GrantAsync(subscription, options.AccessUntil(subscription, invoice.PeriodEnd), isInitial ? "initial" : "renewal", ct);
     }
 
-    private Task OnInvoicePaymentFailedAsync(PaymentEvent evt)
+    /// <summary>
+    /// True when a paid invoice settles the open payment failure of <paramref name="subscription"/>. Personal: the failed
+    /// invoice, or any invoice that runs past the paid-through point (a personal subscription gets no proration invoices: a
+    /// plan change takes effect at the renewal, without proration). Business: an invoice that starts at or before the
+    /// paid-through point and is either the failed invoice (also a failed kitchen proration inside the paid time) or runs
+    /// past that point (the unpaid renewal). A kitchen proration that starts after the paid-through point lies inside the
+    /// unpaid period — some renewal is still unpaid — so it settles nothing, even when it was the last invoice that failed.
+    /// With no paid-through point (nothing paid, no trial) every paid invoice settles it.
+    /// </summary>
+    private static bool PaysOpenFailure(Subscription subscription, InvoiceSnapshot invoice, DateTime? paidThrough, bool organization)
+    {
+        if (paidThrough is not { } through)
+        {
+            return true;
+        }
+
+        var isFailedInvoice = string.Equals(subscription.PaymentFailedInvoiceId, invoice.InvoiceId, StringComparison.Ordinal);
+        if (!organization)
+        {
+            return isFailedInvoice || invoice.PeriodEnd > through;
+        }
+
+        return invoice.PeriodStart <= through && (isFailedInvoice || invoice.PeriodEnd > through);
+    }
+
+    /// <summary>
+    /// <c>invoice.payment_failed</c>: the invoice is read back from the provider (a late event for an invoice that is paid by
+    /// now does nothing). The subscription it bills (personal or Business; built from the provider metadata when its own
+    /// events are late) gets <c>PaymentFailedAt</c> (kept from the first failure while the subscription waits for a payment)
+    /// and <c>PaymentFailedInvoiceId</c>. A new failed invoice is audited (<c>billing.payment-failed</c>) and e-mailed once
+    /// (amount, retry, the hosted pay link); a retry of the same invoice changes nothing. Access is never cut here.
+    /// </summary>
+    private async Task OnInvoicePaymentFailedAsync(PaymentEvent evt, DateTime now, CancellationToken ct)
     {
         LogInvoicePaymentFailed(logger, evt.ObjectId);
-        return Task.CompletedTask;
+        var invoice = await gateway.GetInvoiceAsync(Require(evt.ObjectId), ct)
+            ?? throw new InvalidOperationException("The provider does not know the invoice yet.");
+        if (invoice.ProviderSubscriptionId is null || invoice.Paid)
+        {
+            return; // not a subscription invoice, or paid meanwhile (out-of-order delivery)
+        }
+
+        var subscription = await FindOrBuildSubscriptionAsync(invoice.ProviderSubscriptionId, now, ct);
+        if (subscription is null
+            || subscription.Status is SubscriptionStatus.Ended or SubscriptionStatus.Withdrawn
+            || string.Equals(subscription.PaymentFailedInvoiceId, invoice.InvoiceId, StringComparison.Ordinal)
+            || await store.FindPaymentByProviderInvoiceIdAsync(invoice.InvoiceId, ct) is not null)
+        {
+            return; // unknown or over, a provider retry of the invoice already handled, or already recorded as paid
+        }
+
+        subscription.PaymentFailedAt ??= now;
+        subscription.PaymentFailedInvoiceId = Truncate(invoice.InvoiceId, 128);
+        await store.UpdateSubscriptionAsync(subscription, ct);
+        await audit.WriteAsync(
+            new AuditEntry(
+                null,
+                AuditActions.BillingPaymentFailed,
+                "Subscription",
+                subscription.Id.ToString(),
+                null,
+                JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["invoiceId"] = invoice.InvoiceId,
+                    ["amount"] = invoice.AmountGross,
+                    ["currency"] = invoice.Currency,
+                    ["organizationId"] = subscription.OrganizationId,
+                    ["paymentFailedAt"] = Utc.From(subscription.PaymentFailedAt),
+                })),
+            ct);
+        await access.SendPaymentFailedAsync(subscription, invoice.AmountGross, invoice.Currency, BillingPlans.SafePayUrl(invoice.HostedUrl), ct);
     }
 
     // ------------------------------------------------------------------ Subscriptions
@@ -626,6 +754,7 @@ public sealed partial class HandlePaymentWebhookHandler(
             {
                 subscription.Status = SubscriptionStatus.Ended;
                 subscription.CanceledAt ??= now;
+                _ = BillingPlans.ClearPaymentFailure(subscription);
                 await store.UpdateSubscriptionAsync(subscription, ct);
                 await organizationSync.SyncAsync(subscription, ct);
             }
@@ -643,6 +772,7 @@ public sealed partial class HandlePaymentWebhookHandler(
         {
             subscription.Status = SubscriptionStatus.Ended;
             subscription.CanceledAt ??= snapshot?.CanceledAt ?? snapshot?.EndedAt ?? now;
+            _ = BillingPlans.ClearPaymentFailure(subscription);
             await store.UpdateSubscriptionAsync(subscription, ct);
             await access.RevokeAsync(subscription, "subscription-ended", ct);
             return;
@@ -654,23 +784,31 @@ public sealed partial class HandlePaymentWebhookHandler(
             return;
         }
 
+        string? renewalChange = null;
         if (snapshot.CancelAtPeriodEnd && subscription.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing)
         {
             subscription.Status = SubscriptionStatus.CancelAtPeriodEnd;
             subscription.CanceledAt ??= snapshot.CanceledAt ?? now;
+            renewalChange = "canceled";
         }
         else if (!snapshot.CancelAtPeriodEnd && subscription.Status == SubscriptionStatus.CancelAtPeriodEnd)
         {
             subscription.Status = SubscriptionMapping.ResumedStatus(subscription, now);
             subscription.CanceledAt = null;
+            renewalChange = "resumed";
         }
 
         await store.UpdateSubscriptionAsync(subscription, ct);
+        if (renewalChange is not null && subscription.CurrentPeriodEnd is { } periodEnd)
+        {
+            // Stopped (e.g. in the provider's portal): access ends exactly at the period end; turned back on: the grace returns.
+            await access.AdjustAccessEndAsync(subscription, options.AccessUntil(subscription, periodEnd), renewalChange, ct);
+        }
     }
 
     /// <summary>
     /// <c>customer.subscription.trial_will_end</c>: e-mails the trial end, the amount that will be charged then (list price of
-    /// the row's region × quantity, VAT included) and how to cancel. Nothing is sent when the trial was cancelled already or
+    /// the row's region × quantity: VAT included for Pro / Premium, excluded for Business) and how to cancel. Nothing is sent when the trial was cancelled already or
     /// the subscription is unknown.
     /// </summary>
     private async Task OnTrialWillEndAsync(PaymentEvent evt, CancellationToken ct)
@@ -801,6 +939,9 @@ public sealed partial class HandlePaymentWebhookHandler(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Invoice {InvoiceId} was paid after subscription {SubscriptionId} ended; no access granted (refund in admin)")]
     private static partial void LogPaidAfterEnd(ILogger logger, Guid subscriptionId, string invoiceId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Invoice {InvoiceId} of subscription {SubscriptionId} was paid while failed invoice {FailedInvoiceId} is still unpaid; payment recorded, failure, period and expiry kept")]
+    private static partial void LogPaidWhileFailureOpen(ILogger logger, string invoiceId, Guid subscriptionId, string? failedInvoiceId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Invoice {InvoiceId} payment failed; the provider retries")]
     private static partial void LogInvoicePaymentFailed(ILogger logger, string? invoiceId);

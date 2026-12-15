@@ -98,4 +98,18 @@ export interface SubscriptionDto {
   organizationId?: string | null;
   /** Business: the paid kitchens; 1 for personal plans. */
   quantity?: number;
+  /**
+     * When a charge of this running subscription failed (UTC; the first failure while it waits for a payment), or null. The
+     * provider retries automatically and access continues; show "Your payment failed: pay the open invoice" with
+     * PayInvoiceUrl. Cleared when the invoice is paid or the subscription ends.
+     * @nullable
+     */
+  paymentFailedAt?: string | null;
+  /**
+     * `GET /me/subscription` only, while PaymentFailedAt is set: the provider's hosted page (https) where
+     *         the open invoice can be paid with another card; null otherwise (also when the provider has no such page or did not
+     *         answer: then point to the Plan page). Open it as an external link.
+     * @nullable
+     */
+  payInvoiceUrl?: string | null;
 }

@@ -43,6 +43,12 @@ public static class BillingProblemCodes
     /// </summary>
     public const string TaxNotConfigured = "tax-not-configured";
 
+    /// <summary>
+    /// The payment provider cannot tax or bill the given billing country (e.g. it needs more than a country, like a US
+    /// postcode, or the country is not supported): choose another billing country (400). Nothing was charged.
+    /// </summary>
+    public const string BillingCountryUnsupported = "billing-country-unsupported";
+
     /// <summary>The 14-day withdrawal period of the contract is over (409).</summary>
     public const string WithdrawalPeriodOver = "withdrawal-period-over";
 
@@ -125,6 +131,18 @@ public static class BillingPlans
     public static bool IsRunning(SubscriptionStatus status) =>
         status is SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing or SubscriptionStatus.Active or SubscriptionStatus.CancelAtPeriodEnd;
 
+    /// <summary>
+    /// True when the subscription will renew at the end of its period (or trial): auto-renewing and not cancelled. A
+    /// cancelled (<see cref="SubscriptionStatus.CancelAtPeriodEnd"/>, also during a trial), prepaid or finished subscription
+    /// will not, so its access ends exactly at the period end (no <c>Billing:AccessGraceDays</c>).
+    /// </summary>
+    public static bool WillRenew(Subscription subscription)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        return subscription.RenewalMode == RenewalMode.AutoRenew
+            && subscription.Status is SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing or SubscriptionStatus.Active;
+    }
+
     /// <summary>True for an organization's (Business, B2B) subscription.</summary>
     public static bool IsOrganization(Subscription subscription)
     {
@@ -153,6 +171,41 @@ public static class BillingPlans
 
     /// <summary>The contract reference shown in e-mails and asked for by the public withdrawal form: the subscription id.</summary>
     public static string ContractRef(Guid subscriptionId) => subscriptionId.ToString("D");
+
+    /// <summary>
+    /// True when a tier's list price includes VAT. Pro and Premium (consumers) are <b>VAT-inclusive</b>: the buyer pays exactly
+    /// the listed amount. Business is <b>VAT-exclusive</b> (B2B, decision L of 2026-12-15): the listed price per kitchen is net
+    /// and VAT is added where it applies (e.g. Finland +25.5 %; an EU company with a valid VAT id: reverse charge, 0 %).
+    /// </summary>
+    public static bool PriceIncludesVat(BillingTier tier) => tier != BillingTier.Business;
+
+    /// <summary>
+    /// The unpaid invoice the subscription is waiting for (<see cref="Subscription.PaymentFailedAt"/>), only while the
+    /// subscription runs; null otherwise (also for a stale value on an ended row).
+    /// </summary>
+    public static DateTime? OpenPaymentFailure(Subscription subscription)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        return IsRunning(subscription.Status) ? subscription.PaymentFailedAt : null;
+    }
+
+    /// <summary>The provider's hosted invoice URL when it is an absolute <c>https</c> URL (shown and e-mailed as a link), else null.</summary>
+    public static string? SafePayUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? uri.AbsoluteUri : null;
+
+    /// <summary>Forgets a failed payment (the invoice was paid, or the subscription ended or was withdrawn). True when something changed.</summary>
+    public static bool ClearPaymentFailure(Subscription subscription)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        if (subscription.PaymentFailedAt is null && subscription.PaymentFailedInvoiceId is null)
+        {
+            return false;
+        }
+
+        subscription.PaymentFailedAt = null;
+        subscription.PaymentFailedInvoiceId = null;
+        return true;
+    }
 }
 
 /// <summary>Who may buy a plan, shared by the quote and the checkout.</summary>

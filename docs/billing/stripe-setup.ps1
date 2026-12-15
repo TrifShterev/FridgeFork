@@ -2,9 +2,14 @@
 #   3 products (Pro, Premium, Business) and, per price region (eu = Europe, bg = Bulgaria):
 #   Pro / Premium monthly + yearly (recurring) and yearly prepaid (one-time, MobilePay / bank transfer, mode=payment);
 #   Business monthly + yearly per kitchen (recurring, quantity = kitchens). The onboarding fee is invoiced separately.
-# Every price is VAT-INCLUSIVE (tax_behavior=inclusive): the buyer pays exactly the listed amount, Stripe Tax works the VAT out.
-# Idempotent: prices are found by lookup key, products by metadata[ff_tier]. An existing price whose amount, interval or
-# tax behaviour differs from this list stops the script (Stripe prices are immutable: archive it and rerun).
+# Pro and Premium prices are VAT-INCLUSIVE (tax_behavior=inclusive): the buyer pays exactly the listed amount, Stripe Tax
+# works the VAT out. Business prices are VAT-EXCLUSIVE (tax_behavior=exclusive; decision L of 2026-12-15): the listed price
+# per kitchen is net and Stripe Tax adds the VAT where it applies (FI +25.5 %; EU company with a VAT id: reverse charge 0 %).
+# Idempotent: prices are found by lookup key, products by metadata[ff_tier]. An existing price whose amount or interval
+# differs from this list stops the script (Stripe prices are immutable: archive it and rerun). A business_* price that is
+# still tax-inclusive (made before 2026-12-15) is replaced: Stripe cannot change tax_behavior, so a new exclusive price is
+# created, the lookup key moves to it (transfer_lookup_key=true) and the old price is archived. Subscriptions already on
+# an old price keep it until they are moved or end; the script lists them.
 #
 #   powershell -File docs/billing/stripe-setup.ps1                       # test mode (sandbox)
 #   powershell -File docs/billing/stripe-setup.ps1 -ArchiveOld            # also deactivate the pre-2026-12 tax-exclusive prices
@@ -37,21 +42,49 @@ function Get-Product([string]$tier, [string]$name, [string]$description, [string
         '-d', "tax_code=$taxCode", '-d', "metadata[ff_tier]=$tier")
 }
 
+# Business (B2B) prices are net; Pro and Premium (consumers) include VAT.
+function Get-TaxBehavior([string]$lookupKey) {
+    if ($lookupKey -like 'business_*') { return 'exclusive' }
+    return 'inclusive'
+}
+
+function New-Price([string]$product, [string]$lookupKey, [int]$cents, [string]$interval, [string]$taxBehavior) {
+    # transfer_lookup_key=true moves the key from an older price (the one being replaced) to the new one.
+    $priceArgs = @('prices', 'create', '-d', "product=$product", '-d', 'currency=eur', '-d', "unit_amount=$cents",
+        '-d', "tax_behavior=$taxBehavior", '-d', "lookup_key=$lookupKey", '-d', 'transfer_lookup_key=true',
+        '-d', "metadata[ff_plan]=$lookupKey")
+    if ($interval) { $priceArgs += @('-d', "recurring[interval]=$interval") }
+    return Invoke-Stripe $priceArgs
+}
+
 function Get-Price([string]$product, [string]$lookupKey, [int]$cents, [string]$interval) {
+    $expectedTax = Get-TaxBehavior $lookupKey
     $found = Invoke-Stripe @('prices', 'list', '-d', "lookup_keys[]=$lookupKey", '-d', 'active=true')
     if ($found.data.Count -gt 0) {
         $p = $found.data[0]
         $foundInterval = if ($p.recurring) { $p.recurring.interval } else { $null }
-        if ($p.unit_amount -ne $cents -or $p.tax_behavior -ne 'inclusive' -or $foundInterval -ne ($(if ($interval) { $interval } else { $null }))) {
-            throw "Price $lookupKey ($($p.id)) is $($p.unit_amount) $($p.tax_behavior) $foundInterval, expected $cents inclusive $interval. Archive it and rerun."
+        if ($p.unit_amount -ne $cents -or $foundInterval -ne ($(if ($interval) { $interval } else { $null }))) {
+            throw "Price $lookupKey ($($p.id)) is $($p.unit_amount) $($p.tax_behavior) $foundInterval, expected $cents $expectedTax $interval. Archive it and rerun."
         }
-        return $p
+        if ($p.tax_behavior -eq $expectedTax) { return $p }
+        if ($expectedTax -ne 'exclusive') {
+            throw "Price $lookupKey ($($p.id)) is $($p.tax_behavior), expected $expectedTax. Archive it and rerun."
+        }
+
+        # A business_* price from before 2026-12-15 (tax-inclusive): Stripe cannot change tax_behavior, so create the
+        # exclusive price (the lookup key moves to it) and archive the old one.
+        $new = New-Price $product $lookupKey $cents $interval $expectedTax
+        Invoke-Stripe @('prices', 'update', $p.id, '-d', 'active=false') | Out-Null
+        Write-Host "replaced $lookupKey $($p.id) ($($p.tax_behavior), archived) with $($new.id) ($expectedTax)"
+        foreach ($status in 'active', 'trialing', 'past_due', 'unpaid') {
+            $subs = Invoke-Stripe @('subscriptions', 'list', '-d', "price=$($p.id)", '-d', "status=$status", '-d', 'limit=100')
+            foreach ($s in $subs.data) {
+                Write-Host "  subscription $($s.id) ($status) is still on the old tax-inclusive price $($p.id): move or cancel it"
+            }
+        }
+        return $new
     }
-    $priceArgs = @('prices', 'create', '-d', "product=$product", '-d', 'currency=eur', '-d', "unit_amount=$cents",
-        '-d', 'tax_behavior=inclusive', '-d', "lookup_key=$lookupKey", '-d', 'transfer_lookup_key=true',
-        '-d', "metadata[ff_plan]=$lookupKey")
-    if ($interval) { $priceArgs += @('-d', "recurring[interval]=$interval") }
-    return Invoke-Stripe $priceArgs
+    return New-Price $product $lookupKey $cents $interval $expectedTax
 }
 
 $pro = Get-Product 'pro' 'FridgeFork Pro' 'More spins, saved recipes, cookbooks, the meal planner and SnapMyFridge.' 'txcd_10103000'

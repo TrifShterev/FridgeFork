@@ -61,6 +61,15 @@ public sealed record BillingOptions
 
     /// <summary>The plan expiry of an auto-renewing period that ends at <paramref name="periodEndUtc"/>.</summary>
     public DateTime AutoRenewAccessUntil(DateTime periodEndUtc) => periodEndUtc.AddDays(Math.Clamp(AccessGraceDays, 0, 14));
+
+    /// <summary>
+    /// The plan expiry (<c>ProExpiresAt</c> / <c>BusinessExpiresAt</c>) of <paramref name="subscription"/>'s period (or trial)
+    /// ending at <paramref name="periodEndUtc"/>: + <see cref="AccessGraceDays"/> only while it will renew
+    /// (<see cref="BillingPlans.WillRenew"/>), because the grace only covers a late renewal payment. A cancelled subscription
+    /// (also a cancelled trial) or a prepaid year ends exactly at <paramref name="periodEndUtc"/>.
+    /// </summary>
+    public DateTime AccessUntil(Domain.Billing.Subscription subscription, DateTime periodEndUtc) =>
+        BillingPlans.WillRenew(subscription) ? AutoRenewAccessUntil(periodEndUtc) : periodEndUtc;
 }
 
 /// <summary>The billing background job (<c>BillingJobsWorker</c>).</summary>

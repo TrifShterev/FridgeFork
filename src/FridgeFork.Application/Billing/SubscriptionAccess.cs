@@ -68,6 +68,48 @@ public sealed partial class SubscriptionAccess(
     }
 
     /// <summary>
+    /// Moves the end of the plan the subscription already gave (<c>ProExpiresAt</c>) to <paramref name="accessUntilUtc"/>:
+    /// the exact period end when the renewal is stopped, period end + grace when it is turned back on
+    /// (<see cref="BillingOptions.AccessUntil"/>). Never grants anything: only an account whose <b>stored</b> level is the
+    /// subscription's tier (and that is not deleted, staff or a company member) is changed, and only when the expiry
+    /// differs. Organization subscriptions are left alone (<see cref="OrganizationBillingSync"/>). Audited as
+    /// <c>billing.access-end-changed</c>.
+    /// </summary>
+    public async Task AdjustAccessEndAsync(Subscription subscription, DateTime accessUntilUtc, string reason, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        if (subscription.OrganizationId is not null || subscription.ServiceStartedAt is null)
+        {
+            return;
+        }
+
+        var account = await users.FindAsync(subscription.UserId, cancellationToken);
+        var level = BillingPlans.LevelOf(subscription.Tier);
+        if (account is null || account.IsDeleted || account.IsOrganizationMember || account.Level != level
+            || account.ProExpiresAt is not { } before || before == accessUntilUtc)
+        {
+            return;
+        }
+
+        _ = await users.SetRoleAsync(subscription.UserId, level, accessUntilUtc, clearPlanRequest: false, cancellationToken);
+        await audit.WriteAsync(
+            new AuditEntry(
+                null,
+                AuditActions.BillingAccessEndChanged,
+                "User",
+                subscription.UserId.ToString(),
+                null,
+                Details(new()
+                {
+                    ["subscriptionId"] = subscription.Id,
+                    ["proExpiresAtBefore"] = Utc.From(before),
+                    ["proExpiresAt"] = Utc.From(accessUntilUtc),
+                    ["reason"] = reason,
+                })),
+            cancellationToken);
+    }
+
+    /// <summary>
     /// Removes the paid role (back to User, no expiry) when the account's stored level is still a paid one (Pro / Premium).
     /// Admin+ and accounts that are gone are left alone. Audited as <c>billing.access-ended</c>.
     /// </summary>
@@ -190,10 +232,54 @@ public sealed partial class SubscriptionAccess(
     }
 
     /// <summary>
-    /// Sends the trial-ending reminder (<see cref="TrialEndingEmail"/>) to the subscription's account (for a Business
-    /// subscription: the company admin who bought it); failures are logged, never thrown.
+    /// Sends the failed-payment notice (<see cref="PaymentFailedEmail"/>) to the subscription's account (for a Business
+    /// subscription: the company admin who bought it, as the trial-ending reminder) in the account's language: the plan, the
+    /// open <paramref name="amount"/>, the automatic retry, the link to pay the open invoice (<paramref name="payUrl"/>, the
+    /// provider's hosted page; else the Plan page, or the Company page for Business) and that the plan ends if the payment
+    /// cannot be collected. Failures are logged, never thrown (the webhook never fails because of an e-mail).
     /// </summary>
-    public async Task SendTrialEndingAsync(Subscription subscription, DateTime trialEndsAtUtc, decimal amountGross, string currency, CancellationToken cancellationToken)
+    public async Task SendPaymentFailedAsync(Subscription subscription, decimal amount, string currency, string? payUrl, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        var baseUrl = app.NormalizedBaseUrl();
+        var account = await accounts.FindByIdAsync(subscription.UserId, cancellationToken);
+        if (baseUrl is null || account is null)
+        {
+            LogPaymentFailedSkipped(logger, subscription.Id);
+            return;
+        }
+
+        var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
+        var language = account.PreferredLanguage ?? consent?.Language ?? Language.En;
+        var accountUrl = subscription.OrganizationId is null
+            ? $"{baseUrl}/{language.ToCode()}/account?tab=plan"
+            : $"{baseUrl}/{language.ToCode()}/company";
+        try
+        {
+            await email.SendAsync(
+                PaymentFailedEmail.Create(
+                    account.Email,
+                    language,
+                    subscription.Tier,
+                    amount,
+                    currency,
+                    payUrl,
+                    accountUrl,
+                    BillingPlans.ContractRef(subscription.Id)),
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogPaymentFailedEmailFailed(logger, ex, subscription.Id);
+        }
+    }
+
+    /// <summary>
+    /// Sends the trial-ending reminder (<see cref="TrialEndingEmail"/>) to the subscription's account (for a Business
+    /// subscription: the company admin who bought it); failures are logged, never thrown. <paramref name="amount"/> is the
+    /// list price × quantity: incl. VAT for Pro / Premium, excl. VAT for Business.
+    /// </summary>
+    public async Task SendTrialEndingAsync(Subscription subscription, DateTime trialEndsAtUtc, decimal amount, string currency, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
         var baseUrl = app.NormalizedBaseUrl();
@@ -215,7 +301,7 @@ public sealed partial class SubscriptionAccess(
                     subscription.Tier,
                     subscription.Period,
                     trialEndsAtUtc,
-                    amountGross,
+                    amount,
                     currency,
                     BillingPlans.ContractRef(subscription.Id),
                     options.Withdrawal.ResolveTimeZone(),
@@ -259,6 +345,12 @@ public sealed partial class SubscriptionAccess(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Cancellation e-mail failed for {SubscriptionId}")]
     private static partial void LogCancellationFailed(ILogger logger, Exception exception, Guid subscriptionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed-payment e-mail not sent for {SubscriptionId}: no web base URL or no account")]
+    private static partial void LogPaymentFailedSkipped(ILogger logger, Guid subscriptionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Failed-payment e-mail failed for {SubscriptionId}")]
+    private static partial void LogPaymentFailedEmailFailed(ILogger logger, Exception exception, Guid subscriptionId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trial-ending e-mail failed for {SubscriptionId}")]
     private static partial void LogTrialEndingFailed(ILogger logger, Exception exception, Guid subscriptionId);

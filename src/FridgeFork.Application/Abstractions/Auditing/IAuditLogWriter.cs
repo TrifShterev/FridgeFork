@@ -85,6 +85,13 @@ public static class AuditActions
     /// <summary>A subscription ended at the provider and the paid role was removed (actor null; details: subscription, reason).</summary>
     public const string BillingAccessEnded = "billing.access-ended";
 
+    /// <summary>
+    /// The end of a running paid plan moved because the renewal was stopped or turned back on (actor null; details:
+    /// subscription, expiry before and after, reason <c>canceled</c> / <c>resumed</c>): a cancelled subscription ends exactly
+    /// at the period end, a renewing one keeps the late-payment grace.
+    /// </summary>
+    public const string BillingAccessEndChanged = "billing.access-end-changed";
+
     /// <summary>A user stopped the renewal of their subscription (details: subscription, access until).</summary>
     public const string BillingSubscriptionCanceled = "billing.subscription-canceled";
 
@@ -117,6 +124,13 @@ public static class AuditActions
 
     /// <summary>A prepaid trial ended unpaid (actor null; details: subscription, trial end).</summary>
     public const string BillingTrialLapsed = "billing.trial-lapsed";
+
+    /// <summary>
+    /// A renewal or first invoice (also the first charge after a free trial, or a Business kitchen proration) could not be
+    /// charged; the provider retries (actor null; details: invoice id, amount, currency, organization). Once per failed
+    /// invoice: the provider's retries of the same invoice are not audited again.
+    /// </summary>
+    public const string BillingPaymentFailed = "billing.payment-failed";
 
     /// <summary>A SuperAdmin sent an organization's company admin a Business checkout link (details: kitchens, period, region).</summary>
     public const string BusinessCheckoutSent = "organizations.business-checkout-sent";

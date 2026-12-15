@@ -52,6 +52,28 @@ public sealed class PlanRegionTests(SqlServerFixture database) : AccountTestBase
         plans.TryGetProperty("canWebSearch", out _).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("?lang=bg")]
+    public async Task OnlyTheBusinessPrices_AreListedExcludingVat(string query)
+    {
+        await StartAccountAsync();
+
+        var plans = await PlansAsync(query);
+
+        foreach (var name in new[] { "proMonthly", "proYearly", "premiumMonthly", "premiumYearly" })
+        {
+            plans.GetProperty(name).GetProperty("taxInclusive").GetBoolean().ShouldBeTrue(name);
+        }
+
+        foreach (var name in new[] { "businessMonthly", "businessYearly" })
+        {
+            plans.GetProperty(name).GetProperty("taxInclusive").GetBoolean().ShouldBeFalse(name);
+        }
+
+        plans.GetProperty("pricesIncludeVat").GetBoolean().ShouldBeTrue("kept for Pro and Premium");
+    }
+
     [Fact]
     public async Task Plans_ReportTheLimitsOfEveryPlan_IncludingBusiness()
     {

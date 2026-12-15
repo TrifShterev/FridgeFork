@@ -255,4 +255,10 @@
   <data name="Detail.TaxNotConfigured" xml:space="preserve">
     <value>Taxes for this purchase cannot be calculated right now. Nothing was charged; please try again later.</value>
   </data>
+  <data name="Title.BillingCountryUnsupported" xml:space="preserve">
+    <value>We cannot bill this country.</value>
+  </data>
+  <data name="Detail.BillingCountryUnsupported" xml:space="preserve">
+    <value>The payment service cannot calculate the tax for the selected billing country. Choose the country of your billing address, or another country. Nothing was charged.</value>
+  </data>
 </root>

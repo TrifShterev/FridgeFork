@@ -267,3 +267,67 @@ describe('Account Plan tab: a plan managed by the company', () => {
     dc('account-plan-cancel').should('exist');
   });
 });
+
+describe('Account Plan tab: checkout wording, the trial notes and the "active until" line', () => {
+  const stubSubscription = (subscription: Record<string, unknown> | null) =>
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/subscription' }, { body: { subscription, payments: [], refunds: [], checkoutEnabled: true } }).as('mySubscription');
+
+  it('checkout on: the section says "Choose a plan" with the pay-securely lead (trial sentence while unused) and links to checkout', () => {
+    stubSubscription(null);
+    mountPlan(FREE_USER, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+
+    dc('account-plan-choose').should('contain.text', t('en', 'account.plan.chooseCheckout')).and('contain.text', t('en', 'account.plan.chooseCheckoutLeadTrial'));
+    dc('account-plan-choose').should('not.contain.text', t('en', 'account.plan.chooseLead'));
+    dc('account-plan-subscribe').should('have.attr', 'href').and('include', '/en/checkout');
+    dc('account-plan-request').should('not.exist');
+  });
+
+  it('checkout on and the trial already used: the lead drops the trial sentence and the cards show no trial note', () => {
+    stubSubscription(null);
+    mountPlan({ ...FREE_USER, trialUsedAt: '2026-12-01T10:00:00Z' }, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+
+    dc('account-plan-choose').should('contain.text', t('en', 'account.plan.chooseCheckoutLead')).and('not.contain.text', t('en', 'account.plan.chooseCheckoutLeadTrial'));
+    dc('account-plan-pro-yearly-price').should('be.visible');
+    dc('account-plan-trial').should('not.exist');
+  });
+
+  it('checkout off: "Request a plan", the manual lead and the request button', () => {
+    stubSubscription(null);
+    mountPlan(FREE_USER, 'en', { ...PLANS, checkoutEnabled: false });
+    cy.wait('@getPlans');
+
+    dc('account-plan-choose').should('contain.text', t('en', 'account.plan.choose')).and('contain.text', t('en', 'account.plan.chooseLead'));
+    dc('account-plan-request').should('be.visible');
+    dc('account-plan-subscribe').should('not.exist');
+  });
+
+  it('trialUsedAt null and no subscription: the trial notes are shown on the cards', () => {
+    stubSubscription(null);
+    mountPlan(FREE_USER, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+    cy.wait('@mySubscription');
+
+    dc('account-plan-trial').should('have.length.greaterThan', 0).first().should('have.text', t('en', 'plans.trialNote', { count: 7 }));
+  });
+
+  it('trialUsedAt set: the trial notes are hidden', () => {
+    stubSubscription(null);
+    mountPlan({ ...FREE_USER, trialUsedAt: '2026-12-01T10:00:00Z' }, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+    cy.wait('@mySubscription');
+
+    dc('account-plan-pro-yearly-price').should('be.visible');
+    dc('account-plan-trial').should('not.exist');
+  });
+
+  it('a Premium member reads "Your plan is active until ..."', () => {
+    stubSubscription(null);
+    mountPlan(PREMIUM_USER);
+
+    dc('account-plan-until').should('be.visible').and('contain.text', '2027');
+    dc('account-plan-until').invoke('text').should('match', /^Your plan is active until .*2027\.$/);
+    dc('account-plan-until').should('not.contain.text', 'Pro is active');
+  });
+});

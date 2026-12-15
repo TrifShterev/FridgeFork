@@ -2,8 +2,9 @@
 // checkout" (validation, request body, the sent link dialog), change kitchens, and cancel at the period end with its
 // confirmation; a server refusal (409 organization-subscription) is shown. Stubbed network. Owner: qa-test.
 import { createElement } from 'react';
+import { formatDate } from '../../src/ui/format';
 import { OrganizationBusinessSection } from '../../src/features/admin/organizations/OrganizationBusinessSection';
-import { problemResponse, SUPER_ADMIN_USER } from '../support/accountFixtures';
+import { money, problemResponse, SUPER_ADMIN_USER } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { t } from '../support/i18n';
 import { endSession, mountConnected } from '../support/mountConnected';
@@ -42,11 +43,16 @@ const NONE = {
   trialEndsAt: null,
   currentPeriodEnd: null,
   nextAmount: null,
+  nextAmountNet: null,
+  nextVatAmount: null,
+  paymentFailedAt: null,
+  payInvoiceUrl: null,
   currency: 'EUR',
   cancelAtPeriodEnd: false,
+  reverseCharge: false,
 };
 
-const ACTIVE = { ...NONE, plan: 'business', kitchens: 3, active: true, subscriptionId: '33333333-3333-3333-3333-333333333333', status: 'trialing', period: 'monthly', trialEndsAt: '2026-12-20T00:00:00Z', nextAmount: 299.97 };
+const ACTIVE = { ...NONE, plan: 'business', kitchens: 3, active: true, subscriptionId: '33333333-3333-3333-3333-333333333333', status: 'trialing', period: 'monthly', trialEndsAt: '2026-12-20T00:00:00Z', nextAmountNet: 299.97, nextVatAmount: 56.99, nextAmount: 356.96 };
 
 function mountSection(business: Record<string, unknown>) {
   cy.intercept({ method: 'GET', pathname: `${BASE}/business` }, { body: business }).as('business');
@@ -72,7 +78,7 @@ describe('Organization Business section', () => {
 
     dc('admin-org-business-kitchens').should('contain.text', '3');
     dc('admin-org-business-trial').should('exist');
-    dc('admin-org-business-next').should('contain.text', '299.97');
+    dc('admin-org-business-next').should('contain.text', '356.96');
     dc('admin-org-business-kitchens-change').should('be.enabled');
     dc('admin-org-business-cancel').should('be.enabled');
   });
@@ -108,7 +114,7 @@ describe('Organization Business section: Send Business checkout', () => {
         kitchens: 3,
         period: 'monthly',
         region: 'europe',
-        unitGross: 99.99,
+        unitNet: 99.99,
         currency: 'EUR',
         trialDays: 7,
         checkoutUrl: 'https://fridgefork.test/api/v1/billing/business-checkout?token=abc',
@@ -125,7 +131,7 @@ describe('Organization Business section: Send Business checkout', () => {
     cy.wait('@send').its('request.body').should('deep.include', { kitchens: 3, period: 'monthly' });
     dc('admin-org-business-sent').should('be.visible');
     dc('admin-org-business-sent-text').should('contain.text', 'businessadmin@e2e.fridgefork.test');
-    dc('admin-org-business-sent-offer').should('contain.text', '3');
+    dc('admin-org-business-sent-offer').should('contain.text', '3').and('contain.text', '99.99').and('contain.text', 'excl. VAT').and('not.contain.text', 'incl. VAT');
     dc('admin-org-business-sent-link').should('not.exist');
     dc('admin-org-business-sent-close').click();
     dc('admin-org-business-send-dialog').should('not.be.visible');
@@ -185,7 +191,7 @@ describe('Organization Business section: the link when no e-mail went out', () =
         kitchens: 2,
         period: 'yearly',
         region: 'bulgaria',
-        unitGross: 599,
+        unitNet: 599,
         currency: 'EUR',
         trialDays: 7,
         checkoutUrl: 'https://fridgefork.test/api/v1/billing/business-checkout?token=abc',
@@ -201,5 +207,80 @@ describe('Organization Business section: the link when no e-mail went out', () =
 
     cy.wait('@send');
     dc('admin-org-business-sent-link').should('have.value', 'https://fridgefork.test/api/v1/billing/business-checkout?token=abc');
+  });
+});
+
+describe('Organization Business section: reverse charge and the trial tag', () => {
+  it('reverseCharge false: the next-charge tag says "incl. VAT"', () => {
+    mountSection({ ...ACTIVE, reverseCharge: false });
+
+    dc('admin-org-business-next').should('contain.text', '356.96').and('contain.text', 'incl. VAT').and('not.contain.text', 'reverse charge');
+  });
+
+  it('reverseCharge true: the next-charge tag says excl. VAT (reverse charge), no "incl. VAT"', () => {
+    mountSection({ ...ACTIVE, reverseCharge: true });
+
+    dc('admin-org-business-next').should('have.text', t('en', 'admin.organizations.business.nextAmountReverse', { amount: money('en', 356.96) })).and('not.contain.text', 'incl. VAT');
+  });
+
+  it('trialEndsAt null hides the trial tag', () => {
+    mountSection({ ...ACTIVE, status: 'active', trialEndsAt: null, reverseCharge: false });
+
+    dc('admin-org-business-kitchens').should('exist');
+    dc('admin-org-business-trial').should('not.exist');
+  });
+});
+
+describe('Organization Business section: the next-charge tag wording', () => {
+  it('no VAT amount known: the net amount, excl. VAT', () => {
+    mountSection({ ...ACTIVE, nextAmountNet: 299.97, nextVatAmount: null, nextAmount: 299.97, reverseCharge: false });
+
+    dc('admin-org-business-next').should('have.text', t('en', 'admin.organizations.business.nextAmountNet', { amount: money('en', 299.97) })).and('not.contain.text', 'incl. VAT');
+  });
+
+  it('a VAT amount of 0: no VAT (reverse charge) with the total', () => {
+    mountSection({ ...ACTIVE, nextAmountNet: 299.97, nextVatAmount: 0, nextAmount: 299.97, reverseCharge: false });
+
+    dc('admin-org-business-next').should('have.text', t('en', 'admin.organizations.business.nextAmountReverse', { amount: money('en', 299.97) }));
+  });
+
+  it('both amounts null: no next-charge tag', () => {
+    mountSection({ ...ACTIVE, nextAmountNet: null, nextVatAmount: null, nextAmount: null });
+
+    dc('admin-org-business-kitchens').should('exist');
+    dc('admin-org-business-next').should('not.exist');
+  });
+});
+
+describe('Organization Business section: a failed payment', () => {
+  const failed = (over: Record<string, unknown> = {}) =>
+    mountSection({ ...ACTIVE, status: 'active', paymentFailedAt: '2026-12-14T10:00:00Z', payInvoiceUrl: 'https://pay.example.test/invoice/in_1', ...over });
+
+  it('shows the message with the date and an external link to the open invoice', () => {
+    failed();
+
+    dc('admin-org-business-payment-failed').should('be.visible').and('contain.text', t('en', 'admin.organizations.business.paymentFailed', { date: formatDate('en', '2026-12-14T10:00:00Z') }));
+    dc('admin-org-business-pay-invoice')
+      .should('have.attr', 'href', 'https://pay.example.test/invoice/in_1')
+      .and('have.attr', 'target', '_blank')
+      .and('have.attr', 'rel', 'noopener noreferrer')
+      .and('have.text', t('en', 'admin.organizations.business.payInvoice'));
+  });
+
+  [null, 'http://pay.example.test/invoice/in_1', 'ftp://pay.example.test/in_1'].forEach((url) => {
+    it(`${String(url)} as the pay URL: the message without a link`, () => {
+      failed({ payInvoiceUrl: url });
+
+      dc('admin-org-business-payment-failed').should('be.visible');
+      dc('admin-org-business-pay-invoice').should('not.exist');
+    });
+  });
+
+  it('paymentFailedAt null: no message', () => {
+    failed({ paymentFailedAt: null, payInvoiceUrl: null });
+
+    dc('admin-org-business-kitchens').should('exist');
+    dc('admin-org-business-payment-failed').should('not.exist');
+    dc('admin-org-business-pay-invoice').should('not.exist');
   });
 });

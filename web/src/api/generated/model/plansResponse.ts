@@ -21,7 +21,10 @@ export interface PlansResponse {
      * Bulgaria), else Europe.
      */
   region: PriceRegion;
-  /** Always true: show "incl. VAT"; the checkout charges exactly these amounts. */
+  /**
+     * Always true: the <b>Pro and Premium</b> prices include VAT (show "incl. VAT"; the checkout charges exactly these amounts).
+     * Business prices exclude VAT: read each price's `taxInclusive`.
+     */
   pricesIncludeVat: boolean;
   /** The free trial of every paid plan, in days ("7 days free, then …"). */
   trialDays: number;

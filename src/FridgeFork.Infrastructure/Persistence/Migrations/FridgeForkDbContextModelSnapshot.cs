@@ -677,6 +677,15 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OrganizationId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("PaymentFailedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentFailedInvoiceId")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.Property<string>("PaymentMethodType")
                         .IsRequired()
                         .HasMaxLength(24)

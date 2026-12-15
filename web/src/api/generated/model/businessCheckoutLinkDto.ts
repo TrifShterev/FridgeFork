@@ -24,8 +24,11 @@ export interface BusinessCheckoutLinkDto {
   period: BillingPeriod;
   /** The price list (from the organization's country: `BG` → `bulgaria`, else `europe`). */
   region: PriceRegion;
-  /** The list price of one kitchen per period. */
-  unitGross: number;
+  /**
+     * The list price of one kitchen per period, <b>excl. VAT</b> (Business prices are net: VAT is added where it applies, e.g.
+     * Finland 25.5 %; an EU company with a valid VAT id pays no VAT, reverse charge). Show it as "excl. VAT".
+     */
+  unitNet: number;
   /** ISO 4217. */
   currency: string;
   /** The free trial of this offer, or 0 (the organization had a Business trial before). */

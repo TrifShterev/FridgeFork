@@ -1,0 +1,16 @@
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width) solid var(--ff-color-danger);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-ink);
+}
+
+.text {
+  margin: 0;
+  font-weight: var(--ff-weight-semibold);
+}
