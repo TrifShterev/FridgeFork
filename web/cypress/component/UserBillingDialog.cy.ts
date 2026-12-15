@@ -78,7 +78,7 @@ describe('Admin billing dialog: the refund form', () => {
 
     dc('admin-billing-refund-submit').click();
 
-    dc('admin-billing-refund-error').should('be.visible');
+    dc('admin-billing-refund-error').scrollIntoView().should('be.visible');
     cy.get('@refund').should('not.have.been.called');
   });
 
@@ -91,6 +91,6 @@ describe('Admin billing dialog: the refund form', () => {
     dc('admin-billing-refund-submit').click();
     cy.wait('@refund');
 
-    dc('admin-billing-refund-error').should('contain.text', '12.34');
+    dc('admin-billing-refund-error').scrollIntoView().should('contain.text', '12.34').and('be.visible');
   });
 });
