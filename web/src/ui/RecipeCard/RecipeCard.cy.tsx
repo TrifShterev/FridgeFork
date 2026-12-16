@@ -17,15 +17,20 @@ describe('RecipeCard source link', () => {
     });
   }
 
-  it('a web card uses the nofollow ugc link', () => {
-    mountApp('en', <RecipeCard title="Soup" href="/en/recipes/soup" course="main" isWebRecipe sourceUrl="https://example.com/soup" />);
+  it('a user recipe in another language shows the "Automatically translated" tag, and a card without the flag does not', () => {
+    mountApp('en', <RecipeCard title="Soup" href="/en/recipes/soup" course="main" isMachineTranslated />);
 
-    cy.get('[data-cy="recipe-card-source"]')
-      .should('have.attr', 'rel', 'noopener noreferrer nofollow ugc')
-      .and('contain.text', t('en', 'tags.source'));
+    cy.get('[data-cy="recipe-card-tag-translated"]').should('contain.text', t('en', 'tags.autoTranslated'));
   });
 
-  it('a card that is neither a web recipe nor a catalogue source shows no source link', () => {
+  it('a card without the machine-translation flag shows no translated tag', () => {
+    mountApp('en', <RecipeCard title="Soup" href="/en/recipes/soup" course="main" />);
+
+    cy.get('[data-cy="recipe-card"]').should('be.visible');
+    cy.get('[data-cy="recipe-card-tag-translated"]').should('not.exist');
+  });
+
+  it('only a catalogue card shows a source link (a web-kind or default card shows none)', () => {
     mountApp('en', <RecipeCard title="Soup" href="/en/recipes/soup" course="main" sourceUrl={SOURCE} />);
 
     cy.get('[data-cy="recipe-card"]').should('be.visible');

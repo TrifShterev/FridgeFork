@@ -30,4 +30,13 @@ public class Organization
     public DateTime? DeactivatedAt { get; set; }
 
     public Guid? DeactivatedBy { get; set; }
+
+    /// <summary>The organization's paid plan.</summary>
+    public OrganizationPlan Plan { get; set; } = OrganizationPlan.None;
+
+    /// <summary>Paid kitchens (seats) of the Business plan; null when there is none.</summary>
+    public int? BusinessKitchens { get; set; }
+
+    /// <summary>When the Business plan ends (UTC); null for none or no expiry.</summary>
+    public DateTime? BusinessExpiresAt { get; set; }
 }

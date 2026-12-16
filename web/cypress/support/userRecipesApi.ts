@@ -140,7 +140,7 @@ export interface AdminTranslation {
 export interface AdminRecipe {
   id: string;
   slug: string;
-  origin: 'catalogue' | 'web' | 'user';
+  origin: 'catalogue' | 'user';
   sourceLang: Lang;
   visibility: 'private' | 'pending' | 'public' | 'rejected';
   authorId: string | null;

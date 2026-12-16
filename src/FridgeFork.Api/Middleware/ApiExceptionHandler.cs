@@ -83,6 +83,7 @@ internal sealed partial class ApiExceptionHandler(
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
                 ProblemMessages.TitleTranslationFailed, ProblemMessages.DetailTranslationFailed),
             PaymentTaxNotConfiguredException => TaxNotConfigured(extensions),
+            PaymentCountryUnsupportedException => CountryUnsupported(extensions),
             PaymentProviderException => PaymentProvider(extensions),
             RefundExceedsRemainingException exceeds => RefundExceeds(exceeds, extensions),
             WebhookSignatureException => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
@@ -377,6 +378,14 @@ internal sealed partial class ApiExceptionHandler(
         return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TaxNotConfigured, ProblemMessages.TitleTaxNotConfigured, ProblemMessages.DetailTaxNotConfigured);
     }
 
+    /// <summary>The provider cannot tax or bill the chosen billing country (a user fix: pick another country). Nothing was charged.</summary>
+    private static (int, string, string, string?) CountryUnsupported(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = BillingProblemCodes.BillingCountryUnsupported;
+        return (StatusCodes.Status400BadRequest, ProblemTypes.BillingCountryUnsupported,
+            ProblemMessages.TitleBillingCountryUnsupported, ProblemMessages.DetailBillingCountryUnsupported);
+    }
+
     private static (int, string, string, string?) RefundExceeds(RefundExceedsRemainingException exceeds, Dictionary<string, object?> extensions)
     {
         extensions["code"] = BillingProblemCodes.RefundExceedsRemaining;
@@ -397,6 +406,11 @@ internal sealed partial class ApiExceptionHandler(
             FridgeProblemCodes.FridgeNameTaken => ProblemMessages.TitleFridgeNameTaken,
             FridgeProblemCodes.MainFridge => ProblemMessages.TitleMainFridge,
             RatingProblemCodes.RatingOwnRecipe => ProblemMessages.TitleRatingOwnRecipe,
+            BillingProblemCodes.OrganizationSubscription => ProblemMessages.TitleOrganizationSubscription,
+            BillingProblemCodes.NoCompanyAdmin => ProblemMessages.TitleNoCompanyAdmin,
+            BillingProblemCodes.BusinessSubscriptionExists => ProblemMessages.TitleBusinessSubscriptionExists,
+            BillingProblemCodes.NoBusinessSubscription => ProblemMessages.TitleNoBusinessSubscription,
+            BillingProblemCodes.OrganizationInactive => ProblemMessages.TitleOrganizationInactive,
             _ => ProblemMessages.TitleConflict,
         };
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);

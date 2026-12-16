@@ -273,7 +273,6 @@ internal static class AiOptionScenarios
             BulkFallbackModel = "vendor/bulk-fallback",
             InstantModel = "vendor/instant-x",
             ClassificationModel = "vendor/classify-x",
-            WebSearchModel = "vendor/web-x",
             FallbackModel = "vendor/fallback-x",
             VisionModel = "vendor/vision-x",
             VisionFallbackModel = "vendor/vision-fallback",

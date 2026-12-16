@@ -67,7 +67,7 @@ public sealed class SeoPersistenceTests(SqlServerFixture database)
     {
         await database.ResetAsync(Token);
         var newerTranslation = NewRecipe("newer-translation", ContentSource.Kaggle, T0.AddDays(1), [T0, T0.AddDays(5), T0.AddDays(2)]);
-        var newerRecipe = NewRecipe("newer-recipe", ContentSource.Web, T0.AddDays(9), [T0, T0.AddDays(1), T0.AddDays(2)]);
+        var newerRecipe = NewRecipe("newer-recipe", ContentSource.User, T0.AddDays(9), [T0, T0.AddDays(1), T0.AddDays(2)]);
         var noTranslations = NewRecipe("no-translations", ContentSource.Admin, T0.AddDays(3), []);
         var gotvach = NewRecipe("gotvach", ContentSource.Gotvach, T0, [T0, T0, T0]);
         await using (var db = database.CreateDbContext())
@@ -85,7 +85,7 @@ public sealed class SeoPersistenceTests(SqlServerFixture database)
         all["newer-recipe"].UpdatedAt.ShouldBe(T0.AddDays(9));
         all["no-translations"].UpdatedAt.ShouldBe(T0.AddDays(3));
         all["newer-translation"].ContentSource.ShouldBe(ContentSource.Kaggle);
-        all["newer-recipe"].ContentSource.ShouldBe(ContentSource.Web);
+        all["newer-recipe"].ContentSource.ShouldBe(ContentSource.User);
         all["gotvach"].ContentSource.ShouldBe(ContentSource.Gotvach);
         some.Keys.OrderBy(k => k).ShouldBe(["newer-translation", "no-translations"]);
         some["newer-translation"].UpdatedAt.ShouldBe(T0.AddDays(5));

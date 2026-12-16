@@ -90,7 +90,8 @@ public sealed class CreateCompanyUserHandler(
     ICompanyDirectory directory,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    Users.PlansOptions? plans = null)
 {
     public async Task<CompanyUserDto> HandleAsync(CreateCompanyUserRequest request, CancellationToken cancellationToken)
     {
@@ -107,7 +108,9 @@ public sealed class CreateCompanyUserHandler(
                 null,
                 actor.OrganizationId,
                 CreatedBy: actor.ActorId,
-                EnforceCreatorLimit: true),
+                EnforceCreatorLimit: true,
+                CountryCode: Users.PriceRegions.NormalizeCountry(request.CountryCode),
+                PriceRegion: (plans ?? new Users.PlansOptions()).RegionForCountry(Users.PriceRegions.NormalizeCountry(request.CountryCode))),
             cancellationToken);
         var user = CompanyUserCreation.Require(result);
 
@@ -156,7 +159,9 @@ public sealed class ChangeCompanyUserPlanHandler(
         var updated = await users.SetRoleAsync(command.UserId, level, proExpiresAt: null, clearPlanRequest: true, cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
         var ended = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, command.UserId, now.UtcDateTime, cancellationToken);
-        await savedItems.SyncPlanAsync(command.UserId, level, now.UtcDateTime, cancellationToken);
+        // A Business organization keeps every member on the Business tier, whatever the member's own plan.
+        var syncLevel = new Users.EffectivePlan(level, actor.BusinessActiveAt(now)).FeatureLevel;
+        await savedItems.SyncPlanAsync(command.UserId, syncLevel, now.UtcDateTime, cancellationToken);
 
         await audit.WriteAsync(
             new AuditEntry(

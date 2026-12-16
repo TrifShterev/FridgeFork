@@ -24,9 +24,9 @@ namespace FridgeFork.Application.Companies;
 /// </summary>
 /// <param name="Actor">The acting company admin.</param>
 /// <param name="Account">The member.</param>
-/// <param name="Level">The member's effective level.</param>
+/// <param name="Plan">The member's effective plan (level, plus the Business tier of the company's active Business plan).</param>
 /// <param name="Tier">The member's plan limits.</param>
-internal sealed record CompanyMember(CompanyActor Actor, ManagedUser Account, RoleLevel Level, PlanTierLimits Tier)
+internal sealed record CompanyMember(CompanyActor Actor, ManagedUser Account, EffectivePlan Plan, PlanTierLimits Tier)
 {
     public Guid UserId => Account.Id;
 }
@@ -53,14 +53,14 @@ public sealed class CompanyMemberResolver(
             CompanyAccess.EnsureCanWrite(actor, account);
         }
 
-        var now = timeProvider.GetUtcNow().UtcDateTime;
-        var level = CompanyAccess.EffectiveLevel(account, now);
-        if (level >= RoleLevel.User)
+        var now = timeProvider.GetUtcNow();
+        var plan = new EffectivePlan(CompanyAccess.EffectiveLevel(account, now.UtcDateTime), actor.BusinessActiveAt(now));
+        if (plan.Level >= RoleLevel.User)
         {
-            await savedItems.SyncPlanAsync(account.Id, level, now, cancellationToken);
+            await savedItems.SyncPlanAsync(account.Id, plan.FeatureLevel, now.UtcDateTime, cancellationToken);
         }
 
-        return new CompanyMember(actor, account, level, limits.For(level));
+        return new CompanyMember(actor, account, plan, limits.For(plan));
     }
 }
 

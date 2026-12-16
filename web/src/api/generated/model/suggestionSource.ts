@@ -14,5 +14,4 @@ export type SuggestionSource = typeof SuggestionSource[keyof typeof SuggestionSo
 
 export const SuggestionSource = {
   local: 'local',
-  web: 'web',
 } as const;

@@ -2,6 +2,7 @@ using FridgeFork.Api.Http;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.UserSubmissions;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Companies;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
@@ -41,6 +42,23 @@ internal static class CompanyEndpoints
             .WithDescription(
                 "The caller's organization: name, registry id, country and member counts, plus the caller's own seats: " +
                 "`userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).");
+
+        company.MapGet("/business", async (GetCompanyBusinessHandler handler, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+            .WithName("GetCompanyBusiness")
+            .WithSummary("My company's Business plan")
+            .WithDescription(
+                "The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and " +
+                "its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, " +
+                "`ended`, …), `period`, `trialEndsAt` (only while the free trial runs, else null), `currentPeriodEnd`, " +
+                "the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), " +
+                "`nextVatAmount` (the VAT from the payment provider's preview of the next invoice, 0 with reverse charge; " +
+                "null when unknown) and `nextAmount` (the total the next invoice charges; equals `nextAmountNet` when " +
+                "`nextVatAmount` is null: then say \"excl. VAT\"), `reverseCharge` (the latest paid invoice had no VAT), " +
+                "`currency`, and `paymentFailedAt` + `payInvoiceUrl` (a charge failed: the provider retries and access " +
+                "continues; show a message with the https link to pay the open invoice with another card, or the plain " +
+                "message when the link is null). All null fields when the company never had a subscription. " +
+                "FridgeFork changes kitchens and cancels on request: there are no self-service writes.");
 
         MapUsers(company.MapGroup("/users"));
         MapFridges(company.MapGroup("/users/{userId:guid}/fridges"));

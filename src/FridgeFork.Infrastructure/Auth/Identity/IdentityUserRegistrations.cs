@@ -49,6 +49,7 @@ public sealed class IdentityUserRegistrations(
                         City = profile.City,
                         PostCode = profile.PostCode,
                         CountryCode = profile.CountryCode,
+                        PriceRegion = Enum.IsDefined(registration.PriceRegion) ? registration.PriceRegion : Domain.Billing.PriceRegion.Europe,
                         AvatarKind = registration.AvatarPresetId is null ? AvatarKind.None : AvatarKind.Preset,
                         AvatarPresetId = registration.AvatarPresetId,
                         RequestedPlan = registration.RequestedPlan,

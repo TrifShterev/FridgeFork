@@ -41,7 +41,6 @@ export const USER: CurrentUserDto = {
     canUseShoppingList: true,
     canSubmitRecipes: true,
     canSearchCatalogue: true,
-    canWebSearch: false,
     canManageRecipes: false,
     canManageUsers: false,
     canManageAdmins: false,
@@ -81,6 +80,11 @@ export const USER: CurrentUserDto = {
   pendingLegal: null,
   // Not a company member (the company fixtures set it).
   company: null,
+  // Never had the free trial (a date hides the "Try it free" notes).
+  trialUsedAt: null,
+  // No failed charge (a date shows the app-wide payment-failed strip).
+  paymentFailedAt: null,
+  priceRegion: 'europe',
 };
 
 export interface ConnectedOptions {

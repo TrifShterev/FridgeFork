@@ -216,6 +216,21 @@
   <data name="Title.MainFridge" xml:space="preserve">
     <value>Your main fridge can't be renamed or deleted.</value>
   </data>
+  <data name="Title.OrganizationSubscription" xml:space="preserve">
+    <value>This is your company's Business subscription. FridgeFork manages it: contact us to change or cancel it.</value>
+  </data>
+  <data name="Title.NoCompanyAdmin" xml:space="preserve">
+    <value>The organization has no active company admin to send the link to.</value>
+  </data>
+  <data name="Title.BusinessSubscriptionExists" xml:space="preserve">
+    <value>The organization already has a running Business subscription.</value>
+  </data>
+  <data name="Title.NoBusinessSubscription" xml:space="preserve">
+    <value>The organization has no running Business subscription.</value>
+  </data>
+  <data name="Title.OrganizationInactive" xml:space="preserve">
+    <value>The organization is deactivated.</value>
+  </data>
   <data name="Title.RatingOwnRecipe" xml:space="preserve">
     <value>You can't rate your own recipe. Let the other cooks be the judges.</value>
   </data>
@@ -239,5 +254,11 @@
   </data>
   <data name="Detail.TaxNotConfigured" xml:space="preserve">
     <value>Taxes for this purchase cannot be calculated right now. Nothing was charged; please try again later.</value>
+  </data>
+  <data name="Title.BillingCountryUnsupported" xml:space="preserve">
+    <value>We cannot bill this country.</value>
+  </data>
+  <data name="Detail.BillingCountryUnsupported" xml:space="preserve">
+    <value>The payment service cannot calculate the tax for the selected billing country. Choose the country of your billing address, or another country. Nothing was charged.</value>
   </data>
 </root>

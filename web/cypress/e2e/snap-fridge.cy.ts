@@ -218,18 +218,18 @@ describe('SnapMyFridge scanning: Pro and Premium accounts', () => {
     cy.dataCy('snap-review').should('not.exist');
   });
 
-  it('the 4th photo of the day is refused with 429: the quota message and the Go Premium link', () => {
+  it('the 10th photo of the day is refused with 429: the quota message and the Go Premium link', () => {
     interceptScans();
     openScanner(pro);
     cy.dataCy('snap-quota').should('have.attr', 'data-state', 'left');
 
-    // Three photos are used up from another device after this page loaded, so the fourth one is the server's to refuse.
-    tokenOf(pro).then((token) => spendPhotos(token, [31, 32, 33]));
-    choosePhoto(pngPhoto(320, 240, 34), 'fridge-4.png');
+    // Nine photos (the Pro limit) are used up from another device after this page loaded, so the fourth one is the server's to refuse.
+    tokenOf(pro).then((token) => spendPhotos(token, [31, 32, 33, 34, 35, 36, 37, 38, 39]));
+    choosePhoto(pngPhoto(320, 240, 40), 'fridge-10.png');
     cy.wait('@scan').its('response.statusCode').should('eq', 429);
 
     cy.dataCy('snap-error').should('have.attr', 'data-kind', 'quota');
-    cy.dataCy('snap-error-message').should('contain.text', '3');
+    cy.dataCy('snap-error-message').should('contain.text', '9');
     cy.dataCy('snap-upgrade').first().should('have.attr', 'href', `/en/pro?plan=premium`);
     cy.dataCy('snap-quota-upgrade').should('have.attr', 'href', '/en/pro?plan=premium');
     cy.dataCy('snap-quota-timer').should('be.visible');

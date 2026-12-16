@@ -28,6 +28,7 @@ import styles from '../Admin.module.css';
 import userStyles from '../AdminUsers.module.css';
 import { CompanyAdminForm } from './CompanyAdminForm';
 import { CompanyAdminQuota } from './CompanyAdminQuota';
+import { OrganizationBusinessSection } from './OrganizationBusinessSection';
 import { OrganizationForm } from './OrganizationForm';
 import { describeOrganizationError, invalidateOrganizations } from './organizationErrors';
 
@@ -225,6 +226,8 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
           </Button>
         </div>
       </section>
+
+      <OrganizationBusinessSection organization={organization} />
 
       <section aria-labelledby="admin-org-admins-title" data-cy="admin-org-admins">
         <div className={styles.rowTags}>

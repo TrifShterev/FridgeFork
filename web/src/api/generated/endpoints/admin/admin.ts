@@ -149,6 +149,22 @@ import type {
 } from '../../model/approvalResultResponse';
 
 import type {
+  BusinessCheckoutLinkDto
+} from '../../model/businessCheckoutLinkDto';
+
+import type {
+  BusinessCheckoutRequest
+} from '../../model/businessCheckoutRequest';
+
+import type {
+  BusinessKitchensRequest
+} from '../../model/businessKitchensRequest';
+
+import type {
+  BusinessSubscriptionDto
+} from '../../model/businessSubscriptionDto';
+
+import type {
   CatalogueReloadResponse
 } from '../../model/catalogueReloadResponse';
 
@@ -367,6 +383,10 @@ import type {
 import type {
   SetOrganizationFeatureRequest
 } from '../../model/setOrganizationFeatureRequest';
+
+import type {
+  SetUserPriceRegionRequest
+} from '../../model/setUserPriceRegionRequest';
 
 import type {
   ShopHintDto
@@ -1943,7 +1963,7 @@ export const getCreateUserUrl = () => {
 }
 
 /**
- * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` otherwise; SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` otherwise; SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). `countryCode` (optional, two letters) is stored as the profile country and sets the price region once (`BG` → `bulgaria`, else `europe`). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
  * @summary Create a User, Pro, Premium or Admin account (Admin)
  */
 export const createUser = async (createUserRequest: CreateUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
@@ -2285,6 +2305,95 @@ export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetail
         TContext
       > => {
       return useMutation(getChangeUserRoleMutationOptions(options), queryClient);
+    }
+    export const getSetUserPriceRegionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${id}/price-region`
+}
+
+/**
+ * `region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.
+ * @summary Change an account's price region (Admin)
+ */
+export const setUserPriceRegion = async (id: string,
+    setUserPriceRegionRequest: SetUserPriceRegionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminUserDto>(getSetUserPriceRegionUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setUserPriceRegionRequest)
+  }
+);}
+
+
+
+
+
+export const getSetUserPriceRegionMutationKey = () => ['setUserPriceRegion'] as const;
+
+export const getSetUserPriceRegionMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setUserPriceRegion>>, TError,SetUserPriceRegionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setUserPriceRegion>>, TError,SetUserPriceRegionMutationVariables, TContext> => {
+
+const mutationKey = getSetUserPriceRegionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setUserPriceRegion>>, SetUserPriceRegionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setUserPriceRegion(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetUserPriceRegionMutationResult = NonNullable<Awaited<ReturnType<typeof setUserPriceRegion>>>
+    export type SetUserPriceRegionMutationBody = BodyType<SetUserPriceRegionRequest>
+    export type SetUserPriceRegionMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetUserPriceRegionMutationVariables = {id: string;data: BodyType<SetUserPriceRegionRequest>}
+
+    /**
+ * @summary Change an account's price region (Admin)
+ */
+export const useSetUserPriceRegion = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setUserPriceRegion>>, TError,SetUserPriceRegionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setUserPriceRegion>>,
+        TError,
+        SetUserPriceRegionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetUserPriceRegionMutationOptions(options), queryClient);
     }
     export const getRestoreUserUrl = (id: string,) => {
 
@@ -4550,6 +4659,359 @@ export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDe
         TContext
       > => {
       return useMutation(getRevokeCompanyAdminMutationOptions(options), queryClient);
+    }
+    export const getGetOrganizationBusinessUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/business`
+}
+
+/**
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * @summary An organization's Business plan and subscription (SuperAdmin)
+ */
+export const getOrganizationBusiness = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {
+
+  return apiFetch<BusinessSubscriptionDto>(getGetOrganizationBusinessUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationBusinessQueryKey = (id: string,) => {
+    return [
+    `/api/v1/admin/organizations/${id}/business`
+    ] as const;
+    }
+
+
+export const getGetOrganizationBusinessQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrganizationBusinessQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationBusiness>>> = ({ signal }) => getOrganizationBusiness(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationBusinessQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationBusiness>>>
+export type GetOrganizationBusinessQueryError = ErrorType<ProblemDetails>
+
+
+export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationBusiness>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationBusiness>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationBusiness>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationBusiness>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary An organization's Business plan and subscription (SuperAdmin)
+ */
+
+export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrganizationBusinessQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSendBusinessCheckoutUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/business-checkout`
+}
+
+/**
+ * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
+ * @summary E-mail a Business checkout link to the company admin (SuperAdmin)
+ */
+export const sendBusinessCheckout = async (id: string,
+    businessCheckoutRequest: BusinessCheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessCheckoutLinkDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<BusinessCheckoutLinkDto>(getSendBusinessCheckoutUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(businessCheckoutRequest)
+  }
+);}
+
+
+
+
+
+export const getSendBusinessCheckoutMutationKey = () => ['sendBusinessCheckout'] as const;
+
+export const getSendBusinessCheckoutMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendBusinessCheckout>>, TError,SendBusinessCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendBusinessCheckout>>, TError,SendBusinessCheckoutMutationVariables, TContext> => {
+
+const mutationKey = getSendBusinessCheckoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendBusinessCheckout>>, SendBusinessCheckoutMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  sendBusinessCheckout(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendBusinessCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof sendBusinessCheckout>>>
+    export type SendBusinessCheckoutMutationBody = BodyType<BusinessCheckoutRequest>
+    export type SendBusinessCheckoutMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SendBusinessCheckoutMutationVariables = {id: string;data: BodyType<BusinessCheckoutRequest>}
+
+    /**
+ * @summary E-mail a Business checkout link to the company admin (SuperAdmin)
+ */
+export const useSendBusinessCheckout = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendBusinessCheckout>>, TError,SendBusinessCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendBusinessCheckout>>,
+        TError,
+        SendBusinessCheckoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendBusinessCheckoutMutationOptions(options), queryClient);
+    }
+    export const getSetBusinessKitchensUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/business-kitchens`
+}
+
+/**
+ * `kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
+ * @summary Change the paid kitchens of a Business subscription (SuperAdmin)
+ */
+export const setBusinessKitchens = async (id: string,
+    businessKitchensRequest: BusinessKitchensRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<BusinessSubscriptionDto>(getSetBusinessKitchensUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(businessKitchensRequest)
+  }
+);}
+
+
+
+
+
+export const getSetBusinessKitchensMutationKey = () => ['setBusinessKitchens'] as const;
+
+export const getSetBusinessKitchensMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setBusinessKitchens>>, TError,SetBusinessKitchensMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setBusinessKitchens>>, TError,SetBusinessKitchensMutationVariables, TContext> => {
+
+const mutationKey = getSetBusinessKitchensMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setBusinessKitchens>>, SetBusinessKitchensMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setBusinessKitchens(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetBusinessKitchensMutationResult = NonNullable<Awaited<ReturnType<typeof setBusinessKitchens>>>
+    export type SetBusinessKitchensMutationBody = BodyType<BusinessKitchensRequest>
+    export type SetBusinessKitchensMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetBusinessKitchensMutationVariables = {id: string;data: BodyType<BusinessKitchensRequest>}
+
+    /**
+ * @summary Change the paid kitchens of a Business subscription (SuperAdmin)
+ */
+export const useSetBusinessKitchens = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setBusinessKitchens>>, TError,SetBusinessKitchensMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setBusinessKitchens>>,
+        TError,
+        SetBusinessKitchensMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetBusinessKitchensMutationOptions(options), queryClient);
+    }
+    export const getCancelBusinessSubscriptionUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/business-cancel`
+}
+
+/**
+ * The subscription will not renew; Business access stays until exactly the period (or trial) end (`businessExpiresAt` loses the late-payment grace). Repeating it is harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.
+ * @summary Cancel a Business subscription at the period end (SuperAdmin)
+ */
+export const cancelBusinessSubscription = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {
+
+  return apiFetch<BusinessSubscriptionDto>(getCancelBusinessSubscriptionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelBusinessSubscriptionMutationKey = () => ['cancelBusinessSubscription'] as const;
+
+export const getCancelBusinessSubscriptionMutationOptions = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelBusinessSubscription>>, TError,CancelBusinessSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelBusinessSubscription>>, TError,CancelBusinessSubscriptionMutationVariables, TContext> => {
+
+const mutationKey = getCancelBusinessSubscriptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelBusinessSubscription>>, CancelBusinessSubscriptionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelBusinessSubscription(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelBusinessSubscriptionMutationResult = NonNullable<Awaited<ReturnType<typeof cancelBusinessSubscription>>>
+
+    export type CancelBusinessSubscriptionMutationError = ErrorType<ProblemDetails>
+    export type CancelBusinessSubscriptionMutationVariables = {id: string}
+
+    /**
+ * @summary Cancel a Business subscription at the period end (SuperAdmin)
+ */
+export const useCancelBusinessSubscription = <TError = ErrorType<ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelBusinessSubscription>>, TError,CancelBusinessSubscriptionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelBusinessSubscription>>,
+        TError,
+        CancelBusinessSubscriptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelBusinessSubscriptionMutationOptions(options), queryClient);
     }
     export const getListAdminRetailersUrl = (params?: ListAdminRetailersParams,) => {
   const normalizedParams = new URLSearchParams();

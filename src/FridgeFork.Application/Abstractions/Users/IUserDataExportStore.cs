@@ -21,7 +21,7 @@ namespace FridgeFork.Application.Abstractions.Users;
 /// comments are included with their flags. Rows that no longer exist (hard-deleted) are not.</item>
 /// <item><b>Names for people.</b> Products and recipes are referenced by id plus a readable name: the product name or
 /// recipe title in <c>language</c> when that translation may be shown (status <c>Source</c>, <c>Reviewed</c>, or
-/// <c>Machine</c> on a Web/User recipe), else the Bulgarian source; null when the product or recipe no longer exists
+/// <c>Machine</c> on a User recipe), else the Bulgarian source; null when the product or recipe no longer exists
 /// or is soft-deleted (the id is still exported). The user's <b>own</b> recipes are exported in full, in every
 /// language, with each translation's status.</item>
 /// <item><b>Order.</b> Every list has a stable order (documented on each record), so two exports of unchanged data are
@@ -156,7 +156,20 @@ public sealed record ExportSubscription(
     DateTime? CurrentPeriodStart,
     DateTime? CurrentPeriodEnd,
     DateTime? CanceledAt,
-    DateTime? WithdrawalDeadline);
+    DateTime? WithdrawalDeadline)
+{
+    /// <summary>The price list the subscription was bought at (<c>Subscription.Region</c>). domain-data fills it.</summary>
+    public Domain.Billing.PriceRegion Region { get; init; } = Domain.Billing.PriceRegion.Europe;
+
+    /// <summary>Seats (kitchens) of a Business subscription; 1 for personal plans (<c>Subscription.Quantity</c>).</summary>
+    public int Quantity { get; init; } = 1;
+
+    /// <summary>When the free trial ends (UTC), or null when there was none (<c>Subscription.TrialEndsAt</c>).</summary>
+    public DateTime? TrialEndsAt { get; init; }
+
+    /// <summary>The organization a Business subscription belongs to, or null (<c>Subscription.OrganizationId</c>).</summary>
+    public Guid? OrganizationId { get; init; }
+}
 
 /// <summary>A payment (every column of <c>SubscriptionPayment</c>).</summary>
 public sealed record ExportSubscriptionPayment(
@@ -277,6 +290,12 @@ public sealed record ExportProfile(
 
     /// <summary>True when the account holds the <c>CompanyAdmin</c> role of its organization. Defaults to false.</summary>
     public bool IsCompanyAdmin { get; init; }
+
+    /// <summary>The account's price list (<c>ApplicationUser.PriceRegion</c>). domain-data fills it; defaults to Europe.</summary>
+    public Domain.Billing.PriceRegion PriceRegion { get; init; } = Domain.Billing.PriceRegion.Europe;
+
+    /// <summary>When the account first started a free trial (UTC), or null (<c>ApplicationUser.TrialUsedAt</c>).</summary>
+    public DateTime? TrialUsedAt { get; init; }
 
     /// <summary>Keeps personal data out of logs.</summary>
     public override string ToString() => "ExportProfile { }";

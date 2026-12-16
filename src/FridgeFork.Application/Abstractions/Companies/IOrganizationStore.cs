@@ -97,7 +97,36 @@ public interface IOrganizationStore
     /// <param name="organizationId">The organization (from the URL).</param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<OrganizationWriteOutcome> DeleteIfEmptyAsync(Guid organizationId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the organization's Business plan columns (<c>Plan</c>, <c>BusinessKitchens</c>, <c>BusinessExpiresAt</c>) to
+    /// exactly the given values and <c>UpdatedAt</c> = <see cref="OrganizationBusinessUpdate.NowUtc"/> when one of them
+    /// changed; nothing else. Active and deactivated organizations alike. Called by the billing webhook (the subscription is
+    /// the source of truth). <see cref="OrganizationWriteOutcome.NotFound"/> when the organization does not exist, otherwise
+    /// <see cref="OrganizationWriteOutcome.Done"/>.
+    /// </summary>
+    /// <param name="update">The new values.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <remarks>
+    /// W3c: the default body refuses, so a Business webhook fails (and the provider retries) until domain-data implements it
+    /// in <c>OrganizationStore</c> (W3d).
+    /// </remarks>
+    Task<OrganizationWriteOutcome> SetBusinessPlanAsync(OrganizationBusinessUpdate update, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This organization store cannot change the Business plan yet.");
 }
+
+/// <summary>The Business plan columns of an organization (see <see cref="IOrganizationStore.SetBusinessPlanAsync"/>).</summary>
+/// <param name="OrganizationId">The organization (from the subscription row, never from a client).</param>
+/// <param name="Plan">The plan (<see cref="Domain.Organizations.OrganizationPlan.Business"/> once a Business subscription started).</param>
+/// <param name="BusinessKitchens">Paid kitchens (the subscription quantity), or null.</param>
+/// <param name="BusinessExpiresAt">When the Business access ends (UTC; trial or period end + grace), or null.</param>
+/// <param name="NowUtc">The request's "now".</param>
+public sealed record OrganizationBusinessUpdate(
+    Guid OrganizationId,
+    Domain.Organizations.OrganizationPlan Plan,
+    int? BusinessKitchens,
+    DateTime? BusinessExpiresAt,
+    DateTime NowUtc);
 
 /// <summary>How a write of <see cref="IOrganizationStore"/> ended. Nothing is written unless it is <see cref="Done"/>.</summary>
 public enum OrganizationWriteOutcome
@@ -187,6 +216,9 @@ public sealed record OrganizationSummary(
 /// <param name="CompanyAdmins">
 /// Every member that holds the <c>CompanyAdmin</c> role, <b>soft-deleted ones included</b> (flagged), ordered by e-mail.
 /// </param>
+/// <param name="Plan">The organization's paid plan (<c>Organizations.Plan</c>). domain-data fills it (W3d); defaults to None.</param>
+/// <param name="BusinessKitchens">Paid kitchens (<c>Organizations.BusinessKitchens</c>), or null.</param>
+/// <param name="BusinessExpiresAt">When the Business plan ends (<c>Organizations.BusinessExpiresAt</c>, UTC), or null.</param>
 public sealed record OrganizationDetail(
     Guid Id,
     string Name,
@@ -200,7 +232,10 @@ public sealed record OrganizationDetail(
     Guid? DeactivatedBy,
     int MemberCount,
     int DeletedMemberCount,
-    IReadOnlyList<CompanyAdminRecord> CompanyAdmins)
+    IReadOnlyList<CompanyAdminRecord> CompanyAdmins,
+    Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
+    int? BusinessKitchens = null,
+    DateTime? BusinessExpiresAt = null)
 {
     /// <summary>True while the organization is not deactivated.</summary>
     public bool IsActive => DeactivatedAt is null;

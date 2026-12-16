@@ -6,6 +6,9 @@
  * OpenAPI spec version: v1
  */
 
+/**
+ * Trialing is a free trial WITH access (PendingStart is the old deferred start, without access).
+ */
 export type SubscriptionStatus = typeof SubscriptionStatus[keyof typeof SubscriptionStatus];
 
 
@@ -15,4 +18,5 @@ export const SubscriptionStatus = {
   cancelAtPeriodEnd: 'cancelAtPeriodEnd',
   ended: 'ended',
   withdrawn: 'withdrawn',
+  trialing: 'trialing',
 } as const;

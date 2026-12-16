@@ -125,7 +125,7 @@ describe('Guest gates on the results page', () => {
     cy.location('pathname').should('eq', '/en/fridge');
   });
 
-  it('the web search button does not exist before Phase 4', () => {
+  it('there is no web search button (web recipe search was removed)', () => {
     cy.visitWithFridge('/en/recipes', 'en', SIX_PRODUCTS);
 
     cy.dataCy('results-recipe').should('have.length', 3);

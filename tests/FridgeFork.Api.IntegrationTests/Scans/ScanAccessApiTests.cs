@@ -65,7 +65,7 @@ public sealed class ScanAccessApiTests(SqlServerFixture database) : ScanTestBase
     [Fact]
     public async Task AProUsersFourthScanInADay_Is429ScanQuotaExceeded_WithRetryAfter()
     {
-        await StartScansAsync();
+        await StartScansAsync(SmallProCaps.Settings);
         var pro = await SignInAtAsync(RoleLevel.Pro);
 
         for (var i = 0; i < 3; i++)
@@ -88,7 +88,7 @@ public sealed class ScanAccessApiTests(SqlServerFixture database) : ScanTestBase
     [Fact]
     public async Task TwoOrMoreParallelScans_CannotGoAboveThreeForAPro()
     {
-        await StartScansAsync();
+        await StartScansAsync(SmallProCaps.Settings);
         var pro = await SignInAtAsync(RoleLevel.Pro);
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(i => ScanAsync(pro.Token, Photo(200 + i))));

@@ -136,7 +136,11 @@ public sealed class CompanyMemberQueryValidator : AbstractValidator<CompanyMembe
 /// The first password: 10–128 characters, checked against the password policy. Never echoed, logged or audited; hand it
 /// over on a secure channel.
 /// </param>
-public sealed record CreateCompanyUserRequest(string Email, string? DisplayName, CompanyPlan Plan, string Password)
+/// <param name="CountryCode">
+/// The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once
+/// (<c>BG</c> → <c>bulgaria</c>, anything else or none → <c>europe</c>).
+/// </param>
+public sealed record CreateCompanyUserRequest(string Email, string? DisplayName, CompanyPlan Plan, string Password, string? CountryCode = null)
 {
     /// <summary>Keeps the password out of logs and debugger views.</summary>
     public override string ToString() => $"CreateCompanyUserRequest {{ Plan = {Plan} }}";
@@ -154,6 +158,8 @@ public sealed class CreateCompanyUserRequestValidator : AbstractValidator<Create
         RuleFor(r => r.Password).NotEmpty()
             .MinimumLength(CreateUserRequestValidator.MinPasswordLength)
             .MaximumLength(CreateUserRequestValidator.MaxPasswordLength);
+        RuleFor(r => r.CountryCode).Matches(@"\A[A-Za-z]{2}\z").When(r => r.CountryCode is not null)
+            .WithMessage("'countryCode' must be an ISO 3166-1 alpha-2 code.");
     }
 }
 

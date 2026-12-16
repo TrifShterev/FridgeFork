@@ -27,12 +27,12 @@ Everything, especially `openapi/v1.json` and the two design PDFs.
 
 ## Rules
 - Strict TypeScript. No `any` without a comment explaining why.
-- **Data:** TanStack Query hooks from Orval only, never hand-written `fetch`/axios calls. Handle 401 on `/me` routes with the "Log in to save" modal (Create free account · Log in · Not now), then replay the pending save after login. Handle 429 on web search with a friendly limit message.
+- **Data:** TanStack Query hooks from Orval only, never hand-written `fetch`/axios calls. Handle 401 on `/me` routes with the "Log in to save" modal (Create free account · Log in · Not now), then replay the pending save after login.
 - **Auth:** the access token lives in memory only, never in `localStorage`. The refresh happens via the HttpOnly cookie.
 - **Guest:** the fridge and a random client id live in `localStorage` (schema-versioned, wrapped in try/catch). On sign-up or log-in, upload the fridge to `/me/fridge` and offer to save it as a list.
 - **i18n:** every visible string goes in all three of `bg.json`, `en.json`, `fi.json`. Routes are prefixed `/bg|/en|/fi`, defaulting from the browser language, or from `PreferredLanguage` when signed in.
 - **Styling:** CSS Modules + FridgeFork tokens as CSS variables, with no hard-coded colors or spacing. Provide a no-photo recipe card variant (tinted by category with the course label). Desktop layout plus a mobile bottom tab bar. Show a skeleton during API cold starts.
-- **Security:** `dangerouslySetInnerHTML` is banned (ESLint rule). All recipe text renders as plain text. External AI source links must be https with `rel="noopener noreferrer nofollow ugc"`. Web recipes show "Found on the web" and "Automatically translated" tags.
+- **Security:** `dangerouslySetInnerHTML` is banned (ESLint rule). All recipe text renders as plain text. External AI source links must be https with `rel="noopener noreferrer nofollow ugc"`. Machine-translated user recipes show the "Automatically translated" tag.
 - **Testability:** every interactive element and asserted region gets `data-cy="<feature>-<element>"` (kebab-case).
 - Follow the `vercel-react-best-practices` skill for rendering, re-render and bundle performance (lazy routes, no barrel imports).
 

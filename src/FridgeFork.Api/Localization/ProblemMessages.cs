@@ -23,6 +23,8 @@ internal sealed class ProblemMessages
     public const string TitlePaymentProviderError = "Title.PaymentProviderError";
     public const string TitleTaxNotConfigured = "Title.TaxNotConfigured";
     public const string DetailTaxNotConfigured = "Detail.TaxNotConfigured";
+    public const string TitleBillingCountryUnsupported = "Title.BillingCountryUnsupported";
+    public const string DetailBillingCountryUnsupported = "Detail.BillingCountryUnsupported";
     public const string TitlePrelaunch = "Title.Prelaunch";
     public const string DetailPrelaunch = "Detail.Prelaunch";
     public const string TitleCatalogueNotReady = "Title.CatalogueNotReady";
@@ -78,6 +80,11 @@ internal sealed class ProblemMessages
     public const string TitleMealPlanDayFull = "Title.MealPlanDayFull";
     public const string TitleFridgeNameTaken = "Title.FridgeNameTaken";
     public const string TitleMainFridge = "Title.MainFridge";
+    public const string TitleOrganizationSubscription = "Title.OrganizationSubscription";
+    public const string TitleNoCompanyAdmin = "Title.NoCompanyAdmin";
+    public const string TitleBusinessSubscriptionExists = "Title.BusinessSubscriptionExists";
+    public const string TitleNoBusinessSubscription = "Title.NoBusinessSubscription";
+    public const string TitleOrganizationInactive = "Title.OrganizationInactive";
     public const string TitleRatingOwnRecipe = "Title.RatingOwnRecipe";
     public const string TitleUserHasAdminHistory = "Title.UserHasAdminHistory";
     public const string TitleLegalAcceptanceRequired = "Title.LegalAcceptanceRequired";

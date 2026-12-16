@@ -123,6 +123,23 @@ public interface IUserAccounts
 /// <param name="OrganizationName">That organization's name, or null.</param>
 /// <param name="OrganizationActive">False when the organization is deactivated (or there is none).</param>
 /// <param name="CreatedAt">When the account was created (UTC), or null when unknown.</param>
+/// <param name="PriceRegion">
+/// The account's price list (<c>ApplicationUser.PriceRegion</c>): set once at registration from the sign-up country, changed
+/// only by an Admin (<c>PUT /admin/users/{id}/price-region</c>), never by a profile edit.
+/// </param>
+/// <param name="TrialUsedAt">When the account first started a free trial (UTC), or null (one trial per account).</param>
+/// <param name="OrganizationPlan">The paid plan of the account's organization (None without one).</param>
+/// <param name="BusinessKitchens">The organization's paid Business kitchens, or null.</param>
+/// <param name="BusinessExpiresAt">When the organization's Business plan ends (UTC), or null.</param>
+/// <param name="BusinessPlanActive">
+/// True when, at the moment the account was read, its organization had an active Business plan
+/// (<c>Users.BusinessAccess.IsActive</c>: Business, organization active, <c>BusinessExpiresAt</c> later than now). Feeds the
+/// capabilities on <c>GET /me</c>; per-request limit checks re-read it (<c>Users.PlanAccessResolver</c>).
+/// </param>
+/// <param name="PaymentFailedAt">
+/// When a charge of the account's running personal subscription failed and is being retried (UTC), or null; for a company
+/// admin, the running Business subscription of the organization (<c>Subscription.PaymentFailedAt</c>).
+/// </param>
 public sealed record UserAccount(
     Guid Id,
     string Email,
@@ -148,7 +165,14 @@ public sealed record UserAccount(
     Guid? OrganizationId = null,
     string? OrganizationName = null,
     bool OrganizationActive = false,
-    DateTimeOffset? CreatedAt = null)
+    DateTimeOffset? CreatedAt = null,
+    Domain.Billing.PriceRegion PriceRegion = Domain.Billing.PriceRegion.Europe,
+    DateTimeOffset? TrialUsedAt = null,
+    Domain.Organizations.OrganizationPlan OrganizationPlan = Domain.Organizations.OrganizationPlan.None,
+    int? BusinessKitchens = null,
+    DateTimeOffset? BusinessExpiresAt = null,
+    bool BusinessPlanActive = false,
+    DateTimeOffset? PaymentFailedAt = null)
 {
     /// <summary>
     /// True when the account is the company admin of its organization: it holds the <c>CompanyAdmin</c> role (outside the

@@ -11,6 +11,5 @@ export type Origin = typeof Origin[keyof typeof Origin];
 
 export const Origin = {
   catalogue: 'catalogue',
-  web: 'web',
   user: 'user',
 } as const;

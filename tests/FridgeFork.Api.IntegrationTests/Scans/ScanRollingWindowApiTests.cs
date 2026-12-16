@@ -65,7 +65,7 @@ public sealed class ScanRollingWindowApiTests(SqlServerFixture database) : ScanT
     [Fact]
     public async Task A429OfTheScanLimit_CarriesTheResetTimeOfTheOldestScan()
     {
-        await StartScansAsync();
+        await StartScansAsync(SmallProCaps.Settings);
         var (_, session) = await ProAsync();
         var oldest = ScanId(await ScanOkAsync(session.AccessToken, Photo(3200)));
         for (var i = 1; i < 3; i++)

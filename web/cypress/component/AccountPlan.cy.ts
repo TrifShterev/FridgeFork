@@ -11,7 +11,6 @@ import {
   money,
   NEW_USER,
   PLANS,
-  PLANS_WITHOUT_PREMIUM,
   PRO_USER,
   PREMIUM_USER,
   problemResponse,
@@ -51,12 +50,29 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
       dc('account-plan-pro-monthly-price').should('have.text', t(lang, 'plans.proMonthly.price', { price: money(lang, PLANS.proMonthly.price) }));
       dc('account-plan-pro-yearly-price').should('have.text', t(lang, 'plans.proYearly.price', { price: money(lang, PLANS.proYearly.monthlyEquivalent) }));
       // The yearly card also shows the yearly total in its description.
-      dc('account-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: PLANS.proYearly.discountPercent }));
+      dc('account-plan-pro-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.proYearly.price), percent: PLANS.proYearly.savePercent }));
       dc('account-plan-pro-yearly-badge').should('have.text', t(lang, 'plans.bestValue'));
       dc('account-plan-premium-monthly-price').should('have.text', t(lang, 'plans.premiumMonthly.price', { price: money(lang, PLANS.premiumMonthly.price) }));
-      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
-      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.discountPercent }));
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.savePercent }));
+      dc('account-plan-premium-yearly-description').should('contain.text', t(lang, 'plans.yearlyTotal', { total: money(lang, PLANS.premiumYearly.price), percent: PLANS.premiumYearly.savePercent }));
       dc('account-plan-request').should('have.text', t(lang, 'account.plan.request', { plan: t(lang, 'pro.compare.planName.pro') })).and('be.enabled');
+    });
+
+    it(`/${lang}: the four paid cards carry the Shop the Fork line while the switch is on`, () => {
+      mountPlan(FREE_USER, lang, { ...PLANS, shopTheForkEnabled: true });
+      cy.wait('@getPlans');
+
+      (['pro-monthly', 'pro-yearly', 'premium-monthly', 'premium-yearly'] as const).forEach((card) => {
+        dc(`account-plan-${card}-shop`).should('have.text', t(lang, 'plans.shopLine'));
+      });
+    });
+
+    it(`/${lang}: no card carries the Shop the Fork line while the switch is off`, () => {
+      mountPlan(FREE_USER, lang, { ...PLANS, shopTheForkEnabled: false });
+      cy.wait('@getPlans');
+
+      dc('account-plan-pro-yearly-price').should('be.visible');
+      cy.get('[data-cy$="-shop"]').should('not.exist');
     });
 
     it(`/${lang}: the plan tab says the prices include VAT, and the yearly total is in the yearly card only`, () => {
@@ -157,15 +173,6 @@ describe('Account Plan tab: asking for Pro or Premium', () => {
     dc('account-plan-error').should('have.text', t('en', 'errors.network'));
   });
 
-  it('a /plans answer without the Premium tier still shows the Pro prices, and the Premium cards without prices', () => {
-    mountPlan(FREE_USER, 'en', PLANS_WITHOUT_PREMIUM);
-    cy.wait('@getPlans');
-
-    dc('account-plan-pro-monthly-price').should('have.text', t('en', 'plans.proMonthly.price', { price: money('en', PLANS.proMonthly.price) }));
-    dc('account-plan-premium-monthly').should('exist');
-    dc('account-plan-premium-monthly-price').should('not.exist');
-    dc('account-plan-premium-yearly-price').should('not.exist');
-  });
 });
 
 describe('Account Plan tab: a Pro member asks for Premium', () => {
@@ -258,5 +265,69 @@ describe('Account Plan tab: a plan managed by the company', () => {
 
     dc('account-plan-managed').should('not.exist');
     dc('account-plan-cancel').should('exist');
+  });
+});
+
+describe('Account Plan tab: checkout wording, the trial notes and the "active until" line', () => {
+  const stubSubscription = (subscription: Record<string, unknown> | null) =>
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/subscription' }, { body: { subscription, payments: [], refunds: [], checkoutEnabled: true } }).as('mySubscription');
+
+  it('checkout on: the section says "Choose a plan" with the pay-securely lead (trial sentence while unused) and links to checkout', () => {
+    stubSubscription(null);
+    mountPlan(FREE_USER, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+
+    dc('account-plan-choose').should('contain.text', t('en', 'account.plan.chooseCheckout')).and('contain.text', t('en', 'account.plan.chooseCheckoutLeadTrial'));
+    dc('account-plan-choose').should('not.contain.text', t('en', 'account.plan.chooseLead'));
+    dc('account-plan-subscribe').should('have.attr', 'href').and('include', '/en/checkout');
+    dc('account-plan-request').should('not.exist');
+  });
+
+  it('checkout on and the trial already used: the lead drops the trial sentence and the cards show no trial note', () => {
+    stubSubscription(null);
+    mountPlan({ ...FREE_USER, trialUsedAt: '2026-12-01T10:00:00Z' }, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+
+    dc('account-plan-choose').should('contain.text', t('en', 'account.plan.chooseCheckoutLead')).and('not.contain.text', t('en', 'account.plan.chooseCheckoutLeadTrial'));
+    dc('account-plan-pro-yearly-price').should('be.visible');
+    dc('account-plan-trial').should('not.exist');
+  });
+
+  it('checkout off: "Request a plan", the manual lead and the request button', () => {
+    stubSubscription(null);
+    mountPlan(FREE_USER, 'en', { ...PLANS, checkoutEnabled: false });
+    cy.wait('@getPlans');
+
+    dc('account-plan-choose').should('contain.text', t('en', 'account.plan.choose')).and('contain.text', t('en', 'account.plan.chooseLead'));
+    dc('account-plan-request').should('be.visible');
+    dc('account-plan-subscribe').should('not.exist');
+  });
+
+  it('trialUsedAt null and no subscription: the trial notes are shown on the cards', () => {
+    stubSubscription(null);
+    mountPlan(FREE_USER, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+    cy.wait('@mySubscription');
+
+    dc('account-plan-trial').should('have.length.greaterThan', 0).first().should('have.text', t('en', 'plans.trialNote', { count: 7 }));
+  });
+
+  it('trialUsedAt set: the trial notes are hidden', () => {
+    stubSubscription(null);
+    mountPlan({ ...FREE_USER, trialUsedAt: '2026-12-01T10:00:00Z' }, 'en', { ...PLANS, checkoutEnabled: true });
+    cy.wait('@getPlans');
+    cy.wait('@mySubscription');
+
+    dc('account-plan-pro-yearly-price').should('be.visible');
+    dc('account-plan-trial').should('not.exist');
+  });
+
+  it('a Premium member reads "Your plan is active until ..."', () => {
+    stubSubscription(null);
+    mountPlan(PREMIUM_USER);
+
+    dc('account-plan-until').should('be.visible').and('contain.text', '2027');
+    dc('account-plan-until').invoke('text').should('match', /^Your plan is active until .*2027\.$/);
+    dc('account-plan-until').should('not.contain.text', 'Pro is active');
   });
 });

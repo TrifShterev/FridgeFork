@@ -62,11 +62,33 @@ public interface ICompanyDirectory
 /// <param name="OrganizationId">The organization the company admin manages.</param>
 /// <param name="OrganizationName">Its name.</param>
 /// <param name="OrganizationActive">False when the organization is deactivated: the company admin tools answer 403.</param>
-public sealed record CompanyAdminContext(Guid OrganizationId, string OrganizationName, bool OrganizationActive);
+/// <param name="Plan">The organization's paid plan (<c>Organizations.Plan</c>; None or Business).</param>
+/// <param name="BusinessKitchens">The paid kitchens of the Business plan (<c>Organizations.BusinessKitchens</c>), or null.</param>
+/// <param name="BusinessExpiresAt">When the Business plan ends (<c>Organizations.BusinessExpiresAt</c>, UTC), or null.</param>
+public sealed record CompanyAdminContext(
+    Guid OrganizationId,
+    string OrganizationName,
+    bool OrganizationActive,
+    Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
+    int? BusinessKitchens = null,
+    DateTimeOffset? BusinessExpiresAt = null);
 
 /// <summary>The organization an account belongs to (see <see cref="ICompanyDirectory.OrganizationOfAsync"/>).</summary>
 /// <param name="OrganizationId">The organization id.</param>
 /// <param name="Name">The organization's name.</param>
 /// <param name="IsActive">False when the organization is deactivated.</param>
 /// <param name="IsCompanyAdmin">True when the account holds the <c>CompanyAdmin</c> role (in the database, not the token).</param>
-public sealed record CompanyMembership(Guid OrganizationId, string Name, bool IsActive, bool IsCompanyAdmin);
+/// <param name="Plan">
+/// The organization's paid plan (<c>Organizations.Plan</c>). With <c>BusinessExpiresAt</c> it decides the Business tier of
+/// every account of the organization (<c>Users.BusinessAccess.IsActive</c>) on every plan-limit check.
+/// </param>
+/// <param name="BusinessKitchens">The paid kitchens of the Business plan (<c>Organizations.BusinessKitchens</c>), or null.</param>
+/// <param name="BusinessExpiresAt">When the Business plan ends (<c>Organizations.BusinessExpiresAt</c>, UTC), or null.</param>
+public sealed record CompanyMembership(
+    Guid OrganizationId,
+    string Name,
+    bool IsActive,
+    bool IsCompanyAdmin,
+    Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
+    int? BusinessKitchens = null,
+    DateTimeOffset? BusinessExpiresAt = null);

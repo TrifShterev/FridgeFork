@@ -18,6 +18,8 @@ function messageForCode(t: TFunction, code: string | undefined): string | null {
       return t('billing.errors.consent-wording-outdated');
     case 'payment-provider-error':
       return t('billing.errors.payment-provider-error');
+    case 'billing-country-unsupported':
+      return t('billing.errors.billing-country-unsupported');
     case 'tax-not-configured':
       return t('billing.errors.tax-not-configured');
     case 'withdrawal-period-over':
@@ -34,6 +36,12 @@ function messageForCode(t: TFunction, code: string | undefined): string | null {
       return t('billing.errors.refund-exceeds-remaining');
     case 'payment-not-refundable':
       return t('billing.errors.payment-not-refundable');
+    case 'organization-subscription':
+    case 'no-company-admin':
+    case 'business-subscription-exists':
+    case 'no-business-subscription':
+    case 'organization-inactive':
+      return t(`billing.errors.${code}`);
     default:
       return null;
   }

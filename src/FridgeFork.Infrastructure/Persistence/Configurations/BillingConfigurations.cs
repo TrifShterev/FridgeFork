@@ -31,7 +31,12 @@ internal sealed class SubscriptionConfiguration : IEntityTypeConfiguration<Subsc
         builder.Property(s => s.ProviderCustomerId).Ref();
         builder.Property(s => s.ProviderSubscriptionId).Ref();
         builder.Property(s => s.ProviderCheckoutId).Ref();
+        builder.Property(s => s.PaymentFailedInvoiceId).Ref();
+        builder.Property(s => s.Region).Name().HasDefaultValue(PriceRegion.Europe);
+        builder.Property(s => s.Quantity).HasDefaultValue(1);
 
+        // OrganizationId has no foreign key on purpose (billing outlives the organization; no cascade delete).
+        builder.HasIndex(s => s.OrganizationId).HasFilter("[OrganizationId] IS NOT NULL");
         builder.HasIndex(s => s.UserId);
         builder.HasIndex(s => s.ProviderSubscriptionId).IsUnique().HasFilter("[ProviderSubscriptionId] IS NOT NULL");
         builder.HasIndex(s => new { s.Provider, s.ProviderCheckoutId }).IsUnique().HasFilter("[ProviderCheckoutId] IS NOT NULL");

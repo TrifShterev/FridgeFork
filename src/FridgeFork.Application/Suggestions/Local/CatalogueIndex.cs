@@ -4,8 +4,8 @@ using FridgeFork.Application.Common;
 namespace FridgeFork.Application.Suggestions.Local;
 
 /// <summary>
-/// The in-memory catalogue (AGENTS.md rule 6): loaded once at start-up, updated in-process after approvals and
-/// web-engine inserts, fully reloaded after an import. No database query runs per search.
+/// The in-memory catalogue (AGENTS.md rule 6): loaded once at start-up, updated in-process after approvals and user
+/// recipe changes, fully reloaded after an import. No database query runs per search.
 /// <para>
 /// Singleton. Each version is an immutable <see cref="CatalogueData"/>; writers build a new version under a lock
 /// and swap the reference, so readers never block and never see a partial update. In-process updates assume one

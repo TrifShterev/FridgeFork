@@ -152,10 +152,12 @@ try
     builder.Services.Configure<AiRoutingOptions>(routing => routing.SeedIfEmpty = true);
     builder.Services.AddSingleton<IAiProviderStatus, AiProviderStatus>();
 
-    // Limits:{Free,Pro,Premium}:{RecipeSpins,MenuSpins,SavedRecipes,SavedMenus,CustomMenus,Cookbooks,PlannerDaysAhead}
-    // (defaults 1/1/1/1/0/0/0, 5/5/3/3/3/2/14, ∞/∞/99/99/99/99/366; null = unlimited), read lazily so test hosts can
-    // override it. Registered before AddApplication(), whose default registration then stays out. Feeds the
-    // capabilities, the spin, save and My Kitchen handlers and GET /plans.
+    // Limits:{Free,Pro,Premium,Business}:{RecipeSpins,MenuSpins,SavedRecipes,SavedMenus,CustomMenus,Cookbooks,
+    // PlannerDaysAhead,ExtraFridges} (defaults Free 1/1/1/1/0/0/0/0, Pro 9/9/49/49/19/19/14/1, Premium ∞/∞/99/99/99/99/366/3,
+    // Business all ∞ with PlannerDaysAhead 366; null = unlimited), read lazily so test hosts can override it. Registered
+    // before AddApplication(), whose default registration then stays out. Feeds the capabilities, the spin, save, My
+    // Kitchen and fridge handlers (through PlanAccessResolver: a member of an organization with an active Business plan
+    // gets the Business limits and Premium features) and GET /plans.
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(PlanLimitsOptions.SectionName).Get<PlanLimitsOptions>()
         ?? new PlanLimitsOptions());
@@ -170,7 +172,7 @@ try
         provider.GetRequiredService<IConfiguration>().GetSection(FridgeOptions.SectionName).Get<FridgeOptions>()
         ?? new FridgeOptions());
 
-    // SnapFridge:* (SnapMyFridge: Enabled, MinLevel, ProDailyLimit 3, PoorPhotoAllowance 3, MonthlyCap 20,000, MaxImageEdge 1,280,
+    // SnapFridge:* (SnapMyFridge: Enabled, MinLevel, ProDailyLimit 9, PoorPhotoAllowance 3, MonthlyCap 20,000, MaxImageEdge 1,280,
     // HistoryRetentionDays 90), read lazily so test hosts can override it. Also feeds the capabilities on GET /me and
     // snapFridgeAvailable on GET /plans. The defaults (Enabled, MinLevel Pro) keep dev and E2E working. The beta (plan §17,
     // row 4) sets SnapFridge__MinLevel=Admin in the deployed environment: Pro/Premium then get canSnapFridge=false,
@@ -201,13 +203,14 @@ try
         provider.GetRequiredService<IConfiguration>().GetSection(CommentsOptions.SectionName).Get<CommentsOptions>()
         ?? new CommentsOptions());
 
-    // Plans:MonthlyPrice / YearlyDiscountPercent / Currency (default 4.99, 10, EUR): the Pro prices of GET /plans, read
-    // lazily so test hosts can override them.
+    // Plans:* (Currency EUR, TrialDays 7, DefaultRegion Europe, RegionByCountry {BG: Bulgaria}, RegionByLanguage
+    // {bg: Bulgaria}, Regions:{Europe,Bulgaria}:{Pro,Premium,Business}:{Monthly,Yearly} gross prices incl. VAT): GET /plans,
+    // the price region set at registration and the fake gateway's quotes. Read lazily so test hosts can override them.
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(PlansOptions.SectionName).Get<PlansOptions>() ?? new PlansOptions());
 
     // Billing:* (Provider Fake | Stripe, default Fake; CheckoutEnabled false; Stripe:{SecretKey, WebhookSecret} from
-    // user-secrets / env only, Stripe:LookupKeys:*, AutomaticTax, BankTransferCountry NL; Withdrawal:{PeriodDays 14,
+    // user-secrets / env only, Stripe:LookupKeys:{Europe,Bulgaria}:* (tax-inclusive prices), AutomaticTax, BankTransferCountry NL; Withdrawal:{PeriodDays 14,
     // TimeZone Europe/Helsinki, ProportionateCompensationEnabled false, StartNowDefaultTicked true,
     // ApprovedConsentWordingVersions}; RenewalReminders:Enabled false), read lazily so test hosts can override it. Also
     // feeds checkoutEnabled on GET /plans. Nothing here talks to Stripe: the gateway builds its client on first use.

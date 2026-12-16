@@ -40,6 +40,10 @@ public sealed record ProfileFields(string DisplayName, string Phone, string? Add
 /// <param name="ConsentVersion">The legal documents' version.</param>
 /// <param name="NowUtc">Creation time (UTC): <c>CreatedAt</c>, <c>PlanRequestedAt</c> and each consent's <c>AcceptedAt</c>.</param>
 /// <param name="ExternalLogin">The external login to link, or null.</param>
+/// <param name="PriceRegion">
+/// The account's price region (<c>ApplicationUser.PriceRegion</c>), derived once from the sign-up country
+/// (<c>Plans:RegionByCountry</c>: BG → Bulgaria, else Europe). Never changed by a later profile edit.
+/// </param>
 public sealed record NewRegistration(
     string Email,
     string? Password,
@@ -51,7 +55,8 @@ public sealed record NewRegistration(
     IReadOnlyList<ConsentKind> Consents,
     string ConsentVersion,
     DateTime NowUtc,
-    ExternalLoginLink? ExternalLogin)
+    ExternalLoginLink? ExternalLogin,
+    Domain.Billing.PriceRegion PriceRegion = Domain.Billing.PriceRegion.Europe)
 {
     /// <summary>Keeps the password and personal data out of logs.</summary>
     public override string ToString() => $"NewRegistration {{ RequestedPlan = {RequestedPlan} }}";

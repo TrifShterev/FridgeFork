@@ -39,7 +39,7 @@ internal static class FridgeScanEndpoints
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
-                handler.EnsureAccess();
+                await handler.EnsureAccessAsync(cancellationToken);
                 if (!context.Request.HasFormContentType)
                 {
                     return Problems.Create(

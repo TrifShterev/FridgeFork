@@ -104,7 +104,7 @@ public sealed class SavedLimitsApiTests(SqlServerFixture database) : PlanApiTest
     [Fact]
     public async Task AProAccount_KeepsThreeSavedRecipes_AndThreeSavedMenus()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
 
         for (var i = 0; i < 3; i++)
@@ -158,7 +158,7 @@ public sealed class SavedLimitsApiTests(SqlServerFixture database) : PlanApiTest
     [Fact]
     public async Task TheDashboard_CountsAndLimits_ForRecipesAndMenus()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
         using (await SaveRecipeAsync(session.AccessToken, Recipes[0])) { }
         using (await SaveMenuAsync(session.AccessToken, ShoppingSeed.Soup, ShoppingSeed.Pasta, ShoppingSeed.Cake)) { }

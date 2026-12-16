@@ -31,7 +31,8 @@ export interface SubscriptionDto {
   /** `card`, `klarna`, `sepaDebit`, `mobilePay` or `bankTransfer`. */
   paymentMethod: PaymentMethodType;
   /**
-     * `pendingStart` (deferred start, or a delayed payment not yet arrived), `active`, `cancelAtPeriodEnd`
+     * `pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until
+     *         TrialEndsAt), `active`, `cancelAtPeriodEnd`
      *         (renewal off, access until EndsAt), `ended` or `withdrawn`.
      */
   status: SubscriptionStatus;
@@ -83,4 +84,32 @@ export interface SubscriptionDto {
   canCancel: boolean;
   /** Renewal can be turned back on now. */
   canResume: boolean;
+  /**
+     * When the free trial ends (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be paid
+     * before (through the e-mailed link) or access ends.
+     * @nullable
+     */
+  trialEndsAt?: string | null;
+  /**
+     * Set for an organization's Business subscription (shown to its company admin): no withdrawal, cancel or resume here (all
+     * flags false); FridgeFork manages it.
+     * @nullable
+     */
+  organizationId?: string | null;
+  /** Business: the paid kitchens; 1 for personal plans. */
+  quantity?: number;
+  /**
+     * When a charge of this running subscription failed (UTC; the first failure while it waits for a payment), or null. The
+     * provider retries automatically and access continues; show "Your payment failed: pay the open invoice" with
+     * PayInvoiceUrl. Cleared when the invoice is paid or the subscription ends.
+     * @nullable
+     */
+  paymentFailedAt?: string | null;
+  /**
+     * `GET /me/subscription` only, while PaymentFailedAt is set: the provider's hosted page (https) where
+     *         the open invoice can be paid with another card; null otherwise (also when the provider has no such page or did not
+     *         answer: then point to the Plan page). Open it as an external link.
+     * @nullable
+     */
+  payInvoiceUrl?: string | null;
 }

@@ -74,7 +74,6 @@ public sealed class CommentNotifierTests
 
     [Theory]
     [InlineData(Origin.Catalogue)]
-    [InlineData(Origin.Web)]
     public void RecipientsOf_NonUserRecipe_NeverNotifiesARecipeAuthor(Origin origin)
     {
         var result = CommentNotifier.RecipientsOf(NewReply(), Recipe(origin, RecipeAuthor), ParentComment());

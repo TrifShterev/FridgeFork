@@ -10,6 +10,7 @@ import { useLanguage } from '../../i18n/useLanguage';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import adminStyles from '../admin/Admin.module.css';
+import { CompanyBusinessCard } from './CompanyBusinessCard';
 import { isCompanyInactive } from './companyErrors';
 
 function CompanySkeleton({ label }: { label: string }) {
@@ -121,6 +122,7 @@ export function CompanyLayout() {
           ) : null}
         </nav>
       </header>
+      <CompanyBusinessCard />
       <Outlet />
     </div>
   );

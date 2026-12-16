@@ -14,7 +14,6 @@ public sealed class SeoFeedsTests
     [Theory]
     [InlineData(ContentSource.Gotvach, false)]
     [InlineData(ContentSource.Kaggle, true)]
-    [InlineData(ContentSource.Web, true)]
     [InlineData(ContentSource.User, true)]
     [InlineData(ContentSource.Admin, true)]
     public void IsIndexable_ListedRecipe_OnlyGotvachIsFalse(ContentSource source, bool expected) =>

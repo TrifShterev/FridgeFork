@@ -196,7 +196,7 @@ export const useSubmitPublicWithdrawal = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * `plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, the "start now" box's initial state (`startNowDefaultTicked`: render it like this), `startNowText` (show it exactly; plain text), `wordingVersion` (send it back), `compensationMayApply`, the withdrawal deadline for a purchase now and `deferredStartAt` (the start when the box is unticked). 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 502 `payment-provider-error`; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show "checkout temporarily unavailable", never an untaxed price).
+ * `plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, `startNowText` (the information shown next to Pay: show it exactly; plain text; there is no checkbox), `wordingVersion` (send it back), `compensationMayApply` (always false), the free trial (`trialDays`: 7 when the account never had one, else 0; `trialEndsAt`: when it would end) and the withdrawal deadline for a purchase now. 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 400 `code` = `billing-country-unsupported` when the provider cannot tax the billing `country` (e.g. `US`, which needs a postcode): a user fix, ask for another billing country (nothing was charged); 502 `payment-provider-error` only when the provider failed or did not answer; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show "checkout temporarily unavailable", never an untaxed price).
  * @summary Price with VAT and the terms for the checkout page
  */
 export const getCheckoutQuote = async (checkoutQuoteRequest: CheckoutQuoteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CheckoutQuoteResponse> => {
@@ -284,7 +284,7 @@ export const useGetCheckoutQuote = <TError = ErrorType<HttpValidationProblemDeta
 }
 
 /**
- * Stores the "start now" consent (`startNow` = the box's state when Pay was pressed, with the shown `wordingVersion`; an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote), creates the payment page and returns `redirectUrl`: send the browser there. After paying the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `active` (or `pendingStart` for a deferred start / a delayed payment), then call `POST /auth/refresh` so the token carries the plan. Nothing is granted by this call. Same 403 / 409 / 502 / 503 rules as the quote.
+ * Every purchase starts at once. Stores the "start now" consent with the shown `wordingVersion` (an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns `redirectUrl`: send the browser there. After it the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or `active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, `redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the trial ends. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile country (else `country`) as the billing address country; the buyer can change it there. Same 400 `billing-country-unsupported` / 403 / 409 / 502 / 503 rules as the quote.
  * @summary Start a hosted checkout
  */
 export const startCheckout = async (startCheckoutRequest: StartCheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<StartCheckoutResponse> => {
@@ -372,7 +372,7 @@ export const useStartCheckout = <TError = ErrorType<HttpValidationProblemDetails
 }
 
 /**
- * `subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show "Withdraw from contract here" while true), `canCancel`, `canResume`. Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.
+ * `subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show "Withdraw from contract here" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.
  * @summary My subscription, payments and refunds
  */
 export const getMySubscription = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MySubscriptionResponse> => {
@@ -473,7 +473,7 @@ export const getCancelMySubscriptionUrl = () => {
 }
 
 /**
- * The subscription will not renew; the plan stays until `endsAt` and nothing is refunded (a refund within 14 days is a withdrawal). Sends a confirmation e-mail. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-renewing` for a prepaid year. Returns the subscription.
+ * The subscription will not renew; the plan stays until `endsAt` and nothing is refunded (a refund within 14 days is a withdrawal). Sends a confirmation e-mail. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-renewing` for a prepaid year, `organization-subscription` for a company's Business subscription. During a free trial nothing is charged and access stays until the trial end. Returns the subscription.
  * @summary Stop the renewal (access continues to the period end)
  */
 export const cancelMySubscription = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SubscriptionDto> => {
@@ -547,7 +547,7 @@ export const useCancelMySubscription = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-canceled` (prepaid). Returns the subscription.
+ * Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-canceled` (prepaid), `organization-subscription`. Returns the subscription.
  * @summary Turn the renewal back on
  */
 export const resumeMySubscription = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SubscriptionDto> => {
@@ -722,7 +722,7 @@ export const getWithdrawMySubscriptionUrl = () => {
 }
 
 /**
- * `confirm` must be true. Withdraws from the caller's contract: refunds (in full unless the compensation rule applies) to the original payment method, ends the subscription at once, the plan becomes Free and the other sessions end (then call `POST /auth/refresh`). Returns the receipt: `receivedAt` (show the date **and time**), `status` (`refunded`, `noPayment`, or `received` = the refund is completed by hand by `refundDueBy`), the amounts and `ackSentAt` (the e-mail acknowledgement). Repeating it returns the earlier receipt with `alreadyReceived` true. 409 `withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`. Works while legal documents are pending.
+ * `confirm` must be true. Withdraws from the caller's contract: refunds (in full unless the compensation rule applies) to the original payment method, ends the subscription at once, the plan becomes Free and the other sessions end (then call `POST /auth/refresh`). Returns the receipt: `receivedAt` (show the date **and time**), `status` (`refunded`, `noPayment`, or `received` = the refund is completed by hand by `refundDueBy`), the amounts and `ackSentAt` (the e-mail acknowledgement). Repeating it returns the earlier receipt with `alreadyReceived` true. During a free trial nothing was paid: `noPayment`, access ends now. 409 `withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`, `organization-subscription`. Works while legal documents are pending.
  * @summary Step 2: "Confirm withdrawal"
  */
 export const withdrawMySubscription = async (withdrawMySubscriptionRequest: WithdrawMySubscriptionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<WithdrawalReceiptDto> => {

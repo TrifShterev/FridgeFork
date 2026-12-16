@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.Spins;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Spins;
 using FridgeFork.Application.Tests.ShoppingList;
+using FridgeFork.Application.Tests.Users;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 
@@ -43,7 +44,7 @@ public sealed class SpinChargerTests
 
     [Theory]
     [InlineData(RoleLevel.User, SpinKind.Recipe, 1)]
-    [InlineData(RoleLevel.Pro, SpinKind.Recipe, 5)]
+    [InlineData(RoleLevel.Pro, SpinKind.Recipe, 9)]
     [InlineData(RoleLevel.Premium, SpinKind.Recipe, null)]
     [InlineData(RoleLevel.Admin, SpinKind.Menu, null)]
     public async Task ARecipeSpin_ReservesTheTierLimitOfItsLevel(RoleLevel level, SpinKind kind, int? expectedLimit)
@@ -168,7 +169,7 @@ public sealed class GetSpinQuotaHandlerTests
     public async Task AGuest_IsRefusedWith401_AndTheLedgerIsNotAsked()
     {
         var store = new FakeSpinUsageStore();
-        var handler = new GetSpinQuotaHandler(store, TestCaller.Guest, new PlanLimitsOptions(), new FixedUtcClock(Now));
+        var handler = new GetSpinQuotaHandler(store, TestCaller.Guest, new PlanLimitsOptions(), new FixedUtcClock(Now), PlanAccessKit.For(TestCaller.Guest));
 
         await Should.ThrowAsync<AccessDeniedException>(() => handler.HandleAsync(Token));
         store.GetUsageCalls.ShouldBe(0);
@@ -182,7 +183,7 @@ public sealed class GetSpinQuotaHandlerTests
         {
             Usage = new SpinUsage(new SpinKindUsage(1, oldest), SpinKindUsage.None),
         };
-        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.User), new PlanLimitsOptions(), new FixedUtcClock(Now));
+        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.User), new PlanLimitsOptions(), new FixedUtcClock(Now), PlanAccessKit.For(TestCaller.At(RoleLevel.User)));
 
         var quota = await handler.HandleAsync(Token);
 
@@ -197,19 +198,19 @@ public sealed class GetSpinQuotaHandlerTests
         {
             Usage = new SpinUsage(new SpinKindUsage(2, Now.UtcDateTime.AddHours(-1)), new SpinKindUsage(5, Now.UtcDateTime.AddHours(-3))),
         };
-        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.Pro), new PlanLimitsOptions(), new FixedUtcClock(Now));
+        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.Pro), new PlanLimitsOptions(), new FixedUtcClock(Now), PlanAccessKit.For(TestCaller.At(RoleLevel.Pro)));
 
         var quota = await handler.HandleAsync(Token);
 
-        quota.Recipes.Remaining.ShouldBe(3);
-        quota.Menus.Remaining.ShouldBe(0);
+        quota.Recipes.Remaining.ShouldBe(7);
+        quota.Menus.Remaining.ShouldBe(4);
     }
 
     [Fact]
     public async Task APremium_IsUnlimited_SoLimitAndRemainingAreNull()
     {
         var store = new FakeSpinUsageStore { Usage = new SpinUsage(new SpinKindUsage(40, Now.UtcDateTime.AddHours(-1)), SpinKindUsage.None) };
-        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.Premium), new PlanLimitsOptions(), new FixedUtcClock(Now));
+        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.Premium), new PlanLimitsOptions(), new FixedUtcClock(Now), PlanAccessKit.For(TestCaller.At(RoleLevel.Premium)));
 
         var quota = await handler.HandleAsync(Token);
 
@@ -222,7 +223,7 @@ public sealed class GetSpinQuotaHandlerTests
     public async Task TheUsageIsReadOnce_PerQuotaRead()
     {
         var store = new FakeSpinUsageStore();
-        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.User), new PlanLimitsOptions(), new FixedUtcClock(Now));
+        var handler = new GetSpinQuotaHandler(store, TestCaller.At(RoleLevel.User), new PlanLimitsOptions(), new FixedUtcClock(Now), PlanAccessKit.For(TestCaller.At(RoleLevel.User)));
 
         await handler.HandleAsync(Token);
 

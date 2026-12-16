@@ -80,15 +80,17 @@ public sealed class AdminAiFeaturesAndModelsApiTests(SqlServerFixture database) 
     }
 
     [Fact]
-    public async Task EnablingTheUnbuiltWebSearch_Is422FeatureNotBuilt()
+    public async Task TheRemovedWebSearchFeature_IsNotInTheList_AndCannotBeEdited()
     {
-        var (token, feature) = await StartWithFeatureAsync("web-recipe-search");
+        var (token, _) = await StartWithFeatureAsync("classify-products");
 
-        using var response = await PutFeatureAsync(token, "web-recipe-search", FeatureBody(feature, b => b["enabled"] = true));
+        using var list = await SendAsync(HttpMethod.Get, FeaturesUrl, token);
+        using var edit = await SendAsync(HttpMethod.Put, $"{FeaturesUrl}/web-recipe-search", token, new { enabled = true });
 
-        var problem = await response.ShouldBeProblemAsync(HttpStatusCode.UnprocessableEntity, "validation");
-        IssueCodes(problem).ShouldContain("feature-not-built");
+        (await TestApp.JsonAsync(list)).GetProperty("items").EnumerateArray().Select(i => i.GetProperty("key").GetString()).ShouldNotContain("web-recipe-search");
+        edit.StatusCode.ShouldNotBe(HttpStatusCode.OK);
     }
+
 
     [Fact]
     public async Task ANewModelWithoutAPassingTest_Is422AiModelNotTested_AndAPassingTestAllowsTheAssignment()

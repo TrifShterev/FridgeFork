@@ -32,6 +32,9 @@ internal sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Ap
             .HasDefaultValue(AvatarKind.None);
         builder.Property(u => u.RequestedPlan).HasConversion<string>().HasMaxLength(16).IsUnicode(false)
             .HasDefaultValue(RequestedPlan.None);
+        builder.Property(u => u.TrialUsedAt).HasColumnType("datetime2");
+        builder.Property(u => u.PriceRegion).HasConversion<string>().HasMaxLength(24).IsUnicode(false)
+            .HasDefaultValue(FridgeFork.Domain.Billing.PriceRegion.Europe);
     }
 }
 

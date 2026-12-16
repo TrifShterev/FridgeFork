@@ -1,6 +1,7 @@
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Users;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
@@ -134,6 +135,8 @@ public sealed class IdentityUserAdministration(
                     OrganizationId = user.OrganizationId,
                     CreatedBy = user.CreatedBy,
                     CompanyUserLimit = isCompanyAdmin ? user.CompanyUserLimit : null,
+                    CountryCode = string.IsNullOrWhiteSpace(user.CountryCode) ? null : user.CountryCode.Trim().ToUpperInvariant(),
+                    PriceRegion = Enum.IsDefined(user.PriceRegion) ? user.PriceRegion : PriceRegion.Europe,
                 };
 
                 var created = await users.CreateAsync(account, user.Password);
@@ -202,6 +205,43 @@ public sealed class IdentityUserAdministration(
                 return await MapAsync(account);
             },
             cancellationToken);
+    }
+
+    public async Task<ManagedUser?> SetPriceRegionAsync(Guid userId, PriceRegion region, CancellationToken cancellationToken)
+    {
+        if (!Enum.IsDefined(region))
+        {
+            throw new ArgumentOutOfRangeException(nameof(region), region, "Unknown price region.");
+        }
+
+        db.ChangeTracker.Clear();
+        var account = await users.FindByIdAsync(userId.ToString());
+        if (account is null)
+        {
+            return null;
+        }
+
+        if (account.PriceRegion != region)
+        {
+            account.PriceRegion = region;
+            Throw(await users.UpdateAsync(account));
+        }
+
+        return await MapAsync(account);
+    }
+
+    public async Task<bool> MarkTrialUsedAsync(Guid userId, DateTime atUtc, CancellationToken cancellationToken)
+    {
+        db.ChangeTracker.Clear();
+        var account = await users.FindByIdAsync(userId.ToString());
+        if (account is null || account.TrialUsedAt is not null)
+        {
+            return false;
+        }
+
+        account.TrialUsedAt = DateTime.SpecifyKind(atUtc, DateTimeKind.Utc);
+        Throw(await users.UpdateAsync(account));
+        return true;
     }
 
     public async Task<ManagedUser?> SoftDeleteAsync(Guid userId, Guid deletedBy, DateTime nowUtc, CancellationToken cancellationToken)
@@ -498,7 +538,8 @@ public sealed class IdentityUserAdministration(
         user.PlanRequestedAt is { } requested ? DateTime.SpecifyKind(requested, DateTimeKind.Utc) : null,
         user.DeletedAt is { } deleted ? DateTime.SpecifyKind(deleted, DateTimeKind.Utc) : null,
         user.OrganizationId,
-        user.OrganizationId is { } organizationId && organizations.TryGetValue(organizationId, out var name) ? name : null);
+        user.OrganizationId is { } organizationId && organizations.TryGetValue(organizationId, out var name) ? name : null,
+        user.PriceRegion);
 
     /// <summary>Identity's error codes → why the account could not be created.</summary>
     private static CreateUserFailure Classify(IEnumerable<IdentityError> errors)

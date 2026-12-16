@@ -51,12 +51,12 @@ public static class FeaturedCatalogue
             Row(Soup, SoupSlug, Origin.Catalogue, Visibility.Public, Photo, [(Tomato, false)],
                 [new(Language.Bg, "Доматена супа", TranslationStatus.Source), new(Language.En, "Tomato soup", TranslationStatus.Reviewed), new(Language.Fi, "Tomaattikeitto", TranslationStatus.Reviewed)]),
 
-            // Web recipe: no English title, a machine Finnish title. Shown in bg and fi, not in en.
-            Row(WebPasta, WebPastaSlug, Origin.Web, Visibility.Public, Photo, [(Tomato, false)],
+            // User recipe with machine translation: no English title, a machine Finnish title. Shown in bg and fi, not in en.
+            Row(WebPasta, WebPastaSlug, Origin.User, Visibility.Public, Photo, [(Tomato, false)],
                 [new(Language.Bg, "Паста от мрежата", TranslationStatus.Source), new(Language.Fi, "Pasta webista", TranslationStatus.Machine)]),
 
-            // Web recipe: a draft English title is never shown; the machine Finnish one is.
-            Row(WebDraft, WebDraftSlug, Origin.Web, Visibility.Public, Photo, [(Cheese, false)],
+            // User recipe with machine translation: a draft English title is never shown; the machine Finnish one is.
+            Row(WebDraft, WebDraftSlug, Origin.User, Visibility.Public, Photo, [(Cheese, false)],
                 [new(Language.Bg, "Гръцка рецепта", TranslationStatus.Source), new(Language.En, "Greek draft", TranslationStatus.Draft), new(Language.Fi, "Kreikkalainen", TranslationStatus.Machine)]),
 
             // Never featured: no photo, a malformed photo key, a private/pending recipe, a catalogue recipe whose EN is

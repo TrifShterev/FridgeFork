@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.Fridge;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Tests.ShoppingList;
+using FridgeFork.Application.Tests.Users;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Fridge;
 
@@ -48,7 +49,7 @@ public sealed class ScanQuotaWindowTests
 
         quota.ResetsAt.ShouldBe(new DateTimeOffset(oldest.AddHours(24), TimeSpan.Zero));
         quota.UsedToday.ShouldBe(2);
-        quota.Remaining.ShouldBe(1);
+        quota.Remaining.ShouldBe(7);
     }
 
     [Fact]
@@ -60,17 +61,17 @@ public sealed class ScanQuotaWindowTests
 
         quota.ResetsAt.ShouldBe(Now.AddHours(24));
         quota.UsedToday.ShouldBe(0);
-        quota.Remaining.ShouldBe(3);
+        quota.Remaining.ShouldBe(9);
     }
 
     [Fact]
     public async Task PastTheLimit_RemainingIsZero_NotNegative()
     {
-        var store = new FakeFridgeScanStore { Usage = new ScanUsage(5, 0, Now.UtcDateTime.AddHours(-1)) };
+        var store = new FakeFridgeScanStore { Usage = new ScanUsage(12, 0, Now.UtcDateTime.AddHours(-1)) };
 
         var quota = await Handler(store, new MovableUtcClock(Now), RoleLevel.Pro).HandleAsync(Token);
 
-        quota.UsedToday.ShouldBe(5);
+        quota.UsedToday.ShouldBe(12);
         quota.Remaining.ShouldBe(0);
     }
 
@@ -99,7 +100,7 @@ public sealed class ScanQuotaWindowTests
     public async Task AGuest_IsRefusedWith401_AndTheStoreIsNotAsked()
     {
         var store = new FakeFridgeScanStore();
-        var handler = new GetScanQuotaHandler(store, TestCaller.Guest, new SnapFridgeOptions(), new MovableUtcClock(Now));
+        var handler = new GetScanQuotaHandler(store, TestCaller.Guest, PlanAccessKit.For(TestCaller.Guest), new SnapFridgeOptions(), new MovableUtcClock(Now));
 
         await Should.ThrowAsync<AccessDeniedException>(() => handler.HandleAsync(Token));
         store.UsageCalls.ShouldBe(0);
@@ -131,7 +132,7 @@ public sealed class ScanQuotaWindowTests
     }
 
     private static GetScanQuotaHandler Handler(FakeFridgeScanStore store, TimeProvider clock, RoleLevel level) =>
-        new(store, TestCaller.At(level), new SnapFridgeOptions(), clock);
+        new(store, TestCaller.At(level), PlanAccessKit.For(TestCaller.At(level)), new SnapFridgeOptions(), clock);
 
     /// <summary>A UTC clock the test moves forward.</summary>
     private sealed class MovableUtcClock(DateTimeOffset start) : TimeProvider

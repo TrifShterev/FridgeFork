@@ -15,11 +15,11 @@ public sealed class CompanyDirectory(FridgeForkDbContext db) : ICompanyDirectory
                 && u.DeletedAt == null
                 && u.OrganizationId != null
                 && db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.CompanyAdmin)))
-            .Join(db.Organizations.AsNoTracking(), u => u.OrganizationId, o => o.Id, (u, o) => new { o.Id, o.Name, o.DeactivatedAt })
+            .Join(db.Organizations.AsNoTracking(), u => u.OrganizationId, o => o.Id, (u, o) => new { o.Id, o.Name, o.DeactivatedAt, o.Plan, o.BusinessKitchens, o.BusinessExpiresAt })
             .Take(1)
             .ToListAsync(cancellationToken);
 
-        return rows.Count == 0 ? null : new CompanyAdminContext(rows[0].Id, rows[0].Name, rows[0].DeactivatedAt is null);
+        return rows.Count == 0 ? null : new CompanyAdminContext(rows[0].Id, rows[0].Name, rows[0].DeactivatedAt is null, rows[0].Plan, rows[0].BusinessKitchens, Utc(rows[0].BusinessExpiresAt));
     }
 
     public async Task<CompanyMembership?> OrganizationOfAsync(Guid userId, CancellationToken cancellationToken)
@@ -36,13 +36,19 @@ public sealed class CompanyDirectory(FridgeForkDbContext db) : ICompanyDirectory
                     o.Id,
                     o.Name,
                     o.DeactivatedAt,
+                    o.Plan,
+                    o.BusinessKitchens,
+                    o.BusinessExpiresAt,
                     IsCompanyAdmin = db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.CompanyAdmin)),
                 })
             .Take(1)
             .ToListAsync(cancellationToken);
 
-        return rows.Count == 0 ? null : new CompanyMembership(rows[0].Id, rows[0].Name, rows[0].DeactivatedAt is null, rows[0].IsCompanyAdmin);
+        return rows.Count == 0 ? null : new CompanyMembership(rows[0].Id, rows[0].Name, rows[0].DeactivatedAt is null, rows[0].IsCompanyAdmin, rows[0].Plan, rows[0].BusinessKitchens, Utc(rows[0].BusinessExpiresAt));
     }
+
+    private static DateTimeOffset? Utc(DateTime? v) =>
+        v is { } d ? new DateTimeOffset(DateTime.SpecifyKind(d, DateTimeKind.Utc)) : null;
 
     public async Task<bool> ShareOrganizationAsync(Guid viewerId, Guid authorId, CancellationToken cancellationToken)
     {

@@ -165,7 +165,7 @@ public sealed record RecipeStepDto(int Number, string Text);
 /// pending or rejected) is served to its author and to Admin and above (the bearer token, when sent, is read into
 /// <see cref="ICurrentUser"/>), and an approved <b>private</b> one also to the author's colleagues (signed-in members of the
 /// same organization, <see cref="ICompanyDirectory.ShareOrganizationAsync"/>; <c>isCompanyShared</c>); everyone else gets
-/// 404, so a private recipe looks unknown. Web and user recipes fall back
+/// 404, so a private recipe looks unknown. User recipes fall back
 /// to their source language when the requested one is not shown. The byline (<c>authorName</c>) comes from the reader,
 /// which leaves it null once the author's account is deleted. Diets come from the in-memory <see cref="CatalogueIndex"/>
 /// (no extra query); they are empty when the recipe is not indexed (never for a private one) or the index is not loaded yet.

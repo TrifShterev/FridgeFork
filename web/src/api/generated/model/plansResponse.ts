@@ -7,13 +7,27 @@
  */
 import type { PlanPriceDto } from './planPriceDto';
 import type { PlansLimitsDto } from './plansLimitsDto';
+import type { PriceRegion } from './priceRegion';
 
 /**
- * The Pro and Premium prices (`GET /api/v1/plans`).
+ * The plan prices of one region and every plan's limits (`GET /api/v1/plans`).
  */
 export interface PlansResponse {
   /** ISO 4217 currency, e.g. `EUR`. Format the amounts with `Intl.NumberFormat`. */
   currency: string;
+  /**
+     * The price list used: `bulgaria` or `europe`. A signed-in caller always gets their account's region (set at
+     * registration); a guest gets the region of `country` when given, else of the request language (`bg` →
+     * Bulgaria), else Europe.
+     */
+  region: PriceRegion;
+  /**
+     * Always true: the <b>Pro and Premium</b> prices include VAT (show "incl. VAT"; the checkout charges exactly these amounts).
+     * Business prices exclude VAT: read each price's `taxInclusive`.
+     */
+  pricesIncludeVat: boolean;
+  /** The free trial of every paid plan, in days ("7 days free, then …"). */
+  trialDays: number;
   /** The monthly Pro plan. */
   proMonthly: PlanPriceDto;
   /** The yearly Pro plan. */
@@ -22,6 +36,10 @@ export interface PlansResponse {
   premiumMonthly: PlanPriceDto;
   /** The yearly Premium plan. */
   premiumYearly: PlanPriceDto;
+  /** The monthly Business plan, per kitchen (an onboarding fee is agreed and invoiced separately). */
+  businessMonthly: PlanPriceDto;
+  /** The yearly Business plan, per kitchen. */
+  businessYearly: PlanPriceDto;
   /**
      * True when Pro (and so Premium) includes SnapMyFridge today: the feature is on and open from Pro. False while it is off
      * or in a limited beta (`SnapFridge:MinLevel` above Pro): then do not list it as a plan benefit.
@@ -29,8 +47,13 @@ export interface PlansResponse {
   snapFridgeAvailable: boolean;
   /** The limits of each plan (spins and SnapMyFridge photos per rolling 24 hours, saved items, extra fridges), so every benefit text reads its numbers from here. */
   limits: PlansLimitsDto;
-  /** The VAT rate of the "incl. VAT" estimates (`Plans:DisplayVatRatePercent`, default 25.5, Finland): say "final VAT at checkout". */
-  displayVatRatePercent: number;
   /** True when plans can be bought online (Subscribe → checkout); false keeps the "request a plan" flow. */
   checkoutEnabled: boolean;
+  /**
+     * True while "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller: show its comparison row only then.
+     * A signed-in caller gets their effective switch (the same value as `capabilities.smartBasketEnabled` on
+     * `GET /me`: their company's override while active, else the global switch); a guest gets the global switch (the
+     * Admin-saved switch, else `ShoppingBasket:Enabled`). Plan rules (Pro and above) apply on top.
+     */
+  shopTheForkEnabled: boolean;
 }

@@ -9,6 +9,7 @@ import type { BillingPeriod } from './billingPeriod';
 import type { BillingTier } from './billingTier';
 import type { PaymentMethodType } from './paymentMethodType';
 import type { PaymentProvider } from './paymentProvider';
+import type { PriceRegion } from './priceRegion';
 import type { RenewalMode } from './renewalMode';
 import type { SubscriptionStatus } from './subscriptionStatus';
 
@@ -42,4 +43,18 @@ export interface ExportSubscription {
   canceledAt: string | null;
   /** @nullable */
   withdrawalDeadline: string | null;
+  /** The price list the subscription was bought at (`Subscription.Region`). domain-data fills it. */
+  region?: PriceRegion;
+  /** Seats (kitchens) of a Business subscription; 1 for personal plans (`Subscription.Quantity`). */
+  quantity?: number;
+  /**
+     * When the free trial ends (UTC), or null when there was none (`Subscription.TrialEndsAt`).
+     * @nullable
+     */
+  trialEndsAt?: string | null;
+  /**
+     * The organization a Business subscription belongs to, or null (`Subscription.OrganizationId`).
+     * @nullable
+     */
+  organizationId?: string | null;
 }

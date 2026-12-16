@@ -18,7 +18,6 @@ export type ContentSource = typeof ContentSource[keyof typeof ContentSource];
 export const ContentSource = {
   gotvach: 'gotvach',
   kaggle: 'kaggle',
-  web: 'web',
   user: 'user',
   admin: 'admin',
 } as const;

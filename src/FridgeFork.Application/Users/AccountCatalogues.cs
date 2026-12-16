@@ -14,7 +14,7 @@ public static class LegalDocuments
     /// The version of the documents in force: always the last entry of <see cref="History"/>. Sign-up and
     /// <c>POST /me/legal-acceptance</c> must send exactly this.
     /// </summary>
-    public const string CurrentVersion = "2026-11-29";
+    public const string CurrentVersion = "2026-12-13";
 
     /// <summary>Every agreement, each recorded separately (<c>UserConsent</c>).</summary>
     public static IReadOnlyList<ConsentKind> AllConsents { get; } =
@@ -46,6 +46,11 @@ public static class LegalDocuments
     /// (none while the "start now" box is pre-ticked), service-defect refunds (Directive 2019/770), and the Klarna note
     /// (withdrawing also ends the linked Klarna credit). Privacy: Stripe as payment processor, the billing records kept for
     /// accounting retention, and the IP address / user agent stored with the "start now" consent as evidence.</item>
+    /// <item><c>2026-12-13</c> (plans + pricing update): Terms of Use and Privacy Notice. Terms: the plans and prices (Free,
+    /// Pro, Premium and Business, all prices incl. VAT), regional prices (a lower Bulgaria price list, fixed per account at
+    /// registration from the sign-up country), the 7-day free trial (once per account), Business as a B2B plan for
+    /// organizations (priced per kitchen, business terms rather than consumer terms) and the AI wording (no AI web recipe
+    /// search). Privacy: web recipe search removed from the AI uses.</item>
     /// </list>
     /// To publish a change: append an entry naming only the documents whose text changed and set
     /// <see cref="CurrentVersion"/> to its version. A stored version that is not in this list (unknown, older) counts as
@@ -59,6 +64,7 @@ public static class LegalDocuments
         new("2026-11-19", [ConsentKind.Terms, ConsentKind.Privacy]),
         new("2026-11-26", [ConsentKind.Privacy]),
         new("2026-11-29", [ConsentKind.Terms, ConsentKind.Privacy]),
+        new("2026-12-13", [ConsentKind.Terms, ConsentKind.Privacy]),
     ];
 
     /// <summary>

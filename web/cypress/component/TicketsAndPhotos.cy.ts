@@ -141,13 +141,11 @@ describe('RecipeTicket', () => {
     dc('recipe-ticket-diet-more').should('have.text', '+2');
   });
 
-  it('shows the web and machine-translated tags only when asked', () => {
-    mountApp('en', ticketList(createElement(RecipeTicket, { title: 'Soup', href: '/x', course: 'main', isWebRecipe: true, isMachineTranslated: true })));
-    dc('recipe-ticket-tag-web').should('have.text', t('en', 'tags.web'));
+  it('shows the machine-translated tag only when asked', () => {
+    mountApp('en', ticketList(createElement(RecipeTicket, { title: 'Soup', href: '/x', course: 'main', isMachineTranslated: true })));
     dc('recipe-ticket-tag-translated').should('have.text', t('en', 'tags.autoTranslated'));
 
     mountApp('en', ticketList(createElement(RecipeTicket, { title: 'Soup', href: '/x', course: 'main' })));
-    dc('recipe-ticket-tag-web').should('not.exist');
     dc('recipe-ticket-tag-translated').should('not.exist');
   });
 

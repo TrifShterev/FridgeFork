@@ -10,7 +10,7 @@ namespace FridgeFork.Infrastructure.Ai.Gemini;
 /// <item>enforces a hard <c>MaxRequestsPerDay</c> cap. Past it, <see cref="AiBudgetExceededException"/> is thrown and nothing is sent.</item>
 /// </list>
 /// The quota day runs from midnight in <c>QuotaTimeZone</c>. It falls back to UTC when the zone is unknown. Counts
-/// are in memory only. The persistent monthly web-search cap is Phase 4, backed by WebSearchLog.
+/// are in memory only.
 /// </summary>
 public sealed class GeminiRequestGate(IOptions<AiOptions> options, TimeProvider timeProvider) : IDisposable
 {

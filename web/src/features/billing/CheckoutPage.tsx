@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { useGetMyProfile } from '../../api/generated/endpoints/me/me';
 import { useIsSignedIn } from '../../api/authToken';
 import { useGetCheckoutQuote, useStartCheckout } from '../../api/generated/endpoints/billing/billing';
 import type { CheckoutQuoteResponse } from '../../api/generated/model/checkoutQuoteResponse';
@@ -8,10 +9,10 @@ import { PaymentMethodGroup } from '../../api/generated/model/paymentMethodGroup
 import { isApiError } from '../../api/problem';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { useTrialUsed } from '../../lib/useTrialUsed';
 import { formatMoney, usePlanVat } from '../../lib/usePlanPrices';
 import { Button } from '../../ui/Button/Button';
 import { ButtonLink } from '../../ui/Button/ButtonLink';
-import { Checkbox } from '../../ui/Checkbox/Checkbox';
 import { formatDate, safeCheckoutRedirect } from '../../ui/format';
 import { RadioCard, RadioCardGroup } from '../../ui/RadioCard/RadioCard';
 import { Select } from '../../ui/Select/Select';
@@ -21,6 +22,10 @@ import { PlanChoiceCards } from '../pro/PlanChoiceCards';
 import { describeBillingError } from './billingErrors';
 import { isYearly, toPaidPlan, type PaidPlan } from './billingPlans';
 import styles from './Billing.module.css';
+
+function isCountryUnsupported(failure: unknown): boolean {
+  return isApiError(failure) && failure.problem.code === 'billing-country-unsupported';
+}
 
 /** The country to start with: from the UI language, or the browser's region for English; Finland otherwise. */
 function defaultCountry(lang: string): string {
@@ -37,8 +42,9 @@ function orderedCountries(lang: string, placeholder: string) {
 }
 
 /**
- * Checkout: plan, billing country, payment-method group, the quote (net, VAT, total), the separate "start now" consent
- * and Pay, which sends the browser to the hosted payment page. Every number and the consent text come from the server.
+ * Checkout: plan, billing country (a VAT preview only: the provider collects the real address), payment-method group, the
+ * quote (the account's region price incl. VAT, the free trial) and Pay, which sends the browser to the hosted payment page.
+ * Every number and the information text come from the server; there is no "start now" box any more.
  */
 export function CheckoutPage() {
   const { t } = useTranslation();
@@ -47,13 +53,20 @@ export function CheckoutPage() {
   const [searchParams] = useSearchParams();
   const { loaded: plansLoaded, checkoutEnabled } = usePlanVat();
   const [plan, setPlan] = useState<PaidPlan>(toPaidPlan(searchParams.get('plan')) ?? 'proYearly');
-  const [country, setCountry] = useState(() => defaultCountry(lang));
+  // The billing country starts as the account's own (profile); a hand-picked one wins, also if the profile arrives later.
+  const profile = useGetMyProfile({ query: { enabled: signedIn, staleTime: 5 * 60_000 } });
+  const [pickedCountry, setCountry] = useState<string | null>(null);
+  const profileCode = profile.data?.countryCode?.trim().toUpperCase() ?? '';
+  const profileCountry = profileCode === '' ? null : profileCode;
+  const country = pickedCountry ?? profileCountry ?? defaultCountry(lang);
+  const profileSettled = !signedIn || !profile.isPending;
+  const trialUsed = useTrialUsed();
   const [group, setGroup] = useState<PaymentMethodGroup>(PaymentMethodGroup.autoRenew);
   // The newest answer and the request it belongs to: an answer for an older choice is ignored (never shown).
-  const [answer, setAnswer] = useState<{ key: string; quote: CheckoutQuoteResponse | null; error: string | null } | null>(null);
-  // null = not touched yet: the box then shows the server's default (`startNowDefaultTicked`).
-  const [startNow, setStartNow] = useState<boolean | null>(null);
+  const [answer, setAnswer] = useState<{ key: string; quote: CheckoutQuoteResponse | null; error: string | null; unsupported?: boolean } | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
+  // The country the checkout call rejected as unbillable; a different country clears it.
+  const [payCountryRejected, setPayCountryRejected] = useState<string | null>(null);
   const quoteMutation = useGetCheckoutQuote();
   const checkout = useStartCheckout();
   const { mutate: fetchQuote } = quoteMutation;
@@ -66,10 +79,11 @@ export function CheckoutPage() {
   const current = answer?.key === requestKey ? answer : null;
   const quote = current?.quote ?? null;
   const quoteError = current?.error ?? null;
+  const countryUnsupported = (current?.unsupported ?? false) || payCountryRejected === country;
   const countries = useMemo(() => orderedCountries(lang, t('billing.checkout.countryPlaceholder')), [lang, t]);
 
   useEffect(() => {
-    if (!signedIn || !checkoutEnabled) return;
+    if (!signedIn || !checkoutEnabled || !profileSettled) return;
     const key = requestKey;
     fetchQuote(
       { data: { plan, methodGroup: activeGroup, country } },
@@ -78,11 +92,11 @@ export function CheckoutPage() {
           setAnswer({ key, quote: response, error: null });
         },
         onError: (failure) => {
-          setAnswer({ key, quote: null, error: describeBillingError(t, failure) });
+          setAnswer({ key, quote: null, error: describeBillingError(t, failure), unsupported: isCountryUnsupported(failure) });
         },
       },
     );
-  }, [signedIn, checkoutEnabled, plan, activeGroup, country, reload, requestKey, fetchQuote, t]);
+  }, [signedIn, checkoutEnabled, profileSettled, plan, activeGroup, country, reload, requestKey, fetchQuote, t]);
 
   if (!signedIn) {
     const next = encodeURIComponent(paths.checkout(lang, plan));
@@ -106,13 +120,11 @@ export function CheckoutPage() {
     );
   }
 
-  const ticked = startNow ?? quote?.startNowDefaultTicked ?? false;
-
   const pay = () => {
     if (!quote) return;
     setPayError(null);
     checkout.mutate(
-      { data: { plan, methodGroup: activeGroup, country, startNow: ticked, wordingVersion: quote.wordingVersion } },
+      { data: { plan, methodGroup: activeGroup, country, wordingVersion: quote.wordingVersion } },
       {
         onSuccess: (response) => {
           const url = safeCheckoutRedirect(response.redirectUrl);
@@ -121,9 +133,12 @@ export function CheckoutPage() {
         },
         onError: (failure) => {
           if (isApiError(failure) && failure.problem.code === 'consent-wording-outdated') {
-            // The consent text changed: fetch the new quote and show its text and default again.
-            setStartNow(null);
+            // The information text changed: fetch the new quote and show its text again.
             setReload((value) => value + 1);
+          }
+          if (isCountryUnsupported(failure)) {
+            setPayCountryRejected(country);
+            return;
           }
           setPayError(describeBillingError(t, failure));
         },
@@ -170,7 +185,7 @@ export function CheckoutPage() {
               }}
               data-cy="billing-plan-options"
             >
-              <PlanChoiceCards cyPrefix="billing-plan" />
+              <PlanChoiceCards cyPrefix="billing-plan" hideTrial={trialUsed || (quote !== null && quote.trialDays === 0)} />
             </RadioCardGroup>
           </section>
 
@@ -186,6 +201,7 @@ export function CheckoutPage() {
                 setCountry(event.target.value);
               }}
               hint={t('billing.checkout.countryHint')}
+              error={countryUnsupported ? t('billing.errors.billing-country-unsupported') : undefined}
               data-cy="billing-checkout-country"
             />
             <RadioCardGroup
@@ -248,7 +264,7 @@ export function CheckoutPage() {
             <h2 id="billing-checkout-quote-title" className={styles.h2}>
               {t('billing.checkout.quoteTitle')}
             </h2>
-            {quoteError ? (
+            {countryUnsupported ? null : quoteError ? (
               <p className={styles.error} role="alert" data-cy="billing-checkout-quote-error">
                 {quoteError}
               </p>
@@ -286,23 +302,23 @@ export function CheckoutPage() {
                   ))}
                 </ul>
 
+                {quote.trialDays > 0 && quote.trialEndsAt ? (
+                  <p className={styles.success} data-cy="billing-checkout-trial">
+                    {quote.renewsAutomatically
+                      ? t('billing.checkout.trialThen', {
+                          trialEndsAt: formatDate(lang, quote.trialEndsAt),
+                          amountGross: formatMoney(lang, quote.amountGross, quote.currency),
+                          period: t(`billing.period.${yearly ? 'yearly' : 'monthly'}`),
+                        })
+                      : t('billing.checkout.trialPrepaid', { trialEndsAt: formatDate(lang, quote.trialEndsAt) })}
+                  </p>
+                ) : null}
+
                 <div className={styles.consent} data-cy="billing-checkout-consent">
                   {/* The text is the server's, verbatim: it is hashed for the consent record. Plain text only. */}
-                  <Checkbox checked={ticked} onChange={setStartNow} label={quote.startNowText} data-cy="billing-checkout-start-now" />
-                  {ticked ? (
-                    <p className={styles.small} data-cy="billing-checkout-starts-now">
-                      {t('billing.checkout.startsNow')}
-                    </p>
-                  ) : (
-                    <p className={styles.small} data-cy="billing-checkout-deferred">
-                      {t('billing.checkout.deferredStart', { date: formatDate(lang, quote.deferredStartAt) })}
-                    </p>
-                  )}
-                  {quote.compensationMayApply && ticked ? (
-                    <p className={styles.small} data-cy="billing-checkout-compensation">
-                      {t('billing.checkout.compensation')}
-                    </p>
-                  ) : null}
+                  <p className={styles.small} data-cy="billing-checkout-start-now-text">
+                    {quote.startNowText}
+                  </p>
                 </div>
 
                 <p className={styles.small} data-cy="billing-checkout-withdrawal-info">
@@ -329,8 +345,8 @@ export function CheckoutPage() {
               </p>
             ) : null}
             <div className={styles.actions}>
-              <Button variant="primary" size="lg" loading={checkout.isPending} disabled={quote === null} onClick={pay} data-cy="billing-checkout-pay">
-                {quote ? t('billing.checkout.pay', { amount: formatMoney(lang, quote.amountGross, quote.currency) }) : t('billing.checkout.payShort')}
+              <Button variant="primary" size="lg" loading={checkout.isPending} disabled={quote === null || countryUnsupported} onClick={pay} data-cy="billing-checkout-pay">
+                {quote ? (quote.trialDays > 0 ? t('billing.checkout.startTrial') : t('billing.checkout.pay', { amount: formatMoney(lang, quote.amountGross, quote.currency) })) : t('billing.checkout.payShort')}
               </Button>
               <ButtonLink to={paths.pro(lang)} variant="ghost" size="lg" data-cy="billing-checkout-back">
                 {t('billing.checkout.back')}

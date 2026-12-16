@@ -18,6 +18,7 @@ import { Select } from '../../ui/Select/Select';
 import { useToast } from '../../ui/Toast/toastContext';
 import { useCapabilities } from '../auth/session';
 import { describeAdminError } from './adminErrors';
+import { OptionalCountrySelect } from './OptionalCountrySelect';
 import styles from './AdminUsers.module.css';
 
 const MANAGED_ROLES = Object.values(ManagedRole);
@@ -100,8 +101,9 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
   const [role, setRole] = useState<ManagedRole>(ManagedRole.user);
   const [password, setPassword] = useState('');
   const [expires, setExpires] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [errors, setErrors] = useState<CreateErrors>({});
-  useModalDirty(email !== '' || displayName !== '' || password !== '' || expires !== '' || role !== ManagedRole.user);
+  useModalDirty(email !== '' || displayName !== '' || password !== '' || expires !== '' || countryCode !== '' || role !== ManagedRole.user);
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -123,6 +125,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
           role,
           password,
           proExpiresAt: expiresAt,
+          ...(countryCode === '' ? {} : { countryCode }),
         },
       },
       {
@@ -191,6 +194,7 @@ export function CreateUserForm({ onDone }: CreateUserFormProps) {
           data-cy="admin-users-create-expires"
         />
       ) : null}
+      <OptionalCountrySelect value={countryCode} onChange={setCountryCode} data-cy="admin-users-create-country" />
       <NewPasswordField
         label={t('admin.users.password')}
         value={password}

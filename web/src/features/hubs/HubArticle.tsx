@@ -117,8 +117,7 @@ export function HubArticle({ kind, code, lang, title, intro, name, recipes, page
             commentCount={recipe.commentCount}
             {...cardRating(recipe)}
             {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
-            isWebRecipe={recipe.origin === 'web'}
-            isMachineTranslated={recipe.origin === 'web' && recipe.language !== lang}
+            isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
             headingLevel={2}
             priority={index === 0}
             data-cy="hub-recipe"

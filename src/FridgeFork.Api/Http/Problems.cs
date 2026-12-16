@@ -43,7 +43,6 @@ internal static class ProblemTypes
     public const string PayloadTooLarge = Base + "payload-too-large";
     public const string UnsupportedMediaType = Base + "unsupported-media-type";
     public const string TooManyRequests = Base + "too-many-requests";
-    public const string WebSearchLimit = Base + "web-search-limit";
     public const string MonthlyCap = Base + "monthly-cap";
     public const string Prelaunch = Base + "prelaunch";
     public const string CatalogueNotReady = Base + "catalogue-not-ready";
@@ -98,6 +97,10 @@ internal static class ProblemTypes
     // Billing: the provider's tax set-up is incomplete (Stripe Tax not activated), so no VAT-inclusive quote or checkout
     // is possible until an operator fixes it (503; nothing was charged).
     public const string TaxNotConfigured = Base + "tax-not-configured";
+
+    // Billing: the provider cannot tax or bill the chosen billing country (e.g. US needs a postcode; 400 with `code` =
+    // `billing-country-unsupported`; nothing was charged): choose another billing country.
+    public const string BillingCountryUnsupported = Base + "billing-country-unsupported";
 
     /// <summary>The generic type and title key for a status code.</summary>
     public static (string Type, string TitleKey) ForStatus(int status) => status switch

@@ -230,7 +230,6 @@ public sealed class CommentViewTests
 
     [Theory]
     [InlineData(Origin.Catalogue)]
-    [InlineData(Origin.Web)]
     public void IsRecipeAuthor_IsNeverSetOnNonUserRecipes(Origin origin)
     {
         var recipe = Recipe(origin, User(900));

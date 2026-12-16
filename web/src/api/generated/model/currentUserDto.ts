@@ -10,6 +10,7 @@ import type { CapabilitiesDto } from './capabilitiesDto';
 import type { CompanyMembershipDto } from './companyMembershipDto';
 import type { ExternalProvider } from './externalProvider';
 import type { PendingLegalDto } from './pendingLegalDto';
+import type { PriceRegion } from './priceRegion';
 import type { RequestedPlan } from './requestedPlan';
 import type { RoleLevel } from './roleLevel';
 
@@ -77,4 +78,23 @@ export interface CurrentUserDto {
      * @nullable
      */
   createdAt: string | null;
+  /**
+     * The account's price list (`europe` or `bulgaria`): set once at registration from the sign-up country, never by
+     * a profile edit (only an Admin changes it). `GET /plans` and checkout use it for a signed-in caller.
+     */
+  priceRegion: PriceRegion;
+  /**
+     * When the account started its one free trial (UTC), or null when it never had one. While set, no plan offers a free trial
+     * to this account (hide "Try it free for 7 days"; the checkout quote's `trialDays` is 0).
+     * @nullable
+     */
+  trialUsedAt: string | null;
+  /**
+     * When a charge of the account's running subscription failed (UTC), or null; for a company admin, the company's Business
+     * subscription. While set, show an app-wide "payment failed" banner: the provider retries automatically and access
+     * continues; the link to pay the open invoice is `payInvoiceUrl` on `GET /me/subscription` (company admin:
+     * `GET /company/business`). Cleared when the invoice is paid or the subscription ends.
+     * @nullable
+     */
+  paymentFailedAt: string | null;
 }

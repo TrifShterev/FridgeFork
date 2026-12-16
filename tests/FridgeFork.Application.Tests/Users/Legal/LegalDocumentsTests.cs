@@ -62,7 +62,7 @@ public sealed class LegalDocumentsTests
     [Fact]
     public void TheCurrentVersion_IsTheDocumentedOne_AndChangedTermsAndPrivacy()
     {
-        LegalDocuments.CurrentVersion.ShouldBe("2026-11-29");
+        LegalDocuments.CurrentVersion.ShouldBe("2026-12-13");
         LegalDocuments.History[^1].Documents.ShouldBe([ConsentKind.Terms, ConsentKind.Privacy]);
     }
 

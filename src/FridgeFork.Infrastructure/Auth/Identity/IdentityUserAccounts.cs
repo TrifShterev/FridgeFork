@@ -3,7 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -605,14 +607,29 @@ public sealed class IdentityUserAccounts(
         var organization = user.OrganizationId is { } organizationId
             ? await db.Organizations.AsNoTracking()
                 .Where(o => o.Id == organizationId)
-                .Select(o => new { o.Name, o.DeactivatedAt })
+                .Select(o => new { o.Name, o.DeactivatedAt, o.Plan, o.BusinessKitchens, o.BusinessExpiresAt })
                 .FirstOrDefaultAsync()
             : null;
+        var now = timeProvider.GetUtcNow();
+        DateTimeOffset? businessExpiresAt = organization?.BusinessExpiresAt is { } businessEnd
+            ? new DateTimeOffset(DateTime.SpecifyKind(businessEnd, DateTimeKind.Utc))
+            : null;
+
+        // A failed charge the provider is retrying: the account's running personal subscription, or for a company admin the
+        // organization's running Business subscription (GET /me's app-wide banner). Indexed by UserId / OrganizationId.
+        var companyAdminOrganizationId = organization is not null && Roles.IsCompanyAdmin(roles) ? user.OrganizationId : null;
+        var paymentFailedAt = await db.Subscriptions.AsNoTracking()
+            .Where(s => s.PaymentFailedAt != null
+                && (s.Status == SubscriptionStatus.PendingStart || s.Status == SubscriptionStatus.Trialing
+                    || s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.CancelAtPeriodEnd)
+                && ((s.OrganizationId == null && s.UserId == user.Id)
+                    || (companyAdminOrganizationId != null && s.OrganizationId == companyAdminOrganizationId)))
+            .MinAsync(s => s.PaymentFailedAt);
         return new UserAccount(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
             user.DisplayName,
-            EffectiveRoles(roles, user.ProExpiresAt, timeProvider.GetUtcNow().UtcDateTime),
+            EffectiveRoles(roles, user.ProExpiresAt, now.UtcDateTime),
             user.TwoFactorEnabled,
             !string.IsNullOrEmpty(key),
             user.LockoutEnd,
@@ -633,7 +650,15 @@ public sealed class IdentityUserAccounts(
             organization is null ? null : user.OrganizationId,
             organization?.Name,
             organization is { DeactivatedAt: null },
-            user.CreatedAt == default ? null : new DateTimeOffset(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc)));
+            user.CreatedAt == default ? null : new DateTimeOffset(DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc)),
+            user.PriceRegion,
+            user.TrialUsedAt is { } trialUsed ? new DateTimeOffset(DateTime.SpecifyKind(trialUsed, DateTimeKind.Utc)) : null,
+            organization?.Plan ?? OrganizationPlan.None,
+            organization?.BusinessKitchens,
+            businessExpiresAt,
+            organization is not null
+                && FridgeFork.Application.Users.BusinessAccess.IsActive(organization.Plan, organization.DeactivatedAt is null, businessExpiresAt, now),
+            paymentFailedAt is { } failedAt ? new DateTimeOffset(DateTime.SpecifyKind(failedAt, DateTimeKind.Utc)) : null);
     }
 
     /// <summary>

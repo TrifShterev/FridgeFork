@@ -171,7 +171,7 @@ public sealed class IndexedRecipe
     /// <summary><see cref="Diets"/> as wire codes (<see cref="DietCodes.ToCodes"/>), computed once for the cards.</summary>
     public IReadOnlyList<string> DietCodeList { get; }
 
-    /// <summary>Where the content comes from (gotvach.bg, Kaggle, web engine, user, admin).</summary>
+    /// <summary>Where the content comes from (gotvach.bg, Kaggle, user, admin; legacy web rows from the removed AI web search).</summary>
     public ContentSource ContentSource { get; }
 
     /// <summary>
@@ -189,7 +189,7 @@ public sealed class IndexedRecipe
 
     /// <summary>
     /// True when the recipe may be shown in <paramref name="language"/> itself (rule 7, <see cref="RecipeVisibility.IsShown"/>:
-    /// that translation is Source or Reviewed, or Machine on a Web/User recipe), with no fallback to another language.
+    /// that translation is Source or Reviewed, or Machine on a User recipe), with no fallback to another language.
     /// </summary>
     public bool IsShownIn(Language language) => Titles.ContainsKey(language);
 

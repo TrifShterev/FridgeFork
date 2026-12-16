@@ -81,7 +81,13 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
             [.. subs.OrderBy(s => s.ContractConcludedAt).ThenBy(s => s.Id).Select(s => new ExportSubscription(
                 s.Id, s.Provider, s.ProviderCustomerId, s.ProviderSubscriptionId, s.ProviderCheckoutId, s.RenewalMode,
                 s.PaymentMethodType, s.Tier, s.Period, s.Status, s.ContractConcludedAt, s.ServiceStartsAt, s.ServiceStartedAt,
-                s.CurrentPeriodStart, s.CurrentPeriodEnd, s.CanceledAt, s.WithdrawalDeadline))],
+                s.CurrentPeriodStart, s.CurrentPeriodEnd, s.CanceledAt, s.WithdrawalDeadline)
+            {
+                Region = s.Region,
+                Quantity = s.Quantity,
+                TrialEndsAt = s.TrialEndsAt,
+                OrganizationId = s.OrganizationId,
+            })],
             [.. pays.OrderBy(p => p.PaidAt).ThenBy(p => p.Id).Select(p => new ExportSubscriptionPayment(
                 p.Id, p.SubscriptionId, p.ProviderInvoiceId, p.ProviderPaymentRef, p.PeriodStart, p.PeriodEnd, p.PaidAt,
                 p.AmountNet, p.Vat, p.AmountGross, p.Currency, p.RefundedAmount, p.IsInitial))],
@@ -266,6 +272,8 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
                 HasUploadedAvatar = x.AvatarImageKey != null,
                 x.CreatedAt,
                 x.OrganizationId,
+                x.PriceRegion,
+                x.TrialUsedAt,
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (u is null)
@@ -319,6 +327,8 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
         {
             OrganizationName = organizationName,
             IsCompanyAdmin = Roles.IsCompanyAdmin(roleNames),
+            PriceRegion = u.PriceRegion,
+            TrialUsedAt = u.TrialUsedAt,
         };
     }
 
@@ -358,7 +368,7 @@ public sealed class UserDataExportStore(DbContextOptions<FridgeForkDbContext> op
 
     private static bool IsShown(TranslationStatus status, Origin origin) =>
         status is TranslationStatus.Source or TranslationStatus.Reviewed
-        || (status == TranslationStatus.Machine && origin is Origin.Web or Origin.User);
+        || (status == TranslationStatus.Machine && origin is Origin.User);
 
     private static async Task<Dictionary<Guid, string>> ProductNamesAsync(
         FridgeForkDbContext db,

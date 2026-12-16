@@ -197,7 +197,7 @@ public sealed class SpinApiTests(SqlServerFixture database) : PlanApiTestBase(da
     [Fact]
     public async Task AProAccount_HasFiveRecipeSpins_ThenA429()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
 
         var statuses = new List<HttpStatusCode>();
@@ -213,7 +213,7 @@ public sealed class SpinApiTests(SqlServerFixture database) : PlanApiTestBase(da
     [Fact]
     public async Task AProAccount_HasFiveMenuSpins_ThenA429()
     {
-        await StartSeededAsync();
+        await StartSeededAsync(SmallProCaps.Settings);
         var (_, session) = await SignedInAsync(RoleLevel.Pro);
 
         var statuses = new List<HttpStatusCode>();
@@ -225,6 +225,87 @@ public sealed class SpinApiTests(SqlServerFixture database) : PlanApiTestBase(da
 
         statuses.Last().ShouldBe((HttpStatusCode)429);
         statuses.Take(5).ShouldAllBe(s => s == HttpStatusCode.OK);
+    }
+
+    private async Task<int> UsedAsync(string token, string section)
+    {
+        using var response = await App.GetAsync("/api/v1/me/spins/quota", token);
+        var json = await TestApp.JsonAsync(response);
+        return json.GetProperty(section).GetProperty("used").GetInt32();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AProAccount_WithTheDefaultLimits_CountsEveryNewRound_ReplaysAreFree_AndThe10thIs429(bool menus)
+    {
+        await StartSeededAsync();
+        var (_, session) = await SignedInAsync(RoleLevel.Pro);
+        var section = menus ? "menus" : "recipes";
+
+        async Task<HttpResponseMessage> Spin(int round) => menus
+            ? await SuggestAsync(session.AccessToken, menuRound: round, products: FridgeA)
+            : await RecipeSpinAsync(session.AccessToken, round);
+
+        for (var round = 1; round <= 7; round++)
+        {
+            using var response = await Spin(round);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, $"round {round}");
+            (await UsedAsync(session.AccessToken, section)).ShouldBe(round);
+        }
+
+        for (var round = 1; round <= 7; round++)
+        {
+            using var replay = await Spin(round);
+            replay.StatusCode.ShouldBe(HttpStatusCode.OK, $"replay {round}");
+        }
+
+        using var quota = await App.GetAsync("/api/v1/me/spins/quota", session.AccessToken);
+        var current = (await TestApp.JsonAsync(quota)).GetProperty(section);
+        current.GetProperty("limit").GetInt32().ShouldBe(9);
+        current.GetProperty("used").GetInt32().ShouldBe(7);
+        current.GetProperty("remaining").GetInt32().ShouldBe(2);
+
+        using var eighth = await Spin(8);
+        eighth.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await UsedAsync(session.AccessToken, section)).ShouldBe(8);
+        using var ninth = await Spin(9);
+        ninth.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await UsedAsync(session.AccessToken, section)).ShouldBe(9);
+        using var tenth = await Spin(10);
+        await tenth.ShouldBeProblemAsync((HttpStatusCode)429, "spin-quota-exceeded");
+    }
+
+    [Fact]
+    public async Task MenusAndRecipes_AreCountedSeparately()
+    {
+        await StartSeededAsync();
+        var (_, session) = await SignedInAsync(RoleLevel.Pro);
+
+        for (var round = 1; round <= 3; round++)
+        {
+            using var response = await SuggestAsync(session.AccessToken, menuRound: round, products: FridgeA);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using var recipe = await RecipeSpinAsync(session.AccessToken, 1);
+        recipe.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await UsedAsync(session.AccessToken, "menus")).ShouldBe(3);
+        (await UsedAsync(session.AccessToken, "recipes")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task AnEmptyMenuRound_IsStillCharged()
+    {
+        await StartSeededAsync();
+        var (_, session) = await SignedInAsync(RoleLevel.Pro);
+
+        using var response = await SuggestAsync(session.AccessToken, menuRound: 1, products: [ShoppingSeed.Salt]);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Token));
+        (await TestApp.JsonAsync(response)).GetProperty("hasMoreMenus").GetBoolean().ShouldBeFalse();
+        (await UsedAsync(session.AccessToken, "menus")).ShouldBe(1);
     }
 
     [Fact]

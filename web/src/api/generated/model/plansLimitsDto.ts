@@ -8,7 +8,7 @@
 import type { PlanLimitsDto } from './planLimitsDto';
 
 /**
- * The limits of the Free, Pro and Premium plans (Admin and above are unlimited and not listed).
+ * The limits of the Free, Pro, Premium and Business plans (Admin and above are unlimited and not listed).
  */
 export interface PlansLimitsDto {
   /** A free account. */
@@ -17,4 +17,6 @@ export interface PlansLimitsDto {
   pro: PlanLimitsDto;
   /** Premium. */
   premium: PlanLimitsDto;
+  /** Business: each account (kitchen) of a Business organization, its company admin included. */
+  business: PlanLimitsDto;
 }

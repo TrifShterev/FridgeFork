@@ -56,7 +56,7 @@ public sealed class TaxNotConfiguredTests(SqlServerFixture database) : BillingTe
 
         using var response = await App.PostAsync(
             $"{Checkout}?lang={lang}",
-            new { plan = "proYearly", methodGroup = "autoRenew", country = "FI", startNow = true, wordingVersion = quote.GetProperty("wordingVersion").GetString() },
+            new { plan = "proYearly", methodGroup = "autoRenew", country = "FI", wordingVersion = quote.GetProperty("wordingVersion").GetString() },
             session.AccessToken);
 
         await AssertTaxProblemAsync(response, title);
@@ -78,7 +78,7 @@ public sealed class TaxNotConfiguredTests(SqlServerFixture database) : BillingTe
         _quoteFault = null;
         using var checkoutResponse = await App.PostAsync(
             Checkout,
-            new { plan = "proYearly", methodGroup = "autoRenew", country = "FI", startNow = true, wordingVersion = quote.GetProperty("wordingVersion").GetString() },
+            new { plan = "proYearly", methodGroup = "autoRenew", country = "FI", wordingVersion = quote.GetProperty("wordingVersion").GetString() },
             session.AccessToken);
         await checkoutResponse.ShouldBeProblemAsync(HttpStatusCode.BadGateway, "payment-provider-error");
     }

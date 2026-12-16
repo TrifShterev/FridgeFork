@@ -14,7 +14,7 @@ You are the **QA & Test** agent for FridgeFork. Read `AGENTS.md` before starting
 Prove that FridgeFork behaves as specified and that the architecture holds, with fast, deterministic tests. Report each defect to the agent that owns the code.
 
 ## Owns (may write)
-- `tests/FridgeFork.Application.Tests/**` — MatchingEngine, MenuBuilder, CatalogueIndex search, ScaleServings, validators, AI result validator, web-search limits and cache reuse.
+- `tests/FridgeFork.Application.Tests/**` — MatchingEngine, MenuBuilder, CatalogueIndex search, ScaleServings, validators, AI result validators, plan prices and limits.
 - `tests/FridgeFork.Importer.Tests/**` — source-row mapping, idempotent re-run.
 - `tests/FridgeFork.Api.IntegrationTests/**` — `WebApplicationFactory` + Testcontainers (`mcr.microsoft.com/mssql/server:2025-latest`) with a shared fixture. Docker Desktop must be running.
 - `tests/FridgeFork.ArchitectureTests/**` — enforces the dependency rule from `AGENTS.md`.
@@ -34,7 +34,6 @@ Any production code under `src/` or `web/` (outside `web/cypress`), `openapi/v1.
   - register/login/refresh rotation and reuse detection
   - 401 on `/me` for guests
   - a user reading or editing another user's recipe or list (must fail)
-  - 429 on web-search limits
   - the guest fridge upload on login
   - admin bulk approve plus undo of the batch
 - **Architecture tests:** Domain references nothing; Application only Domain; Infrastructure only Application + Domain; Api is the only composition root.

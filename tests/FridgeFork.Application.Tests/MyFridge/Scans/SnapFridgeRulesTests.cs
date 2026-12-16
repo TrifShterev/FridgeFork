@@ -1,6 +1,8 @@
 using FridgeFork.Application.Common;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Tests.ShoppingList;
+using FridgeFork.Application.Abstractions.Companies;
+using FridgeFork.Application.Tests.Users;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 
@@ -86,7 +88,7 @@ public sealed class SnapFridgeRulesTests
 
         defaults.Enabled.ShouldBeTrue();
         defaults.MinLevel.ShouldBe(RoleLevel.Pro);
-        defaults.ProDailyLimit.ShouldBe(3);
+        defaults.ProDailyLimit.ShouldBe(9);
         defaults.PoorPhotoAllowance.ShouldBe(3);
         defaults.MonthlyCap.ShouldBe(20_000);
         defaults.MaxImageEdge.ShouldBe(1280);
@@ -100,7 +102,7 @@ public sealed class SnapFridgeRulesTests
     [Theory]
     [InlineData(RoleLevel.None, false, 0)]
     [InlineData(RoleLevel.User, false, 0)]
-    [InlineData(RoleLevel.Pro, true, 3)]
+    [InlineData(RoleLevel.Pro, true, 9)]
     [InlineData(RoleLevel.Premium, true, null)]
     [InlineData(RoleLevel.Admin, true, null)]
     [InlineData(RoleLevel.SuperAdmin, true, null)]
@@ -155,68 +157,95 @@ public sealed class SnapFridgeRulesTests
 
     // ---------------------------------------------------------------- the access check every handler runs first
 
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static Task<(Guid UserId, EffectivePlan Plan)> Require(TestCaller caller, SnapFridgeOptions options, CompanyMembership? membership = null) =>
+        SnapFridgeAccess.RequireAsync(caller, PlanAccessKit.For(caller, membership), options, Token);
+
     [Fact]
-    public void AGuest_IsRefusedWith401_BeforeAnyOtherRule()
+    public async Task AGuest_IsRefusedWith401_BeforeAnyOtherRule()
     {
         // Even with the switch off, a guest is first told to sign in.
-        Should.Throw<AccessDeniedException>(() => SnapFridgeAccess.Require(TestCaller.Guest, Options(enabled: false)));
-        Should.Throw<AccessDeniedException>(() => SnapFridgeAccess.Require(TestCaller.Guest, Options()));
+        await Should.ThrowAsync<AccessDeniedException>(() => Require(TestCaller.Guest, Options(enabled: false)));
+        await Should.ThrowAsync<AccessDeniedException>(() => Require(TestCaller.Guest, Options()));
     }
 
     [Fact]
-    public void AUser_IsRefusedWith403FeatureRequiresPro()
+    public async Task AUser_IsRefusedWith403FeatureRequiresPro()
     {
-        var ex = Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.User), Options()));
+        var ex = await Should.ThrowAsync<ActionForbiddenException>(() => Require(TestCaller.At(RoleLevel.User), Options()));
 
         ex.Code.ShouldBe(ForbiddenCodes.FeatureRequiresPro);
     }
 
     [Fact]
-    public void TheSwitchOff_IsRefusedWith403FeatureDisabled_EvenForAPro()
+    public async Task TheSwitchOff_IsRefusedWith403FeatureDisabled_EvenForAPremium()
     {
-        var ex = Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Premium), Options(enabled: false)));
+        var ex = await Should.ThrowAsync<ActionForbiddenException>(() => Require(TestCaller.At(RoleLevel.Premium), Options(enabled: false)));
 
         ex.Code.ShouldBe(ForbiddenCodes.FeatureDisabled);
     }
 
     [Fact]
-    public void AProAndAPremium_PassTheCheck_WithTheirLevel()
+    public async Task AProAndAPremium_PassTheCheck_WithTheirLevel()
     {
-        SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Pro), Options()).Level.ShouldBe(RoleLevel.Pro);
-        SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Premium), Options()).Level.ShouldBe(RoleLevel.Premium);
+        (await Require(TestCaller.At(RoleLevel.Pro), Options())).Plan.Level.ShouldBe(RoleLevel.Pro);
+        (await Require(TestCaller.At(RoleLevel.Premium), Options())).Plan.Level.ShouldBe(RoleLevel.Premium);
     }
 
     [Fact]
-    public void MinLevelAdmin_RefusesAProWithFeatureInBeta_AndAdmitsAnAdmin()
+    public async Task AUserOfAnActiveBusinessOrganization_ScansLikeAPremium()
+    {
+        var business = PlanAccessKit.Business(PlanAccessKit.Now.AddDays(30));
+
+        var (_, plan) = await Require(TestCaller.At(RoleLevel.User), Options(), business);
+
+        plan.IsBusiness.ShouldBeTrue();
+        plan.FeatureLevel.ShouldBe(RoleLevel.Premium);
+    }
+
+    [Fact]
+    public async Task AUserOfAnExpiredBusinessOrganization_IsRefusedWith403FeatureRequiresPro()
+    {
+        var expired = PlanAccessKit.Business(PlanAccessKit.Now.AddDays(-1));
+
+        var ex = await Should.ThrowAsync<ActionForbiddenException>(() => Require(TestCaller.At(RoleLevel.User), Options(), expired));
+
+        ex.Code.ShouldBe(ForbiddenCodes.FeatureRequiresPro);
+    }
+
+    [Fact]
+    public async Task MinLevelAdmin_RefusesAProWithFeatureInBeta_AndAdmitsAnAdmin()
     {
         // A Pro account already pays for the feature: during the beta it is told "in beta", not "needs Pro".
         var options = Options(minLevel: RoleLevel.Admin);
 
-        Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Pro), options))
+        (await Should.ThrowAsync<ActionForbiddenException>(() => Require(TestCaller.At(RoleLevel.Pro), options)))
             .Code.ShouldBe(ForbiddenCodes.FeatureInBeta);
-        SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Admin), options).Level.ShouldBe(RoleLevel.Admin);
+        (await Require(TestCaller.At(RoleLevel.Admin), options)).Plan.Level.ShouldBe(RoleLevel.Admin);
     }
 
     [Fact]
-    public void MinLevelAdmin_RefusesAPremiumWithFeatureInBeta_TooAndAUserWithFeatureRequiresPro()
+    public async Task MinLevelAdmin_RefusesAPremiumWithFeatureInBeta_TooAndAUserWithFeatureRequiresPro()
     {
         var options = Options(minLevel: RoleLevel.Admin);
 
-        Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Premium), options))
+        (await Should.ThrowAsync<ActionForbiddenException>(() => Require(TestCaller.At(RoleLevel.Premium), options)))
             .Code.ShouldBe(ForbiddenCodes.FeatureInBeta);
-        Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.User), options))
+        (await Should.ThrowAsync<ActionForbiddenException>(() => Require(TestCaller.At(RoleLevel.User), options)))
             .Code.ShouldBe(ForbiddenCodes.FeatureRequiresPro);
     }
 
     [Fact]
-    public void TheSwitchOff_WinsOverTheBeta_AndAProIsRefusedWithFeatureDisabled()
+    public async Task TheSwitchOff_WinsOverTheBeta_AndAProIsRefusedWithFeatureDisabled()
     {
         var options = Options(enabled: false, minLevel: RoleLevel.Admin);
 
-        Should.Throw<ActionForbiddenException>(() => SnapFridgeAccess.Require(TestCaller.At(RoleLevel.Pro), options))
+        (await Should.ThrowAsync<ActionForbiddenException>(() => Require(TestCaller.At(RoleLevel.Pro), options)))
             .Code.ShouldBe(ForbiddenCodes.FeatureDisabled);
     }
 
+    // ---------------------------------------------------------------- 
     // ---------------------------------------------------------------- the beta truth table (InBeta)
 
     /// <summary>

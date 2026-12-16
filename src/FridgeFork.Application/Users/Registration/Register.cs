@@ -109,7 +109,8 @@ public sealed class RegistrationFlow(
     EmailConfirmationSender confirmation,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    PlansOptions? plans = null)
 {
     public async Task<AuthResult<SessionResponse>> RunAsync(
         ISignUpInput input,
@@ -127,19 +128,25 @@ public sealed class RegistrationFlow(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var language = input.Language ?? LanguageCodes.Default;
         var plan = input.Plan.ToRequestedPlan();
+        var fields = input.ToFields();
+
+        // The price region is fixed here, once, from the required sign-up country (BG → Bulgaria, else Europe); a later
+        // profile edit never changes it.
+        var priceRegion = (plans ?? new PlansOptions()).RegionForCountry(fields.CountryCode);
         var result = await registrations.CreateAsync(
             new NewRegistration(
                 email.Trim(),
                 password,
                 EmailConfirmed: external is not null,
-                input.ToFields(),
+                fields,
                 input.AvatarPresetId,
                 plan,
                 language,
                 LegalDocuments.AllConsents,
                 LegalDocuments.CurrentVersion,
                 now,
-                external is null ? null : new ExternalLoginLink(external.Provider.SchemeName(), external.ProviderKey, external.Provider.SchemeName())),
+                external is null ? null : new ExternalLoginLink(external.Provider.SchemeName(), external.ProviderKey, external.Provider.SchemeName()),
+                priceRegion),
             cancellationToken);
 
         switch (result.Failure)

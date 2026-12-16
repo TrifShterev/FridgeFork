@@ -28,6 +28,7 @@ export function isLiveSubscription(subscription: SubscriptionDto | null): subscr
   return (
     subscription !== null &&
     (subscription.status === SubscriptionStatus.active ||
+      subscription.status === SubscriptionStatus.trialing ||
       subscription.status === SubscriptionStatus.pendingStart ||
       subscription.status === SubscriptionStatus.cancelAtPeriodEnd)
   );

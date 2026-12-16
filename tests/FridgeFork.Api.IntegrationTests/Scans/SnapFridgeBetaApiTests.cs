@@ -189,7 +189,7 @@ public sealed class SnapFridgeBetaApiTests(SqlServerFixture database) : ScanTest
 
         caps.GetProperty("canSnapFridge").GetBoolean().ShouldBeTrue();
         caps.GetProperty("snapFridgeInBeta").GetBoolean().ShouldBeFalse();
-        caps.GetProperty("snapFridgeDailyLimit").GetInt32().ShouldBe(3);
+        caps.GetProperty("snapFridgeDailyLimit").GetInt32().ShouldBe(9);
     }
 
     // ---------------------------------------------------------------- helpers

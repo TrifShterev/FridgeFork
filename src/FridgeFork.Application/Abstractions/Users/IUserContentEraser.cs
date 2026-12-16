@@ -31,7 +31,7 @@ public interface IUserContentEraser
     /// </list>
     /// Everything else the foreign keys handle when the caller deletes the user: saved items, shopping list, fridge, scans,
     /// spin uses, refresh tokens, the user's own revisions, reports and submissions, and the Identity tables cascade;
-    /// <c>Comments.AuthorId</c> and <c>WebSearchLogs.UserId</c> are set to null; <c>AuditLogs</c> have no foreign key and
+    /// <c>Comments.AuthorId</c> is set to null; <c>AuditLogs</c> have no foreign key and
     /// stay.
     /// </summary>
     /// <param name="userId">The account being erased.</param>

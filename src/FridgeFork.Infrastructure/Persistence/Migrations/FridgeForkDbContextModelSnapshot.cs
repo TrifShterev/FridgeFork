@@ -19,7 +19,7 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .UseCollation("Latin1_General_100_CI_AI")
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -674,6 +674,18 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CurrentPeriodStart")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PaymentFailedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentFailedInvoiceId")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.Property<string>("PaymentMethodType")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -710,6 +722,19 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(128)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("Region")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(24)")
+                        .HasDefaultValue("Europe");
+
                     b.Property<string>("RenewalMode")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -734,6 +759,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(24)");
 
+                    b.Property<DateTime?>("TrialEndsAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -741,6 +769,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId")
+                        .HasFilter("[OrganizationId] IS NOT NULL");
 
                     b.HasIndex("ProviderSubscriptionId")
                         .IsUnique()
@@ -1496,6 +1527,12 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("BusinessExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("BusinessKitchens")
+                        .HasColumnType("int");
+
                     b.Property<string>("CountryCode")
                         .HasMaxLength(2)
                         .IsUnicode(false)
@@ -1525,6 +1562,14 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(32)")
                         .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Plan")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(24)")
+                        .HasDefaultValue("None");
 
                     b.Property<string>("RegistryId")
                         .IsRequired()
@@ -2056,68 +2101,6 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.HasIndex("RetailerId");
 
                     b.ToTable("UserShoppingPreferences", (string)null);
-                });
-
-            modelBuilder.Entity("FridgeFork.Domain.Search.WebSearchLog", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("CacheHit")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("ClientId")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)")
-                        .UseCollation("Latin1_General_100_BIN2");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Lang")
-                        .IsRequired()
-                        .HasMaxLength(2)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(2)");
-
-                    b.Property<int?>("OutputTokens")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ProductSetHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)")
-                        .UseCollation("Latin1_General_100_BIN2");
-
-                    b.Property<int?>("PromptTokens")
-                        .HasColumnType("int");
-
-                    b.PrimitiveCollection<string>("RecipeIds")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("TotalTokens")
-                        .HasColumnType("int");
-
-                    b.Property<Guid?>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatedAt");
-
-                    b.HasIndex("ClientId", "CreatedAt");
-
-                    b.HasIndex("ProductSetHash", "Lang");
-
-                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("ProductSetHash", "Lang"), new[] { "CreatedAt" });
-
-                    b.HasIndex("UserId", "CreatedAt");
-
-                    b.ToTable("WebSearchLogs", (string)null);
                 });
 
             modelBuilder.Entity("FridgeFork.Domain.Users.Cookbook", b =>
@@ -2817,6 +2800,14 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(2)");
 
+                    b.Property<string>("PriceRegion")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(24)")
+                        .HasDefaultValue("Europe");
+
                     b.Property<DateTime?>("ProExpiresAt")
                         .HasColumnType("datetime2");
 
@@ -2835,6 +2826,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("TrialUsedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
@@ -3288,14 +3282,6 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("FridgeFork.Domain.Search.WebSearchLog", b =>
-                {
-                    b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("FridgeFork.Domain.Users.Cookbook", b =>

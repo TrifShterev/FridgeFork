@@ -49,11 +49,23 @@ export interface ProblemDetails {
   lastPlannableDate?: string;
 }
 
+/**
+ * The 409 Problem Details `code` values of the organization (Business) billing endpoints. Branch on these; the screens
+ * translate them in `describeBillingError`.
+ */
+export const BUSINESS_PROBLEM_CODES = [
+  'organization-subscription',
+  'no-company-admin',
+  'business-subscription-exists',
+  'no-business-subscription',
+  'organization-inactive',
+] as const;
+export type BusinessProblemCode = (typeof BUSINESS_PROBLEM_CODES)[number];
+
 /** Stable `type` URI suffixes the API uses (see docs/implementation-plan.md). Branch on these, never on `title`. */
 export type ProblemKind =
   | 'validation'
   | 'not-found'
-  | 'web-search-limit'
   | 'monthly-cap'
   | 'prelaunch'
   | 'catalogue-not-ready'
@@ -87,7 +99,6 @@ export type ProblemKind =
 const KNOWN_KINDS: ReadonlySet<string> = new Set<ProblemKind>([
   'validation',
   'not-found',
-  'web-search-limit',
   'monthly-cap',
   'prelaunch',
   'catalogue-not-ready',

@@ -10,10 +10,12 @@ namespace FridgeFork.Api.Billing;
 /// <item><see cref="StartDuePrepaidHandler"/>: paid prepaid years whose deferred start has come get access;</item>
 /// <item><see cref="EndExpiredPrepaidHandler"/>: prepaid years that are over become Ended;</item>
 /// <item><see cref="ResendConfirmationsHandler"/>: contract confirmations that never went out are re-sent;</item>
+/// <item><see cref="SendPrepaidTrialPayLinksHandler"/>: pay links of prepaid free trials on trial days 4 and 6;</item>
+/// <item><see cref="EndExpiredPrepaidTrialsHandler"/>: prepaid trials that ended unpaid become Ended (role removed);</item>
 /// <item><see cref="SendPrepaidRenewalRemindersHandler"/>: reminders 14 and 3 days before a prepaid year ends (only with
 /// <c>Billing:RenewalReminders:Enabled</c>).</item>
 /// </list>
-/// Steps 1–3 run only with <c>Billing:Jobs:Enabled</c> (default true; false in Testing, where tests call the handlers
+/// Steps 1–5 run only with <c>Billing:Jobs:Enabled</c> (default true; false in Testing, where tests call the handlers
 /// directly). Nothing touches the database before the initial delay, so start-up and the build-time OpenAPI run stay
 /// database-free.
 /// </summary>
@@ -54,6 +56,8 @@ internal sealed partial class BillingJobsWorker(
             await StepAsync<StartDuePrepaidHandler>("prepaid-start", (h, ct) => h.HandleAsync(ct), cancellationToken);
             await StepAsync<EndExpiredPrepaidHandler>("prepaid-end", (h, ct) => h.HandleAsync(ct), cancellationToken);
             await StepAsync<ResendConfirmationsHandler>("confirmations", (h, ct) => h.HandleAsync(ct), cancellationToken);
+            await StepAsync<SendPrepaidTrialPayLinksHandler>("prepaid-trial-pay-links", (h, ct) => h.HandleAsync(ct), cancellationToken);
+            await StepAsync<EndExpiredPrepaidTrialsHandler>("prepaid-trial-end", (h, ct) => h.HandleAsync(ct), cancellationToken);
         }
 
         if (options.RenewalReminders.Enabled)

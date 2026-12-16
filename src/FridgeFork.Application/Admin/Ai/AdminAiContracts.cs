@@ -295,7 +295,7 @@ public sealed record AiFeatureUsageSummaryDto(
 /// <param name="UserFacing">Runs inside a user's request (the total timeout is one budget for primary plus fallback).</param>
 /// <param name="NeedsImage">The model must accept image input.</param>
 /// <param name="MinContextLength">The smallest context window the feature needs.</param>
-/// <param name="CanBeEnabled">False for a reserved feature that is not built (<c>web-recipe-search</c>).</param>
+/// <param name="CanBeEnabled">False for a reserved feature that is not built (none today: every listed feature can be switched on).</param>
 /// <param name="NotBuilt">The opposite of <c>canBeEnabled</c>: show "not built".</param>
 /// <param name="Testable">The feature has a canary, so models can be tested for it.</param>
 /// <param name="Enabled">The feature's switch.</param>
@@ -365,7 +365,7 @@ public sealed record AiFeatureDetailDto(
 /// A feature's new route (<c>PUT /api/v1/admin/ai/features/{key}</c>). Every field is written as given: null clears an override.
 /// Durations are milliseconds.
 /// </summary>
-/// <param name="Enabled">The feature's switch (<c>web-recipe-search</c> cannot be switched on).</param>
+/// <param name="Enabled">The feature's switch (a feature that is not built cannot be switched on).</param>
 /// <param name="PrimaryModelId">The primary model (registered).</param>
 /// <param name="FallbackModelId">The fallback model, different from the primary, or null.</param>
 /// <param name="AttemptTimeoutMs">2,000–1,800,000, or null (global). User-facing features: at most 240,000.</param>

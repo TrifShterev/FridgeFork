@@ -52,7 +52,6 @@ export const ADMIN_USER: CurrentUserDto = {
     savedMenuLimit: null,
     recipePrint: 'any',
     canSearchCatalogue: true,
-    canWebSearch: true,
     canManageRecipes: true,
     canManageUsers: true,
     canModerateComments: true,
@@ -90,7 +89,6 @@ export const COMPANY_ADMIN_USER: CurrentUserDto = {
     savedRecipeLimit: 99,
     savedMenuLimit: 99,
     recipePrint: 'any',
-    canWebSearch: true,
     canBuildMenus: true,
     customMenuLimit: 99,
     canUseCookbooks: true,
@@ -131,7 +129,6 @@ export const PRO_USER: CurrentUserDto = {
     savedRecipeLimit: 3,
     savedMenuLimit: 3,
     recipePrint: 'saved',
-    canWebSearch: true,
     canSnapFridge: true,
     snapFridgeDailyLimit: 3,
     canBuildMenus: true,
@@ -173,7 +170,7 @@ export const PREMIUM_USER: CurrentUserDto = {
 /** The limits of each plan, as `GET /plans` reports them (null = unlimited). */
 export const PLAN_LIMITS = {
   free: { recipeSpins: 1, menuSpins: 1, savedRecipes: 1, savedMenus: 1, snapPhotos: 0, customMenus: 0, cookbooks: 0, plannerDaysAhead: 0, extraFridges: 0 },
-  pro: { recipeSpins: 5, menuSpins: 5, savedRecipes: 3, savedMenus: 3, snapPhotos: 3, customMenus: 3, cookbooks: 2, plannerDaysAhead: 14, extraFridges: 1 },
+  pro: { recipeSpins: 9, menuSpins: 9, savedRecipes: 49, savedMenus: 49, snapPhotos: 9, customMenus: 19, cookbooks: 19, plannerDaysAhead: 14, extraFridges: 1 },
   premium: {
     recipeSpins: null,
     menuSpins: null,
@@ -185,19 +182,47 @@ export const PLAN_LIMITS = {
     plannerDaysAhead: 366,
     extraFridges: 3,
   },
+  business: {
+    recipeSpins: null,
+    menuSpins: null,
+    savedRecipes: null,
+    savedMenus: null,
+    snapPhotos: null,
+    customMenus: null,
+    cookbooks: null,
+    plannerDaysAhead: 366,
+    extraFridges: null,
+  },
 };
 
-/** The `GET /plans` answer with the default prices (Pro and Premium). */
+/** The `GET /plans` answer with the Europe prices (gross, VAT included). */
 export const PLANS: PlansResponse = {
   currency: 'EUR',
-  proMonthly: { plan: 'proMonthly', price: 4.99, period: 'month', monthlyEquivalent: 4.99, discountPercent: 0, priceInclVat: 6.26, monthlyEquivalentInclVat: 6.26 },
-  proYearly: { plan: 'proYearly', price: 53.89, period: 'year', monthlyEquivalent: 4.49, discountPercent: 10, priceInclVat: 67.63, monthlyEquivalentInclVat: 5.63 },
-  premiumMonthly: { plan: 'premiumMonthly', price: 99, period: 'month', monthlyEquivalent: 99, discountPercent: 0, priceInclVat: 124.25, monthlyEquivalentInclVat: 124.25 },
-  premiumYearly: { plan: 'premiumYearly', price: 1068, period: 'year', monthlyEquivalent: 89, discountPercent: 10, priceInclVat: 1340.34, monthlyEquivalentInclVat: 111.7 },
+  region: 'europe',
+  pricesIncludeVat: true,
+  trialDays: 7,
+  proMonthly: { plan: 'proMonthly', price: 4.99, period: 'month', monthlyEquivalent: 4.99, savePercent: 0, taxInclusive: true },
+  proYearly: { plan: 'proYearly', price: 49.99, period: 'year', monthlyEquivalent: 4.17, savePercent: 17, taxInclusive: true },
+  premiumMonthly: { plan: 'premiumMonthly', price: 8.99, period: 'month', monthlyEquivalent: 8.99, savePercent: 0, taxInclusive: true },
+  premiumYearly: { plan: 'premiumYearly', price: 89.99, period: 'year', monthlyEquivalent: 7.5, savePercent: 17, taxInclusive: true },
+  businessMonthly: { plan: 'businessMonthly', price: 99.99, period: 'month', monthlyEquivalent: 99.99, savePercent: 0, taxInclusive: false },
+  businessYearly: { plan: 'businessYearly', price: 999, period: 'year', monthlyEquivalent: 83.25, savePercent: 17, taxInclusive: false },
   snapFridgeAvailable: true,
-  displayVatRatePercent: 25.5,
   checkoutEnabled: false,
+  shopTheForkEnabled: false,
   limits: PLAN_LIMITS,
+};
+
+/** The `GET /plans` answer for a Bulgarian guest or account (Bulgaria prices). */
+export const PLANS_BG: PlansResponse = {
+  ...PLANS,
+  region: 'bulgaria',
+  proMonthly: { plan: 'proMonthly', price: 2.99, period: 'month', monthlyEquivalent: 2.99, savePercent: 0, taxInclusive: true },
+  proYearly: { plan: 'proYearly', price: 29.99, period: 'year', monthlyEquivalent: 2.5, savePercent: 16, taxInclusive: true },
+  premiumMonthly: { plan: 'premiumMonthly', price: 5.99, period: 'month', monthlyEquivalent: 5.99, savePercent: 0, taxInclusive: true },
+  premiumYearly: { plan: 'premiumYearly', price: 59.99, period: 'year', monthlyEquivalent: 5, savePercent: 17, taxInclusive: true },
+  businessMonthly: { plan: 'businessMonthly', price: 59.99, period: 'month', monthlyEquivalent: 59.99, savePercent: 0, taxInclusive: false },
+  businessYearly: { plan: 'businessYearly', price: 599, period: 'year', monthlyEquivalent: 49.92, savePercent: 17, taxInclusive: false },
 };
 
 /** A `GET /plans` answer from an API build without the Premium tier (the web app then shows Pro prices only). */
@@ -240,6 +265,7 @@ export function adminRow(patch: Partial<AdminUserDto> = {}): AdminUserDto {
     organizationId: null,
     organizationName: null,
     isCompanyAdmin: false,
+    priceRegion: 'europe',
     ...patch,
   };
 }

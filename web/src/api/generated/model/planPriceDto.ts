@@ -8,24 +8,26 @@
 import type { PlanChoice } from './planChoice';
 
 /**
- * One plan price.
+ * One plan price. Pro and Premium amounts <b>include VAT</b> (the buyer pays exactly this, whatever the country); Business
+ * amounts <b>exclude VAT</b> (B2B: VAT is added where it applies). bool PlanPriceDto.TaxInclusive says which.
  */
 export interface PlanPriceDto {
-  /** proMonthly, proYearly, premiumMonthly or premiumYearly. */
+  /** proMonthly, proYearly, premiumMonthly, premiumYearly, businessMonthly or businessYearly. */
   plan: PlanChoice;
-  /** What is charged per period (2 decimals). */
+  /** The list price per period (2 decimals): VAT included when TaxInclusive, else net. Business: per kitchen. */
   price: number;
   /** The billing period: `month` or `year`. */
   period: string;
-  /** The price per month (2 decimals): the yearly price ÷ 12 for the yearly plan. */
+  /** The price per month (2 decimals): the yearly price ÷ 12 for a yearly plan. */
   monthlyEquivalent: number;
-  /** The discount on 12 monthly payments, in percent (0 for monthly). */
-  discountPercent: number;
   /**
-     * Price with VAT at `displayVatRatePercent` (2 decimals): an estimate for the plans page ("incl. VAT"); the
-     *         exact VAT for the buyer's country comes from the checkout quote.
+     * The saving of the yearly plan against 12 monthly payments, a whole percent: round((1 − yearly ÷ (12 × monthly)) × 100),
+     * half away from zero (Pro Europe 17, Pro Bulgaria 16). 0 for monthly plans.
      */
-  priceInclVat: number;
-  /** MonthlyEquivalent with the same VAT estimate (2 decimals). */
-  monthlyEquivalentInclVat: number;
+  savePercent: number;
+  /**
+     * True (Pro, Premium): Price includes VAT: show "incl. VAT". False (Business): it is net: show
+     * "excl. VAT"; VAT is added where it applies (e.g. Finland 25.5 %; an EU company with a valid VAT id pays none, reverse charge).
+     */
+  taxInclusive?: boolean;
 }

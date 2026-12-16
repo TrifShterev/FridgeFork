@@ -15,4 +15,5 @@ export type BillingTier = typeof BillingTier[keyof typeof BillingTier];
 export const BillingTier = {
   pro: 'pro',
   premium: 'premium',
+  business: 'business',
 } as const;

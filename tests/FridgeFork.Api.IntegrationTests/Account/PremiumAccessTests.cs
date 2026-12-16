@@ -157,7 +157,6 @@ public sealed class PremiumAccessTests(SqlServerFixture database) : DatabaseTest
         var caps = me.GetProperty("capabilities");
         caps.GetProperty("canSpinRecipes").GetBoolean().ShouldBeTrue();
         caps.GetProperty("canSaveMenus").GetBoolean().ShouldBeTrue();
-        caps.GetProperty("canWebSearch").GetBoolean().ShouldBeTrue();
         caps.GetProperty("canSearchCatalogue").GetBoolean().ShouldBeTrue();
         caps.GetProperty("savedRecipeLimit").GetInt32().ShouldBe(99, "Premium keeps up to 99 saved recipes");
         caps.GetProperty("savedMenuLimit").GetInt32().ShouldBe(99);

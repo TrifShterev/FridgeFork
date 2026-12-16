@@ -27,12 +27,12 @@ public sealed record PlanLimitsOptions
     };
 
     /// <summary>
-    /// A Pro account (<c>Limits:Pro</c>): 5 recipe spins and 5 menu spins per 24 h, 3 saved recipes and 3 saved menus,
-    /// 3 custom menus, 2 cookbooks, a meal planner 14 days ahead and 1 extra fridge.
+    /// A Pro account (<c>Limits:Pro</c>): 9 recipe spins and 9 menu spins per 24 h, 49 saved recipes and 49 saved menus,
+    /// 19 custom menus, 19 cookbooks, a meal planner 14 days ahead and 1 extra fridge.
     /// </summary>
     public PlanTierLimits Pro { get; init; } = new()
     {
-        RecipeSpins = 5, MenuSpins = 5, SavedRecipes = 3, SavedMenus = 3, CustomMenus = 3, Cookbooks = 2, PlannerDaysAhead = 14,
+        RecipeSpins = 9, MenuSpins = 9, SavedRecipes = 49, SavedMenus = 49, CustomMenus = 19, Cookbooks = 19, PlannerDaysAhead = 14,
         ExtraFridges = 1,
     };
 
@@ -44,6 +44,17 @@ public sealed record PlanLimitsOptions
     {
         RecipeSpins = null, MenuSpins = null, SavedRecipes = 99, SavedMenus = 99, CustomMenus = 99, Cookbooks = 99, PlannerDaysAhead = 366,
         ExtraFridges = 3,
+    };
+
+    /// <summary>
+    /// A Business account (<c>Limits:Business</c>): every account (kitchen) of an organization with an active Business plan,
+    /// its company admin included (<see cref="EffectivePlan.IsBusiness"/>). Everything unlimited, with a meal planner 366
+    /// days ahead.
+    /// </summary>
+    public PlanTierLimits Business { get; init; } = new()
+    {
+        RecipeSpins = null, MenuSpins = null, SavedRecipes = null, SavedMenus = null, CustomMenus = null, Cookbooks = null,
+        PlannerDaysAhead = 366, ExtraFridges = null,
     };
 
     /// <summary>
@@ -59,6 +70,18 @@ public sealed record PlanLimitsOptions
         RoleLevel.User => (Free ?? PlanTierLimits.Unlimited).Normalized(),
         _ => PlanTierLimits.Nothing,
     };
+
+    /// <summary>
+    /// The effective limits of an account's plan: <see cref="Business"/> (normalised) for a Business account below Admin,
+    /// otherwise <see cref="For(RoleLevel)"/> of its level. Every account-aware limit check uses this overload.
+    /// </summary>
+    public PlanTierLimits For(EffectivePlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        return plan.IsBusiness && plan.Level < RoleLevel.Admin
+            ? (Business ?? PlanTierLimits.Unlimited).Normalized()
+            : For(plan.Level);
+    }
 }
 
 /// <summary>The limits of one plan tier. Every value is per account; null means unlimited.</summary>

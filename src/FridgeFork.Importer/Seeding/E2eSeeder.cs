@@ -5,6 +5,7 @@ using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Application.Users;
+using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence;
@@ -39,10 +40,18 @@ internal sealed record SeedOptions(
     string OtherCoEmail = "otherco@e2e.fridgefork.test",
     string OtherCoPassword = "E2e-OtherCo-Passw0rd!",
     string SubscriberEmail = "subscriber@e2e.fridgefork.test",
-    string SubscriberPassword = "E2e-Subscriber-Passw0rd!")
+    string SubscriberPassword = "E2e-Subscriber-Passw0rd!",
+    string BusinessAdminEmail = "businessadmin@e2e.fridgefork.test",
+    string BusinessAdminPassword = "E2e-BusinessAdmin-Passw0rd!",
+    string Kitchen1Email = "kitchen1@e2e.fridgefork.test",
+    string Kitchen1Password = "E2e-Kitchen1-Passw0rd!",
+    string Kitchen2Email = "kitchen2@e2e.fridgefork.test",
+    string Kitchen2Password = "E2e-Kitchen2-Passw0rd!",
+    string BgUserEmail = "bguser@e2e.fridgefork.test",
+    string BgUserPassword = "E2e-BgUser-Passw0rd!")
 {
     /// <summary>Every e2e account email (consents, spin ledger).</summary>
-    public IReadOnlyList<string> AllEmails => [AdminEmail, UserEmail, User2Email, SuperAdminEmail, ProEmail, PremiumEmail, CompanyAdminEmail, CompanyUserEmail, OtherCoEmail, SubscriberEmail];
+    public IReadOnlyList<string> AllEmails => [AdminEmail, UserEmail, User2Email, SuperAdminEmail, ProEmail, PremiumEmail, CompanyAdminEmail, CompanyUserEmail, OtherCoEmail, SubscriberEmail, BusinessAdminEmail, Kitchen1Email, Kitchen2Email, BgUserEmail];
 }
 
 internal sealed record SeedResult(
@@ -157,6 +166,17 @@ internal static class E2eSeeder
         changed += await EnsureUserAsync(users, keyStore, options.OtherCoEmail, options.OtherCoPassword, "E2E Other Co User", Roles.StoredRolesFor(RoleLevel.User), null, ct, otherId);
         // Pro through a (Fake-provider) yearly subscription; the subscription itself is seeded by SeedSubscriptionAsync.
         changed += await EnsureUserAsync(users, keyStore, options.SubscriberEmail, options.SubscriberPassword, "E2E Subscriber", Roles.StoredRolesFor(RoleLevel.Pro), null, ct);
+
+        // Business organization: 3 paid kitchens, active far into the future. Member kitchens are plain User accounts
+        // (the organization's Business plan lifts their limits).
+        var businessId = await EnsureOrganizationAsync(db, SeedIds.For("org:e2e-business"), "E2E Business Kitchens", "E2E-0003", "FI", ct,
+            OrganizationPlan.Business, 3, new DateTime(2099, 12, 31, 0, 0, 0, DateTimeKind.Utc));
+        changed += await EnsureUserAsync(users, keyStore, options.BusinessAdminEmail, options.BusinessAdminPassword, "E2E Business Admin", companyAdminRoles, null, ct, businessId, companyUserLimit: 3, countryCode: "FI");
+        changed += await EnsureUserAsync(users, keyStore, options.Kitchen1Email, options.Kitchen1Password, "E2E Kitchen One", Roles.StoredRolesFor(RoleLevel.User), null, ct, businessId, createdBy: SeedIds.User(options.BusinessAdminEmail), countryCode: "FI");
+        changed += await EnsureUserAsync(users, keyStore, options.Kitchen2Email, options.Kitchen2Password, "E2E Kitchen Two", Roles.StoredRolesFor(RoleLevel.User), null, ct, businessId, createdBy: SeedIds.User(options.BusinessAdminEmail), countryCode: "FI");
+
+        // Free user registered with country BG: Bulgarian price region.
+        changed += await EnsureUserAsync(users, keyStore, options.BgUserEmail, options.BgUserPassword, "E2E BG User", Roles.StoredRolesFor(RoleLevel.User), null, ct, countryCode: "BG", priceRegion: PriceRegion.Bulgaria);
         return changed;
     }
 
@@ -219,15 +239,20 @@ internal static class E2eSeeder
             .ExecuteUpdateAsync(set => set.SetProperty(u => u.ProExpiresAt, (DateTime?)periodEnd), ct);
     }
 
-    private static async Task<Guid> EnsureOrganizationAsync(FridgeForkDbContext db, Guid id, string name, string registryId, string countryCode, CancellationToken ct)
+    private static async Task<Guid> EnsureOrganizationAsync(FridgeForkDbContext db, Guid id, string name, string registryId, string countryCode, CancellationToken ct,
+        OrganizationPlan plan = OrganizationPlan.None, int? businessKitchens = null, DateTime? businessExpiresAt = null)
     {
         var normalized = FridgeFork.Application.Abstractions.Companies.OrganizationRegistryId.Normalize(registryId);
         var existing = await db.Organizations.FirstOrDefaultAsync(o => o.NormalizedRegistryId == normalized, ct);
         if (existing is not null)
         {
-            if (existing.Name != name || existing.DeactivatedAt is not null)
+            if (existing.Name != name || existing.DeactivatedAt is not null || existing.Plan != plan
+                || existing.BusinessKitchens != businessKitchens || existing.BusinessExpiresAt != businessExpiresAt)
             {
                 existing.Name = name;
+                existing.Plan = plan;
+                existing.BusinessKitchens = businessKitchens;
+                existing.BusinessExpiresAt = businessExpiresAt;
                 existing.DeactivatedAt = null;
                 existing.DeactivatedBy = null;
                 existing.UpdatedAt = DateTime.UtcNow;
@@ -241,6 +266,7 @@ internal static class E2eSeeder
         db.Organizations.Add(new FridgeFork.Domain.Organizations.Organization
         {
             Id = id, Name = name, RegistryId = registryId, NormalizedRegistryId = normalized, CountryCode = countryCode, CreatedAt = now, UpdatedAt = now,
+            Plan = plan, BusinessKitchens = businessKitchens, BusinessExpiresAt = businessExpiresAt,
         });
         await db.SaveChangesAsync(ct);
         return id;
@@ -317,7 +343,7 @@ internal static class E2eSeeder
     }
 
     private static async Task<int> EnsureUserAsync(
-        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct, Guid? organizationId = null, Guid? createdBy = null, int? companyUserLimit = null, string? countryCode = null)
+        UserManager<ApplicationUser> users, IUserAuthenticatorKeyStore<ApplicationUser> store, string email, string password, string displayName, IReadOnlyList<string> roleNames, string? totpKey, CancellationToken ct, Guid? organizationId = null, Guid? createdBy = null, int? companyUserLimit = null, string? countryCode = null, PriceRegion? priceRegion = null)
     {
         var changed = false;
         var user = await users.FindByEmailAsync(email);
@@ -336,13 +362,14 @@ internal static class E2eSeeder
                 CreatedBy = createdBy,
                 CompanyUserLimit = companyUserLimit,
                 CountryCode = countryCode,
+                PriceRegion = priceRegion ?? PriceRegion.Europe,
             };
             IdentitySupport.Throw(await users.CreateAsync(user, password), "create user " + email);
             changed = true;
         }
         else
         {
-            if (!user.EmailConfirmed || user.DisplayName != displayName || user.OrganizationId != organizationId || user.CreatedBy != createdBy || user.CompanyUserLimit != companyUserLimit || (countryCode is not null && user.CountryCode != countryCode) || user.LockoutEnd is not null || user.AccessFailedCount != 0
+            if (!user.EmailConfirmed || user.DisplayName != displayName || user.OrganizationId != organizationId || user.CreatedBy != createdBy || user.CompanyUserLimit != companyUserLimit || (countryCode is not null && user.CountryCode != countryCode) || (priceRegion is not null && user.PriceRegion != priceRegion) || user.LockoutEnd is not null || user.AccessFailedCount != 0
                 || user.FailedLoginWindowStartedAt is not null || user.DeletedAt is not null || user.DeletedBy is not null)
             {
                 user.DeletedAt = null;
@@ -355,6 +382,11 @@ internal static class E2eSeeder
                 if (countryCode is not null)
                 {
                     user.CountryCode = countryCode;
+                }
+
+                if (priceRegion is not null)
+                {
+                    user.PriceRegion = priceRegion.Value;
                 }
 
                 user.LockoutEnd = null;

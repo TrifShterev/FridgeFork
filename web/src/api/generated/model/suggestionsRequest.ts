@@ -40,13 +40,15 @@ export interface SuggestionsRequest {
      * "Spin the fork!" on recipes, 0..20 (default 0 = the best set). Round k excludes every recipe shown in
      * rounds 0..k−1, so "Rewind" is round − 1 (same request, same answer). Above 0 is a recipe spin: it needs a
      * signed-in user (401 for guests) and counts toward the plan's recipe spins per rolling 24 hours (429
-     * `spin-quota-exceeded` when used up; the same fridge search and round is counted once).
+     * `spin-quota-exceeded` when used up). The same fridge search and round is counted once: a round already
+     * counted replays the same answer for free, every other round counts (also one that comes back empty).
      */
   recipeRound?: number;
   /**
      * "Spin the fork!" on menus, 0..20 (default 0). Round k excludes every recipe used in the menus of rounds
      * 0..k−1; independent of `recipeRound`. Above 0 is a menu spin: it needs a signed-in user (401 for guests)
-     * and counts toward the plan's menu spins per rolling 24 hours (429 `spin-quota-exceeded` when used up).
+     * and counts toward the plan's menu spins per rolling 24 hours (429 `spin-quota-exceeded` when used up). The
+     * same fridge search and round is counted once, as for `recipeRound`.
      */
   menuRound?: number;
 }

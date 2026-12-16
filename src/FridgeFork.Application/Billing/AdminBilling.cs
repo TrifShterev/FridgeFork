@@ -427,6 +427,7 @@ public sealed partial class IssueRefundHandler(
 
             subscription.Status = SubscriptionStatus.Ended;
             subscription.CanceledAt ??= now;
+            _ = BillingPlans.ClearPaymentFailure(subscription);
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
             await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
             _ = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, subscription.UserId, now, cancellationToken);

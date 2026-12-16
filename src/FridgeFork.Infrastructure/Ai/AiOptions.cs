@@ -108,7 +108,7 @@ public sealed class FakeAiOptions
 /// <summary>
 /// The tighter time budget of the user-facing instant path (<c>AiTask.TranslateUserRecipe</c>), which runs inside the
 /// user's own HTTP request (<c>POST/PUT /me/recipes</c>, retry). It must end well before an ingress limit (about 240 s on
-/// Azure Container Apps). Batch, importer, classification and web-search calls keep the normal timeouts.
+/// Azure Container Apps). Batch, importer and classification calls keep the normal timeouts.
 /// </summary>
 public sealed class UserRecipeTimeoutOptions
 {
@@ -181,13 +181,6 @@ public sealed class OpenRouterOptions
     /// <see cref="FallbackModel"/> as the one-shot fallback.
     /// </summary>
     public string ClassificationModel { get; set; } = "google/gemma-4-31b-it";
-
-    /// <summary>
-    /// The model for the Phase 4 web recipe engine, used with OpenRouter's <c>web</c> plugin (a plugin applies to any
-    /// model). The primary model, with <see cref="FallbackModel"/> as the one-shot fallback. Option and validation only:
-    /// no engine reads it yet.
-    /// </summary>
-    public string WebSearchModel { get; set; } = "google/gemma-4-31b-it";
 
     /// <summary>
     /// The model a failed task is retried on, once. Used when the primary model (Gemma, for every task) fails after the
@@ -428,7 +421,6 @@ public sealed partial class AiOptionsValidator : IValidateOptions<AiOptions>
 
             RequireModel(failures, "InstantModel", router.InstantModel, "google/gemma-4-31b-it");
             RequireModel(failures, "ClassificationModel", router.ClassificationModel, "google/gemma-4-31b-it");
-            RequireModel(failures, "WebSearchModel", router.WebSearchModel, "google/gemma-4-31b-it");
             RequireModel(failures, "FallbackModel", router.FallbackModel, "openai/gpt-6-luna-pro");
             RequireModel(failures, "VisionModel", router.VisionModel, "google/gemini-3.5-flash-lite");
             if (!string.IsNullOrWhiteSpace(router.VisionFallbackModel))

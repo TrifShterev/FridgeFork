@@ -75,8 +75,22 @@ public sealed class CompanyUserLimitReachedException : Exception
 /// <param name="Ip">The caller's IP address, or null.</param>
 /// <param name="OrganizationId">Their organization (from the database, never from the client).</param>
 /// <param name="OrganizationName">Its name.</param>
-public sealed record CompanyActor(Guid ActorId, string? Ip, Guid OrganizationId, string OrganizationName)
+/// <param name="Plan">The organization's paid plan (from the database).</param>
+/// <param name="BusinessExpiresAt">When its Business plan ends (UTC), or null.</param>
+public sealed record CompanyActor(
+    Guid ActorId,
+    string? Ip,
+    Guid OrganizationId,
+    string OrganizationName,
+    Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
+    DateTimeOffset? BusinessExpiresAt = null)
 {
+    /// <summary>
+    /// True when the organization's Business plan gives access at <paramref name="now"/> (the actor exists only for an active
+    /// organization): every member account then has the Business tier.
+    /// </summary>
+    public bool BusinessActiveAt(DateTimeOffset now) => Users.BusinessAccess.IsActive(Plan, organizationActive: true, BusinessExpiresAt, now);
+
     /// <summary>The actor for auditing and moderation writes.</summary>
     public ActorContext Actor => new(ActorId, Ip);
 }
@@ -112,7 +126,8 @@ public static class CompanyAccess
             throw new ActionForbiddenException(CompanyProblemCodes.CompanyInactive, "The organization is deactivated.");
         }
 
-        return new CompanyActor(userId, caller.IpAddress, context.OrganizationId, context.OrganizationName);
+        return new CompanyActor(
+            userId, caller.IpAddress, context.OrganizationId, context.OrganizationName, context.Plan, context.BusinessExpiresAt);
     }
 
     /// <summary>404 unless <paramref name="userId"/> is a member (soft-deleted ones included) of the actor's organization.</summary>

@@ -225,7 +225,7 @@
       },
       "premium": {
         "title": "Premium",
-        "item1": "Unlimited recipe and menu spins",
+        "item1": "Unlimited Spin the Fork, for recipes and menus",
         "item2": "Saved recipes: {{recipes}}, saved menus: {{menus}}",
         "item3": "Print any recipe and unlimited SnapMyFridge photos"
       },
@@ -287,7 +287,6 @@
     "rating": "{{average}} out of 5 forks, {{count}} votes"
   },
   "tags": {
-    "web": "Found on the web",
     "autoTranslated": "Automatically translated",
     "inFridge": "In fridge",
     "pantry": "Pantry",
@@ -328,7 +327,7 @@
     "catalogueNotReady": "The recipe catalogue is still loading. Try again in a moment.",
     "generic": "Something went wrong. Please try again.",
     "network": "Can't reach FridgeFork. Check your connection and try again.",
-    "rateLimited": "You've reached today's web search limit. Try again tomorrow.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
     "sessionExpired": "Your session has ended. Please log in again.",
     "note": "Not you, us. Give it another go."
   },
@@ -594,7 +593,6 @@
     "sourceTitle": "Where this recipe comes from",
     "attributionKaggle": "Recipe from a dataset licensed CC BY-SA 3.0",
     "attributionLicence": "Read the CC BY-SA 3.0 licence",
-    "attributionWeb": "Found on the web. We translated it, the original stays with its author.",
     "attributionSite": "This recipe comes from another site. You can follow the link to the original.",
     "metaIntro": "{{title}}: {{course}} recipe, ready in {{time}}, for {{servings}} servings. Ingredients and a step-by-step method.",
     "topBarLabel": "Recipe",
@@ -839,7 +837,7 @@
       "confirmEmailToast": "Welcome to FridgeFork! Please confirm your email: we sent you a link.",
       "externalChecking": "Checking your sign-in…",
       "avatarUploadFailed": "Your account is ready, but the photo could not be uploaded. You can add it in your account.",
-      "paymentNoteCheckout": "You pay for a paid plan in the next step, after your account is created."
+      "paymentNoteCheckout": "You start the free trial of a paid plan in the next step, after your account is created."
     },
     "externalErrors": {
       "externalEmailExists": "An account with this email already exists. Log in with your email and password instead.",
@@ -1090,7 +1088,6 @@
       "anyOrigin": "Any origin",
       "originValue": {
         "catalogue": "Catalogue",
-        "web": "Found on the web",
         "user": "User"
       },
       "visibility": "Visibility",
@@ -1589,7 +1586,48 @@
       "viewMembers": "See the members",
       "stateTitle": "Status",
       "created": "Company created.",
-      "updated": "Company saved."
+      "updated": "Company saved.",
+      "business": {
+        "title": "Business plan",
+        "planBusiness": "Business",
+        "planNone": "No Business plan",
+        "kitchens_one": "{{count}} kitchen",
+        "kitchens_other": "{{count}} kitchens",
+        "activeUntil": "Active until {{date}}",
+        "expiredOn": "Expired {{date}}",
+        "trialEnds": "Trial ends {{date}}",
+        "nextAmount": "Next charge {{amount}} incl. VAT",
+        "nextAmountReverse": "Next charge {{amount}}, no VAT (reverse charge)",
+        "canceling": "Ends at period end",
+        "send": "Send Business checkout",
+        "change": "Change kitchens",
+        "cancel": "Cancel Business",
+        "sendTitle": "Send Business checkout",
+        "sendBody": "The company admin gets an e-mail with a secure link to the payment page. The onboarding fee is agreed and invoiced separately and is not part of it.",
+        "kitchensLabel": "Kitchens",
+        "kitchensHint": "A whole number from 1 to 500. The price is per kitchen.",
+        "kitchensInvalid": "Enter a whole number from 1 to 500.",
+        "periodLabel": "Billing period",
+        "adminLabel": "Company admin",
+        "adminFirst": "The first company admin by e-mail",
+        "sendConfirm": "Send checkout link",
+        "sentOk": "The checkout link was sent to {{email}}.",
+        "sentNoEmail": "The e-mail could not be sent. Forward this link to {{email}} yourself.",
+        "offer": "{{kitchens}} kitchens at {{price}} per kitchen per {{period}} excl. VAT. Free trial: {{trial}} days.",
+        "link": "Checkout link",
+        "changeTitle": "Change kitchens",
+        "changeBody": "The paid number of kitchens changes now and the next invoice is adjusted in proportion. The company user limit follows it.",
+        "changeConfirm": "Change kitchens",
+        "kitchensDone": "Kitchens updated.",
+        "cancelTitle": "Cancel Business?",
+        "cancelBody": "The subscription stops renewing and the Business access ends at the end of the paid period. This cannot be undone from here.",
+        "cancelKeep": "Keep Business",
+        "cancelConfirm": "Cancel Business",
+        "cancelDone": "Business canceled.",
+        "paymentFailed": "The last payment failed on {{date}}. It is retried automatically; the plan ends if it cannot be collected.",
+        "payInvoice": "Open invoice",
+        "nextAmountNet": "Next charge {{amount}} excl. VAT"
+      }
     },
     "photo": {
       "saveFirst": "Save the recipe first, then you can add a photo.",
@@ -1937,10 +1975,6 @@
         "bulkShopHints": {
           "name": "Bulk shop hints",
           "description": "Batch drafting of shop hints for many products."
-        },
-        "webRecipeSearch": {
-          "name": "Web recipe search",
-          "description": "Reserved for finding recipes on the web. Not built yet."
         }
       },
       "editor": {
@@ -2208,6 +2242,20 @@
         "confirmUndrafted_one": "{{count}} product has no AI draft and is left out. Review it one by one.",
         "confirmUndrafted_other": "{{count}} products have no AI draft and are left out. Review them one by one."
       }
+    },
+    "priceRegion": {
+      "title": "Price region",
+      "lead": "The price list this account is sold at. It is set once at registration from the sign-up country. A running subscription keeps its price; a change applies to the next checkout.",
+      "label": "Price region",
+      "europe": "Europe prices",
+      "bulgaria": "Bulgaria prices",
+      "save": "Save region",
+      "saved": "Price region of {{email}} updated."
+    },
+    "country": {
+      "label": "Country (optional)",
+      "none": "Not set (Europe prices)",
+      "hint": "Bulgaria sets the Bulgarian price list. Any other country, or none, uses the Europe prices."
     }
   },
   "placeholder": {
@@ -2230,7 +2278,7 @@
     "extraFridgesBody": "Free keeps one fridge. Extra fridges you can switch between: Free {{free}}, Pro {{pro}} and Premium {{premium}}.",
     "getPro": "Get Pro",
     "goPremium": "Go Premium",
-    "fromPrice": "{{plan}} from {{price}}/month + VAT",
+    "fromPrice": "{{plan}} from {{price}}/month incl. VAT",
     "planName": {
       "pro": "Pro",
       "premium": "Premium"
@@ -2439,7 +2487,7 @@
   "pro": {
     "eyebrow": "FridgeFork Pro",
     "title": "More forks, more dinners",
-    "lead": "Compare Free, Pro and Premium side by side. The numbers below come straight from the plans.",
+    "lead": "Compare Free, Pro, Premium and Business side by side. The numbers below come straight from the plans.",
     "youArePro": "You're on Pro",
     "staff": "Your role already includes every Pro feature.",
     "until": "Pro is active until {{date}}.",
@@ -2447,7 +2495,7 @@
     "trySearch": "Search recipes",
     "soonTitle": "Payments are coming soon",
     "comingSoon": "Payments are coming soon. For now, ask for Pro in your account and we'll activate it.",
-    "priceMonthly": "{{price}} per month + VAT",
+    "priceMonthly": "{{price}} per month",
     "snapSoon": "SnapMyFridge (turn a photo of your fridge into products) is coming soon.",
     "youArePremium": "You're on Premium",
     "priceYearlyTotal": "{{price}}/month billed yearly: {{total}} per year (save {{percent}}%)",
@@ -2461,21 +2509,24 @@
       "notIncluded": "Not included",
       "soon": "Coming soon",
       "perDay_one": "{{count}} every 24 hours",
+      "spinsPair": "{{count}} for recipes + {{count}} for menus, every 24 hours",
       "perDay_other": "{{count}} every 24 hours",
       "days_one": "{{count}} day ahead",
       "days_other": "{{count}} days ahead",
       "planName": {
         "free": "Free",
         "pro": "Pro",
-        "premium": "Premium"
+        "premium": "Premium",
+        "business": "Business"
       },
       "tagline": {
         "free": "Everything you need to cook from your fridge.",
         "pro": "More spins, more saves and printing.",
-        "premium": "Everything in Pro, with the biggest limits."
+        "premium": "Everything in Pro, with the biggest limits.",
+        "business": "Every kitchen of your business, unlimited, with private recipes and menus."
       },
       "rows": {
-        "spins": "Recipe and menu spins (each)",
+        "spins": "Spin the Fork",
         "savedRecipes": "Saved recipes",
         "savedMenus": "Saved menus",
         "extraFridges": "Extra fridges",
@@ -2484,20 +2535,23 @@
         "planner": "Meal planner",
         "snap": "SnapMyFridge photos",
         "print": "Printing",
-        "web": "Recipe search on the web"
+        "shop": "Shop the Fork"
       },
       "print": {
         "free": "Shopping list only",
         "pro": "Your saved recipes",
-        "premium": "Any recipe"
+        "premium": "Any recipe",
+        "business": "Any recipe"
       },
       "caption": "What each plan includes",
       "feature": "What you get",
-      "inclVat": "+ VAT"
+      "inclVat": "incl. VAT",
+      "included": "Included",
+      "exclVat": "excl. VAT, VAT added where it applies"
     },
     "snapLink": "What is SnapMyFridge?",
     "billedMonthly": "Billed every month",
-    "billedYearly": "Billed yearly: {{total}} + VAT (save {{percent}}%)",
+    "billedYearly": "Billed yearly: {{total}} incl. VAT (save {{percent}}%)",
     "billing": {
       "label": "Billing period",
       "monthly": "Monthly",
@@ -2507,7 +2561,27 @@
     "tabs": {
       "label": "Plans"
     },
-    "subscribePlan": "Subscribe to {{plan}}"
+    "subscribePlan": "Subscribe to {{plan}}",
+    "business": {
+      "priceMonthly": "{{price}} per kitchen / month",
+      "onboarding": "+ onboarding fee, agreed and invoiced separately",
+      "talk": "Talk to us",
+      "benefits": {
+        "manage": "Manage the availability, expiry date and amount of every product in every fridge of every kitchen.",
+        "private": "Recipes and menus private to your business.",
+        "menus": "Weekly, monthly or seasonal menus for every restaurant.",
+        "shop": "Shop directly from FridgeFork at suppliers we have selected: your shopping list is matched to their products, and you finish the order on their site."
+      }
+    },
+    "trial": {
+      "badge_one": "{{count}} day free",
+      "badge_other": "{{count}} days free",
+      "thenMonthly": "then {{price}}/month",
+      "thenYearly": "then {{price}}/year"
+    },
+    "youAreBusiness": "Your kitchen is on Business",
+    "businessManaged": "Your plan is managed by your company.",
+    "billedYearlyExcl": "Billed yearly: {{total}} excl. VAT (save {{percent}}%)"
   },
   "productPicker": {
     "change": "Change product",
@@ -2704,32 +2778,42 @@
       "price": "Free",
       "description": "Your fridge, matches, menus and catalogue search. Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus. Saved recipes: {{recipes}}, saved menus: {{menus}}."
     },
+    "shopLine": "Includes Shop the Fork: send your shopping list to supermarkets.",
     "proMonthly": {
       "title": "Pro monthly",
       "tagline": "At the price of a cappuccino",
-      "price": "{{price}}/month + VAT",
+      "price": "{{price}}/month incl. VAT",
       "description": "Everything in Free, with more room. Spins every 24 hours: {{spins}} for recipes and {{spins}} for menus. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints your saved recipes. SnapMyFridge: {{photos}} photos every 24 hours."
     },
     "proYearly": {
       "title": "Pro yearly",
-      "price": "{{price}}/month + VAT",
+      "price": "{{price}}/month incl. VAT",
       "description": "The same Pro features, billed once a year."
     },
     "save": "Save {{percent}}%",
     "bestValue": "Best value",
-    "vatNote": "+ VAT. The VAT rate of your country is added at checkout.",
+    "vatNote": "All prices include VAT.",
+    "vatNoteMixed": "Pro and Premium prices include VAT. Business prices exclude VAT; VAT is added where it applies.",
     "premiumMonthly": {
       "title": "Premium monthly",
       "tagline": "Pro, plus unlimited spins and photos",
-      "price": "{{price}}/month + VAT",
+      "price": "{{price}}/month incl. VAT",
       "description": "Everything in Pro, with unlimited spins and photos. Saved recipes: {{recipes}}, saved menus: {{menus}}. Prints any recipe."
     },
     "premiumYearly": {
       "title": "Premium yearly",
-      "price": "{{price}}/month + VAT",
+      "price": "{{price}}/month incl. VAT",
       "description": "The same Premium features, billed once a year."
     },
-    "yearlyTotal": "{{total}} billed yearly + VAT, save {{percent}}%"
+    "yearlyTotal": "{{total}} billed yearly incl. VAT, save {{percent}}%",
+    "trialNote_one": "Try it free for {{count}} day.",
+    "trialNote_other": "Try it free for {{count}} days.",
+    "businessMonthly": {
+      "title": "Business monthly"
+    },
+    "businessYearly": {
+      "title": "Business yearly"
+    }
   },
   "legal": {
     "nav": "Legal",
@@ -2763,11 +2847,11 @@
         },
         "ai": {
           "title": "Recipes, translations and AI",
-          "body": "Recipe suggestions are matched from our catalogue. Some recipes and translations are produced or checked with the help of AI and are labelled, for example \"Automatically translated\" or \"Found on the web\". They may contain mistakes.\n\nAlways check ingredients, allergens and cooking times yourself. FridgeFork gives general information, not medical or dietary advice."
+          "body": "Recipe suggestions are matched from our catalogue. Some recipes and translations are produced or checked with the help of AI and are labelled, for example \"Automatically translated\". They may contain mistakes.\n\nAlways check ingredients, allergens and cooking times yourself. FridgeFork gives general information, not medical or dietary advice."
         },
         "plans": {
           "title": "Plans and payments",
-          "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly). Each plan has its own limits on recipe and menu spins, saved recipes and menus, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nPrices on the Plans page include VAT at the rate shown there; the final VAT depends on your billing country and is shown at checkout before you pay. You pay on a secure payment page of our payment processor, Stripe. A subscription renews automatically (card, Klarna or SEPA Direct Debit) until you cancel it, or you pay once for a year without automatic renewal (MobilePay or bank transfer). A bank transfer activates your plan when the money arrives. We remind you before a prepaid year ends.\n\nPrices and limits may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them. If your account belongs to a company, the company sets your plan and you cannot buy one yourself."
+          "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly), and a Business plan for companies (see \"Business plan\"). Each plan has its own limits on recipe and menu spins, saved recipes and menus, extra fridges, menus you build, cookbooks, the meal planner, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nAll prices include VAT. You pay exactly the price shown on the Plans page, and the VAT is worked out of it at the rate of the country where you live; the checkout shows the amount before you pay. Prices depend on the price region of your account: accounts registered in Bulgaria are charged the Bulgarian prices, all other accounts the European prices. The region is set when you register, and changing the country in your profile later does not change it. A subscription keeps the price it was bought at.\n\nFree trial: your first paid subscription starts with a free trial of 7 days. You get the plan at once and are not charged during the trial. A renewing subscription (card, Klarna or SEPA Direct Debit) is charged for the first period when the trial ends, unless you cancel before; we remind you by e-mail before that. You can cancel at any time during the trial in your account (Plan tab), and then nothing is charged. For a year paid in advance (MobilePay or bank transfer) the trial starts without a payment: we e-mail you a payment link, and if the year is not paid by the end of the trial, your access ends. There is one free trial per account.\n\nYou pay on a secure payment page of our payment processor, Stripe. A subscription renews automatically until you cancel it, or you pay once for a year without automatic renewal. A bank transfer activates your plan when the money arrives. We remind you before a prepaid year ends.\n\nPrices and limits may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them. If your account belongs to a company, the company sets your plan and you cannot buy one yourself."
         },
         "company": {
           "title": "Company accounts",
@@ -2795,11 +2879,15 @@
         },
         "withdrawal": {
           "title": "Right of withdrawal",
-          "body": "If you are a consumer, you have the right to withdraw from a paid subscription without giving a reason within 14 days of concluding the contract. You can do this online with the \"Withdraw from contract here\" button in your account (followed by \"Confirm withdrawal\"), with the public form at the withdrawal page, by e-mail, or with the model withdrawal form shown on that page. We acknowledge your withdrawal by e-mail with the date and time we received it, and refund what you paid to the original payment method within 14 days.\n\nProportionate compensation: if you expressly asked us to start the service during the 14 days and then withdraw, you pay a proportionate amount for the service already provided. This applies only when you ticked the separate \"start now\" box yourself. If you did not ask for an early start, or the box was not your own choice, nothing is deducted and you receive the full amount.\n\nKlarna: if you paid with Klarna, a withdrawal also ends the linked Klarna credit."
+          "body": "If you are a consumer, you have the right to withdraw from a paid subscription without giving a reason within 14 days of concluding the contract. You can do this online with the \"Withdraw from contract here\" button in your account (followed by \"Confirm withdrawal\"), with the public form at the withdrawal page, by e-mail, or with the model withdrawal form shown on that page. We acknowledge your withdrawal by e-mail with the date and time we received it, and refund what you paid to the original payment method within 14 days.\n\nYour subscription starts at once, with the free trial when it applies. If you withdraw during the free trial, nothing is charged and your access ends. If you withdraw after the first payment but within the 14 days, you receive the full amount back; nothing is deducted for the days you used the service.\n\nKlarna: if you paid with Klarna, a withdrawal also ends the linked Klarna credit. The right of withdrawal applies to consumers only; it does not apply to the Business plan."
         },
         "defects": {
           "title": "Service defects",
           "body": "If the service does not work as promised, you have the rights the law gives consumers for digital services (Directive (EU) 2019/770): we put the defect right, and if we cannot or do not do so within a reasonable time, you may have a price reduction or a refund. Contact us and we will look at it."
+        },
+        "business": {
+          "title": "Business plan",
+          "body": "The Business plan is for companies and is sold to a business, not to consumers. It is priced per kitchen (the price per kitchen is shown on the Plans page, monthly or yearly), plus an onboarding fee. The onboarding fee depends on what the business needs: we agree it with you and invoice it separately, outside the app and the payment page.\n\nA kitchen is one member account of the company. Every kitchen of an active Business plan has the limits of the Business plan shown on the Plans page. FridgeFork sets the plan up with the company: we send the company administrator a secure checkout link, and we change the number of kitchens when you ask. The next invoice is then adjusted in proportion. The 7-day free trial applies to the first Business subscription of a company. The subscription renews until it is cancelled; contact us to cancel or change it.\n\nBecause the Business plan is for businesses, the consumer right of withdrawal does not apply to it. A business in the EU with a valid VAT number outside Finland gives it at checkout; the price is then the same and VAT is reverse charged, so the invoice shows no VAT and you account for it yourself."
         }
       }
     },
@@ -2821,7 +2909,7 @@
         },
         "processors": {
           "title": "Who receives your data (processors)",
-          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification, web recipe search and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n- Google Ireland Limited (Google Analytics 4), under Google's Data Processing Terms, only if you accept analytics cookies. We do not use Google Signals, advertising features or ad personalisation, and all advertising consent is denied.\n\nWe do not sell your personal data.\n\nPayments: Stripe, our payment processor, handles card, Klarna, SEPA, MobilePay and bank-transfer payments and calculates VAT. Stripe receives your name, e-mail address, billing country and payment details. We never see your full card number."
+          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n- Google Ireland Limited (Google Analytics 4), under Google's Data Processing Terms, only if you accept analytics cookies. We do not use Google Signals, advertising features or ad personalisation, and all advertising consent is denied.\n\nWe do not sell your personal data.\n\nPayments: Stripe, our payment processor, handles card, Klarna, SEPA, MobilePay and bank-transfer payments and calculates VAT. Stripe receives your name, e-mail address, billing country and payment details. We never see your full card number."
         },
         "company": {
           "title": "Company accounts",
@@ -2989,6 +3077,10 @@
       "cancelled": "Your Pro request is cancelled.",
       "choose": "Request a plan",
       "chooseLead": "Pick a plan. We will activate it by hand, because payments are not available yet.",
+      "activeUntil": "Your plan is active until {{date}}.",
+      "chooseCheckout": "Choose a plan",
+      "chooseCheckoutLead": "Pick a plan and pay securely.",
+      "chooseCheckoutLeadTrial": "Pick a plan and pay securely. Paid plans start with a 7-day free trial.",
       "request": "Request {{plan}}",
       "savedToast": "Your Pro request is saved.",
       "error": "We couldn't update your plan. Please try again.",
@@ -4004,6 +4096,37 @@
     "range": {
       "order": "The end date is before the start date.",
       "long": "Choose at most {{max}} days."
+    },
+    "business": {
+      "title": "Business plan",
+      "active": "Active",
+      "inactive": "Not active",
+      "dismiss": "Dismiss",
+      "error": "The Business plan could not be loaded. Try again later.",
+      "none": "Your company has no Business plan yet. We set it up with you and send you a checkout link.",
+      "talk": "Talk to us",
+      "plan": "Plan",
+      "planName": "Business",
+      "kitchens": "Kitchens",
+      "status": "Status",
+      "trialEnds": "Free trial ends",
+      "periodEnd": "Current period ends",
+      "nextAmount": "Next charge",
+      "inclVat": "incl. VAT",
+      "reverseCharge": "no VAT (reverse charge)",
+      "accessUntil": "Access until",
+      "canceling": "The subscription ends at the end of the period and will not renew.",
+      "managed": "FridgeFork manages this subscription. Contact us to change the number of kitchens or to cancel.",
+      "notice": {
+        "started": "Thank you! Your Business subscription has started.",
+        "invalid": "This checkout link is not valid or has expired. Ask us for a new one.",
+        "unavailable": "Business checkout is not available right now. Please try again later or contact us.",
+        "already-subscribed": "Your company already has a Business subscription.",
+        "canceled": "Checkout was canceled and nothing was charged. Use the link in your e-mail to try again."
+      },
+      "paymentFailed": "The payment for Business failed on {{date}}. We retry automatically. You can also pay the open invoice with another card. If it cannot be collected, the plan ends.",
+      "payInvoice": "Pay the open invoice",
+      "exclVat": "excl. VAT"
     }
   },
   "stub": {
@@ -4478,6 +4601,7 @@
       "prepaid-yearly-only": "Paying once is possible for yearly plans only.",
       "consent-wording-outdated": "The terms on this page changed. Please read them again and press Pay once more.",
       "payment-provider-error": "The payment provider did not answer. Nothing was charged. Please try again.",
+      "billing-country-unsupported": "We can't bill this country online. Choose another billing country or contact us.",
       "tax-not-configured": "Payments are not available yet: tax calculation is not configured. Nothing was charged.",
       "withdrawal-period-over": "The 14-day withdrawal period is over.",
       "withdrawal-not-eligible": "This subscription cannot be withdrawn from online. Contact us.",
@@ -4488,7 +4612,12 @@
       "payment-not-refundable": "This payment cannot be refunded.",
       "rateLimited": "Too many tries. Please wait a moment and try again.",
       "validation": "Check the details and try again.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "organization-subscription": "This subscription belongs to a company and is managed by FridgeFork.",
+      "no-company-admin": "This organization has no active company admin to send the checkout link to. Add one first.",
+      "business-subscription-exists": "This organization already has a Business subscription. Change its kitchens or cancel it instead.",
+      "no-business-subscription": "This organization has no Business subscription.",
+      "organization-inactive": "This organization is deactivated. Reactivate it first."
     },
     "period": {
       "monthly": "month",
@@ -4531,7 +4660,7 @@
       "methodTitle": "Billing country and payment",
       "country": "Billing country",
       "countryPlaceholder": "Choose a country",
-      "countryHint": "The VAT of this country applies.",
+      "countryHint": "Used to preview the VAT included in the price. The payment page asks for your real address.",
       "methodLegend": "How do you want to pay?",
       "autoRenew": {
         "title": "Renews automatically",
@@ -4548,19 +4677,19 @@
       "quoteTitle": "Price and terms",
       "net": "Price excl. VAT",
       "vat": "VAT {{rate}} %",
-      "total": "Total",
+      "total": "Total incl. VAT",
       "renewsAuto": "Charged every {{period}} until you cancel. You can cancel any time and keep access to the end of the period.",
       "noRenewal": "A single payment for one {{period}}. It does not renew.",
       "methodsLabel": "Payment methods in this option",
-      "startsNow": "Your plan starts as soon as the payment is confirmed.",
-      "deferredStart": "Your plan starts on {{date}}, after the 14-day withdrawal period.",
-      "compensation": "If you withdraw after the service has started, you pay a proportionate amount for what you have already used.",
       "withdrawalInfo": "You can withdraw from this contract without giving a reason until {{date}}.",
       "termsLink": "Terms of Use",
       "withdrawLink": "Model withdrawal form",
       "pay": "Pay {{amount}}",
       "payShort": "Pay",
-      "back": "Back to plans"
+      "back": "Back to plans",
+      "trialThen": "Free until {{trialEndsAt}}, then {{amountGross}} incl. VAT per {{period}}",
+      "trialPrepaid": "Free until {{trialEndsAt}}. Pay for the year before then, from the link we email you.",
+      "startTrial": "Start free trial"
     },
     "return": {
       "title": "Payment status",
@@ -4568,7 +4697,9 @@
       "active": "Thank you! Your {{plan}} plan is active.",
       "pendingStart": "Thank you! Your subscription is set up and starts on {{date}}.",
       "waiting": "We have not received the payment confirmation yet. A bank transfer or SEPA payment can take a few days: we activate your plan when the payment arrives and e-mail you. You can leave this page.",
-      "toAccount": "Go to my plan"
+      "toAccount": "Go to my plan",
+      "trialing": "Your free trial of {{plan}} has started. It ends {{date}}.",
+      "trialPrepaid": "Your trial has started; pay for the year from the link we email you (before {{date}})."
     },
     "subscription": {
       "title": "Subscription",
@@ -4578,13 +4709,15 @@
       "startsOn": "Starts on",
       "renewsOn": "Renews on",
       "endsOn": "Access until",
+      "endedOn": "Ended on",
       "canceledNote": "Renewal is stopped. You keep your plan until the end of the period you paid for.",
       "statuses": {
         "pendingStart": "Starts soon",
         "active": "Active",
         "cancelAtPeriodEnd": "Ends at period end",
         "ended": "Ended",
-        "withdrawn": "Withdrawn"
+        "withdrawn": "Withdrawn",
+        "trialing": "Free trial"
       },
       "cancel": "Cancel subscription",
       "cancelTitle": "Cancel your subscription?",
@@ -4603,7 +4736,15 @@
         "already-renewed": "Your plan is already renewed.",
         "not-eligible": "This subscription cannot be renewed this way.",
         "canceled": "The renewal payment was canceled. Nothing was charged."
-      }
+      },
+      "trialEnds": "Trial ends",
+      "kitchens": "Kitchens",
+      "trialNote": "You are not charged during the trial. The first payment happens when it ends, unless you cancel before.",
+      "trialNotePrepaid": "Pay for the year before the trial ends, from the link we email you. Otherwise your access ends.",
+      "managedNote": "FridgeFork manages this subscription for your company. Contact us to change or cancel it.",
+      "cancelBodyTrial": "Nothing will be charged. You keep your plan until the trial ends on {{date}}.",
+      "paymentFailed": "The payment for {{plan}} failed on {{date}}. We retry automatically. You can also pay the open invoice with another card. If it cannot be collected, the plan ends.",
+      "payInvoice": "Pay the open invoice"
     },
     "withdraw": {
       "title": "Withdraw from contract",
@@ -4765,5 +4906,10 @@
       "pistachio": "Pistachios",
       "macadamia": "Macadamia nuts"
     }
+  },
+  "paymentBanner": {
+    "text": "Your last payment failed. We'll retry automatically — update your payment to keep your plan.",
+    "link": "Update payment",
+    "dismiss": "Hide for now"
   }
 }

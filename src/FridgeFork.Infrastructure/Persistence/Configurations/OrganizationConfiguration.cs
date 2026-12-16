@@ -20,6 +20,8 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
             .IsRequired();
         builder.Property(o => o.CountryCode).HasMaxLength(2).IsFixedLength().IsUnicode(false);
 
+        builder.Property(o => o.Plan).HasConversion<string>().HasMaxLength(24).IsUnicode(false).HasDefaultValue(OrganizationPlan.None);
+
         builder.HasIndex(o => o.NormalizedRegistryId).IsUnique();
     }
 }

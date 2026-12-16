@@ -1,9 +1,13 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentValidation;
 using FluentValidation.Results;
+using FridgeFork.Application.Abstractions.Admin;
+using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Persistence;
+using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Billing;
@@ -14,19 +18,19 @@ namespace FridgeFork.Application.Billing;
 /// <summary>A price question for the checkout page (<c>POST /api/v1/me/billing/checkout-quote</c>).</summary>
 /// <param name="Plan"><c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c> or <c>premiumYearly</c>.</param>
 /// <param name="MethodGroup"><c>autoRenew</c> (card, Klarna, SEPA) or <c>prepaid</c> (MobilePay, bank transfer; yearly only).</param>
-/// <param name="Country">The billing country, ISO 3166-1 alpha-2 (e.g. <c>FI</c>); decides the VAT.</param>
+/// <param name="Country">
+/// The billing country, ISO 3166-1 alpha-2 (e.g. <c>FI</c>): only previews the VAT included in the price. The price is the
+/// account's region price (<c>priceRegion</c> on <c>GET /me</c>), whatever the country; at checkout Stripe charges the VAT
+/// of the address the customer enters.
+/// </param>
 public sealed record CheckoutQuoteRequest(PlanChoice Plan, PaymentMethodGroup MethodGroup, string Country);
 
-/// <summary>Starts a checkout (<c>POST /api/v1/me/billing/checkout</c>).</summary>
+/// <summary>Starts a checkout (<c>POST /api/v1/me/billing/checkout</c>). Every purchase starts at once (with the free trial when eligible).</summary>
 /// <param name="Plan"><c>proMonthly</c>, <c>proYearly</c>, <c>premiumMonthly</c> or <c>premiumYearly</c>.</param>
 /// <param name="MethodGroup"><c>autoRenew</c> or <c>prepaid</c> (yearly only).</param>
-/// <param name="Country">The billing country, ISO 3166-1 alpha-2.</param>
-/// <param name="StartNow">
-/// The state of the "start now" box when the buyer pressed Pay. True: access and the first charge start at once. False: they
-/// wait until the 14-day withdrawal period is over (auto-renew: a trial until then; prepaid: paid now, access later).
-/// </param>
+/// <param name="Country">The billing country, ISO 3166-1 alpha-2 (VAT preview only; Stripe collects the real address).</param>
 /// <param name="WordingVersion">The <c>wordingVersion</c> of the quote whose <c>startNowText</c> was shown.</param>
-public sealed record StartCheckoutRequest(PlanChoice Plan, PaymentMethodGroup MethodGroup, string Country, bool StartNow, string WordingVersion);
+public sealed record StartCheckoutRequest(PlanChoice Plan, PaymentMethodGroup MethodGroup, string Country, string WordingVersion);
 
 /// <summary>A checkout request with the request data the endpoint adds (never from the body).</summary>
 /// <param name="Request">The body.</param>
@@ -40,18 +44,33 @@ public sealed record StartCheckoutCommand(StartCheckoutRequest Request, Language
 /// <param name="Methods">The payment methods of the group (<c>card</c>, <c>klarna</c>, <c>sepaDebit</c> / <c>mobilePay</c>, <c>bankTransfer</c>).</param>
 /// <param name="Country">The billing country (upper case).</param>
 /// <param name="Currency">ISO 4217, e.g. <c>EUR</c>.</param>
-/// <param name="AmountNet">Price without VAT, per period.</param>
-/// <param name="Vat">VAT.</param>
+/// <param name="AmountNet">The part of the price without VAT, per period (gross − VAT).</param>
+/// <param name="Vat">The VAT included in the price for <paramref name="Country"/>.</param>
 /// <param name="VatRatePercent">VAT rate, e.g. 25.5.</param>
-/// <param name="AmountGross">The total charged per period (incl. VAT). Show this as the price.</param>
+/// <param name="AmountGross">
+/// The total charged per period, VAT included: always the account's region price from <c>GET /plans</c>, whatever the
+/// country. Show this as the price.
+/// </param>
 /// <param name="Period"><c>month</c> or <c>year</c>.</param>
 /// <param name="RenewsAutomatically">True for <c>autoRenew</c>; prepaid years do not renew (a reminder e-mail comes before the end).</param>
-/// <param name="StartNowDefaultTicked">The initial state of the "start now" box: render it like this, never hard-code it.</param>
-/// <param name="CompensationMayApply">True when withdrawing after an early start may cost a proportionate amount (shown in <paramref name="StartNowText"/>).</param>
+/// <param name="CompensationMayApply">
+/// True when withdrawing after the start may cost a proportionate amount (shown in <paramref name="StartNowText"/>). Always
+/// false since the "start now" box was removed: every withdrawal refunds in full.
+/// </param>
 /// <param name="WordingVersion">Send this back in <c>POST /me/billing/checkout</c>.</param>
-/// <param name="StartNowText">The box's text in the request language, plain text: show it exactly (it is what the consent stores a hash of).</param>
+/// <param name="StartNowText">
+/// The information text shown next to Pay (the subscription starts at once, the withdrawal right), in the request language,
+/// plain text: show it exactly (the consent stores a hash of it). There is no checkbox.
+/// </param>
 /// <param name="WithdrawalDeadline">When the withdrawal period would end for a purchase made now (UTC).</param>
-/// <param name="DeferredStartAt">When access and the first charge start if the box is unticked (UTC): just after the deadline.</param>
+/// <param name="TrialDays">
+/// The free trial this purchase gets, in days: <c>Plans:TrialDays</c> (7) when the account never had a trial, else 0.
+/// </param>
+/// <param name="TrialEndsAt">
+/// When the free trial of a purchase made now would end (UTC), or null without a trial. Auto-renew: the first charge of
+/// <paramref name="AmountGross"/> happens then unless cancelled before ("Free until {date}, then {price}"). Prepaid: no
+/// payment page now; pay the year before this date through the link we e-mail.
+/// </param>
 public sealed record CheckoutQuoteResponse(
     PlanChoice Plan,
     PaymentMethodGroup MethodGroup,
@@ -64,18 +83,24 @@ public sealed record CheckoutQuoteResponse(
     decimal AmountGross,
     string Period,
     bool RenewsAutomatically,
-    bool StartNowDefaultTicked,
     bool CompensationMayApply,
     string WordingVersion,
     string StartNowText,
     DateTimeOffset WithdrawalDeadline,
-    DateTimeOffset DeferredStartAt);
+    int TrialDays,
+    DateTimeOffset? TrialEndsAt);
 
 /// <summary>A started checkout: send the browser to <paramref name="RedirectUrl"/>.</summary>
-/// <param name="CheckoutId">The provider's session id (the return page gets it as <c>session_id</c>).</param>
-/// <param name="RedirectUrl">The hosted payment page.</param>
-/// <param name="ExpiresAt">When the payment page stops working (UTC).</param>
-public sealed record StartCheckoutResponse(string CheckoutId, string RedirectUrl, DateTimeOffset ExpiresAt);
+/// <param name="CheckoutId">The provider's session id (the return page gets it as <c>session_id</c>); for a prepaid trial, FridgeFork's own reference.</param>
+/// <param name="RedirectUrl">
+/// The hosted payment page; for a prepaid trial (nothing to pay now) the web app's checkout return page.
+/// </param>
+/// <param name="ExpiresAt">When the payment page stops working (UTC); for a prepaid trial, now.</param>
+/// <param name="TrialEndsAt">
+/// Set when a prepaid free trial already started (access is granted at once; refresh the token): when it ends unless the
+/// year is paid. Null otherwise (an auto-renewing trial starts when the provider confirms the checkout).
+/// </param>
+public sealed record StartCheckoutResponse(string CheckoutId, string RedirectUrl, DateTimeOffset ExpiresAt, DateTimeOffset? TrialEndsAt = null);
 
 /// <summary>Shared input rules of the quote and the checkout.</summary>
 internal static partial class CheckoutInputRules
@@ -125,7 +150,8 @@ public sealed class StartCheckoutRequestValidator : AbstractValidator<StartCheck
 /// <summary>
 /// Use case: the price with VAT and the terms of a plan for the checkout page. Signed-in consumers only (company members,
 /// company admins and Admin+ get 403), only while <c>Billing:CheckoutEnabled</c> (else 403 <c>feature-disabled</c>), and
-/// not while a subscription runs (409 <c>subscription-exists</c>). Makes one provider call (the tax calculation).
+/// not while a subscription runs (409 <c>subscription-exists</c>). Makes one provider call (the tax calculation). Tells
+/// whether the purchase gets the free trial (one per account).
 /// </summary>
 public sealed class GetCheckoutQuoteHandler(
     IPaymentGateway gateway,
@@ -133,6 +159,7 @@ public sealed class GetCheckoutQuoteHandler(
     IUserAccounts accounts,
     ICurrentUser caller,
     BillingOptions options,
+    PlansOptions plans,
     TimeProvider timeProvider)
 {
     public async Task<CheckoutQuoteResponse> HandleAsync(CheckoutQuoteRequest request, Language language, CancellationToken cancellationToken)
@@ -142,34 +169,45 @@ public sealed class GetCheckoutQuoteHandler(
         CheckoutGuards.RequireEnabled(options);
         var account = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
         CheckoutEligibility.Require(account);
-        await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
 
         var (tier, period) = BillingPlans.Of(request.Plan) ?? throw new ValidationException([new ValidationFailure("plan", "'plan' must be a paid plan.")]);
         var country = request.Country.ToUpperInvariant();
-        var quote = await gateway.QuoteAsync(new QuoteRequest(tier, period, request.MethodGroup, country), cancellationToken);
-        return CheckoutGuards.Response(request.Plan, request.MethodGroup, country, period, quote, options.Withdrawal, language, timeProvider.GetUtcNow().UtcDateTime);
+        var quote = await gateway.QuoteAsync(new QuoteRequest(tier, period, request.MethodGroup, country, account.PriceRegion), cancellationToken);
+        var trialDays = BillingPlans.TrialEligible(account, plans) ? plans.TrialDays : 0;
+        return CheckoutGuards.Response(request.Plan, request.MethodGroup, country, period, quote, options.Withdrawal, language, now, trialDays);
     }
 }
 
 /// <summary>
-/// Use case: starts a hosted checkout and stores the "start now" consent first (append-only evidence).
+/// Use case: starts a checkout and stores the "start now" consent first (append-only evidence).
 /// <list type="number">
 /// <item>Same gates as <see cref="GetCheckoutQuoteHandler"/>; the prepaid group on a monthly plan is 400; an outdated
 /// <c>wordingVersion</c> is 400 <c>consent-wording-outdated</c>.</item>
-/// <item>The provider customer is reused or created (bank transfer needs one), then the price is quoted again.</item>
-/// <item>The consent row: <c>Ticked</c> = <c>startNow</c>, <c>InitiallyTicked</c> = <c>Billing:Withdrawal:StartNowDefaultTicked</c>,
-/// the wording version and the SHA-256 of the exact text, the quoted total, language, IP and user agent.</item>
-/// <item>Not starting now: auto-renew gets a trial until the withdrawal deadline (no charge, no access before it);
-/// prepaid pays now and starts at the deadline (<c>ServiceStartsAt</c>, set when the contract is concluded).</item>
+/// <item>Every purchase starts at once (the deferred start was removed, D7). The consent row keeps the evidence:
+/// <c>Ticked</c> = <c>InitiallyTicked</c> = true, the wording version and the SHA-256 of the exact text, the quoted total,
+/// language, IP and user agent. The withdrawal rules engine is unchanged, so a withdrawal always refunds in full.</item>
+/// <item><b>Auto-renew</b>: a hosted Checkout session; with the free trial (<c>Plans:TrialDays</c>) when the account never
+/// had one (<c>TrialUsedAt</c> null). Access starts from the verified webhook (trialing or paid), never here. The provider
+/// customer's address country is the profile country (else the request's billing country) when it has none yet, so the
+/// hosted page pre-selects it.</item>
+/// <item><b>Prepaid</b>, trial-eligible (D5): no payment page. A <see cref="SubscriptionStatus.Trialing"/> prepaid row is
+/// stored, access is granted until the trial end, <c>TrialUsedAt</c> is set and the contract confirmation is e-mailed; the
+/// billing job e-mails pay links during the trial. Not eligible: today's direct prepaid checkout.</item>
 /// </list>
-/// Nothing is granted here: access starts only from a verified, paid webhook.
 /// </summary>
 public sealed class StartCheckoutHandler(
     IPaymentGateway gateway,
     IBillingStore store,
     IUserAccounts accounts,
+    IUserProfiles profiles,
+    IUserAdministration users,
+    SubscriptionAccess access,
+    IAuditLogWriter audit,
     ICurrentUser caller,
     BillingOptions options,
+    PlansOptions plans,
     AppOptions app,
     TimeProvider timeProvider)
 {
@@ -192,73 +230,139 @@ public sealed class StartCheckoutHandler(
 
         var account = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
         CheckoutEligibility.Require(account);
-        await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
 
         var (tier, period) = BillingPlans.Of(request.Plan) ?? throw new ValidationException([new ValidationFailure("plan", "'plan' must be a paid plan.")]);
         var baseUrl = app.NormalizedBaseUrl()
             ?? throw new InvalidOperationException("App:PublicWebBaseUrl is required for the checkout return links.");
         var country = request.Country.ToUpperInvariant();
-        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var trialDays = BillingPlans.TrialEligible(account, plans) ? plans.TrialDays : 0;
 
-        var knownCustomer = await store.FindProviderCustomerIdAsync(userId, gateway.Provider, cancellationToken);
-        var customerId = await gateway.GetOrCreateCustomerAsync(
-            new BillingCustomer(userId, account.Email, account.DisplayName, command.Language), knownCustomer, cancellationToken);
-        var quote = await gateway.QuoteAsync(new QuoteRequest(tier, period, request.MethodGroup, country), cancellationToken);
-
-        var compensationMayApply = ConsentWording.CompensationMayApply(options.Withdrawal);
-        var text = ConsentWording.Text(command.Language, compensationMayApply);
+        var quote = await gateway.QuoteAsync(new QuoteRequest(tier, period, request.MethodGroup, country, account.PriceRegion), cancellationToken);
+        var text = ConsentWording.Text(command.Language, compensationMayApply: false);
         var consentId = Guid.CreateVersion7();
-
-        // Auto-renew without "start now": a trial until the withdrawal deadline. The deadline is the end of a local day, so
-        // computing it from the session's latest completion time keeps the trial from ending before the real deadline.
-        DateTime? trialEndsAt = null;
-        if (!request.StartNow && request.MethodGroup == PaymentMethodGroup.AutoRenew)
+        var consent = new ImmediateStartConsent
         {
-            var latestCompletion = now.AddMinutes(Math.Clamp(options.Stripe.CheckoutSessionMinutes, 30, 1440));
-            trialEndsAt = WithdrawalWindow.Deadline(latestCompletion, options.Withdrawal.PeriodDays, options.Withdrawal.ResolveTimeZone()).AddTicks(1);
-        }
+            Id = consentId,
+            UserId = userId,
+            Ticked = true,
+            InitiallyTicked = true, // no box any more: never an express request, so a withdrawal always refunds in full
+            ConsentedAt = now,
+            WordingVersion = ConsentWording.CurrentVersion,
+            WordingTextHash = ConsentWording.Hash(text),
+            Language = command.Language,
+            Tier = tier,
+            Period = period,
+            QuotedGross = quote.AmountGross,
+            Currency = quote.Currency,
+            Ip = Truncate(caller.IpAddress, 45),
+            UserAgent = Truncate(command.UserAgent, 512),
+        };
 
         var lang = command.Language.ToCode();
+        if (request.MethodGroup == PaymentMethodGroup.Prepaid && trialDays > 0)
+        {
+            return await StartPrepaidTrialAsync(account, consent, tier, trialDays, baseUrl, lang, now, cancellationToken);
+        }
+
+        // The provider customer gets the profile country (else the billing country chosen here) as its address country, so
+        // the hosted page pre-selects it instead of guessing one; the customer can still change it there.
+        var profile = await profiles.GetAsync(userId, cancellationToken);
+        var customerCountry = BillingCountry.Normalize(profile?.CountryCode) ?? country;
+        var knownCustomer = await store.FindProviderCustomerIdAsync(userId, gateway.Provider, cancellationToken);
+        var customerId = await gateway.GetOrCreateCustomerAsync(
+            new BillingCustomer(userId, account.Email, account.DisplayName, command.Language, Country: customerCountry), knownCustomer, cancellationToken);
+
         var session = await gateway.CreateCheckoutAsync(
             new CheckoutRequest(
                 customerId,
                 tier,
                 period,
                 request.MethodGroup,
-                new CheckoutMetadata(userId, consentId, tier, period, request.StartNow),
-                trialEndsAt,
+                new CheckoutMetadata(userId, consentId, tier, period, StartImmediately: true, account.PriceRegion),
+                request.MethodGroup == PaymentMethodGroup.AutoRenew && trialDays > 0 ? trialDays : null,
                 command.Language,
                 country,
                 $"{baseUrl}/{lang}/checkout/return?session_id={{CHECKOUT_SESSION_ID}}",
                 $"{baseUrl}/{lang}/checkout?plan={Uri.EscapeDataString(PlanWireName(request.Plan))}&canceled=1",
-                "checkout-" + consentId.ToString("N")),
+                "checkout-" + consentId.ToString("N"),
+                account.PriceRegion),
             cancellationToken);
 
-        await store.AddConsentAsync(
-            new ImmediateStartConsent
-            {
-                Id = consentId,
-                UserId = userId,
-                CheckoutId = session.CheckoutId,
-                Ticked = request.StartNow,
-                InitiallyTicked = options.Withdrawal.StartNowDefaultTicked,
-                ConsentedAt = now,
-                WordingVersion = ConsentWording.CurrentVersion,
-                WordingTextHash = ConsentWording.Hash(text),
-                Language = command.Language,
-                Tier = tier,
-                Period = period,
-                QuotedGross = quote.AmountGross,
-                Currency = quote.Currency,
-                Ip = Truncate(caller.IpAddress, 45),
-                UserAgent = Truncate(command.UserAgent, 512),
-            },
-            cancellationToken);
+        consent.CheckoutId = session.CheckoutId;
+        await store.AddConsentAsync(consent, cancellationToken);
 
         return new StartCheckoutResponse(session.CheckoutId, session.Url.AbsoluteUri, Utc.From(session.ExpiresAt));
     }
 
-    private static string PlanWireName(PlanChoice plan) => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(plan.ToString());
+    /// <summary>
+    /// The prepaid trial (D5): a Trialing prepaid row without any provider object, access until the trial end, the trial
+    /// marked used, the contract confirmed by e-mail. The pay links come from the billing job.
+    /// </summary>
+    private async Task<StartCheckoutResponse> StartPrepaidTrialAsync(
+        UserAccount account,
+        ImmediateStartConsent consent,
+        BillingTier tier,
+        int trialDays,
+        string baseUrl,
+        string lang,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var reference = "trial_" + consent.Id.ToString("N");
+        var trialEnd = now.AddDays(trialDays);
+        var added = await store.AddSubscriptionIfNewAsync(
+            new Subscription
+            {
+                UserId = account.Id,
+                Provider = gateway.Provider,
+                ProviderCheckoutId = reference,
+                RenewalMode = RenewalMode.Prepaid,
+                PaymentMethodType = PaymentMethodType.BankTransfer,
+                Tier = tier,
+                Period = BillingPeriod.Yearly,
+                Status = SubscriptionStatus.Trialing,
+                ContractConcludedAt = now,
+                ServiceStartedAt = now,
+                CurrentPeriodStart = now,
+                CurrentPeriodEnd = trialEnd,
+                TrialEndsAt = trialEnd,
+                WithdrawalDeadline = WithdrawalWindow.Deadline(now, options.Withdrawal.PeriodDays, options.Withdrawal.ResolveTimeZone()),
+                Region = account.PriceRegion,
+            },
+            cancellationToken);
+        var subscription = added.Row;
+
+        consent.CheckoutId = reference;
+        consent.SubscriptionId = subscription.Id;
+        await store.AddConsentAsync(consent, cancellationToken);
+
+        _ = await users.MarkTrialUsedAsync(account.Id, now, cancellationToken);
+        await access.GrantAsync(subscription, trialEnd, "trial", cancellationToken);
+        await audit.WriteAsync(
+            new AuditEntry(
+                account.Id,
+                AuditActions.BillingTrialStarted,
+                "Subscription",
+                subscription.Id.ToString(),
+                caller.IpAddress,
+                JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["renewalMode"] = "prepaid",
+                    ["trialEndsAt"] = Utc.From(trialEnd),
+                })),
+            cancellationToken);
+        await access.SendConfirmationAsync(subscription, consent, cancellationToken);
+
+        return new StartCheckoutResponse(
+            reference,
+            $"{baseUrl}/{lang}/checkout/return?session_id={Uri.EscapeDataString(reference)}",
+            Utc.From(now),
+            Utc.From(trialEnd));
+    }
+
+    private static string PlanWireName(PlanChoice plan) => JsonNamingPolicy.CamelCase.ConvertName(plan.ToString());
 
     private static string? Truncate(string? value, int max) =>
         string.IsNullOrEmpty(value) ? null : value.Length <= max ? value : value[..max];
@@ -285,6 +389,14 @@ internal static class CheckoutGuards
             await store.UpdateSubscriptionAsync(current, cancellationToken);
             current = await store.FindCurrentSubscriptionAsync(userId, cancellationToken);
         }
+        else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing, TrialEndsAt: { } trialEnd } && trialEnd <= nowUtc)
+        {
+            // A prepaid trial that ended unpaid but was not yet swept: end it now (access already lapsed with ProExpiresAt).
+            current.Status = SubscriptionStatus.Ended;
+            current.CanceledAt ??= trialEnd;
+            await store.UpdateSubscriptionAsync(current, cancellationToken);
+            current = await store.FindCurrentSubscriptionAsync(userId, cancellationToken);
+        }
 
         if (current is not null)
         {
@@ -300,9 +412,9 @@ internal static class CheckoutGuards
         TaxQuote quote,
         WithdrawalOptions withdrawal,
         Language language,
-        DateTime nowUtc)
+        DateTime nowUtc,
+        int trialDays)
     {
-        var compensationMayApply = ConsentWording.CompensationMayApply(withdrawal);
         var deadline = WithdrawalWindow.Deadline(nowUtc, withdrawal.PeriodDays, withdrawal.ResolveTimeZone());
         return new CheckoutQuoteResponse(
             plan,
@@ -316,11 +428,11 @@ internal static class CheckoutGuards
             quote.AmountGross,
             period == BillingPeriod.Yearly ? "year" : "month",
             group == PaymentMethodGroup.AutoRenew,
-            withdrawal.StartNowDefaultTicked,
-            compensationMayApply,
+            CompensationMayApply: false,
             ConsentWording.CurrentVersion,
-            ConsentWording.Text(language, compensationMayApply),
+            ConsentWording.Text(language, compensationMayApply: false),
             Utc.From(deadline),
-            Utc.From(deadline.AddTicks(1)));
+            Math.Max(0, trialDays),
+            trialDays > 0 ? Utc.From(nowUtc.AddDays(trialDays)) : null);
     }
 }

@@ -7,3 +7,9 @@
   display: inline-block;
   min-width: var(--ff-space-16);
 }
+
+.shopLine {
+  display: block;
+  color: var(--ff-color-ink);
+  font-weight: var(--ff-weight-bold);
+}

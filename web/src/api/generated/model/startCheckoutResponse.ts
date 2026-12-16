@@ -10,10 +10,16 @@
  * A started checkout: send the browser to RedirectUrl.
  */
 export interface StartCheckoutResponse {
-  /** The provider's session id (the return page gets it as `session_id`). */
+  /** The provider's session id (the return page gets it as `session_id`); for a prepaid trial, FridgeFork's own reference. */
   checkoutId: string;
-  /** The hosted payment page. */
+  /** The hosted payment page; for a prepaid trial (nothing to pay now) the web app's checkout return page. */
   redirectUrl: string;
-  /** When the payment page stops working (UTC). */
+  /** When the payment page stops working (UTC); for a prepaid trial, now. */
   expiresAt: string;
+  /**
+     * Set when a prepaid free trial already started (access is granted at once; refresh the token): when it ends unless the
+     * year is paid. Null otherwise (an auto-renewing trial starts when the provider confirms the checkout).
+     * @nullable
+     */
+  trialEndsAt?: string | null;
 }

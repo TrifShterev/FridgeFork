@@ -9,20 +9,15 @@ import type { PaymentMethodGroup } from './paymentMethodGroup';
 import type { PlanChoice } from './planChoice';
 
 /**
- * Starts a checkout (`POST /api/v1/me/billing/checkout`).
+ * Starts a checkout (`POST /api/v1/me/billing/checkout`). Every purchase starts at once (with the free trial when eligible).
  */
 export interface StartCheckoutRequest {
   /** `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly`. */
   plan: PlanChoice;
   /** `autoRenew` or `prepaid` (yearly only). */
   methodGroup: PaymentMethodGroup;
-  /** The billing country, ISO 3166-1 alpha-2. */
+  /** The billing country, ISO 3166-1 alpha-2 (VAT preview only; Stripe collects the real address). */
   country: string;
-  /**
-     * The state of the "start now" box when the buyer pressed Pay. True: access and the first charge start at once. False: they
-     * wait until the 14-day withdrawal period is over (auto-renew: a trial until then; prepaid: paid now, access later).
-     */
-  startNow: boolean;
   /** The `wordingVersion` of the quote whose `startNowText` was shown. */
   wordingVersion: string;
 }

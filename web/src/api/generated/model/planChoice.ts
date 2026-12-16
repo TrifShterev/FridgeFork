@@ -8,7 +8,9 @@
 
 /**
  * The plan chosen at sign-up or in the account. On the wire: `free`, `proMonthly`, `proYearly`,
- * `premiumMonthly`, `premiumYearly`.
+ * `premiumMonthly`, `premiumYearly`, `businessMonthly`, `businessYearly`. The Business choices only name
+ * prices (`GET /plans`): Business is sold to organizations, so they are never requestable and never a consumer
+ * checkout plan.
  */
 export type PlanChoice = typeof PlanChoice[keyof typeof PlanChoice];
 
@@ -19,4 +21,6 @@ export const PlanChoice = {
   proYearly: 'proYearly',
   premiumMonthly: 'premiumMonthly',
   premiumYearly: 'premiumYearly',
+  businessMonthly: 'businessMonthly',
+  businessYearly: 'businessYearly',
 } as const;

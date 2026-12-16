@@ -12,6 +12,7 @@ import { useModalDirty } from '../../../ui/Modal/modalContext';
 import { useToast } from '../../../ui/Toast/toastContext';
 import { NewPasswordField } from '../../auth/NewPasswordField';
 import { passwordMeetsRules } from '../../auth/passwordRules';
+import { OptionalCountrySelect } from '../OptionalCountrySelect';
 import styles from '../AdminUsers.module.css';
 import { describeOrganizationError, invalidateOrganizations, parseUserLimit } from './organizationErrors';
 
@@ -56,8 +57,9 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [userLimit, setUserLimit] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  useModalDirty(email !== '' || displayName !== '' || password !== '' || userLimit !== '');
+  useModalDirty(email !== '' || displayName !== '' || password !== '' || userLimit !== '' || countryCode !== '');
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -76,7 +78,7 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
     if (Object.keys(next).length > 0 || limit === null) return;
 
     create.mutate(
-      { id: organizationId, data: { email: trimmed, displayName: displayName.trim() === '' ? null : displayName.trim(), password, userLimit: limit } },
+      { id: organizationId, data: { email: trimmed, displayName: displayName.trim() === '' ? null : displayName.trim(), password, userLimit: limit, ...(countryCode === '' ? {} : { countryCode }) } },
       {
         onSuccess: (user) => {
           toast.show({
@@ -120,6 +122,7 @@ export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormPro
         {...(errors.displayName ? { error: errors.displayName } : {})}
         data-cy="admin-org-admin-name"
       />
+      <OptionalCountrySelect value={countryCode} onChange={setCountryCode} data-cy="admin-org-admin-country" />
       <NewPasswordField
         label={t('admin.organizations.admins.password')}
         value={password}

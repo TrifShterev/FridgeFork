@@ -67,7 +67,7 @@ public sealed record WithdrawalGates(
 /// <summary>What a withdrawal at a moment would refund.</summary>
 /// <param name="IneligibleReason">Null when the contract can be withdrawn; else a <see cref="BillingProblemCodes"/> value.</param>
 /// <param name="Payment">The initial payment, or null (nothing paid yet → <see cref="NoPayment"/>).</param>
-/// <param name="NoPayment">Nothing was paid yet (deferred auto-renew start): cancel only.</param>
+/// <param name="NoPayment">Nothing was paid yet (a free trial): cancel only, access ends now.</param>
 /// <param name="PaidGross">The initial payment's total (0 without one).</param>
 /// <param name="Remaining">What is left to refund of it (after earlier refunds).</param>
 /// <param name="Compensation">The deduction used (0 unless every gate holds).</param>
@@ -120,7 +120,7 @@ public sealed record WithdrawalProcessResult(WithdrawalRequest Withdrawal, Withd
 /// <item><b>Eligibility</b> at the receipt time: a running subscription, a consumer (not a company member, company admin
 /// or staff), <see cref="WithdrawalWindow.IsOpen"/> on <c>ContractConcludedAt</c>, the initial contract only (no renewal
 /// payment yet). Ineligible: 409 for the account channel; stored as <c>Rejected</c> (and acknowledged) otherwise.</item>
-/// <item><b>No payment yet</b> (a deferred auto-renew start): cancel at once → <c>NoPayment</c>.</item>
+/// <item><b>No payment yet</b> (a free trial, auto-renew or prepaid): cancel at once, access ends → <c>NoPayment</c>.</item>
 /// <item><b>Compensation</b> by <see cref="WithdrawalCompensation.Calculate"/>, used only when every
 /// <see cref="WithdrawalGates"/> holds; else 0 (full refund). A prepaid year withdrawn before <c>ServiceStartsAt</c> is a full
 /// refund. <c>CalculationJson</c> stores the inputs and every gate's outcome.</item>
@@ -170,7 +170,11 @@ public sealed partial class WithdrawalProcessor(
         var payments = await store.ListPaymentsAsync(subscription.Id, cancellationToken);
 
         string? reason = null;
-        if (!BillingPlans.IsRunning(subscription.Status) || payments.Any(p => !p.IsInitial))
+        if (BillingPlans.IsOrganization(subscription))
+        {
+            reason = BillingProblemCodes.OrganizationSubscription; // B2B: no consumer withdrawal right
+        }
+        else if (!BillingPlans.IsRunning(subscription.Status) || payments.Any(p => !p.IsInitial))
         {
             reason = BillingProblemCodes.WithdrawalNotEligible; // over, or a renewal was already charged (initial contract only)
         }
@@ -419,6 +423,7 @@ public sealed partial class WithdrawalProcessor(
         {
             subscription.Status = SubscriptionStatus.Withdrawn;
             subscription.CanceledAt ??= now;
+            _ = BillingPlans.ClearPaymentFailure(subscription);
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
         }
 

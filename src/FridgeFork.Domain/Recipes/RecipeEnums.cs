@@ -24,9 +24,6 @@ public enum Origin
     /// <summary>Imported from the Bulgarian source catalogue.</summary>
     Catalogue = 0,
 
-    /// <summary>Found by the AI web engine.</summary>
-    Web = 1,
-
     /// <summary>Written by a registered user.</summary>
     User = 2,
 }
@@ -44,9 +41,6 @@ public enum ContentSource
 
     /// <summary>Imported from the Kaggle English dataset (CC BY-SA 3.0). ExternalId is "epi:&lt;row&gt;".</summary>
     Kaggle = 1,
-
-    /// <summary>Found by the AI web engine (<see cref="Origin.Web"/>).</summary>
-    Web = 2,
 
     /// <summary>Written by a registered user (<see cref="Origin.User"/>).</summary>
     User = 3,

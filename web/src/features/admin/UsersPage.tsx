@@ -443,6 +443,9 @@ function UserRow({ item, isSelf, canManageAdmins, onChangeRole, onBilling, onAct
                   : t('admin.users.proUntil', { date: formatDate(lang, item.proExpiresAt) })}
             </Tag>
           ) : null}
+          <Tag tone="neutral" data-cy="admin-users-row-region">
+            {t(`admin.priceRegion.${item.priceRegion}`)}
+          </Tag>
           {item.requestedPlan !== RequestedPlan.none ? (
             <Tag tone="notice" data-cy="admin-users-row-plan-request">
               {t(`admin.users.planRequested.${item.requestedPlan}`)}

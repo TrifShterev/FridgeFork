@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.
  * OpenAPI spec version: v1
  */
+import type { OrganizationPlan } from './organizationPlan';
 
 /**
  * The organization (company) a signed-in account belongs to.
@@ -18,4 +19,21 @@ export interface CompanyMembershipDto {
   isCompanyAdmin: boolean;
   /** False when the SuperAdmin deactivated the organization: the company tools are closed; membership and shared recipes stay. */
   isActive: boolean;
+  /** The organization's plan (`none` or `business`). */
+  plan?: OrganizationPlan;
+  /**
+     * The kitchens the Business plan is paid for, or null.
+     * @nullable
+     */
+  businessKitchens?: number | null;
+  /**
+     * When the Business plan ends (UTC), or null.
+     * @nullable
+     */
+  businessExpiresAt?: string | null;
+  /**
+     * True while the Business plan gives every member Business limits and Premium features (plan `business`, the
+     * organization active and `businessExpiresAt` in the future); same as `capabilities.hasBusinessPlan`.
+     */
+  businessActive?: boolean;
 }

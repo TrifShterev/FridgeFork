@@ -25,12 +25,12 @@ public enum AiCanaryKind
 /// whether it runs inside a user's request, whether it needs image input, the minimum model context, and its canary.
 /// </summary>
 /// <param name="Key">One of <see cref="AiFeatureKeys"/>.</param>
-/// <param name="Task">The synchronous task the feature serves; null for batch features and for the unbuilt web search.</param>
+/// <param name="Task">The synchronous task the feature serves; null for batch features.</param>
 /// <param name="Mode">Sync (chat completions) or Batch (the provider batch API).</param>
 /// <param name="UserFacing">Runs inside a user's HTTP request: the route's total timeout is one overall budget for primary plus fallback.</param>
 /// <param name="NeedsImage">The model must accept image input; the route's image-first and reasoning-off flags apply.</param>
 /// <param name="MinContextLength">The smallest context window (tokens) the feature's prompts and answers need. Checked only when the model's is known.</param>
-/// <param name="CanBeEnabled">False for a feature that is reserved but not built (web-recipe-search).</param>
+/// <param name="CanBeEnabled">False for a feature that is reserved but not built (none today).</param>
 /// <param name="Canary">The fixture the model test runs.</param>
 public sealed record AiFeatureInfo(
     string Key,
@@ -69,9 +69,6 @@ public static class AiFeatureCatalog
         new(AiFeatureKeys.DetectFridgeProducts, AiTask.DetectFridgeProducts, AiExecutionMode.Sync, true, true, Small, true, AiCanaryKind.Vision),
         new(AiFeatureKeys.BulkTranslate, null, AiExecutionMode.Batch, false, false, Large, true, AiCanaryKind.RecipeTranslation),
         new(AiFeatureKeys.BulkShopHints, null, AiExecutionMode.Batch, false, false, Small, true, AiCanaryKind.ShopHints),
-
-        // Reserved for Phase 4. No code path calls it yet, so it can never be switched on ("not built").
-        new(AiFeatureKeys.WebRecipeSearch, null, AiExecutionMode.Sync, false, false, Medium, false, AiCanaryKind.None),
     ];
 
     public static AiFeatureInfo? Find(string? key) =>

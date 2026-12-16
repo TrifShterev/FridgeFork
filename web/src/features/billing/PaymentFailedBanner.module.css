@@ -1,0 +1,30 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ff-space-2) var(--ff-space-4);
+  padding: var(--ff-space-2-5) var(--ff-gutter);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-danger);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-ink);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--ff-text-sm);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+@media print {
+  .banner {
+    display: none;
+  }
+}

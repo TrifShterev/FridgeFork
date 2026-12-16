@@ -67,7 +67,7 @@ public sealed class ScanHistoryApiTests(SqlServerFixture database) : ScanTestBas
 
     [Theory]
     [InlineData(RoleLevel.User, false, 0)]
-    [InlineData(RoleLevel.Pro, true, 3)]
+    [InlineData(RoleLevel.Pro, true, 9)]
     [InlineData(RoleLevel.Premium, true, null)]
     [InlineData(RoleLevel.Admin, true, null)]
     [InlineData(RoleLevel.SuperAdmin, true, null)]

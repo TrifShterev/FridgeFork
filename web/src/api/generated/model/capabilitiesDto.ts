@@ -18,31 +18,31 @@ export interface CapabilitiesDto {
   /** "Spin the fork!" / "Rewind" on recipes (`recipeRound` &gt; 0). User and above, within RecipeSpinLimit. */
   canSpinRecipes: boolean;
   /**
-     * Recipe spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests. Usage: `GET /me/spins/quota`.
+     * Recipe spins per rolling 24 hours: 1 Free, 9 Pro, null (unlimited) Premium, Business and above, 0 for guests. Usage: `GET /me/spins/quota`.
      * @nullable
      */
   recipeSpinLimit: number | null;
   /**
-     * Menu spins per rolling 24 hours: 1 Free, 5 Pro, null (unlimited) Premium and above, 0 for guests.
+     * Menu spins per rolling 24 hours: 1 Free, 9 Pro, null (unlimited) Premium, Business and above, 0 for guests.
      * @nullable
      */
   menuSpinLimit: number | null;
   /** Save and remove recipes. User and above. */
   canSaveRecipes: boolean;
   /**
-     * The cap on visible saved recipes: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above. The user's own recipes are never counted.
+     * The cap on visible saved recipes: 1 Free, 49 Pro, 99 Premium, null (no cap) Business, Admin and above. The user's own recipes are never counted.
      * @nullable
      */
   savedRecipeLimit: number | null;
   /** Save and remove menus. User and above. */
   canSaveMenus: boolean;
   /**
-     * The cap on visible saved menus: 1 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.
+     * The cap on visible saved menus: 1 Free, 49 Pro, 99 Premium, null (no cap) Business, Admin and above.
      * @nullable
      */
   savedMenuLimit: number | null;
   /**
-     * Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium and above).
+     * Which recipes may be printed: `none` (Free), `saved` (Pro: saved recipes only), `any` (Premium, Business and above).
      * Whatever the rule, the author's own approved recipes (the recipe page's `isMine` with `visibility` public or
      * private) are always printable, on every plan.
      */
@@ -55,8 +55,6 @@ export interface CapabilitiesDto {
   canSubmitRecipes: boolean;
   /** Catalogue search (`GET /recipes/search`). User and above. */
   canSearchCatalogue: boolean;
-  /** AI web search (Phase 4). Pro and above. */
-  canWebSearch: boolean;
   /** Recipe management and translation review (`/admin`). Admin and above. */
   canManageRecipes: boolean;
   /** User management (`/admin/users`): create accounts, change plans and soft-delete accounts below Admin. Admin and above. */
@@ -70,7 +68,7 @@ export interface CapabilitiesDto {
   /** SnapMyFridge: scan a fridge photo (`/me/fridge/scans`). Pro and above while the feature is on (the beta may raise the level). */
   canSnapFridge: boolean;
   /**
-     * Scans per rolling 24 hours: 3 for Pro (configurable), null (no limit) for Premium and above, 0 when the caller cannot scan.
+     * Scans per rolling 24 hours: 9 for Pro (configurable), null (no limit) for Premium, Business and above, 0 when the caller cannot scan.
      * @nullable
      */
   snapFridgeDailyLimit: number | null;
@@ -79,28 +77,28 @@ export interface CapabilitiesDto {
   /** My Kitchen → Menus: create and edit named custom menus (`/me/menus`). Pro and above (CustomMenuLimit null or above 0); otherwise show the locked card. */
   canBuildMenus: boolean;
   /**
-     * The cap on visible custom menus: 0 Free, 3 Pro, 99 Premium, null (no cap) Admin and above.
+     * The cap on visible custom menus: 0 Free, 19 Pro, 99 Premium, null (no cap) Business, Admin and above.
      * @nullable
      */
   customMenuLimit: number | null;
   /** My Kitchen → Cookbooks (`/me/cookbooks`). Pro and above (CookbookLimit null or above 0). */
   canUseCookbooks: boolean;
   /**
-     * The cap on visible cookbooks: 0 Free, 2 Pro, 99 Premium, null (no cap) Admin and above.
+     * The cap on visible cookbooks: 0 Free, 19 Pro, 99 Premium, null (no cap) Business, Admin and above.
      * @nullable
      */
   cookbookLimit: number | null;
   /** My Kitchen → Planner (`/me/meal-plan`). Pro and above (PlannerDaysAhead null or above 0). */
   canUsePlanner: boolean;
   /**
-     * How many days after today can be planned: 0 Free, 14 Pro, 366 Premium, null (no horizon) Admin and above. Past days are never limited.
+     * How many days after today can be planned: 0 Free, 14 Pro, 366 Premium and Business, null (no horizon) Admin and above. Past days are never limited.
      * @nullable
      */
   plannerDaysAhead: number | null;
   /** Save the fridge as an extra, named fridge and switch between fridges (`/me/fridges`). Pro and above (ExtraFridgeLimit null or above 0); a free account sees the upsell, a guest the plans gate. */
   canSaveFridges: boolean;
   /**
-     * The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Admin and above.
+     * The cap on visible extra fridges besides the main fridge: 0 guests and Free, 1 Pro, 3 Premium, null (no cap) Business, Admin and above.
      * @nullable
      */
   extraFridgeLimit: number | null;
@@ -138,4 +136,10 @@ export interface CapabilitiesDto {
      * only (signed in with TOTP); show the nav link only when true.
      */
   canManageAi: boolean;
+  /**
+     * The account belongs to an organization with an active Business plan (Business, organization active, not expired): it
+     * has the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company
+     * members and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.
+     */
+  hasBusinessPlan?: boolean;
 }

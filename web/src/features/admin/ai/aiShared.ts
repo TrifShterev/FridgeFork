@@ -32,7 +32,6 @@ const FEATURE_TEXT = {
   },
   'bulk-translate': { name: 'admin.ai.features.bulkTranslate.name', description: 'admin.ai.features.bulkTranslate.description' },
   'bulk-shop-hints': { name: 'admin.ai.features.bulkShopHints.name', description: 'admin.ai.features.bulkShopHints.description' },
-  'web-recipe-search': { name: 'admin.ai.features.webRecipeSearch.name', description: 'admin.ai.features.webRecipeSearch.description' },
 } as const;
 
 type FeatureKey = keyof typeof FEATURE_TEXT;

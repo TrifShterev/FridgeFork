@@ -519,24 +519,53 @@ internal static class AccountEndpoints
 
     private static void MapPublic(RouteGroupBuilder v1)
     {
-        v1.MapGet("/plans", (GetPlansHandler handler, HttpContext context) =>
+        v1.MapGet("/plans", async Task<Results<Ok<PlansResponse>, ValidationProblem>> (
+                [FromQuery(Name = "country")] string? country,
+                GetPlansHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
             {
-                context.Response.Headers.CacheControl = "public, max-age=300";
-                return TypedResults.Ok(handler.Handle());
+                var query = new GetPlansQuery(context.GetExplicitRequestLanguage(), country);
+                if (await ValidationFilter<GetPlansQuery>.CheckAsync(context, query) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                // The answer depends on the caller (account region, their Shop the Fork switch) and the language: never a
+                // shared cache. no-cache: the browser revalidates every time, so an Admin switch (Shop the Fork, checkout)
+                // or a price-region change shows on the next request.
+                context.Response.Headers.CacheControl = "private, no-cache";
+                context.Response.Headers.Vary = "Authorization, Accept-Language";
+                return TypedResults.Ok(await handler.HandleAsync(query, cancellationToken));
             })
             .WithTags(PlansTag)
             .WithName("GetPlans")
             .WithSummary("Plan prices and limits")
             .WithDescription(
-                "The monthly and yearly Pro and Premium prices in `currency` (configured on the server: Pro default €4.99 a " +
-                "month, yearly = 12 months less 10 %, rounded to cents: €53.89 (€4.49 a month); Premium default €99 a " +
-                "month, yearly = €89 a month × 12 = €1,068, `discountPercent` 10). Format with `Intl.NumberFormat`. " +
-                "`limits`: per plan (`free`, `pro`, `premium`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 " +
-                "hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the " +
-                "account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and " +
-                "`extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every " +
-                "benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a " +
-                "limited beta; then do not list it as a benefit). Public, never behind the launch switch.");
+                "The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Each " +
+                "plan price has `taxInclusive`: Pro and Premium `price` is the **gross amount, VAT included** " +
+                "(`taxInclusive` true; `pricesIncludeVat`, kept for them, is true): show it as is (\"incl. VAT\"). Business " +
+                "`price` is **net, VAT excluded** (`taxInclusive` false): show \"excl. VAT\"; VAT is added where it applies " +
+                "(e.g. Finland 25.5 %; reverse charge 0 % for an EU company with a VAT id). Format with " +
+                "`Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at " +
+                "registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` " +
+                "(two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request " +
+                "language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan " +
+                "price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to " +
+                "cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). " +
+                "`businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free " +
+                "trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, " +
+                "`menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, " +
+                "user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the " +
+                "meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not " +
+                "included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today " +
+                "(false while it is switched off or in a limited beta; then do not list it as a benefit). " +
+                "`shopTheForkEnabled`: \"Shop the Fork\" (the Smart Shopping Basket) is switched on for the caller, so show " +
+                "its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` " +
+                "on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: " +
+                "private, no-cache` (revalidated on every request, so a switch or region change shows at once) and " +
+                "varies by `Authorization` and `Accept-Language`. Bad `country`: " +
+                "400. Public, never behind the launch switch.");
 
         v1.MapGet("/media/{**key}", async Task<Results<FileStreamHttpResult, ProblemHttpResult>> (
                 string key,
