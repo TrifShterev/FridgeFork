@@ -94,13 +94,13 @@ The catalogue index lives in the API's memory, so database load is small. Advice
 | `rg-fridgefork-prod` | Production database (Basic), Container App + environment, Key Vault, Log Analytics |
 
 - One subscription is enough: budgets, permissions and locks are set per resource group.
-- **One EU region** for everything (e.g. West Europe or Sweden Central). Check that Container Apps and the SQL free offer are both available there before choosing.
+- **One region for everything: West Europe** (`westeurope`, decided 2026-12-17). Confirm in the portal that Container Apps and the SQL free offer are offered there when creating the first resources.
 - **Tags** on every resource: `app=fridgefork`, `env=stage|prod`.
 
 **Housekeeping (portal → Subscriptions):**
 1. Rename the subscription to `FridgeFork`.
 2. Register the resource providers `Microsoft.App`, `Microsoft.Sql`, `Microsoft.KeyVault`, `Microsoft.OperationalInsights`, `Microsoft.ManagedIdentity`.
-3. Azure Policy **"Allowed locations"**: only the chosen EU region(s), so no data lands outside the EU by accident (GDPR).
+3. Azure Policy **"Allowed locations"**: West Europe only (plus `global` for global resources), so no data lands outside the EU by accident (GDPR).
 
 **Costs (portal → Cost Management).** Pay-as-you-go has **no spending cap**; budgets only warn.
 - Subscription budget, e.g. **€40 a month**, alerts at 50 %, 80 % and 100 % actual and 100 % forecast.
@@ -143,8 +143,8 @@ The API registers 8 hosted services (`Program.cs`); `AuthStartupCheck` only vali
 
 **Target: one start-up warm-up, no recurring loops in the API.**
 1. **Merge #1–#3 into one `StartupWarmup`.** Votes and comments already update the caches in place; the account soft-delete and erase handlers clear that account's cache entries directly. Safe because production stays at one replica (required anyway by the in-memory catalogue). If more replicas are ever needed, reintroduce a reload or move the caches to Redis.
-2. **Run #4–#6 from outside.** Add `POST /api/v1/ops/jobs/{billing|scan-retention|ai-log-retention}`, protected by the existing **ops key** (ops key only, not the admin policy). Each call runs the existing handlers once and returns their counts; the handlers already claim rows and retry failures. Trigger them with a **Cloudflare Worker Cron Trigger**: billing hourly (or every 15 min), retention daily at 03:00 UTC. Alternative: an Azure Container Apps Job. Alert when a job misses two runs.
-   - With hourly billing, a prepaid renewal year could start up to an hour late. Either run billing every 15 minutes, or let the access check accept a paid year whose start has passed.
+2. **Run #4–#6 from outside.** Add `POST /api/v1/ops/jobs/{billing|scan-retention|ai-log-retention}`, protected by the existing **ops key** (ops key only, not the admin policy). Each call runs the existing handlers once and returns their counts; the handlers already claim rows and retry failures. Trigger them with a **Cloudflare Worker Cron Trigger** (decided 2026-12-17): billing hourly, retention daily at 03:00 UTC. Alert when a job misses two runs.
+   - Hourly billing could start a prepaid renewal year up to an hour late, so the access check also accepts a paid year whose start time has passed (decided 2026-12-17).
 3. **Remove #7** from the production host.
 
 **Effect:** no feature changes, as long as account deletions clear the caches and the cron runs. Without polling, the stage database can sleep and stage can scale to zero.
@@ -164,8 +164,9 @@ The API registers 8 hosted services (`Program.cs`); `AuthStartupCheck` only vali
 1. Persisted Data Protection keys (B1): the checkout link is signed with them.
 2. Live Stripe: the 4 Business prices (Europe and Bulgaria, monthly and yearly, tax-exclusive) through `stripe-setup.ps1 -Live`; Stripe Tax with the FI `standard` + `oss_union` registrations; invoice settings (company name, Business ID 2757634-1, VAT number, invoice numbering, the reverse-charge note).
 3. The B2B section of the Terms is live; the CompanyAdmin's e-mail is delivered (SPF/DKIM on `fridgefork.com`).
-4. Decide the **Shop the Fork** switch at launch; grant the restricted wholesalers (Meira Nova, Valio Aimo) per organization at onboarding.
+4. **Shop the Fork** is on at launch if the supplier links pass the stage checks, otherwise switched on later (decided 2026-12-17); grant the restricted wholesalers (Meira Nova, Valio Aimo) per organization at onboarding.
 5. Choose the tool for the onboarding-fee invoice: Stripe one-off invoices (one ledger) or the accountant's system.
+6. Payment methods: **card + SEPA Direct Debit** (already built; decided 2026-12-17). Verify a SEPA payment on stage with Stripe's test IBAN. Pay by invoice only when a customer asks.
 
 **Rehearse on stage:**
 1. SuperAdmin creates the organization and its CompanyAdmin.
@@ -179,7 +180,7 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 
 **Advice:**
 - **Business is web-only.** Kitchen staff sign in to the mobile app; their access comes from `/me` capabilities. The apps never show a Business price or checkout link (Apple 3.1.3(c), services sold to organizations for their staff; Business is not sold in Google Play either).
-- Businesses often want **pay by invoice** (e.g. 14-day terms) or SEPA. Check the Business checkout's payment methods before the first sales calls.
+- Business checkout already offers card and SEPA Direct Debit; add pay by invoice (e.g. 14-day terms) only when a customer asks.
 - CompanyAdmin screens stay on the web for app v1.
 
 ## 4. Moderation (user decision, 2026-12-16)
@@ -330,7 +331,7 @@ New mockups go on the same canvas, in `docs/design/kitchen/screens/`, as `*Mobil
 ### R1 — backend work
 1. **Native sign-in:** the refresh token comes back in the response body and is kept in SecureStore (Keychain / Keystore), with the same rotation and reuse rules. The cookie flow stays for the web.
 2. **Google, Facebook and Apple native sign-in** (§6.3, item 4).
-3. **In-app purchases:** **RevenueCat** (recommended: receipt validation, one webhook format mapped onto `Subscription` with `PaymentProvider.AppStore` / `GooglePlay`; free up to a revenue threshold; one more GDPR processor) or our own App Store Server API and Play Developer API checks. One subscription per account: a web subscriber sees "managed on the web".
+3. **In-app purchases:** **RevenueCat** (decided 2026-12-17: receipt validation, one webhook format mapped onto `Subscription` with `PaymentProvider.AppStore` / `GooglePlay`; free up to a revenue threshold; listed in Privacy as a processor, with a DPA). One subscription per account: a web subscriber sees "managed on the web".
 4. **App Attest / Play Integrity** instead of Turnstile in the apps.
 5. **Deep links:** `apple-app-site-association` and `assetlinks.json` served from Pages (e-mail confirmation, password reset, checkout returns).
 6. **Push notifications** (Expo push → APNs/FCM), e.g. expiry reminders; they also answer Apple's "just a website" concern (4.2).
@@ -381,21 +382,23 @@ Step 6:  TestFlight + Play testing → store review → release (Track 8) (M)
 
 The apps go live only after the public web launch: guest endpoints answer 403 while `Launch:Public` is `false`.
 
-## 12. Open decisions
+## 12. Decisions
 
-1. Stage hostnames: `stage-api.` / `stage-img.` (free certificate, recommended) or `api.stage.` (paid certificate).
-2. AI on stage: real with a capped key (recommended) or the Fake provider.
-3. Job trigger: Cloudflare Cron + ops endpoint (recommended) or an Azure Container Apps Job.
-4. Billing job interval: hourly + the access-check tweak, or every 15 minutes.
-5. Production database: Basic to start (recommended; the free 12-month S0 no longer exists), or S0 from day one (§1.1).
-6. In-app purchases: RevenueCat (recommended) or our own receipt checks.
-7. Mobile E2E: allow Maestro as an exception to "Cypress only" in `AGENTS.md`.
-8. Shop the Fork switch on at launch, or not.
-9. Business payment methods: card only, or also SEPA / pay by invoice.
+All decisions are made (the user took every recommendation on 2026-12-17 for #1–#9).
+
+1. ~~Stage hostnames~~ — **decided: `stage.`, `stage-api.`, `stage-img.fridgefork.com`** (covered by Cloudflare's free certificate).
+2. ~~AI on stage~~ — **decided: real OpenRouter** with its own key and a monthly credit cap (about €5).
+3. ~~Job trigger~~ — **decided: a Cloudflare Worker Cron Trigger** calling the ops-key job endpoints.
+4. ~~Billing job interval~~ — **decided: hourly**, plus the access-check fix: a paid prepaid year whose start time has passed grants access even before the job marks it Active, so renewals never show a gap.
+5. ~~Production database~~ — **decided: Basic** to start; S0 when DTU stays above 80 % or the 2 GB limit comes near (§1.1).
+6. ~~In-app purchases~~ — **decided: RevenueCat.** Add it to the Privacy policy as a processor and sign its DPA.
+7. ~~Mobile E2E~~ — **decided: Maestro**, as an exception to "Cypress only" in `AGENTS.md`, owned by qa-test.
+8. ~~Shop the Fork at launch~~ — **decided: on at launch if the supplier links pass the stage checks (T2.5); otherwise off at launch and switched on later by an Admin.**
+9. ~~Business payment methods~~ — **decided: card + SEPA Direct Debit.** Already built (`StripePaymentGateway.cs`: Business checkout allows `card` and `sepa_debit`); verify SEPA on stage. Pay by invoice only when a customer asks.
 10. ~~Apple sign-in on Android~~ — **decided 2026-12-16: yes**, through the web flow in an in-app browser.
 11. ~~Who makes the missing mockups (§7.3)~~ — **decided 2026-12-16: an agent with the design skill makes them; the user reviews and approves each screen.**
 12. ~~Dark mode in app v1~~ — **decided 2026-12-16: no.** Light only (`userInterfaceStyle: light`); revisit after v1.
-13. Azure region for all resources: West Europe or Sweden Central (check Container Apps and the SQL free offer are available there) (§1.2).
+13. ~~Azure region~~ — **decided 2026-12-17: West Europe** (`westeurope`) for all resources (§1.2).
 14. ~~Azure support plan~~ — **decided 2026-12-17: Basic** (free) (§1.2).
 
 ## 13. Tasks
@@ -408,10 +411,10 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 |---|---|---|---|---|---|
 | T0.1 | D-U-N-S number for Shterev TD | You | – | S (wait weeks) | Number issued |
 | T0.2 | Accountant: VAT OSS, B2B invoices with reverse charge, store payouts | You | – | S | Written answers on file |
-| T0.3 | Azure subscription set-up (§1.2): rename, resource providers, region chosen + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €40, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
+| T0.3 | Azure subscription set-up (§1.2): rename, resource providers, West Europe + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €40, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
 | T0.4 | Cloudflare: DNS, SPF/DKIM/DMARC for Purelymail, Access team | You | – | S | DNS live, test mail passes |
 | T0.5 | GitHub Environments `stage` and `production` (required reviewer) | You + orchestrator | – | S | Both exist with secret placeholders |
-| T0.6 | The decisions in §12 | You | – | S | Recorded in this plan |
+| T0.6 | The decisions in §12 | You | – | S | **Done 2026-12-17**: all recorded in §12 |
 | T0.7 | GDPR: OpenRouter DPA, DPIA screening, breach runbook | You + orchestrator | – | M | Documents filed |
 | T0.8 | Apple Developer Program (organization) + Small Business Program | You | T0.1 | S (wait days) | Membership active |
 | T0.9 | Google Play Console (organization), payments, DSA declaration | You | T0.1 | S (wait days) | Account verified |
@@ -422,7 +425,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 |---|---|---|---|---|---|
 | T1.1 | Persist Data Protection keys (Key Vault-encrypted, per environment) | domain-data → application-api | – | M | Reset links, 2FA challenges, Business checkout links and external sign-in survive a restart (test) |
 | T1.2 | Real client IP behind Cloudflare (forwarded headers) | application-api | – | S | Rate limits and the throttle count per visitor (test) |
-| T1.3 | Workers: one start-up warm-up, cache clean-up on account deletion, ops job endpoints, backfill out of production | application-api, domain-data | T0.6 (#3, #4) | M | Only the warm-up runs in the API; each job endpoint runs once and reports counts |
+| T1.3 | Workers: one start-up warm-up, cache clean-up on account deletion, ops job endpoints, backfill out of production; the access check accepts a paid prepaid year whose start has passed | application-api, domain-data | – | M | Only the warm-up runs in the API; each job endpoint runs once and reports counts; a renewal has no access gap (test) |
 | T1.4 | Settings list per environment (incl. `Auth:External:*`) | application-api | T1.1–T1.3 | S | Documented for stage and production; no secrets in the repo |
 | T1.5 | `prod-smoke.cy.ts` | qa-test | – | S | Passes against Testing |
 | T1.6 | CodeQL, Dependabot, package audits | orchestrator | – | S | Green on a pull request |
@@ -432,10 +435,10 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
 | T2.1 | `deploy.yml` (image once, migrations, stage auto, production on approval, Pages per environment, smoke); GitHub OIDC identity with Contributor per resource group | orchestrator | T0.3, T0.5, T1.5 | M | A merge to `main` updates stage |
-| T2.2 | Stage infrastructure (§1): SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS, Access, Stripe sandbox + webhook, OpenRouter capped key, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4, T0.6 | M | `stage-api/health/ready` 200 behind Access |
-| T2.3 | Cloudflare cron for the job endpoints + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
+| T2.2 | Stage infrastructure (§1) in West Europe: SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS (`stage.`, `stage-api.`, `stage-img.`), Access, Stripe sandbox + webhook, OpenRouter key capped at about €5 a month, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4 | M | `stage-api/health/ready` 200 behind Access |
+| T2.3 | Cloudflare Worker Cron Trigger for the job endpoints (billing hourly, retention daily 03:00 UTC) + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
 | T2.4 | Stage data: migrate, importer, photos to R2, test accounts, Demo Kitchens org | domain-data | T2.1, T2.2 | S | `go-live-status` matches dev; test logins work |
-| T2.5 | Stage verification: smoke, Stripe checklist, Business rehearsal, SnapMyFridge, Google/Facebook sign-in, ZAP; fix findings | orchestrator + qa-test + you; fixes by owners | T2.4, T3.7 | M | All green; no high ZAP findings |
+| T2.5 | Stage verification: smoke, Stripe checklist, Business rehearsal incl. a SEPA payment, SnapMyFridge, Google/Facebook sign-in, Shop the Fork supplier links (decides the launch switch), ZAP; fix findings | orchestrator + qa-test + you; fixes by owners | T2.4, T3.7 | M | All green; no high ZAP findings |
 
 ### Track 3 — Production and the public web launch
 
@@ -446,7 +449,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | T3.3 | Closed check: smoke, "Coming soon", Snap for admins only | qa-test + orchestrator | T3.2 | S | Smoke green on production |
 | T3.4 | Live Stripe: `-Live`, tax registrations, webhook, invoice details, real purchase + refund, checkout on | You + orchestrator | T3.3, T0.2 | S | `Billing:CheckoutEnabled=true` |
 | T3.5 | Launch day: public, indexable, GA4, Search Console, Observatory, ASVS, spend alerts, first-week watch | orchestrator + you | T3.4, T0.7, T3.7 | S | Public; smoke green; alerts work |
-| T3.6 | Business sales ops: Shop the Fork switch, wholesaler grants, onboarding-fee invoicing, payment methods | You + orchestrator | T3.4, T0.6 (#8, #9) | S | First Business customer onboarded end to end |
+| T3.6 | Business sales ops: Shop the Fork switch per the T2.5 result, wholesaler grants, onboarding-fee invoicing tool | You + orchestrator | T3.4, T2.5 | S | First Business customer onboarded end to end |
 | T3.7 | Google and Facebook provider apps (§6.2): consent screen, web clients, redirect URIs for stage and production, Meta app Live with data-deletion URL; keys into stage and production | You (guided) + orchestrator | T0.4 | S | Both buttons appear and sign in on stage, then production |
 
 ### Track 4 — Sign-in: Apple, linking, native
@@ -477,9 +480,9 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
-| T6.0 | `AGENTS.md` + agent files: `mobile` owner, `packages/**`, Maestro exception | orchestrator | T0.6 (#7) | S | Rules updated |
+| T6.0 | `AGENTS.md` + agent files: `mobile` owner, `packages/**`, Maestro exception (decided) | orchestrator | – | S | Rules updated |
 | T6.1 | Native sign-in: refresh token in the body, same rotation/reuse rules | application-api | – | M | Both flows covered by tests |
-| T6.2 | Store billing: RevenueCat (or own) webhook → `Subscription`, one subscription per account | domain-data → application-api | T0.6 (#6) | L | Store states map correctly (tests with a fake) |
+| T6.2 | Store billing: RevenueCat webhook → `Subscription`, one subscription per account; RevenueCat DPA + Privacy entry | domain-data → application-api (+ you for the DPA) | – | L | Store states map correctly (tests with a fake) |
 | T6.3 | App Attest / Play Integrity for mobile clients | application-api | T6.1 | M | Mobile sign-up/login pass; web keeps Turnstile |
 | T6.4 | Deep-link files on Pages | frontend | T0.8, T0.9 | S | E-mail links open the app |
 | T6.5 | Push notifications: device tokens, sender, expiry-reminder job | domain-data → application-api | T1.3 | M | Test device gets a reminder |
