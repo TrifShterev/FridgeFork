@@ -82,6 +82,51 @@ The catalogue index lives in the API's memory, so database load is small. Advice
 - The catalogue warm-up at start-up is slower on Basic; with one always-on replica it runs only after a deploy or restart. Measure it during T3.1.
 - Move to S0 when DTU usage stays high (alert at 80 %) or the 2 GB limit comes within reach.
 
+### 1.2 Azure subscription set-up (task T0.3)
+
+**Support plan:** Basic (free; user decision 2026-12-17). It includes billing and subscription help, docs, Azure Advisor and Service Health, but no technical support engineers. Developer ($29 a month: business-hours e-mail, lowest severity only) can be switched on for a single month if a set-up problem needs Microsoft's help; Standard ($100 a month: 24/7, critical issues answered within an hour) only once paying customers depend on uptime. The plan can be changed at any time in the portal.
+
+**Layout: one subscription, one resource group per environment.**
+
+| Resource group | Holds |
+|---|---|
+| `rg-fridgefork-stage` | Stage database (free offer), Container App + environment, Key Vault, Log Analytics |
+| `rg-fridgefork-prod` | Production database (Basic), Container App + environment, Key Vault, Log Analytics |
+
+- One subscription is enough: budgets, permissions and locks are set per resource group.
+- **One EU region** for everything (e.g. West Europe or Sweden Central). Check that Container Apps and the SQL free offer are both available there before choosing.
+- **Tags** on every resource: `app=fridgefork`, `env=stage|prod`.
+
+**Housekeeping (portal → Subscriptions):**
+1. Rename the subscription to `FridgeFork`.
+2. Register the resource providers `Microsoft.App`, `Microsoft.Sql`, `Microsoft.KeyVault`, `Microsoft.OperationalInsights`, `Microsoft.ManagedIdentity`.
+3. Azure Policy **"Allowed locations"**: only the chosen EU region(s), so no data lands outside the EU by accident (GDPR).
+
+**Costs (portal → Cost Management).** Pay-as-you-go has **no spending cap**; budgets only warn.
+- Subscription budget, e.g. **€40 a month**, alerts at 50 %, 80 % and 100 % actual and 100 % forecast.
+- Resource-group budgets: **stage €5**, **production €30**. Stage costing money means something keeps the free database awake.
+- **Cost anomaly alerts** on.
+- Weekly look at Cost analysis by resource group during the first month.
+
+**Billing (portal → Cost Management + Billing).**
+- Billing profile in the name of **Shterev TD**, with address and **VAT number**, so Microsoft's invoices are usable B2B invoices (ask the accountant about reverse charge).
+- A company card as the payment method; monthly invoices downloaded or e-mailed to the accounting inbox.
+
+**Access and safety.**
+- The owner account uses MFA with current recovery options (it is the only Owner).
+- GitHub deploys use one identity with **federated credentials (OIDC)**, **Contributor on each resource group only**, never Owner on the subscription; no passwords in GitHub (T2.1).
+- A **CanNotDelete lock** on `rg-fridgefork-prod` once production exists (T3.1).
+- **Service Health alerts** for the chosen region and services: with the Basic plan this is how Azure-side outages are reported.
+
+**CLI (optional):**
+
+```powershell
+az login
+az account set --subscription "FridgeFork"
+az group create --name rg-fridgefork-stage --location westeurope --tags app=fridgefork env=stage
+az group create --name rg-fridgefork-prod --location westeurope --tags app=fridgefork env=prod
+```
+
 ## 2. Background workers → one start-up warm-up
 
 The API registers 8 hosted services (`Program.cs`); `AuthStartupCheck` only validates configuration once at start-up.
@@ -150,7 +195,7 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 
 ### Phase A — the user (start now; some steps take weeks)
 - Cloudflare DNS for `fridgefork.com`; SPF, DKIM and DMARC for Purelymail.
-- Azure subscription with budget alerts.
+- Azure subscription set up as in §1.2 (Basic support plan, resource groups, region policy, budgets, billing profile, MFA).
 - GitHub Environments `stage` and `production`, with a required reviewer on production.
 - **D-U-N-S number for Shterev TD** (needed by Apple and Google for organization accounts, and by Apple for Sign in with Apple).
 - Accountant: VAT OSS, B2B invoices, app-store payouts.
@@ -350,6 +395,8 @@ The apps go live only after the public web launch: guest endpoints answer 403 wh
 10. ~~Apple sign-in on Android~~ — **decided 2026-12-16: yes**, through the web flow in an in-app browser.
 11. ~~Who makes the missing mockups (§7.3)~~ — **decided 2026-12-16: an agent with the design skill makes them; the user reviews and approves each screen.**
 12. ~~Dark mode in app v1~~ — **decided 2026-12-16: no.** Light only (`userInterfaceStyle: light`); revisit after v1.
+13. Azure region for all resources: West Europe or Sweden Central (check Container Apps and the SQL free offer are available there) (§1.2).
+14. ~~Azure support plan~~ — **decided 2026-12-17: Basic** (free) (§1.2).
 
 ## 13. Tasks
 
@@ -361,7 +408,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 |---|---|---|---|---|---|
 | T0.1 | D-U-N-S number for Shterev TD | You | – | S (wait weeks) | Number issued |
 | T0.2 | Accountant: VAT OSS, B2B invoices with reverse charge, store payouts | You | – | S | Written answers on file |
-| T0.3 | Azure subscription and budget alerts | You | – | S | Subscription ready, alerts set |
+| T0.3 | Azure subscription set-up (§1.2): rename, resource providers, region chosen + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €40, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
 | T0.4 | Cloudflare: DNS, SPF/DKIM/DMARC for Purelymail, Access team | You | – | S | DNS live, test mail passes |
 | T0.5 | GitHub Environments `stage` and `production` (required reviewer) | You + orchestrator | – | S | Both exist with secret placeholders |
 | T0.6 | The decisions in §12 | You | – | S | Recorded in this plan |
@@ -384,7 +431,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
-| T2.1 | `deploy.yml` (image once, migrations, stage auto, production on approval, Pages per environment, smoke) | orchestrator | T0.5, T1.5 | M | A merge to `main` updates stage |
+| T2.1 | `deploy.yml` (image once, migrations, stage auto, production on approval, Pages per environment, smoke); GitHub OIDC identity with Contributor per resource group | orchestrator | T0.3, T0.5, T1.5 | M | A merge to `main` updates stage |
 | T2.2 | Stage infrastructure (§1): SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS, Access, Stripe sandbox + webhook, OpenRouter capped key, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4, T0.6 | M | `stage-api/health/ready` 200 behind Access |
 | T2.3 | Cloudflare cron for the job endpoints + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
 | T2.4 | Stage data: migrate, importer, photos to R2, test accounts, Demo Kitchens org | domain-data | T2.1, T2.2 | S | `go-live-status` matches dev; test logins work |
@@ -394,7 +441,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
-| T3.1 | Production infrastructure: Basic database (DTU alert at 80 %; measure the warm-up), min 1 / max 1, Key Vault, logs, alerts, backups, DNS, R2, WAF, ingress only via Cloudflare | You (guided) + orchestrator | T2.5 | M | `/health/ready` 200, site closed |
+| T3.1 | Production infrastructure: Basic database (DTU alert at 80 %; measure the warm-up), min 1 / max 1, Key Vault, logs, alerts, backups, DNS, R2, WAF, ingress only via Cloudflare; CanNotDelete lock on `rg-fridgefork-prod` | You (guided) + orchestrator | T2.5 | M | `/health/ready` 200, site closed |
 | T3.2 | Production data (database scaled up for the import, then back to Basic), SuperAdmin and admins | domain-data + you | T3.1 | S | EN + FI 100 %; admins log in with 2FA |
 | T3.3 | Closed check: smoke, "Coming soon", Snap for admins only | qa-test + orchestrator | T3.2 | S | Smoke green on production |
 | T3.4 | Live Stripe: `-Live`, tax registrations, webhook, invoice details, real purchase + refund, checkout on | You + orchestrator | T3.3, T0.2 | S | `Billing:CheckoutEnabled=true` |
