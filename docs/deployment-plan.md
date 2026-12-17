@@ -48,7 +48,7 @@ Use flat hostnames (`stage-api.`, not `api.stage.`): Cloudflare's free Universal
 | API | `stage-api.fridgefork.com` | `api.fridgefork.com` |
 | Photos | `stage-img.fridgefork.com` (own R2 bucket) | `img.fridgefork.com` |
 | Access | **Cloudflare Access** (free up to 50 users) on both hostnames; Bypass for the Stripe webhook path, the sign-in provider callbacks and `/health`; a service token for CI and mobile test builds | Public after launch |
-| Database | Azure SQL **free offer** (serverless, sleeps when idle) | **S0** (free for 12 months on an eligible Azure free account), else Basic or S0 — see §1.1 |
+| Database | Azure SQL **free offer** (serverless, sleeps when idle) | **Basic** DTU (about €5 a month), moving to S0 when monitoring shows the need — see §1.1 |
 | Replicas | min 0 / max 1 | min 1 / max 1 |
 | `Launch:Public` | `true` (Access keeps strangers out) | `false` until launch day |
 | Stripe | Test mode, in a **separate sandbox** from local development | Live |
@@ -69,14 +69,18 @@ A public site — visitors, Googlebot crawling about 27,000 recipe pages, Stripe
 
 Stage is used by a few testers behind Cloudflare Access, so it sleeps most of the day and stays within the allowance.
 
+**No free always-on option (checked 2026-12-17).** The Azure free account's "250 GB S0 free for 12 months" was replaced by the free offer above in September 2023; Microsoft's docs now call it the "old offer", kept only for databases created before the change. Some Azure pages still list it, so do not rely on it.
+
 | Production option | Monthly cost (approx.; check the Azure pricing calculator) | Notes |
 |---|---|---|
-| **Azure free account: S0 free for 12 months** | €0 for 12 months, then about €13–15 | Always on, no hour limit, no cold starts. Check whether the subscription qualifies. **Recommended** |
-| Basic (5 DTU, 2 GB) | about €5 | 566 MB fits; catalogue warm-up and importer runs are slower |
-| S0 (10 DTU, 250 GB) | about €13–15 | Comfortable start, easy to scale up |
+| **Basic (5 DTU, 2 GB)** | about €5 | Always on, no cold starts. 566 MB fits, with room to grow. **Recommended to start** |
+| S0 (10 DTU, 250 GB) | about €13–15 | The next step up when monitoring shows Basic is too slow |
 | Free offer + continue with charges | about €150–190 when always awake | Avoid for production |
 
-The catalogue index lives in the API's memory, so database load is small. Start small and scale only when monitoring shows the need.
+The catalogue index lives in the API's memory, so database load is small. Advice:
+- DTU tiers can be scaled up or down at any time and are billed by the hour. Scale up (e.g. to S2) for the initial importer load into production, then back down to Basic.
+- The catalogue warm-up at start-up is slower on Basic; with one always-on replica it runs only after a deploy or restart. Measure it during T3.1.
+- Move to S0 when DTU usage stays high (alert at 80 %) or the 2 GB limit comes within reach.
 
 ## 2. Background workers → one start-up warm-up
 
@@ -146,7 +150,7 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 
 ### Phase A — the user (start now; some steps take weeks)
 - Cloudflare DNS for `fridgefork.com`; SPF, DKIM and DMARC for Purelymail.
-- Azure subscription with budget alerts; check whether it has the 12-month free services (S0, §1.1).
+- Azure subscription with budget alerts.
 - GitHub Environments `stage` and `production`, with a required reviewer on production.
 - **D-U-N-S number for Shterev TD** (needed by Apple and Google for organization accounts, and by Apple for Sign in with Apple).
 - Accountant: VAT OSS, B2B invoices, app-store payouts.
@@ -170,7 +174,7 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 3. On stage: the checklist in `docs/billing/stripe-sandbox-test.md` on a real URL; the Business rehearsal (§3); SnapMyFridge with real AI; Google and Facebook sign-in (§6); the **OWASP ZAP baseline scan** (against stage, never production).
 
 ### Phase D — production
-1. **Infrastructure:** Azure SQL S0 or Basic (§1.1); Container App min 1 / max 1; Key Vault; Log Analytics with alerts; backup retention including weekly long-term backups.
+1. **Infrastructure:** Azure SQL Basic, scaled up for the import and back down (§1.1); Container App min 1 / max 1; Key Vault; Log Analytics with alerts; backup retention including weekly long-term backups.
 2. **Data:** migrate; importer (catalogue, shop hints, allergens); photos to R2; `create-admin --role SuperAdmin`, then the admins; `/admin/go-live-status` at 100 % for EN and FI.
 3. **Closed check:** `Launch:Public=false`, smoke spec, `SnapFridge:MinLevel=Admin`.
 4. **Live Stripe:** `stripe-setup.ps1 -Live` (consumer and Business prices), tax registrations, webhook; one real €2.99 purchase and refund; then `Billing:CheckoutEnabled=true`.
@@ -338,7 +342,7 @@ The apps go live only after the public web launch: guest endpoints answer 403 wh
 2. AI on stage: real with a capped key (recommended) or the Fake provider.
 3. Job trigger: Cloudflare Cron + ops endpoint (recommended) or an Azure Container Apps Job.
 4. Billing job interval: hourly + the access-check tweak, or every 15 minutes.
-5. Production database: S0 free for 12 months if eligible, else Basic or S0 (§1.1).
+5. Production database: Basic to start (recommended; the free 12-month S0 no longer exists), or S0 from day one (§1.1).
 6. In-app purchases: RevenueCat (recommended) or our own receipt checks.
 7. Mobile E2E: allow Maestro as an exception to "Cypress only" in `AGENTS.md`.
 8. Shop the Fork switch on at launch, or not.
@@ -357,7 +361,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 |---|---|---|---|---|---|
 | T0.1 | D-U-N-S number for Shterev TD | You | – | S (wait weeks) | Number issued |
 | T0.2 | Accountant: VAT OSS, B2B invoices with reverse charge, store payouts | You | – | S | Written answers on file |
-| T0.3 | Azure subscription, budget alerts, check the 12-month free S0 | You | – | S | Subscription ready, S0 eligibility known |
+| T0.3 | Azure subscription and budget alerts | You | – | S | Subscription ready, alerts set |
 | T0.4 | Cloudflare: DNS, SPF/DKIM/DMARC for Purelymail, Access team | You | – | S | DNS live, test mail passes |
 | T0.5 | GitHub Environments `stage` and `production` (required reviewer) | You + orchestrator | – | S | Both exist with secret placeholders |
 | T0.6 | The decisions in §12 | You | – | S | Recorded in this plan |
@@ -390,8 +394,8 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
-| T3.1 | Production infrastructure: S0/Basic, min 1 / max 1, Key Vault, logs, alerts, backups, DNS, R2, WAF, ingress only via Cloudflare | You (guided) + orchestrator | T2.5 | M | `/health/ready` 200, site closed |
-| T3.2 | Production data, SuperAdmin and admins | domain-data + you | T3.1 | S | EN + FI 100 %; admins log in with 2FA |
+| T3.1 | Production infrastructure: Basic database (DTU alert at 80 %; measure the warm-up), min 1 / max 1, Key Vault, logs, alerts, backups, DNS, R2, WAF, ingress only via Cloudflare | You (guided) + orchestrator | T2.5 | M | `/health/ready` 200, site closed |
+| T3.2 | Production data (database scaled up for the import, then back to Basic), SuperAdmin and admins | domain-data + you | T3.1 | S | EN + FI 100 %; admins log in with 2FA |
 | T3.3 | Closed check: smoke, "Coming soon", Snap for admins only | qa-test + orchestrator | T3.2 | S | Smoke green on production |
 | T3.4 | Live Stripe: `-Live`, tax registrations, webhook, invoice details, real purchase + refund, checkout on | You + orchestrator | T3.3, T0.2 | S | `Billing:CheckoutEnabled=true` |
 | T3.5 | Launch day: public, indexable, GA4, Search Console, Observatory, ASVS, spend alerts, first-week watch | orchestrator + you | T3.4, T0.7, T3.7 | S | Public; smoke green; alerts work |
