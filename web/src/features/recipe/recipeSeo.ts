@@ -70,7 +70,7 @@ export function isoDuration(minutes: number | null | undefined): string | undefi
   return `PT${h > 0 ? `${h}H` : ''}${m > 0 ? `${m}M` : ''}`;
 }
 
-/** Input of `recipeSchema`. No ratings and no nutrition. Only call it for an indexable recipe. */
+/** Input of `recipeSchema`. No ratings. Nutrition is the API's own JSON-LD block, only when it sent one. Only call it for an indexable recipe. */
 export function recipeSchemaInput(recipe: RecipeDetailDto, lang: Language, t: TFunction): RecipeSchemaInput {
   const { canonical } = recipeLanguages(recipe, lang);
   const photo = recipePhoto(recipe);
@@ -94,6 +94,7 @@ export function recipeSchemaInput(recipe: RecipeDetailDto, lang: Language, t: TF
     authorName: recipe.authorName ?? undefined,
     license: isKaggle ? CC_BY_SA_URL : undefined,
     isBasedOn: isKaggle ? sourceUrl : undefined,
+    nutrition: recipe.nutrition?.jsonLd ? { ...recipe.nutrition.jsonLd } : undefined,
   };
   return input;
 }

@@ -3488,6 +3488,10 @@
       "p2": "Whether you're a person who loves to experiment in the kitchen or a business looking for new growth opportunities, we'd love to meet you.",
       "cta": "Contact us",
       "imageAlt": "People sharing a candle-lit dinner at a long table"
+    },
+    "nutritionData": {
+      "title": "Nutrition data",
+      "body": "Nutrition values are calculated from food composition tables: Finnish Institute for Health and Welfare, Fineli (CC BY 4.0); USDA FoodData Central; and НЦОЗА, Българска база данни за състав на храните (09.2021). They are estimates and not medical advice."
     }
   },
   "contact": {
@@ -5149,5 +5153,59 @@
     "text": "Your last payment failed. We'll retry automatically — update your payment to keep your plan.",
     "link": "Update payment",
     "dismiss": "Hide for now"
+  },
+  "nutrition": {
+    "title": "Nutrition",
+    "estimated": "Estimated",
+    "approximately": "approximately",
+    "kcalValue": "{{value}} kcal",
+    "perServingShort": "per serving",
+    "scopeLabel": "Show values for",
+    "scope": {
+      "perServing": "Per serving",
+      "wholeRecipe": "Whole recipe",
+      "per100g": "Per 100 g"
+    },
+    "per100gHint": "Per 100 g needs the weight of the finished dish, which this recipe does not have.",
+    "caption": {
+      "perServing": "per serving",
+      "wholeRecipe_one": "for the whole recipe ({{count}} serving)",
+      "wholeRecipe_other": "for the whole recipe ({{count}} servings)",
+      "per100g": "per 100 g"
+    },
+    "notAvailable": "not available",
+    "belowHalf": "< {{value}} g",
+    "grams": "{{value}} g",
+    "statusEstimated": "Estimated: some amounts or products are approximate.",
+    "statusPartial": "Partial calculation: not every ingredient is counted, so the real values are higher.",
+    "excluded": "Doesn't include: {{items}}",
+    "andMore_one": " and {{count}} more",
+    "andMore_other": " and {{count}} more",
+    "optionalExcluded": "Optional ingredients are not included.",
+    "showBreakdown": "Show the full breakdown",
+    "hideBreakdown": "Hide the full breakdown",
+    "columnNutrient": "Nutrient",
+    "columnAmount": "Amount",
+    "nutrient": {
+      "energy": "Energy",
+      "protein": "Protein",
+      "carbohydrate": "Carbohydrate",
+      "fat": "Fat",
+      "fibre": "Fibre",
+      "sugars": "Sugars"
+    },
+    "macroShare": "Share of energy from protein, carbohydrate and fat",
+    "macroSummary": "Share of energy: protein {{protein}}, carbohydrate {{carbohydrate}}, fat {{fat}}",
+    "methodTitle": "How we calculate",
+    "methodBody": "We add up the energy and nutrients of every ingredient, using the amount in the recipe and food composition tables, and divide by the number of servings. Cooking losses, frying fat that is not listed and optional ingredients are not counted.",
+    "disclaimer": "These are estimates for general information, not medical or dietary advice. Brands, portion sizes and cooking change the real values.",
+    "sourcesTitle": "Food composition data",
+    "sources": {
+      "fineli": "Finnish Institute for Health and Welfare, Fineli (CC BY 4.0)",
+      "usda": "USDA FoodData Central",
+      "ncpha": "НЦОЗА, Българска база данни за състав на храните (09.2021)",
+      "admin": "Values checked by FridgeFork editors from a cited source"
+    },
+    "menuPerPerson": "{{value}} kcal per person"
   }
 }

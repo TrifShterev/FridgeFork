@@ -11,6 +11,7 @@ import { RecipeCard } from '../../ui/RecipeCard/RecipeCard';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { AdminPager } from '../admin/AdminListControls';
 import dashboardStyles from '../dashboard/Dashboard.module.css';
+import { cardNutrition } from '../results/cardNutrition';
 import { cardRating } from '../results/cardRating';
 import styles from './Company.module.css';
 
@@ -65,6 +66,7 @@ export function CompanyRecipesSection({ company }: CompanyRecipesSectionProps) {
                 imageUrl={mediaUrl(recipe.imageUrl)}
                 totalMinutes={recipe.minutes}
                 {...cardRating(recipe)}
+                {...cardNutrition(recipe)}
                 {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                 isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
                 data-cy="kitchen-company-recipe"

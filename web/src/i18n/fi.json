@@ -3488,6 +3488,10 @@
       "p2": "Oletpa henkilö, joka rakastaa kokeilla keittiössä, tai yritys, joka etsii uusia kasvumahdollisuuksia, tutustumme sinuun mielellämme.",
       "cta": "Ota yhteyttä",
       "imageAlt": "Ihmiset jakavat kynttiläillallisen pitkän pöydän ääressä"
+    },
+    "nutritionData": {
+      "title": "Ravintotiedot",
+      "body": "Ravintoarvot lasketaan ravintokoostumustaulukoista: Finnish Institute for Health and Welfare, Fineli (CC BY 4.0); USDA FoodData Central; ja НЦОЗА, Българска база данни за състав на храните (09.2021). Arvot ovat arvioita eivätkä lääketieteellistä neuvontaa."
     }
   },
   "contact": {
@@ -5149,5 +5153,59 @@
     "text": "Viimeisin maksusi epäonnistui. Yritämme automaattisesti uudelleen — päivitä maksutapasi, jotta pidät pakettisi.",
     "link": "Päivitä maksu",
     "dismiss": "Piilota toistaiseksi"
+  },
+  "nutrition": {
+    "title": "Ravintoarvot",
+    "estimated": "Arvio",
+    "approximately": "noin",
+    "kcalValue": "{{value}} kcal",
+    "perServingShort": "annosta kohden",
+    "scopeLabel": "Näytä arvot",
+    "scope": {
+      "perServing": "Annosta kohden",
+      "wholeRecipe": "Koko resepti",
+      "per100g": "100 g:aa kohden"
+    },
+    "per100gHint": "100 g:n arvot vaativat valmiin ruoan painon, jota tällä reseptillä ei ole.",
+    "caption": {
+      "perServing": "annosta kohden",
+      "wholeRecipe_one": "koko reseptille ({{count}} annos)",
+      "wholeRecipe_other": "koko reseptille ({{count}} annosta)",
+      "per100g": "100 g:aa kohden"
+    },
+    "notAvailable": "ei saatavilla",
+    "belowHalf": "< {{value}} g",
+    "grams": "{{value}} g",
+    "statusEstimated": "Arvio: osa määristä tai tuotteista on suuntaa-antavia.",
+    "statusPartial": "Osittainen laskelma: kaikkia aineksia ei ole laskettu mukaan, joten todelliset arvot ovat suuremmat.",
+    "excluded": "Ei sisällä: {{items}}",
+    "andMore_one": " ja {{count}} muu",
+    "andMore_other": " ja {{count}} muuta",
+    "optionalExcluded": "Valinnaisia aineksia ei ole laskettu mukaan.",
+    "showBreakdown": "Näytä koko erittely",
+    "hideBreakdown": "Piilota koko erittely",
+    "columnNutrient": "Ravintoaine",
+    "columnAmount": "Määrä",
+    "nutrient": {
+      "energy": "Energia",
+      "protein": "Proteiini",
+      "carbohydrate": "Hiilihydraatit",
+      "fat": "Rasva",
+      "fibre": "Kuitu",
+      "sugars": "Sokerit"
+    },
+    "macroShare": "Energian jakautuminen proteiiniin, hiilihydraatteihin ja rasvaan",
+    "macroSummary": "Energian jakautuminen: proteiini {{protein}}, hiilihydraatit {{carbohydrate}}, rasva {{fat}}",
+    "methodTitle": "Näin laskemme",
+    "methodBody": "Laskemme yhteen jokaisen aineksen energian ja ravintoaineet reseptin määrän ja ravintokoostumustaulukoiden perusteella ja jaamme annosten määrällä. Kypsennyshävikkiä, ilmoittamatonta paistorasvaa ja valinnaisia aineksia ei lasketa mukaan.",
+    "disclaimer": "Arvot ovat arvioita yleistä tietoa varten, eivät lääketieteellistä tai ravitsemusneuvontaa. Merkit, annoskoot ja kypsennys muuttavat todellisia arvoja.",
+    "sourcesTitle": "Ravintokoostumustiedot",
+    "sources": {
+      "fineli": "Finnish Institute for Health and Welfare, Fineli (CC BY 4.0)",
+      "usda": "USDA FoodData Central",
+      "ncpha": "НЦОЗА, Българска база данни за състав на храните (09.2021)",
+      "admin": "FridgeForkin toimittajien lähteestä tarkistamat arvot"
+    },
+    "menuPerPerson": "{{value}} kcal hengelle"
   }
 }

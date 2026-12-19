@@ -6,9 +6,6 @@
  * OpenAPI spec version: v1
  */
 
-/**
- * How much a recipe's nutrition can be trusted (plan section 5.4).
- */
 export type NutritionStatus = typeof NutritionStatus[keyof typeof NutritionStatus];
 
 

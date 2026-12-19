@@ -5,6 +5,7 @@ import type { KitchenMenuDto } from '../../../api/generated/model/kitchenMenuDto
 import { KitchenMenuKind } from '../../../api/generated/model/kitchenMenuKind';
 import { paths } from '../../../app/paths';
 import { useLanguage } from '../../../i18n/useLanguage';
+import { cardNutrition } from '../../results/cardNutrition';
 import { MenuTicket } from '../../../ui/MenuTicket/MenuTicket';
 import { KitchenAddToList } from '../KitchenAddToList';
 import { useMenuTitle } from '../kitchenText';
@@ -48,6 +49,7 @@ export function KitchenMenuCard({ menu, index = 1, inList = false, actions, hide
         imageUrl: recipe === null ? null : mediaUrl(recipe.imageUrl),
         seed: recipe === null ? recipeId : recipe.slug,
         gone: recipe === null,
+        ...(recipe === null ? {} : cardNutrition(recipe)),
       }))}
       totalMinutes={menu.totalMinutes}
       missing={menu.missing.map((product) => product.name)}

@@ -148,4 +148,12 @@ export interface CapabilitiesDto {
      * members and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.
      */
   hasBusinessPlan?: boolean;
+  /**
+     * Public nutrition (calories and macros on the recipe page, the card badge, the JSON-LD block) is switched on <b>for this
+     * caller</b>: the `nutrition` feature switch (their active company's override, else the global switch an Admin saved,
+     * else `Nutrition:Enabled`, off until launch). Every plan alike (guests too, through the null/present
+     * `nutrition` fields). Independent of CanReviewNutrition. The responses already leave nutrition
+     * out while it is false; use this flag only to hide nutrition-related UI (e.g. "How we calculate").
+     */
+  canSeeNutrition?: boolean;
 }

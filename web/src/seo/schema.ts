@@ -115,6 +115,8 @@ export interface RecipeSchemaInput {
   /** schema.org diet names, e.g. "VeganDiet". */
   suitableForDiet?: string[] | undefined;
   aggregateRating?: { value: number; count: number };
+  /** schema.org NutritionInformation fields exactly as the API sent them (only for recipes it marks as indexable). */
+  nutrition?: JsonObject | undefined;
 }
 
 export function recipeSchema(input: RecipeSchemaInput): JsonObject {
@@ -145,6 +147,7 @@ export function recipeSchema(input: RecipeSchemaInput): JsonObject {
     aggregateRating: input.aggregateRating
       ? { '@type': 'AggregateRating', ratingValue: input.aggregateRating.value, ratingCount: input.aggregateRating.count }
       : undefined,
+    nutrition: input.nutrition ? compact({ '@type': 'NutritionInformation', ...input.nutrition }) : undefined,
   });
 }
 

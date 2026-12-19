@@ -13,11 +13,13 @@ import { toCourse, type Course } from '../../ui/catalogue';
 import { cx } from '../../ui/cx';
 import { formatDuration } from '../../ui/format';
 import { LeafIcon } from '../../ui/Icon/icons';
+import { NutritionPanel } from '../../ui/NutritionPanel/NutritionPanel';
 import { PlaceholderPhoto } from '../../ui/PlaceholderPhoto/PlaceholderPhoto';
 import { RecipeTicket } from '../../ui/RecipeTicket/RecipeTicket';
 import { SourceLink } from '../../ui/SourceLink/SourceLink';
 import { DietAllergyNote } from '../../ui/DietAllergyNote/DietAllergyNote';
 import { Tag } from '../../ui/Tag/Tag';
+import { cardNutrition } from '../results/cardNutrition';
 import { cardRating } from '../results/cardRating';
 import { TicketRail } from '../spin/TicketRail';
 import { IngredientRow } from './IngredientRow';
@@ -334,6 +336,8 @@ export function RecipeArticle({
 
         {shopping}
 
+        {recipe.nutrition ? <NutritionPanel nutrition={recipe.nutrition} lang={lang} shownServings={shownServings} /> : null}
+
         <section className={styles.method} aria-labelledby="recipe-method-title" data-cy="recipe-method">
           <h2 id="recipe-method-title" className={styles.h2}>
             {t('recipe.method')}
@@ -382,6 +386,7 @@ export function RecipeArticle({
                 diets={related.diets}
                 commentCount={related.commentCount}
                 {...cardRating(related)}
+                {...cardNutrition(related)}
                 {...(related.difficulty ? { difficulty: related.difficulty } : {})}
                 isMachineTranslated={related.origin === 'user' && related.language !== lang}
                 data-cy="recipe-related-ticket"

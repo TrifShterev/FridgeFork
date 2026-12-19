@@ -45,6 +45,10 @@ import type {
 } from '../../model/adminRecipeListResponse';
 
 import type {
+  AdminRecipeNutritionResponse
+} from '../../model/adminRecipeNutritionResponse';
+
+import type {
   AdminRecipeResponse
 } from '../../model/adminRecipeResponse';
 
@@ -239,6 +243,10 @@ import type {
 import type {
   FridgeScanStatsResponse
 } from '../../model/fridgeScanStatsResponse';
+
+import type {
+  GetAdminRecipeNutritionParams
+} from '../../model/getAdminRecipeNutritionParams';
 
 import type {
   GetAiUsageParams
@@ -467,6 +475,14 @@ import type {
 import type {
   SetOrganizationFeatureRequest
 } from '../../model/setOrganizationFeatureRequest';
+
+import type {
+  SetRecipeNutritionHiddenParams
+} from '../../model/setRecipeNutritionHiddenParams';
+
+import type {
+  SetRecipeNutritionHiddenRequest
+} from '../../model/setRecipeNutritionHiddenRequest';
 
 import type {
   SetUserPriceRegionRequest
@@ -7979,6 +7995,220 @@ export const useConfirmNutritionMatchesBulk = <TError = ErrorType<HttpValidation
       > => {
       return useMutation(getConfirmNutritionMatchesBulkMutationOptions(options), queryClient);
     }
+    export const getGetAdminRecipeNutritionUrl = (id: string,
+    params?: GetAdminRecipeNutritionParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/recipes/${id}?${stringifiedParams}` : `/api/v1/admin/nutrition/recipes/${id}`
+}
+
+/**
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. Not behind the feature switch. 404 unknown recipe.
+ * @summary A recipe's stored nutrition, hidden values included (Admin)
+ */
+export const getAdminRecipeNutrition = async (id: string,
+    params?: GetAdminRecipeNutritionParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeNutritionResponse> => {
+
+  return apiFetch<AdminRecipeNutritionResponse>(getGetAdminRecipeNutritionUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminRecipeNutritionQueryKey = (id: string,
+    params?: GetAdminRecipeNutritionParams,) => {
+    return [
+    `/api/v1/admin/nutrition/recipes/${id}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAdminRecipeNutritionQueryOptions = <TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string,
+    params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminRecipeNutritionQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminRecipeNutrition>>> = ({ signal }) => getAdminRecipeNutrition(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminRecipeNutritionQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminRecipeNutrition>>>
+export type GetAdminRecipeNutritionQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params: undefined |  GetAdminRecipeNutritionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminRecipeNutrition>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminRecipeNutrition>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminRecipeNutrition>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminRecipeNutrition>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A recipe's stored nutrition, hidden values included (Admin)
+ */
+
+export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminRecipeNutritionQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSetRecipeNutritionHiddenUrl = (id: string,
+    params?: SetRecipeNutritionHiddenParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/recipes/${id}/hidden?${stringifiedParams}` : `/api/v1/admin/nutrition/recipes/${id}/hidden`
+}
+
+/**
+ * `hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay hidden until a recalculation clears it). Recalculations never change the flag. Audited (`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.
+ * @summary Hide or show a recipe's nutrition for the public (Admin)
+ */
+export const setRecipeNutritionHidden = async (id: string,
+    setRecipeNutritionHiddenRequest: SetRecipeNutritionHiddenRequest,
+    params?: SetRecipeNutritionHiddenParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeNutritionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeNutritionHiddenUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setRecipeNutritionHiddenRequest)
+  }
+);}
+
+
+
+
+
+export const getSetRecipeNutritionHiddenMutationKey = () => ['setRecipeNutritionHidden'] as const;
+
+export const getSetRecipeNutritionHiddenMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRecipeNutritionHidden>>, TError,SetRecipeNutritionHiddenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setRecipeNutritionHidden>>, TError,SetRecipeNutritionHiddenMutationVariables, TContext> => {
+
+const mutationKey = getSetRecipeNutritionHiddenMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setRecipeNutritionHidden>>, SetRecipeNutritionHiddenMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  setRecipeNutritionHidden(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetRecipeNutritionHiddenMutationResult = NonNullable<Awaited<ReturnType<typeof setRecipeNutritionHidden>>>
+    export type SetRecipeNutritionHiddenMutationBody = BodyType<SetRecipeNutritionHiddenRequest>
+    export type SetRecipeNutritionHiddenMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetRecipeNutritionHiddenMutationVariables = {id: string;data: BodyType<SetRecipeNutritionHiddenRequest>;params?: SetRecipeNutritionHiddenParams}
+
+    /**
+ * @summary Hide or show a recipe's nutrition for the public (Admin)
+ */
+export const useSetRecipeNutritionHidden = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRecipeNutritionHidden>>, TError,SetRecipeNutritionHiddenMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setRecipeNutritionHidden>>,
+        TError,
+        SetRecipeNutritionHiddenMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetRecipeNutritionHiddenMutationOptions(options), queryClient);
+    }
     export const getGetFeatureSwitchUrl = (key: string,) => {
 
 
@@ -7988,7 +8218,7 @@ export const useConfirmNutritionMatchesBulk = <TError = ErrorType<HttpValidation
 }
 
 /**
- * `key`: `smart-basket` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.
+ * `key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.
  * @summary A feature's global switch and company overrides (Admin)
  */
 export const getFeatureSwitch = async (key: string, options?: Parameters<typeof apiFetch>[1]): Promise<FeatureSwitchDto> => {

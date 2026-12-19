@@ -7,6 +7,8 @@ import type { Course, Difficulty } from '../catalogue';
 import { Chip } from '../Chip/Chip';
 import { cx } from '../cx';
 import { formatDuration } from '../format';
+import { NutritionBadge } from '../NutritionBadge/NutritionBadge';
+import type { CardNutrition } from '../nutritionFormat';
 import { BookmarkIcon, ForkRatingIcon } from '../Icon/icons';
 import { PlaceholderPhoto } from '../PlaceholderPhoto/PlaceholderPhoto';
 import { useImageFallback } from '../useImageFallback';
@@ -43,6 +45,8 @@ export interface RecipeCardProps {
   sourceKind?: 'catalogue' | 'web';
   /** Fork-o-meter badge (a small fork and "4.3 (12)") in the meta line. Pass it only when count >= 1. */
   rating?: { average: number; count: number };
+  /** Energy badge ("420 kcal") after the time in the meta line. Leave it out (or null) to show nothing. */
+  nutrition?: CardNutrition | null;
   /** Shows the Save toggle on the media when provided. */
   onToggleSave?: () => void;
   saved?: boolean;
@@ -56,7 +60,7 @@ export interface RecipeCardProps {
   className?: string;
   /**
    * Root selector (default "recipe-card"). Children: `-title`, `-meta`, `-photo` and `-course` (photo variant), `-no-photo` (placeholder root), `-no-photo-watermark`, `-no-photo-course`, `-save`, `-uses`,
-   * `-rating`, `-used-product`, `-missing`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
+   * `-rating`, `-nutrition`, `-used-product`, `-missing`, `-tag-translated`, `-source`, `-footer-action`, `-view`.
    */
   'data-cy'?: string;
 }
@@ -96,6 +100,7 @@ export function RecipeCard({
   onToggleSave,
   saved = false,
   rating,
+  nutrition,
   footerAction,
   variant = 'full',
   className,
@@ -173,12 +178,18 @@ export function RecipeCard({
             {title}
           </Link>
         </h3>
-        {meta || rating ? (
+        {meta || rating || nutrition ? (
           <p className={styles.meta} data-cy={sel('meta')}>
             {meta}
-            {rating ? (
+            {nutrition ? (
               <>
                 {meta ? ' · ' : null}
+                <NutritionBadge nutrition={nutrition} data-cy={sel('nutrition')} />
+              </>
+            ) : null}
+            {rating ? (
+              <>
+                {meta || nutrition ? ' · ' : null}
                 <span className={styles.rating} data-cy={sel('rating')} role="img" aria-label={t('recipeCard.rating', { average: rating.average.toFixed(1), count: rating.count })}>
                   <ForkRatingIcon size={14} fill={1} className={styles.ratingFork} />
                   <span aria-hidden="true">{`${rating.average.toFixed(1)} (${rating.count})`}</span>

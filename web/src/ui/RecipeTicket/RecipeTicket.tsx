@@ -6,6 +6,8 @@ import { cx } from '../cx';
 import { formatDuration } from '../format';
 import { CheckIcon, CommentIcon, ForkRatingIcon, HeartIcon } from '../Icon/icons';
 import { IconButton } from '../IconButton/IconButton';
+import { NutritionBadge } from '../NutritionBadge/NutritionBadge';
+import type { CardNutrition } from '../nutritionFormat';
 import { Skeleton } from '../Skeleton/Skeleton';
 import { Tag } from '../Tag/Tag';
 import styles from './RecipeTicket.module.css';
@@ -45,6 +47,8 @@ export interface RecipeTicketProps {
   /** Fork-o-meter. A count of 0 (or no rating) shows "New". */
   rating?: { average: number; count: number } | null;
   commentCount?: number;
+  /** Energy badge ("420 kcal") under the title. Leave it out (or null) to show nothing. */
+  nutrition?: CardNutrition | null;
   /** Shows the save heart when provided. */
   onToggleSave?: () => void;
   saved?: boolean;
@@ -61,7 +65,7 @@ export interface RecipeTicketProps {
   className?: string;
   /**
    * Root selector (default "recipe-ticket"). Children: `-header`, `-photo`, `-title`, `-link`, `-diets`, `-diet`, `-uses`,
-   * `-missing`, `-footer-action`, `-score`, `-comments`, `-save`, `-cook`, `-unavailable`, `-tag-translated`.
+   * `-missing`, `-footer-action`, `-score`, `-comments`, `-nutrition`, `-save`, `-cook`, `-unavailable`, `-tag-translated`.
    */
   'data-cy'?: string;
 }
@@ -83,6 +87,7 @@ export function RecipeTicket({
   missing,
   rating,
   commentCount,
+  nutrition,
   onToggleSave,
   saved = false,
   footerAction,
@@ -173,6 +178,12 @@ export function RecipeTicket({
                   </li>
                 ) : null}
               </ul>
+            ) : null}
+
+            {nutrition ? (
+              <p className={styles.nutrition}>
+                <NutritionBadge nutrition={nutrition} data-cy={sel('nutrition')} />
+              </p>
             ) : null}
 
             {isMachineTranslated ? (

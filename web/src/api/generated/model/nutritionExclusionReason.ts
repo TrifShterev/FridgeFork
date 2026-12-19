@@ -6,6 +6,9 @@
  * OpenAPI spec version: v1
  */
 
+/**
+ * Why a line is not in the totals. Serialised by name (camelCase) in `ExcludedJson`.
+ */
 export type NutritionExclusionReason = typeof NutritionExclusionReason[keyof typeof NutritionExclusionReason];
 
 

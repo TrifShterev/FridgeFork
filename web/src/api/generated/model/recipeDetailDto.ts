@@ -14,6 +14,7 @@ import type { Language } from './language';
 import type { Origin } from './origin';
 import type { RecipeCardDto } from './recipeCardDto';
 import type { RecipeIngredientDto } from './recipeIngredientDto';
+import type { RecipeNutritionDto } from './recipeNutritionDto';
 import type { RecipeRatingDto } from './recipeRatingDto';
 import type { RecipeStepDto } from './recipeStepDto';
 import type { Visibility } from './visibility';
@@ -128,4 +129,5 @@ export interface RecipeDetailDto {
      * the same company. It is not in search or suggestions, has no rating and no comments; show a "Company recipe" tag.
      */
   isCompanyShared?: boolean;
+  nutrition?: null | RecipeNutritionDto;
 }

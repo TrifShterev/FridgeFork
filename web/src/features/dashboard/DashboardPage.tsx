@@ -27,6 +27,7 @@ import { Tag } from '../../ui/Tag/Tag';
 import { RecipeCardSkeleton, Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tabs } from '../../ui/Tabs/Tabs';
 import { useToast } from '../../ui/Toast/toastContext';
+import { cardNutrition } from '../results/cardNutrition';
 import { cardRating } from '../results/cardRating';
 import { useCapabilities, useCurrentUser } from '../auth/session';
 import { MIN_SEARCH_LENGTH } from '../kitchen/kitchenData';
@@ -217,6 +218,7 @@ export function DashboardPage() {
                   }
                   totalMinutes={recipe.minutes}
                   {...cardRating(recipe)}
+                  {...cardNutrition(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   cookLabel={t('recipeTicket.cook')}
                   actions={
