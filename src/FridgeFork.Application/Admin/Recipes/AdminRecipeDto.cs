@@ -38,6 +38,10 @@ namespace FridgeFork.Application.Admin.Recipes;
 /// <param name="PrepMinutes">Preparation time, or null.</param>
 /// <param name="CookMinutes">Cooking time, or null.</param>
 /// <param name="BaseServings">Servings the amounts are for.</param>
+/// <param name="FinalWeightGrams">
+/// Measured weight of the finished dish after cooking, in grams, or null. Prefill the editor's "Final weight after
+/// cooking (g)" field with it and send it back with <c>PUT</c> (null clears it).
+/// </param>
 /// <param name="HasImage">True when the recipe has a photo.</param>
 /// <param name="ImageUrl">
 /// The photo's URL path (<c>/api/v1/media/recipes/{32 hex}.webp</c>), or null when there is no photo. Set, replace or
@@ -83,6 +87,7 @@ public sealed record AdminRecipeResponse(
     int? PrepMinutes,
     int? CookMinutes,
     int BaseServings,
+    int? FinalWeightGrams,
     bool HasImage,
     string? ImageUrl,
     string? ImageCredit,
@@ -145,6 +150,7 @@ public sealed record AdminRecipeResponse(
             record.PrepMinutes,
             record.CookMinutes,
             record.BaseServings,
+            record.FinalWeightGrams,
             !string.IsNullOrEmpty(record.ImageKey),
             MediaKeys.PublicPathOrNull(record.ImageKey),
             record.ImageAttribution,

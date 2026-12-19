@@ -39,6 +39,10 @@ namespace FridgeFork.Application.Admin.Recipes;
 /// </param>
 /// <param name="Ingredients">1..100 ingredient lines, in display order (the same product may appear twice).</param>
 /// <param name="Steps">1..100 steps, in order. Each has a text for exactly the languages in <paramref name="Translations"/>.</param>
+/// <param name="FinalWeightGrams">
+/// Measured weight of the finished dish after cooking, in grams (1..20,000), or null when unknown. Enables the per-100 g
+/// nutrition values. Update: null clears a stored weight (send the recipe's <c>finalWeightGrams</c> to keep it).
+/// </param>
 public sealed record AdminRecipeWriteRequest(
     int BaseServings,
     int Minutes,
@@ -51,7 +55,8 @@ public sealed record AdminRecipeWriteRequest(
     string? SourceUrl,
     IReadOnlyList<AdminRecipeTextRequest> Translations,
     IReadOnlyList<AdminIngredientRequest> Ingredients,
-    IReadOnlyList<AdminStepRequest> Steps);
+    IReadOnlyList<AdminStepRequest> Steps,
+    int? FinalWeightGrams = null);
 
 /// <summary>Title and description in one language.</summary>
 /// <param name="Lang">bg, en or fi.</param>
@@ -87,6 +92,9 @@ public sealed class AdminRecipeWriteRequestValidator : AbstractValidator<AdminRe
     public const int MaxSteps = 100;
     public const int MaxSourceUrlLength = 2048;
 
+    /// <summary>The largest final weight after cooking, in grams, a recipe may give (admin and user recipes).</summary>
+    public const int MaxFinalWeightGrams = 20_000;
+
     public AdminRecipeWriteRequestValidator()
     {
         RuleFor(r => r.BaseServings).InclusiveBetween(1, MaxServings);
@@ -104,6 +112,8 @@ public sealed class AdminRecipeWriteRequestValidator : AbstractValidator<AdminRe
             .When(r => r.Visibility is not null).OverridePropertyName(nameof(AdminRecipeWriteRequest.Visibility));
         RuleFor(r => r.SourceUrl).MaximumLength(MaxSourceUrlLength).Must(BeHttpsUrl)
             .When(r => !string.IsNullOrWhiteSpace(r.SourceUrl));
+        RuleFor(r => r.FinalWeightGrams!.Value).InclusiveBetween(1, MaxFinalWeightGrams)
+            .When(r => r.FinalWeightGrams is not null).OverridePropertyName(nameof(AdminRecipeWriteRequest.FinalWeightGrams));
 
         RuleFor(r => r.Translations).NotNull().NotEmpty();
         When(r => r.Translations is not null, () =>
@@ -269,6 +279,7 @@ public sealed class CreateAdminRecipeHandler(
             translations = texts.Select(t => new { lang = t.Lang, status = t.Status }),
             ingredients = content.Ingredients.Count,
             steps = content.Steps.Count,
+            finalWeightGrams = content.FinalWeightGrams,
         });
 
         var id = await editor.CreateAsync(
@@ -297,7 +308,8 @@ public sealed class CreateAdminRecipeHandler(
 /// slug and photo are kept by the store; the author's submission ledger is not touched. A change of <c>baseServings</c>
 /// stores <c>ServingsSource = Admin</c> (the importers then keep it); otherwise the servings source is kept. The store audits
 /// <c>recipes.update</c> with the changed fields and each language's status before/after; the catalogue index is
-/// refreshed. Returns the updated recipe.
+/// refreshed and the recipe's nutrition recalculated in the same request (a changed <c>finalWeightGrams</c> changes the
+/// nutrition input hash, so the per-100 g values follow at once). Returns the updated recipe.
 /// </summary>
 public sealed class UpdateAdminRecipeHandler(
     IAdminRecipeEditor editor,
@@ -557,6 +569,7 @@ internal static class AdminRecipeWrites
                     .Where(n => !string.IsNullOrWhiteSpace(n.Text))
                     .ToDictionary(n => n.Lang, n => n.Text.Trim())))],
             [.. request.Steps.Select(s => new AdminStepWrite(s.Texts.ToDictionary(t => t.Lang, t => t.Text.Trim())))],
+            request.FinalWeightGrams,
             servingsSource);
 
     /// <summary>
@@ -621,6 +634,7 @@ internal static class AdminRecipeWrites
         Check(record.Classification != content.Classification, "classification");
         Check(record.Visibility != content.Visibility, "visibility");
         Check(!string.Equals(record.SourceUrl, content.SourceUrl, StringComparison.Ordinal), "sourceUrl");
+        Check(record.FinalWeightGrams != content.FinalWeightGrams, "finalWeightGrams");
         return fields;
     }
 

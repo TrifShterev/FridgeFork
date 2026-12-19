@@ -163,6 +163,7 @@ internal static class UserRecipeWrites
 
                 return new AdminStepWrite(stepTexts);
             })],
+            request.FinalWeightGrams,
             ServingsSource.Source);
     }
 
@@ -222,6 +223,7 @@ internal static class UserRecipeWrites
             text?.Title ?? record.Slug,
             text?.Description,
             record.BaseServings,
+            record.FinalWeightGrams,
             record.Minutes,
             record.PrepMinutes,
             record.CookMinutes,

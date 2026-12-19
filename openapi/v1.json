@@ -21384,6 +21384,7 @@
           "prepMinutes",
           "cookMinutes",
           "baseServings",
+          "finalWeightGrams",
           "hasImage",
           "imageUrl",
           "imageCredit",
@@ -21519,6 +21520,14 @@
           "baseServings": {
             "type": "integer",
             "description": "Servings the amounts are for.",
+            "format": "int32"
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Measured weight of the finished dish after cooking, in grams, or null. Prefill the editor's \"Final weight after\ncooking (g)\" field with it and send it back with `PUT` (null clears it).",
             "format": "int32"
           },
           "hasImage": {
@@ -21923,6 +21932,14 @@
               "$ref": "#/components/schemas/AdminStepRequest"
             },
             "description": "1..100 steps, in order. Each has a text for exactly the languages in Translations."
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Measured weight of the finished dish after cooking, in grams (1..20,000), or null when unknown. Enables the per-100 g\nnutrition values. Update: null clears a stored weight (send the recipe's `finalWeightGrams` to keep it).",
+            "format": "int32"
           }
         },
         "description": "A whole recipe as the admin writes it (`POST /api/v1/admin/recipes` and `PUT /api/v1/admin/recipes/{id}`).\nPlain text only. Ingredient lines and steps are given in order and replace the stored ones as a whole."
@@ -30983,6 +31000,7 @@
           "title",
           "description",
           "baseServings",
+          "finalWeightGrams",
           "minutes",
           "prepMinutes",
           "cookMinutes",
@@ -31052,6 +31070,14 @@
           "baseServings": {
             "type": "integer",
             "description": "Servings the amounts are for.",
+            "format": "int32"
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Measured weight of the finished dish after cooking, in grams, or null. Prefill the form's \"Final weight after cooking\n(g)\" field with it and send it back with `PUT` (null clears it).",
             "format": "int32"
           },
           "minutes": {
@@ -38769,6 +38795,14 @@
           "visibility": {
             "description": "What the author asks for once an admin approves it: `private` (only the author sees it; the default) or\n`public` (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.",
             "$ref": "#/components/schemas/Visibility"
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Optional \"Final weight after cooking (g)\": the measured weight of the finished dish in grams (1..20,000), or null when\nunknown. Enables the per-100 g nutrition values. An edit replaces the whole recipe, so null clears a stored weight\n(send the recipe's `finalWeightGrams` to keep it).",
+            "format": "int32"
           }
         },
         "description": "A recipe as its author writes it (`POST /api/v1/me/recipes` and `PUT /api/v1/me/recipes/{id}`), in one language.\nPlain text only. The language is checked by the AI: a recipe written in bg, en or fi is stored in that language even\nwhen it differs from Lang, and translated into the two others; any other language is refused (422)."
