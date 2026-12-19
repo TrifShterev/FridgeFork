@@ -147,6 +147,11 @@ public sealed class UnloadedCatalogueApiFactory() : ApiFactory(ApiEnvironments.T
             services.RemoveAll<CatalogueIndex>();
             services.AddSingleton(new CatalogueIndex(TimeProvider.System));
             services.RemoveAll<ICatalogueReader>();
+            // The featured handler resolves NutritionAccess (feature switch store and company directory = database) before it checks the index.
+            services.RemoveAll<FridgeFork.Application.Abstractions.Features.IFeatureSwitchStore>();
+            services.AddScoped<FridgeFork.Application.Abstractions.Features.IFeatureSwitchStore, NoFeatureSwitchStore>();
+            services.RemoveAll<FridgeFork.Application.Abstractions.Companies.ICompanyDirectory>();
+            services.AddScoped<FridgeFork.Application.Abstractions.Companies.ICompanyDirectory, NoCompanyDirectory>();
         });
     }
 }

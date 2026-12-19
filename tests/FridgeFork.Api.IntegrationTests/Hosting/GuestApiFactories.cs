@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Companies;
+using FridgeFork.Application.Abstractions.Features;
 using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Recipes;
 using Microsoft.Extensions.Hosting;
@@ -52,6 +53,10 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
             // Other DB-backed ports the guest endpoints may resolve: empty in-memory fakes.
             services.RemoveAll<IRecipeRatingStore>();
             services.AddScoped<IRecipeRatingStore, NoRatingStore>();
+            // NutritionAccess (the recipe page, cards and SEO feeds) reads the "nutrition" switch through IFeatureAvailability, whose store is
+            // the database: no saved switches here, so the configuration value (Nutrition:Enabled) decides.
+            services.RemoveAll<IFeatureSwitchStore>();
+            services.AddScoped<IFeatureSwitchStore, NoFeatureSwitchStore>();
             services.RemoveAll<ICompanyDirectory>();
             services.AddScoped<ICompanyDirectory, NoCompanyDirectory>();
 
@@ -76,6 +81,16 @@ internal sealed class NoRatingStore : IRecipeRatingStore
     public Task<RatingTotals> GetTotalsAsync(Guid recipeId, CancellationToken cancellationToken) => Task.FromResult(RatingTotals.None);
     public Task<IReadOnlyDictionary<Guid, RatingTotals>> GetAllTotalsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<Guid, RatingTotals>>(new Dictionary<Guid, RatingTotals>());
+}
+
+internal sealed class NoFeatureSwitchStore : IFeatureSwitchStore
+{
+    public Task<bool?> GetGlobalAsync(string key, CancellationToken cancellationToken) => Task.FromResult<bool?>(null);
+    public Task SetGlobalAsync(string key, bool enabled, Guid actorId, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task<bool?> GetOrganizationOverrideAsync(Guid organizationId, string key, CancellationToken cancellationToken) => Task.FromResult<bool?>(null);
+    public Task<IReadOnlyList<OrganizationFeatureOverrideRecord>> ListOrganizationOverridesAsync(string key, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<OrganizationFeatureOverrideRecord>>([]);
+    public Task<bool> SetOrganizationOverrideAsync(Guid organizationId, string key, bool? enabled, Guid actorId, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 internal sealed class NoCompanyDirectory : ICompanyDirectory
