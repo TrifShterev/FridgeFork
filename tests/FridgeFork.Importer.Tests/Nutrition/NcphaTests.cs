@@ -354,6 +354,53 @@ public sealed class NcphaTests : IDisposable
         pages[0][0].Yc.ShouldBe(25);
     }
 
+    private const string WordBox = "xMin=\"1.0\" yMin=\"2.0\" xMax=\"3.0\" yMax=\"4.0\"";
+
+    private List<List<PdfWord>> ParseXml(string body)
+    {
+        var path = _folder.File("parse-" + Guid.NewGuid().ToString("N") + ".html");
+        File.WriteAllText(
+            path,
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><body><doc>" + body + "</doc></body></html>",
+            new UTF8Encoding(false));
+        return NcphaExtractor.ParsePages(path);
+    }
+
+    [Fact]
+    public void ParsePages_CompactAdjacentWords_AreAllRead()
+    {
+        var pages = ParseXml($"<page><word {WordBox}>a</word><word {WordBox}>b</word><word {WordBox}>c</word></page>");
+
+        pages.ShouldHaveSingleItem().Select(w => w.Text).ShouldBe(["a", "b", "c"]);
+    }
+
+    [Fact]
+    public void ParsePages_WhitespaceSeparatedWords_GiveTheSameResult()
+    {
+        var pages = ParseXml($"<page>\n <word {WordBox}>a</word>\n <word {WordBox}>b</word>\n <word {WordBox}>c</word>\n</page>");
+
+        pages.ShouldHaveSingleItem().Select(w => w.Text).ShouldBe(["a", "b", "c"]);
+    }
+
+    [Fact]
+    public void ParsePages_EmptyWord_GivesEmptyString_AndNextWordIsStillRead()
+    {
+        var pages = ParseXml($"<page><word {WordBox}/><word {WordBox}>b</word></page>");
+
+        pages.ShouldHaveSingleItem().Select(w => w.Text).ShouldBe(["", "b"]);
+    }
+
+    [Fact]
+    public void ParsePages_TwoCompactPages_SplitWordsPerPage()
+    {
+        var pages = ParseXml(
+            $"<page><word {WordBox}>a</word><word {WordBox}>b</word></page><page><word {WordBox}>c</word><word {WordBox}>d</word></page>");
+
+        pages.Count.ShouldBe(2);
+        pages[0].Select(w => w.Text).ShouldBe(["a", "b"]);
+        pages[1].Select(w => w.Text).ShouldBe(["c", "d"]);
+    }
+
     // ---------------------------------------------------------------- validator
 
     [Fact]
