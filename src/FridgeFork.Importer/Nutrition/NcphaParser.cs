@@ -26,7 +26,7 @@ internal static class NcphaParser
     public static readonly NutritionSourceInfo Source = new(
         "ncpha",
         "НЦОЗА, Българска база данни за състав на храните",
-        "Free to use (user decision, no written permission needed)",
+        "Public data published by НЦОЗА; used with attribution",
         "НЦОЗА, Българска база данни за състав на храните (09.2021)",
         "https://ncpha.government.bg",
         "09.2021");
