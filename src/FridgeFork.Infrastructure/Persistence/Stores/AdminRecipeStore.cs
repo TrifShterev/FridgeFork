@@ -50,6 +50,7 @@ public sealed class AdminRecipeStore(
                 r.DeletedAt,
                 r.DeletedBy,
                 r.RowVersion,
+                r.FinalWeightGrams,
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (recipe is null)
@@ -131,6 +132,7 @@ public sealed class AdminRecipeStore(
             DeletedAt = recipe.DeletedAt,
             DeletedBy = recipe.DeletedBy,
             RowVersion = recipe.RowVersion,
+            FinalWeightGrams = recipe.FinalWeightGrams,
         };
     }
 
