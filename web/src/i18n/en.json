@@ -936,7 +936,8 @@
       "shopHints": "Shop hints",
       "features": "Feature switches",
       "ai": "AI",
-      "allergens": "Allergens"
+      "allergens": "Allergens",
+      "nutrition": "Nutrition values"
     },
     "forbidden": {
       "eyebrow": "Error 403",
@@ -2021,7 +2022,8 @@
         "contextTooShort": "{{slug}} has a context window that is too short for this feature.",
         "modelDisabled": "{{slug}} is disabled.",
         "samePrimaryAndFallback": "The primary and the fallback are the same model.",
-        "capabilitiesUnknown": "The capabilities of {{slug}} are unknown. Refresh the model to check them."
+        "capabilitiesUnknown": "The capabilities of {{slug}} are unknown. Refresh the model to check them.",
+        "fallbackNotAllowed": "A fallback model is not allowed for this feature."
       },
       "test": {
         "passed": "Passed",
@@ -2256,6 +2258,241 @@
       "label": "Country (optional)",
       "none": "Not set (Europe prices)",
       "hint": "Bulgaria sets the Bulgarian price list. Any other country, or none, uses the Europe prices."
+    },
+    "nutrition": {
+      "title": "Nutrition values review",
+      "lead": "Check which food each catalogue product is mapped to, and the density and unit weights used to turn recipe amounts into grams. Only confirmed matches reach the calculation.",
+      "count": "Products: {{count}}",
+      "usage": "Used in {{count}} recipe lines",
+      "empty": "No products match these filters.",
+      "negligible": "Negligible",
+      "saved": "Saved. {{count}} recipes will be recalculated.",
+      "savedPlain": "Saved.",
+      "status": {
+        "unmatched": "Unmatched",
+        "suggested": "Suggested",
+        "confirmed": "Confirmed",
+        "noMatch": "No match"
+      },
+      "method": {
+        "exact": "Exact",
+        "synonym": "Synonym",
+        "fuzzy": "Fuzzy",
+        "ai": "AI",
+        "admin": "Admin"
+      },
+      "confidence": {
+        "any": "Any confidence",
+        "high": "High confidence",
+        "low": "Low confidence"
+      },
+      "valuesLine": "{{kcal}} kcal · P {{p}} · C {{c}} · F {{f}} per 100 g",
+      "stats": {
+        "title": "Progress to the gate: top {{top}} products",
+        "gateMet": "Gate met",
+        "gateOpen": "Gate not met yet",
+        "done": "Top products reviewed",
+        "doneHint": "Confirmed {{confirmed}}, no match {{noMatch}}, negligible {{negligible}}, still suggested {{suggested}}.",
+        "convertible": "Recipe lines that convert to grams",
+        "convertibleHint": "Missing: density on {{noDensity}} lines, unit weight on {{noUnitWeight}} lines."
+      },
+      "filters": {
+        "status": "Status",
+        "method": "Match method",
+        "confidence": "AI confidence",
+        "source": "Source",
+        "any": "Any",
+        "search": "Search products",
+        "statusOption": {
+          "all": "All",
+          "unmatched": "Unmatched",
+          "suggested": "Suggested",
+          "confirmed": "Confirmed",
+          "noMatch": "No match",
+          "pending": "To review",
+          "done": "Done"
+        },
+        "methodOption": {
+          "any": "Any method",
+          "none": "No method",
+          "exact": "Exact",
+          "synonym": "Synonym",
+          "fuzzy": "Fuzzy",
+          "ai": "AI",
+          "admin": "Admin"
+        },
+        "hasDensity": {
+          "label": "Density",
+          "any": "Any",
+          "yes": "Has density",
+          "no": "No density"
+        },
+        "needsUnitWeight": {
+          "label": "Unit weight",
+          "any": "Any",
+          "yes": "Needs a unit weight",
+          "no": "Does not need one"
+        }
+      },
+      "table": {
+        "selectColumn": "Select for bulk confirm",
+        "select": "Select {{name}}",
+        "product": "Product",
+        "lines": "Lines",
+        "status": "Status",
+        "method": "Method",
+        "food": "Mapped food (per 100 g)",
+        "density": "Density g/ml",
+        "weights": "Unit weights",
+        "weightsConfirmed": "Confirmed: {{count}}",
+        "weightsSuggested": "Suggested: {{count}}",
+        "needsWeight": "Needs weight"
+      },
+      "bulk": {
+        "selectSuggested": "Select suggested on this page",
+        "button": "Confirm selected ({{count}} of max {{max}})",
+        "confirmTitle": "Confirm the selected matches?",
+        "confirmBody": "{{count}} suggested matches will be confirmed as they are. Recipes that use them are recalculated.",
+        "confirmYes": "Confirm {{count}}",
+        "confirmed": "Confirmed: {{count}}.",
+        "skipped": "Skipped: {{count}} ({{reasons}}).",
+        "notFound": "Not found: {{count}}.",
+        "reason": {
+          "notSuggested": "not suggested",
+          "alreadyReviewed": "already reviewed",
+          "foodUnusable": "food unusable",
+          "conflict": "changed by someone else"
+        }
+      },
+      "detail": {
+        "title": "Product",
+        "match": "Current match",
+        "credit": "Source: {{source}}.",
+        "noFood": "No food is mapped yet.",
+        "noMatchSet": "Marked as \"no match\": this product adds no nutrition values.",
+        "aiReason": "AI suggestion ({{confidence}}): {{reason}}",
+        "candidates": "Candidates",
+        "noCandidates": "No candidates were found. Search for a food below.",
+        "current": "Current",
+        "typicalPack": "Reviewed typical pack: {{amount}} {{unit}}"
+      },
+      "actions": {
+        "confirm": "Confirm match",
+        "noMatch": "No match",
+        "negligible": "Mark negligible",
+        "notNegligible": "Not negligible",
+        "reset": "Reset"
+      },
+      "food": {
+        "searchTitle": "Pick another food",
+        "search": "Search foods",
+        "searchHint": "Type at least 2 characters.",
+        "noResults": "No foods found.",
+        "includeUnusable": "Include unusable foods",
+        "pick": "Use this food",
+        "dish": "Dish",
+        "unusable": "Unusable"
+      },
+      "preview": {
+        "title": "Effect on recipes (not saved yet)",
+        "apply": "Save change",
+        "empty": "No recipe uses this product, so nothing changes.",
+        "becomes": "becomes",
+        "noValue": "no value",
+        "kcal": "{{value}} kcal per serving",
+        "lines": "({{done}} of {{total}} lines)",
+        "status": {
+          "unavailable": "Unavailable",
+          "low": "Low",
+          "medium": "Estimated",
+          "high": "High"
+        },
+        "confirmSummary": "Confirm the suggested match.",
+        "noMatchSummary": "Mark the product as \"no match\".",
+        "negligibleOnSummary": "Mark the product as negligible.",
+        "negligibleOffSummary": "Count the product again.",
+        "foodSummary": "Map the product to \"{{name}}\".",
+        "densitySummary": "Change the density.",
+        "weightSummary": "Change the weight of one {{unit}}."
+      },
+      "density": {
+        "title": "Density",
+        "label": "Density (g per ml)",
+        "review": "Review change",
+        "invalid": "Enter a positive number, or leave empty to clear.",
+        "source": {
+          "portion": "From a food portion",
+          "default": "Default",
+          "admin": "Set by an admin"
+        }
+      },
+      "weights": {
+        "title": "Unit weights",
+        "empty": "No unit weights yet.",
+        "unit": "Unit",
+        "grams": "Grams",
+        "gramsPer": "Grams per {{unit}}",
+        "source": "Source",
+        "actions": "Actions",
+        "status": {
+          "suggested": "Suggested",
+          "confirmed": "Confirmed"
+        },
+        "sourceName": {
+          "portion": "food portion",
+          "typicalPack": "typical pack",
+          "admin": "admin"
+        },
+        "confirm": "Confirm",
+        "edit": "Edit",
+        "delete": "Delete",
+        "review": "Review change",
+        "add": "Add weight",
+        "addUnit": "Add a unit",
+        "chooseUnit": "Choose a unit",
+        "deleteTitle": "Delete this unit weight?",
+        "deleteBody": "The weight of one {{unit}} is removed. Recipe lines in this unit may stop converting."
+      },
+      "units": {
+        "title": "Units in recipes and their conversion",
+        "empty": "No recipe line uses this product.",
+        "lines": "Lines",
+        "conversion": "Conversion to grams",
+        "optional": "(optional)",
+        "ok": "Converts",
+        "okPath": "{{path}}: {{grams}} g per unit",
+        "failed": "Does not convert",
+        "path": {
+          "mass": "mass",
+          "unitWeight": "unit weight",
+          "spoonPortion": "spoon portion",
+          "profileDensity": "density",
+          "portionDensity": "portion density",
+          "piecePortion": "piece portion",
+          "typicalPack": "typical pack",
+          "fixedPinch": "fixed pinch"
+        },
+        "failure": {
+          "noAmount": "No amount",
+          "noDensity": "Needs a density",
+          "noUnitWeight": "Needs a unit weight"
+        }
+      },
+      "recipes": {
+        "title": "Example recipes",
+        "empty": "No example recipes.",
+        "lines": "({{count}} lines)"
+      },
+      "reset": {
+        "title": "Reset this product?",
+        "body": "The match, density and review state are cleared and the product goes back to unmatched."
+      },
+      "errors": {
+        "stale": "Someone else changed this product. The current state is shown now: check it and try again.",
+        "nothingToConfirm": "There is nothing to confirm: no food is suggested for this product.",
+        "foodUnusable": "This food cannot be used for nutrition values (retired, flagged or without energy).",
+        "unavailable": "Nutrition review is not available right now. Try again later."
+      }
     }
   },
   "placeholder": {
@@ -3877,7 +4114,8 @@
     "adminWithdrawals": "Admin: withdrawals",
     "shoppingBasket": "Shop missing products",
     "adminAi": "Admin: AI management",
-    "adminAllergens": "Admin: allergens"
+    "adminAllergens": "Admin: allergens",
+    "adminNutrition": "Admin: nutrition values"
   },
   "unsaved": {
     "title": "Discard your changes?",

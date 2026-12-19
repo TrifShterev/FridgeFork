@@ -137,6 +137,12 @@ export interface CapabilitiesDto {
      */
   canManageAi: boolean;
   /**
+     * Admin → Nutrition (`/admin/nutrition`): the product-to-food review queue, densities, unit weights, previews and the
+     * review progress. Admin and above, the same visibility as the allergen review; shown <b>whatever</b> the public
+     * nutrition switch says, because the review happens before launch.
+     */
+  canReviewNutrition: boolean;
+  /**
      * The account belongs to an organization with an active Business plan (Business, organization active, not expired): it
      * has the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company
      * members and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.

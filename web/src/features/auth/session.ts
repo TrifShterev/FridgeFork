@@ -64,6 +64,7 @@ export const GUEST_CAPABILITIES: CapabilitiesDto = {
   canSearchCatalogue: false,
   canManageRecipes: false,
   canManageAi: false,
+  canReviewNutrition: false,
   canManageUsers: false,
   canManageAdmins: false,
   canComment: false,

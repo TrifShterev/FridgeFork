@@ -169,6 +169,10 @@ import type {
 } from '../../model/catalogueReloadResponse';
 
 import type {
+  ChangeNutritionFoodRequest
+} from '../../model/changeNutritionFoodRequest';
+
+import type {
   ChangeUserRoleRequest
 } from '../../model/changeUserRoleRequest';
 
@@ -187,6 +191,14 @@ import type {
 import type {
   ConfirmClassificationRequest
 } from '../../model/confirmClassificationRequest';
+
+import type {
+  ConfirmNutritionBulkRequest
+} from '../../model/confirmNutritionBulkRequest';
+
+import type {
+  ConfirmNutritionBulkResponse
+} from '../../model/confirmNutritionBulkResponse';
 
 import type {
   ConfirmProductAllergensBulkRequest
@@ -213,6 +225,10 @@ import type {
 } from '../../model/declineVisibilityChangeRequest';
 
 import type {
+  DeleteNutritionUnitWeightParams
+} from '../../model/deleteNutritionUnitWeightParams';
+
+import type {
   EditCommentRequest
 } from '../../model/editCommentRequest';
 
@@ -231,6 +247,14 @@ import type {
 import type {
   GetFridgeScanStatsParams
 } from '../../model/getFridgeScanStatsParams';
+
+import type {
+  GetNutritionProductParams
+} from '../../model/getNutritionProductParams';
+
+import type {
+  GetNutritionReviewStatsParams
+} from '../../model/getNutritionReviewStatsParams';
 
 import type {
   GetReviewQueueParams
@@ -289,6 +313,10 @@ import type {
 } from '../../model/listAuditLogParams';
 
 import type {
+  ListNutritionReviewParams
+} from '../../model/listNutritionReviewParams';
+
+import type {
   ListOrganizationsParams
 } from '../../model/listOrganizationsParams';
 
@@ -313,6 +341,38 @@ import type {
 } from '../../model/listWithdrawalQueueParams';
 
 import type {
+  NutritionFoodSearchResponse
+} from '../../model/nutritionFoodSearchResponse';
+
+import type {
+  NutritionPreviewResponse
+} from '../../model/nutritionPreviewResponse';
+
+import type {
+  NutritionProductDetailResponse
+} from '../../model/nutritionProductDetailResponse';
+
+import type {
+  NutritionProductStateResponse
+} from '../../model/nutritionProductStateResponse';
+
+import type {
+  NutritionReviewActionRequest
+} from '../../model/nutritionReviewActionRequest';
+
+import type {
+  NutritionReviewPageResponse
+} from '../../model/nutritionReviewPageResponse';
+
+import type {
+  NutritionReviewStatsResponse
+} from '../../model/nutritionReviewStatsResponse';
+
+import type {
+  NutritionSourcesResponse
+} from '../../model/nutritionSourcesResponse';
+
+import type {
   OrganizationDetailDto
 } from '../../model/organizationDetailDto';
 
@@ -323,6 +383,14 @@ import type {
 import type {
   OrganizationWriteRequest
 } from '../../model/organizationWriteRequest';
+
+import type {
+  PreviewNutritionChangeParams
+} from '../../model/previewNutritionChangeParams';
+
+import type {
+  PreviewNutritionRequest
+} from '../../model/previewNutritionRequest';
 
 import type {
   ProblemDetails
@@ -369,8 +437,16 @@ import type {
 } from '../../model/runAiModelTestRequest';
 
 import type {
+  SaveNutritionUnitWeightRequest
+} from '../../model/saveNutritionUnitWeightRequest';
+
+import type {
   SaveTranslationRequest
 } from '../../model/saveTranslationRequest';
+
+import type {
+  SearchNutritionFoodsParams
+} from '../../model/searchNutritionFoodsParams';
 
 import type {
   SetCompanyUserLimitRequest
@@ -379,6 +455,14 @@ import type {
 import type {
   SetFeatureSwitchRequest
 } from '../../model/setFeatureSwitchRequest';
+
+import type {
+  SetNutritionDensityRequest
+} from '../../model/setNutritionDensityRequest';
+
+import type {
+  SetNutritionNegligibleRequest
+} from '../../model/setNutritionNegligibleRequest';
 
 import type {
   SetOrganizationFeatureRequest
@@ -399,6 +483,10 @@ import type {
 import type {
   SubmissionListResponse
 } from '../../model/submissionListResponse';
+
+import type {
+  Unit
+} from '../../model/unit';
 
 import type {
   UpdateAiFeatureRequest
@@ -6453,6 +6541,1443 @@ export const useConfirmProductAllergensBulk = <TError = ErrorType<HttpValidation
         TContext
       > => {
       return useMutation(getConfirmProductAllergensBulkMutationOptions(options), queryClient);
+    }
+    export const getListNutritionReviewUrl = (params?: ListNutritionReviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/products?${stringifiedParams}` : `/api/v1/admin/nutrition/products`
+}
+
+/**
+ * Catalogue products for the nutrition review, most recipe lines first (`usageCount`). `status`: `all` (default), `unmatched` (no profile or unmatched), `suggested`, `confirmed`, `noMatch` (reviewed or an unreviewed AI "none"), `pending` (not done) or `done` (confirmed, reviewed no-match or negligible). `method`: `any` (default), `none`, `exact`, `synonym`, `fuzzy`, `ai`, `admin`. `confidence`: `any` (default), `high`, `low` (the AI pick's). `source`: the mapped food's source code (see `GET /admin/nutrition/sources`). `hasDensity`, `needsUnitWeight`: true/false. `q` (max 100 chars plain text) searches the name in any language and the external id. Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names, `usageCount`, the profile (status, method, score, AI confidence and reason, negligible, density), `rowVersion`, the mapped food with its key values per 100 g, the unit-weight counts by status, `needsUnitWeight` and `isDone`.
+ * @summary Nutrition review queue (Admin)
+ */
+export const listNutritionReview = async (params?: ListNutritionReviewParams, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionReviewPageResponse> => {
+
+  return apiFetch<NutritionReviewPageResponse>(getListNutritionReviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNutritionReviewQueryKey = (params?: ListNutritionReviewParams,) => {
+    return [
+    `/api/v1/admin/nutrition/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListNutritionReviewQueryOptions = <TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNutritionReviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNutritionReview>>> = ({ signal }) => listNutritionReview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListNutritionReviewQueryResult = NonNullable<Awaited<ReturnType<typeof listNutritionReview>>>
+export type ListNutritionReviewQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListNutritionReviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNutritionReview>>,
+          TError,
+          Awaited<ReturnType<typeof listNutritionReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNutritionReview>>,
+          TError,
+          Awaited<ReturnType<typeof listNutritionReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Nutrition review queue (Admin)
+ */
+
+export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListNutritionReviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetNutritionProductUrl = (id: string,
+    params?: GetNutritionProductParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/products/${id}?${stringifiedParams}` : `/api/v1/admin/nutrition/products/${id}`
+}
+
+/**
+ * The product's review row, its reviewed typical pack, the mapped food in full (values per 100 g, portions with their densities), every unit weight, up to 8 deterministic candidate foods (the ranking `match-nutrition` uses; `isCurrent` marks the mapped one), every unit the product is used with (line counts, and how one unit converts to grams with the stored data: path, quality or failure) and up to 10 example recipes chosen to cover the most frequent units, with the product's lines. Titles in `lang` (`bg`, `en`, `fi`; default the request language). 404 unknown product.
+ * @summary One product for the nutrition review (Admin)
+ */
+export const getNutritionProduct = async (id: string,
+    params?: GetNutritionProductParams, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductDetailResponse> => {
+
+  return apiFetch<NutritionProductDetailResponse>(getGetNutritionProductUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNutritionProductQueryKey = (id: string,
+    params?: GetNutritionProductParams,) => {
+    return [
+    `/api/v1/admin/nutrition/products/${id}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetNutritionProductQueryOptions = <TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(id: string,
+    params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNutritionProductQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNutritionProduct>>> = ({ signal }) => getNutritionProduct(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNutritionProductQueryResult = NonNullable<Awaited<ReturnType<typeof getNutritionProduct>>>
+export type GetNutritionProductQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params: undefined |  GetNutritionProductParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNutritionProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getNutritionProduct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNutritionProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getNutritionProduct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One product for the nutrition review (Admin)
+ */
+
+export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNutritionProductQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSearchNutritionFoodsUrl = (params?: SearchNutritionFoodsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/foods?${stringifiedParams}` : `/api/v1/admin/nutrition/foods`
+}
+
+/**
+ * Reference foods whose source name contains `q` (required, 2–100 chars plain text), across sources: exact names first, then prefixes, then the rest. `source`: only one source code; `lang`: only names in `bg`, `en` or `fi`; `includeUnusable` (default false) also lists retired, energy-flagged and energy-less foods (they cannot be confirmed). Paged: `page`, `pageSize` 1–50 (default 20). Each hit has the food (source, names, state, flags, values per 100 g) and the name that matched.
+ * @summary Search the reference foods (Admin)
+ */
+export const searchNutritionFoods = async (params?: SearchNutritionFoodsParams, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionFoodSearchResponse> => {
+
+  return apiFetch<NutritionFoodSearchResponse>(getSearchNutritionFoodsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchNutritionFoodsQueryKey = (params?: SearchNutritionFoodsParams,) => {
+    return [
+    `/api/v1/admin/nutrition/foods`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchNutritionFoodsQueryOptions = <TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchNutritionFoodsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchNutritionFoods>>> = ({ signal }) => searchNutritionFoods(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SearchNutritionFoodsQueryResult = NonNullable<Awaited<ReturnType<typeof searchNutritionFoods>>>
+export type SearchNutritionFoodsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  SearchNutritionFoodsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchNutritionFoods>>,
+          TError,
+          Awaited<ReturnType<typeof searchNutritionFoods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchNutritionFoods>>,
+          TError,
+          Awaited<ReturnType<typeof searchNutritionFoods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Search the reference foods (Admin)
+ */
+
+export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSearchNutritionFoodsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getListNutritionSourcesUrl = () => {
+
+
+
+
+  return `/api/v1/admin/nutrition/sources`
+}
+
+/**
+ * Every nutrition source with its code (the `source` filter), name, licence, credit, release and food count.
+ * @summary Reference data sources (Admin)
+ */
+export const listNutritionSources = async ( options?: Parameters<typeof apiFetch>[1]): Promise<NutritionSourcesResponse> => {
+
+  return apiFetch<NutritionSourcesResponse>(getListNutritionSourcesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListNutritionSourcesQueryKey = () => {
+    return [
+    `/api/v1/admin/nutrition/sources`
+    ] as const;
+    }
+
+
+export const getListNutritionSourcesQueryOptions = <TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListNutritionSourcesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNutritionSources>>> = ({ signal }) => listNutritionSources({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListNutritionSourcesQueryResult = NonNullable<Awaited<ReturnType<typeof listNutritionSources>>>
+export type ListNutritionSourcesQueryError = ErrorType<ProblemDetails>
+
+
+export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNutritionSources>>,
+          TError,
+          Awaited<ReturnType<typeof listNutritionSources>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listNutritionSources>>,
+          TError,
+          Awaited<ReturnType<typeof listNutritionSources>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Reference data sources (Admin)
+ */
+
+export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListNutritionSourcesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getGetNutritionReviewStatsUrl = (params?: GetNutritionReviewStatsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/stats?${stringifiedParams}` : `/api/v1/admin/nutrition/stats`
+}
+
+/**
+ * Over the `top` most-used products (1–5,000, default 1,000): how many are confirmed, reviewed no-match, negligible and done, still suggested, an unreviewed AI no-match or unmatched; their share of all lines; and how many of their required lines convert to grams with the stored data (a negligible product's lines always count), with the failures by reason. `gate`: at least 1,000 done and at least 95 % convertible.
+ * @summary Nutrition review progress and the N2 gate (Admin)
+ */
+export const getNutritionReviewStats = async (params?: GetNutritionReviewStatsParams, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionReviewStatsResponse> => {
+
+  return apiFetch<NutritionReviewStatsResponse>(getGetNutritionReviewStatsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetNutritionReviewStatsQueryKey = (params?: GetNutritionReviewStatsParams,) => {
+    return [
+    `/api/v1/admin/nutrition/stats`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetNutritionReviewStatsQueryOptions = <TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetNutritionReviewStatsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNutritionReviewStats>>> = ({ signal }) => getNutritionReviewStats(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetNutritionReviewStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getNutritionReviewStats>>>
+export type GetNutritionReviewStatsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  GetNutritionReviewStatsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNutritionReviewStats>>,
+          TError,
+          Awaited<ReturnType<typeof getNutritionReviewStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getNutritionReviewStats>>,
+          TError,
+          Awaited<ReturnType<typeof getNutritionReviewStats>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Nutrition review progress and the N2 gate (Admin)
+ */
+
+export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetNutritionReviewStatsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getPreviewNutritionChangeUrl = (id: string,
+    params?: PreviewNutritionChangeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/products/${id}/preview?${stringifiedParams}` : `/api/v1/admin/nutrition/products/${id}/preview`
+}
+
+/**
+ * Runs the nutrition calculator on up to 5 recipes that use the product (covering its most frequent units), with the stored data (`before`) and with the change applied to this product (`after`): status, plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional `isNegligible`, `densityGPerMl` (0.05–3) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.
+ * @summary Preview a nutrition change on recipes (Admin, read-only)
+ */
+export const previewNutritionChange = async (id: string,
+    previewNutritionRequest: PreviewNutritionRequest,
+    params?: PreviewNutritionChangeParams, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionPreviewResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionPreviewResponse>(getPreviewNutritionChangeUrl(id,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(previewNutritionRequest)
+  }
+);}
+
+
+
+
+
+export const getPreviewNutritionChangeMutationKey = () => ['previewNutritionChange'] as const;
+
+export const getPreviewNutritionChangeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewNutritionChange>>, TError,PreviewNutritionChangeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewNutritionChange>>, TError,PreviewNutritionChangeMutationVariables, TContext> => {
+
+const mutationKey = getPreviewNutritionChangeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewNutritionChange>>, PreviewNutritionChangeMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  previewNutritionChange(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewNutritionChangeMutationResult = NonNullable<Awaited<ReturnType<typeof previewNutritionChange>>>
+    export type PreviewNutritionChangeMutationBody = BodyType<PreviewNutritionRequest>
+    export type PreviewNutritionChangeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type PreviewNutritionChangeMutationVariables = {id: string;data: BodyType<PreviewNutritionRequest>;params?: PreviewNutritionChangeParams}
+
+    /**
+ * @summary Preview a nutrition change on recipes (Admin, read-only)
+ */
+export const usePreviewNutritionChange = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewNutritionChange>>, TError,PreviewNutritionChangeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewNutritionChange>>,
+        TError,
+        PreviewNutritionChangeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewNutritionChangeMutationOptions(options), queryClient);
+    }
+    export const getConfirmNutritionMatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/confirm`
+}
+
+/**
+ * A suggested food becomes `confirmed` (method kept; the food must be usable, else 409 `nutrition-food-unusable`). A `noMatch` (also an AI "none") becomes a reviewed no-match (method `admin`). Unmatched: 409 `nutrition-nothing-to-confirm`. Stamps the reviewer. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Confirm a product's current nutrition match (Admin)
+ */
+export const confirmNutritionMatch = async (id: string,
+    nutritionReviewActionRequest: NutritionReviewActionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getConfirmNutritionMatchUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(nutritionReviewActionRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmNutritionMatchMutationKey = () => ['confirmNutritionMatch'] as const;
+
+export const getConfirmNutritionMatchMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatch>>, TError,ConfirmNutritionMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatch>>, TError,ConfirmNutritionMatchMutationVariables, TContext> => {
+
+const mutationKey = getConfirmNutritionMatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmNutritionMatch>>, ConfirmNutritionMatchMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmNutritionMatch(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmNutritionMatchMutationResult = NonNullable<Awaited<ReturnType<typeof confirmNutritionMatch>>>
+    export type ConfirmNutritionMatchMutationBody = BodyType<NutritionReviewActionRequest>
+    export type ConfirmNutritionMatchMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmNutritionMatchMutationVariables = {id: string;data: BodyType<NutritionReviewActionRequest>}
+
+    /**
+ * @summary Confirm a product's current nutrition match (Admin)
+ */
+export const useConfirmNutritionMatch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatch>>, TError,ConfirmNutritionMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmNutritionMatch>>,
+        TError,
+        ConfirmNutritionMatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmNutritionMatchMutationOptions(options), queryClient);
+    }
+    export const getChangeNutritionFoodUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/food`
+}
+
+/**
+ * Stores `foodId` as the product's `confirmed` match with method `admin` (no score, no AI note). The food must exist (400 `foodId`) and be usable (409 `nutrition-food-unusable`). When the food changes, what was derived from the old one goes: a `portion` density and the `suggested` `portion` unit weights. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Map a product to another reference food (Admin)
+ */
+export const changeNutritionFood = async (id: string,
+    changeNutritionFoodRequest: ChangeNutritionFoodRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getChangeNutritionFoodUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeNutritionFoodRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeNutritionFoodMutationKey = () => ['changeNutritionFood'] as const;
+
+export const getChangeNutritionFoodMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeNutritionFood>>, TError,ChangeNutritionFoodMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeNutritionFood>>, TError,ChangeNutritionFoodMutationVariables, TContext> => {
+
+const mutationKey = getChangeNutritionFoodMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeNutritionFood>>, ChangeNutritionFoodMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeNutritionFood(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeNutritionFoodMutationResult = NonNullable<Awaited<ReturnType<typeof changeNutritionFood>>>
+    export type ChangeNutritionFoodMutationBody = BodyType<ChangeNutritionFoodRequest>
+    export type ChangeNutritionFoodMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ChangeNutritionFoodMutationVariables = {id: string;data: BodyType<ChangeNutritionFoodRequest>}
+
+    /**
+ * @summary Map a product to another reference food (Admin)
+ */
+export const useChangeNutritionFood = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeNutritionFood>>, TError,ChangeNutritionFoodMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeNutritionFood>>,
+        TError,
+        ChangeNutritionFoodMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeNutritionFoodMutationOptions(options), queryClient);
+    }
+    export const getMarkNutritionNoMatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/no-match`
+}
+
+/**
+ * Stores `noMatch` with method `admin` and no food (its recipe lines are excluded from nutrition). Stamps the reviewer. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Mark that no reference food matches a product (Admin)
+ */
+export const markNutritionNoMatch = async (id: string,
+    nutritionReviewActionRequest: NutritionReviewActionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getMarkNutritionNoMatchUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(nutritionReviewActionRequest)
+  }
+);}
+
+
+
+
+
+export const getMarkNutritionNoMatchMutationKey = () => ['markNutritionNoMatch'] as const;
+
+export const getMarkNutritionNoMatchMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNutritionNoMatch>>, TError,MarkNutritionNoMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markNutritionNoMatch>>, TError,MarkNutritionNoMatchMutationVariables, TContext> => {
+
+const mutationKey = getMarkNutritionNoMatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markNutritionNoMatch>>, MarkNutritionNoMatchMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  markNutritionNoMatch(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkNutritionNoMatchMutationResult = NonNullable<Awaited<ReturnType<typeof markNutritionNoMatch>>>
+    export type MarkNutritionNoMatchMutationBody = BodyType<NutritionReviewActionRequest>
+    export type MarkNutritionNoMatchMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type MarkNutritionNoMatchMutationVariables = {id: string;data: BodyType<NutritionReviewActionRequest>}
+
+    /**
+ * @summary Mark that no reference food matches a product (Admin)
+ */
+export const useMarkNutritionNoMatch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNutritionNoMatch>>, TError,MarkNutritionNoMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markNutritionNoMatch>>,
+        TError,
+        MarkNutritionNoMatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkNutritionNoMatchMutationOptions(options), queryClient);
+    }
+    export const getSetNutritionNegligibleUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/negligible`
+}
+
+/**
+ * `isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count as 0 and cost nothing (salt, pepper, dried spices, water...). The match is untouched. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Mark or unmark a product as negligible (Admin)
+ */
+export const setNutritionNegligible = async (id: string,
+    setNutritionNegligibleRequest: SetNutritionNegligibleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getSetNutritionNegligibleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setNutritionNegligibleRequest)
+  }
+);}
+
+
+
+
+
+export const getSetNutritionNegligibleMutationKey = () => ['setNutritionNegligible'] as const;
+
+export const getSetNutritionNegligibleMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionNegligible>>, TError,SetNutritionNegligibleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setNutritionNegligible>>, TError,SetNutritionNegligibleMutationVariables, TContext> => {
+
+const mutationKey = getSetNutritionNegligibleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setNutritionNegligible>>, SetNutritionNegligibleMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setNutritionNegligible(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetNutritionNegligibleMutationResult = NonNullable<Awaited<ReturnType<typeof setNutritionNegligible>>>
+    export type SetNutritionNegligibleMutationBody = BodyType<SetNutritionNegligibleRequest>
+    export type SetNutritionNegligibleMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetNutritionNegligibleMutationVariables = {id: string;data: BodyType<SetNutritionNegligibleRequest>}
+
+    /**
+ * @summary Mark or unmark a product as negligible (Admin)
+ */
+export const useSetNutritionNegligible = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionNegligible>>, TError,SetNutritionNegligibleMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setNutritionNegligible>>,
+        TError,
+        SetNutritionNegligibleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetNutritionNegligibleMutationOptions(options), queryClient);
+    }
+    export const getSetNutritionDensityUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/density`
+}
+
+/**
+ * `densityGPerMl` 0.05–3 (at most 4 decimals) is stored with source `admin` (send the current value to confirm it); null removes the density, so volume lines use the food's own volume portions. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Set, confirm or remove a product's density (Admin)
+ */
+export const setNutritionDensity = async (id: string,
+    setNutritionDensityRequest: SetNutritionDensityRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getSetNutritionDensityUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setNutritionDensityRequest)
+  }
+);}
+
+
+
+
+
+export const getSetNutritionDensityMutationKey = () => ['setNutritionDensity'] as const;
+
+export const getSetNutritionDensityMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionDensity>>, TError,SetNutritionDensityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setNutritionDensity>>, TError,SetNutritionDensityMutationVariables, TContext> => {
+
+const mutationKey = getSetNutritionDensityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setNutritionDensity>>, SetNutritionDensityMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setNutritionDensity(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetNutritionDensityMutationResult = NonNullable<Awaited<ReturnType<typeof setNutritionDensity>>>
+    export type SetNutritionDensityMutationBody = BodyType<SetNutritionDensityRequest>
+    export type SetNutritionDensityMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetNutritionDensityMutationVariables = {id: string;data: BodyType<SetNutritionDensityRequest>}
+
+    /**
+ * @summary Set, confirm or remove a product's density (Admin)
+ */
+export const useSetNutritionDensity = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionDensity>>, TError,SetNutritionDensityMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setNutritionDensity>>,
+        TError,
+        SetNutritionDensityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetNutritionDensityMutationOptions(options), queryClient);
+    }
+    export const getSaveNutritionUnitWeightUrl = (id: string,
+    unit: Unit,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/unit-weights/${unit}`
+}
+
+/**
+ * `unit`: a countable, volume or pinch unit (not g, kg, `toTaste` or `unspecified`: 400). `gramsPerUnit` 0.01–20,000 (at most 3 decimals) is stored with source `admin`, status `confirmed`; null confirms the stored weight as it is (404 when the unit has none). Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Add, edit or confirm a product's unit weight (Admin)
+ */
+export const saveNutritionUnitWeight = async (id: string,
+    unit: Unit,
+    saveNutritionUnitWeightRequest: SaveNutritionUnitWeightRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getSaveNutritionUnitWeightUrl(id,unit),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveNutritionUnitWeightRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveNutritionUnitWeightMutationKey = () => ['saveNutritionUnitWeight'] as const;
+
+export const getSaveNutritionUnitWeightMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveNutritionUnitWeight>>, TError,SaveNutritionUnitWeightMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveNutritionUnitWeight>>, TError,SaveNutritionUnitWeightMutationVariables, TContext> => {
+
+const mutationKey = getSaveNutritionUnitWeightMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveNutritionUnitWeight>>, SaveNutritionUnitWeightMutationVariables> = (props) => {
+          const {id,unit,data} = props ?? {};
+
+          return  saveNutritionUnitWeight(id,unit,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveNutritionUnitWeightMutationResult = NonNullable<Awaited<ReturnType<typeof saveNutritionUnitWeight>>>
+    export type SaveNutritionUnitWeightMutationBody = BodyType<SaveNutritionUnitWeightRequest>
+    export type SaveNutritionUnitWeightMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SaveNutritionUnitWeightMutationVariables = {id: string;unit: Unit;data: BodyType<SaveNutritionUnitWeightRequest>}
+
+    /**
+ * @summary Add, edit or confirm a product's unit weight (Admin)
+ */
+export const useSaveNutritionUnitWeight = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveNutritionUnitWeight>>, TError,SaveNutritionUnitWeightMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveNutritionUnitWeight>>,
+        TError,
+        SaveNutritionUnitWeightMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveNutritionUnitWeightMutationOptions(options), queryClient);
+    }
+    export const getDeleteNutritionUnitWeightUrl = (id: string,
+    unit: Unit,
+    params?: DeleteNutritionUnitWeightParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/products/${id}/unit-weights/${unit}?${stringifiedParams}` : `/api/v1/admin/nutrition/products/${id}/unit-weights/${unit}`
+}
+
+/**
+ * Deletes the weight of `unit` (404 when there is none). `rowVersion` goes in the query string. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Delete a product's unit weight (Admin)
+ */
+export const deleteNutritionUnitWeight = async (id: string,
+    unit: Unit,
+    params?: DeleteNutritionUnitWeightParams, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+  return apiFetch<NutritionProductStateResponse>(getDeleteNutritionUnitWeightUrl(id,unit,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteNutritionUnitWeightMutationKey = () => ['deleteNutritionUnitWeight'] as const;
+
+export const getDeleteNutritionUnitWeightMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNutritionUnitWeight>>, TError,DeleteNutritionUnitWeightMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteNutritionUnitWeight>>, TError,DeleteNutritionUnitWeightMutationVariables, TContext> => {
+
+const mutationKey = getDeleteNutritionUnitWeightMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteNutritionUnitWeight>>, DeleteNutritionUnitWeightMutationVariables> = (props) => {
+          const {id,unit,params} = props ?? {};
+
+          return  deleteNutritionUnitWeight(id,unit,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteNutritionUnitWeightMutationResult = NonNullable<Awaited<ReturnType<typeof deleteNutritionUnitWeight>>>
+
+    export type DeleteNutritionUnitWeightMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type DeleteNutritionUnitWeightMutationVariables = {id: string;unit: Unit;params?: DeleteNutritionUnitWeightParams}
+
+    /**
+ * @summary Delete a product's unit weight (Admin)
+ */
+export const useDeleteNutritionUnitWeight = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNutritionUnitWeight>>, TError,DeleteNutritionUnitWeightMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteNutritionUnitWeight>>,
+        TError,
+        DeleteNutritionUnitWeightMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteNutritionUnitWeightMutationOptions(options), queryClient);
+    }
+    export const getResetNutritionMatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/reset`
+}
+
+/**
+ * Clears the food, method, score, AI note and review stamp (so `match-nutrition` may suggest again); negligible, density and unit weights are kept. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Reset a product's nutrition match to unmatched (Admin)
+ */
+export const resetNutritionMatch = async (id: string,
+    nutritionReviewActionRequest: NutritionReviewActionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getResetNutritionMatchUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(nutritionReviewActionRequest)
+  }
+);}
+
+
+
+
+
+export const getResetNutritionMatchMutationKey = () => ['resetNutritionMatch'] as const;
+
+export const getResetNutritionMatchMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetNutritionMatch>>, TError,ResetNutritionMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetNutritionMatch>>, TError,ResetNutritionMatchMutationVariables, TContext> => {
+
+const mutationKey = getResetNutritionMatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetNutritionMatch>>, ResetNutritionMatchMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resetNutritionMatch(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetNutritionMatchMutationResult = NonNullable<Awaited<ReturnType<typeof resetNutritionMatch>>>
+    export type ResetNutritionMatchMutationBody = BodyType<NutritionReviewActionRequest>
+    export type ResetNutritionMatchMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ResetNutritionMatchMutationVariables = {id: string;data: BodyType<NutritionReviewActionRequest>}
+
+    /**
+ * @summary Reset a product's nutrition match to unmatched (Admin)
+ */
+export const useResetNutritionMatch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetNutritionMatch>>, TError,ResetNutritionMatchMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetNutritionMatch>>,
+        TError,
+        ResetNutritionMatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetNutritionMatchMutationOptions(options), queryClient);
+    }
+    export const getConfirmNutritionMatchesBulkUrl = () => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/confirm`
+}
+
+/**
+ * `items` (required, 1–100, each `productId` at most once, with its `rowVersion` as shown in the queue). Per product, in request order and in its own commit with its own audit row (`bulk: true`): a suggested, usable food becomes `confirmed`; an unreviewed no-match becomes a reviewed one. Anything else is skipped with a `reason`: `notSuggested`, `alreadyReviewed`, `foodUnusable` or `conflict` (stale `rowVersion`). Unknown ids go to `notFound`. Neither is an error. Returns the confirmed products with their new `rowVersion`, and how many recipes were marked for recalculation.
+ * @summary Confirm a selection of suggested nutrition matches (Admin)
+ */
+export const confirmNutritionMatchesBulk = async (confirmNutritionBulkRequest: ConfirmNutritionBulkRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmNutritionBulkResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ConfirmNutritionBulkResponse>(getConfirmNutritionMatchesBulkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(confirmNutritionBulkRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmNutritionMatchesBulkMutationKey = () => ['confirmNutritionMatchesBulk'] as const;
+
+export const getConfirmNutritionMatchesBulkMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatchesBulk>>, TError,ConfirmNutritionMatchesBulkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatchesBulk>>, TError,ConfirmNutritionMatchesBulkMutationVariables, TContext> => {
+
+const mutationKey = getConfirmNutritionMatchesBulkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmNutritionMatchesBulk>>, ConfirmNutritionMatchesBulkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmNutritionMatchesBulk(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmNutritionMatchesBulkMutationResult = NonNullable<Awaited<ReturnType<typeof confirmNutritionMatchesBulk>>>
+    export type ConfirmNutritionMatchesBulkMutationBody = BodyType<ConfirmNutritionBulkRequest>
+    export type ConfirmNutritionMatchesBulkMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmNutritionMatchesBulkMutationVariables = {data: BodyType<ConfirmNutritionBulkRequest>}
+
+    /**
+ * @summary Confirm a selection of suggested nutrition matches (Admin)
+ */
+export const useConfirmNutritionMatchesBulk = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatchesBulk>>, TError,ConfirmNutritionMatchesBulkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmNutritionMatchesBulk>>,
+        TError,
+        ConfirmNutritionMatchesBulkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmNutritionMatchesBulkMutationOptions(options), queryClient);
     }
     export const getGetFeatureSwitchUrl = (key: string,) => {
 

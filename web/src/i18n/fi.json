@@ -936,7 +936,8 @@
       "shopHints": "Kauppavihjeet",
       "features": "Ominaisuuskytkimet",
       "ai": "Tekoäly",
-      "allergens": "Allergeenit"
+      "allergens": "Allergeenit",
+      "nutrition": "Ravintoarvot"
     },
     "forbidden": {
       "eyebrow": "Virhe 403",
@@ -2021,7 +2022,8 @@
         "contextTooShort": "Mallin {{slug}} kontekstiikkuna on liian lyhyt tälle ominaisuudelle.",
         "modelDisabled": "{{slug}} on poissa käytöstä.",
         "samePrimaryAndFallback": "Ensisijainen malli ja varamalli ovat sama malli.",
-        "capabilitiesUnknown": "Mallin {{slug}} ominaisuuksia ei tiedetä. Päivitä malli tarkistaaksesi ne."
+        "capabilitiesUnknown": "Mallin {{slug}} ominaisuuksia ei tiedetä. Päivitä malli tarkistaaksesi ne.",
+        "fallbackNotAllowed": "Tälle toiminnolle ei sallita varamallia."
       },
       "test": {
         "passed": "Läpäisty",
@@ -2256,6 +2258,241 @@
       "label": "Maa (valinnainen)",
       "none": "Ei asetettu (Euroopan hinnat)",
       "hint": "Bulgaria asettaa Bulgarian hinnaston. Mikä tahansa muu maa tai ei maata käyttää Euroopan hintoja."
+    },
+    "nutrition": {
+      "title": "Ravintoarvojen tarkistus",
+      "lead": "Tarkista, mihin elintarvikkeeseen kukin katalogin tuote on yhdistetty, sekä tiheys ja yksikköpainot, joilla reseptien määrät muutetaan grammoiksi. Laskentaan vaikuttavat vain vahvistetut yhdistykset.",
+      "count": "Tuotteita: {{count}}",
+      "usage": "Käytössä {{count}} reseptirivillä",
+      "empty": "Mikään tuote ei vastaa näitä rajauksia.",
+      "negligible": "Merkityksetön",
+      "saved": "Tallennettu. Reseptit, joita muutos koskee ({{count}}), lasketaan uudelleen.",
+      "savedPlain": "Tallennettu.",
+      "status": {
+        "unmatched": "Yhdistämätön",
+        "suggested": "Ehdotettu",
+        "confirmed": "Vahvistettu",
+        "noMatch": "Ei vastinetta"
+      },
+      "method": {
+        "exact": "Tarkka",
+        "synonym": "Synonyymi",
+        "fuzzy": "Likimääräinen",
+        "ai": "Tekoäly",
+        "admin": "Ylläpitäjä"
+      },
+      "confidence": {
+        "any": "Mikä tahansa varmuus",
+        "high": "Korkea varmuus",
+        "low": "Matala varmuus"
+      },
+      "valuesLine": "{{kcal}} kcal · P {{p}} · H {{c}} · R {{f}} / 100 g",
+      "stats": {
+        "title": "Edistyminen kohti rajaa: {{top}} käytetyintä tuotetta",
+        "gateMet": "Raja täyttyy",
+        "gateOpen": "Raja ei vielä täyty",
+        "done": "Tarkistetut yleisimmät tuotteet",
+        "doneHint": "Vahvistettu {{confirmed}}, ei vastinetta {{noMatch}}, merkityksettömiä {{negligible}}, vielä ehdotettuja {{suggested}}.",
+        "convertible": "Reseptirivit, jotka muuntuvat grammoiksi",
+        "convertibleHint": "Puuttuu: tiheys {{noDensity}} rivillä, yksikköpaino {{noUnitWeight}} rivillä."
+      },
+      "filters": {
+        "status": "Tila",
+        "method": "Yhdistämistapa",
+        "confidence": "Tekoälyn varmuus",
+        "source": "Lähde",
+        "any": "Kaikki",
+        "search": "Hae tuotteita",
+        "statusOption": {
+          "all": "Kaikki",
+          "unmatched": "Yhdistämättömät",
+          "suggested": "Ehdotetut",
+          "confirmed": "Vahvistetut",
+          "noMatch": "Ei vastinetta",
+          "pending": "Tarkistettavat",
+          "done": "Valmiit"
+        },
+        "methodOption": {
+          "any": "Mikä tahansa tapa",
+          "none": "Ei tapaa",
+          "exact": "Tarkka",
+          "synonym": "Synonyymi",
+          "fuzzy": "Likimääräinen",
+          "ai": "Tekoäly",
+          "admin": "Ylläpitäjä"
+        },
+        "hasDensity": {
+          "label": "Tiheys",
+          "any": "Kaikki",
+          "yes": "Tiheys on",
+          "no": "Ei tiheyttä"
+        },
+        "needsUnitWeight": {
+          "label": "Yksikköpaino",
+          "any": "Kaikki",
+          "yes": "Tarvitsee yksikköpainon",
+          "no": "Ei tarvitse"
+        }
+      },
+      "table": {
+        "selectColumn": "Valinta joukkovahvistusta varten",
+        "select": "Valitse {{name}}",
+        "product": "Tuote",
+        "lines": "Rivit",
+        "status": "Tila",
+        "method": "Tapa",
+        "food": "Yhdistetty elintarvike (100 g)",
+        "density": "Tiheys g/ml",
+        "weights": "Yksikköpainot",
+        "weightsConfirmed": "Vahvistettu: {{count}}",
+        "weightsSuggested": "Ehdotettu: {{count}}",
+        "needsWeight": "Tarvitsee painon"
+      },
+      "bulk": {
+        "selectSuggested": "Valitse tämän sivun ehdotetut",
+        "button": "Vahvista valitut ({{count}} enintään {{max}})",
+        "confirmTitle": "Vahvistetaanko valitut yhdistykset?",
+        "confirmBody": "Ehdotetut yhdistykset ({{count}}) vahvistetaan sellaisinaan. Niitä käyttävät reseptit lasketaan uudelleen.",
+        "confirmYes": "Vahvista {{count}}",
+        "confirmed": "Vahvistettu: {{count}}.",
+        "skipped": "Ohitettu: {{count}} ({{reasons}}).",
+        "notFound": "Ei löytynyt: {{count}}.",
+        "reason": {
+          "notSuggested": "ei ehdotettu",
+          "alreadyReviewed": "jo tarkistettu",
+          "foodUnusable": "elintarvike ei kelpaa",
+          "conflict": "toinen muutti"
+        }
+      },
+      "detail": {
+        "title": "Tuote",
+        "match": "Nykyinen yhdistys",
+        "credit": "Lähde: {{source}}.",
+        "noFood": "Elintarviketta ei ole vielä yhdistetty.",
+        "noMatchSet": "Merkitty \"ei vastinetta\": tuote ei lisää ravintoarvoja.",
+        "aiReason": "Tekoälyn ehdotus ({{confidence}}): {{reason}}",
+        "candidates": "Ehdokkaat",
+        "noCandidates": "Ehdokkaita ei löytynyt. Hae elintarviketta alta.",
+        "current": "Nykyinen",
+        "typicalPack": "Tarkistettu tyypillinen pakkaus: {{amount}} {{unit}}"
+      },
+      "actions": {
+        "confirm": "Vahvista yhdistys",
+        "noMatch": "Ei vastinetta",
+        "negligible": "Merkitse merkityksettömäksi",
+        "notNegligible": "Ei merkityksetön",
+        "reset": "Nollaa"
+      },
+      "food": {
+        "searchTitle": "Valitse toinen elintarvike",
+        "search": "Hae elintarvikkeita",
+        "searchHint": "Kirjoita vähintään 2 merkkiä.",
+        "noResults": "Elintarvikkeita ei löytynyt.",
+        "includeUnusable": "Näytä myös kelpaamattomat",
+        "pick": "Käytä tätä",
+        "dish": "Valmisruoka",
+        "unusable": "Ei kelpaa"
+      },
+      "preview": {
+        "title": "Vaikutus resepteihin (ei vielä tallennettu)",
+        "apply": "Tallenna muutos",
+        "empty": "Mikään resepti ei käytä tätä tuotetta, joten mikään ei muutu.",
+        "becomes": "muuttuu",
+        "noValue": "ei arvoa",
+        "kcal": "{{value}} kcal / annos",
+        "lines": "({{done}} / {{total}} riviä)",
+        "status": {
+          "unavailable": "Ei saatavilla",
+          "low": "Matala",
+          "medium": "Arvio",
+          "high": "Korkea"
+        },
+        "confirmSummary": "Ehdotetun yhdistyksen vahvistaminen.",
+        "noMatchSummary": "Tuotteen merkitseminen \"ei vastinetta\".",
+        "negligibleOnSummary": "Tuotteen merkitseminen merkityksettömäksi.",
+        "negligibleOffSummary": "Tuote lasketaan jälleen mukaan.",
+        "foodSummary": "Tuotteen yhdistäminen: \"{{name}}\".",
+        "densitySummary": "Tiheyden muuttaminen.",
+        "weightSummary": "Yksikön \"{{unit}}\" painon muuttaminen."
+      },
+      "density": {
+        "title": "Tiheys",
+        "label": "Tiheys (g / ml)",
+        "review": "Tarkista muutos",
+        "invalid": "Anna positiivinen luku tai jätä tyhjäksi tyhjentääksesi.",
+        "source": {
+          "portion": "Elintarvikkeen annoksesta",
+          "default": "Oletus",
+          "admin": "Ylläpitäjän asettama"
+        }
+      },
+      "weights": {
+        "title": "Yksikköpainot",
+        "empty": "Yksikköpainoja ei vielä ole.",
+        "unit": "Yksikkö",
+        "grams": "Grammaa",
+        "gramsPer": "Grammaa / {{unit}}",
+        "source": "Lähde",
+        "actions": "Toiminnot",
+        "status": {
+          "suggested": "Ehdotettu",
+          "confirmed": "Vahvistettu"
+        },
+        "sourceName": {
+          "portion": "elintarvikkeen annos",
+          "typicalPack": "tyypillinen pakkaus",
+          "admin": "ylläpitäjä"
+        },
+        "confirm": "Vahvista",
+        "edit": "Muokkaa",
+        "delete": "Poista",
+        "review": "Tarkista muutos",
+        "add": "Lisää paino",
+        "addUnit": "Lisää yksikkö",
+        "chooseUnit": "Valitse yksikkö",
+        "deleteTitle": "Poistetaanko tämä yksikköpaino?",
+        "deleteBody": "Yksikön \"{{unit}}\" paino poistetaan. Tätä yksikköä käyttävät reseptirivit eivät ehkä enää muunnu grammoiksi."
+      },
+      "units": {
+        "title": "Resepteissä käytetyt yksiköt ja niiden muuntaminen",
+        "empty": "Mikään reseptirivi ei käytä tätä tuotetta.",
+        "lines": "Rivit",
+        "conversion": "Muuntaminen grammoiksi",
+        "optional": "(valinnainen)",
+        "ok": "Muuntuu",
+        "okPath": "{{path}}: {{grams}} g / yksikkö",
+        "failed": "Ei muunnu",
+        "path": {
+          "mass": "massa",
+          "unitWeight": "yksikköpaino",
+          "spoonPortion": "lusikka-annos",
+          "profileDensity": "tiheys",
+          "portionDensity": "annostiheys",
+          "piecePortion": "kappale-annos",
+          "typicalPack": "tyypillinen pakkaus",
+          "fixedPinch": "kiinteä ripaus"
+        },
+        "failure": {
+          "noAmount": "Ei määrää",
+          "noDensity": "Tarvitsee tiheyden",
+          "noUnitWeight": "Tarvitsee yksikköpainon"
+        }
+      },
+      "recipes": {
+        "title": "Esimerkkireseptit",
+        "empty": "Ei esimerkkireseptejä.",
+        "lines": "({{count}} riviä)"
+      },
+      "reset": {
+        "title": "Nollataanko tämä tuote?",
+        "body": "Yhdistys, tiheys ja tarkistuksen tila tyhjennetään, ja tuote palaa yhdistämättömäksi."
+      },
+      "errors": {
+        "stale": "Joku muu muutti tätä tuotetta. Nykyinen tila näytetään nyt: tarkista se ja yritä uudelleen.",
+        "nothingToConfirm": "Ei vahvistettavaa: tälle tuotteelle ei ole ehdotettu elintarviketta.",
+        "foodUnusable": "Tätä elintarviketta ei voi käyttää ravintoarvoihin (poistettu, merkitty tai ilman energiaa).",
+        "unavailable": "Ravintoarvojen tarkistus ei ole nyt käytettävissä. Yritä myöhemmin uudelleen."
+      }
     }
   },
   "placeholder": {
@@ -3877,7 +4114,8 @@
     "adminWithdrawals": "Ylläpito: peruutukset",
     "shoppingBasket": "Osta puuttuvat tuotteet",
     "adminAi": "Ylläpito: tekoälyn hallinta",
-    "adminAllergens": "Ylläpito: allergeenit"
+    "adminAllergens": "Ylläpito: allergeenit",
+    "adminNutrition": "Ylläpito: ravintoarvot"
   },
   "unsaved": {
     "title": "Hylätäänkö muutokset?",
