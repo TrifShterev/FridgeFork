@@ -415,6 +415,62 @@ importNutritionMappings.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ImportNutritionMappingsAsync(parse.GetValue(mnTarget), parse.GetValue(nmIn), parse.GetValue(mnDry), ct));
 root.Subcommands.Add(importNutritionMappings);
 
+// ------------------------------------------------------------------ calc-nutrition / servings verification (plan M6, M6b)
+var cnTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var cnAll = new Option<bool>("--all") { Description = "Calculate every recipe that is not soft-deleted." };
+var cnStale = new Option<bool>("--stale") { Description = "Calculate stale rows, rows of an older calculator version and recipes without a row (the default)." };
+var cnRecipe = new Option<string>("--recipe") { Description = "Calculate one recipe by slug." };
+var cnDry = new Option<bool>("--dry-run") { Description = "Calculate and report; write no RecipeNutrition rows." };
+var calcNutrition = new Command("calc-nutrition", "Calculate recipe nutrition (INutritionInputReader -> NutritionCalculator -> IRecipeNutritionStore, batches of 500) and write .local/importer/nutrition-calc-report.csv: status per content source, NeedsReview, exclusion reasons and the top blockers. No AI. Idempotent.");
+foreach (var option in new Option[] { cnTarget, cnAll, cnStale, cnRecipe, cnDry })
+{
+    calcNutrition.Options.Add(option);
+}
+
+calcNutrition.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).CalcNutritionAsync(parse.GetValue(cnTarget), parse.GetValue(cnAll), parse.GetValue(cnStale), parse.GetValue(cnRecipe), parse.GetValue(cnDry), ct));
+root.Subcommands.Add(calcNutrition);
+
+var vsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var vsScope = new Option<string>("--scope") { Description = "kaggle (AiEstimated, not admin-edited), gotvach-default (source portions outside 1-50) or all.", DefaultValueFactory = _ => "all" };
+var vsBatch = new Option<bool>("--batch") { Description = "Use the provider batch API (bulk-verify-servings). State in .local/importer/servings/batches.json; re-run to poll and store." };
+var vsDry = new Option<bool>("--dry-run") { Description = "Count only: scope sizes, explicit yields, estimated calls and tokens. No AI call, nothing written." };
+var vsLimit = NewLimit();
+var verifyServings = new Command("verify-servings", "Second opinion on AI-estimated servings (plan 5.6): explicit yield in the original Kaggle text first (no AI), then the independent model (title, course, cuisine, ingredient lines, steps and nutrition hints; never the current servings). Stores the answers under .local/importer/servings/ and writes servings-report.csv; applies nothing. Resumable.");
+foreach (var option in new Option[] { vsTarget, vsScope, vsBatch, vsDry, vsLimit })
+{
+    verifyServings.Options.Add(option);
+}
+
+verifyServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).VerifyServingsAsync(parse.GetValue(vsTarget), parse.GetValue(vsScope)!, parse.GetValue(vsBatch), parse.GetValue(vsDry), parse.GetValue(vsLimit), ct));
+root.Subcommands.Add(verifyServings);
+
+var asDry = new Option<bool>("--dry-run") { Description = "Print what would change and write servings-report.csv; write nothing to the database." };
+var applyServings = new Command("apply-servings", "Apply the staged servings answers: explicit -> SourceText; equal -> AiVerified; different -> BaseServings changed, AiCorrected. Refuses (no writes) when more than 50 % would change. Never touches admin-edited recipes or Admin servings. Marks the affected nutrition rows stale.");
+applyServings.Options.Add(vsTarget);
+applyServings.Options.Add(asDry);
+applyServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ApplyServingsAsync(parse.GetValue(vsTarget), parse.GetValue(asDry), ct));
+root.Subcommands.Add(applyServings);
+
+var esOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/servings.json under the repository root." };
+var exportServings = new Command("export-servings", "Write the verified servings (SourceText, AiVerified, AiCorrected) of the target database to a deterministic JSON file keyed by Recipe.ExternalId, with the source and the old value.");
+exportServings.Options.Add(vsTarget);
+exportServings.Options.Add(esOut);
+exportServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportServingsAsync(parse.GetValue(vsTarget), parse.GetValue(esOut), ct));
+root.Subcommands.Add(exportServings);
+
+var isIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/servings.json under the repository root." };
+var importServings = new Command("import-servings", "Apply a servings file (idempotent). Recipes match by ExternalId (unknown ones are reported); admin-edited recipes and Admin servings are never touched. Marks the affected nutrition rows stale.");
+importServings.Options.Add(vsTarget);
+importServings.Options.Add(isIn);
+importServings.Options.Add(asDry);
+importServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportServingsAsync(parse.GetValue(vsTarget), parse.GetValue(isIn), parse.GetValue(asDry), ct));
+root.Subcommands.Add(importServings);
+
 // ------------------------------------------------------------------ seed (e2e profile)
 var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };
 var seedTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:E2E (FridgeFork_E2E on the local instance)." };

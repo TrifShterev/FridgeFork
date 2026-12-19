@@ -14,10 +14,14 @@ public interface IRecipeNutritionStore
     /// Writes each result, in one transaction per call.
     /// <list type="bullet">
     /// <item><b>No row yet:</b> insert it, plus one history row.</item>
-    /// <item><b>Same <c>CalcVersion</c> and <c>InputHash</c> as stored:</b> only <c>IsStale = false</c>; nothing else
-    /// changes and no history row is added.</item>
-    /// <item><b>Otherwise:</b> overwrite every column from the write (<c>IsStale = false</c>), and add a history row
+    /// <item><b>Same <c>CalcVersion</c> and <c>InputHash</c> as stored:</b> only the stale flag is cleared (see below);
+    /// nothing else changes and no history row is added.</item>
+    /// <item><b>Otherwise:</b> overwrite every column from the write (stale flag as below), and add a history row
     /// when <c>Status</c> or <c>EnergyKcal</c> changed.</item>
+    /// <item><b>Stale race:</b> <c>IsStale</c> is cleared only when the row's <c>StaleSince</c> is not after
+    /// <see cref="RecipeNutritionWrite.CalculatedAt"/>. So <c>CalculatedAt</c> must be taken <b>before the inputs are
+    /// read</b>: a <see cref="MarkStaleByProductsAsync"/> that lands during the calculation then survives it. The columns
+    /// <c>HiddenByAdmin</c>, <c>HiddenAt</c> and <c>HiddenBy</c> are never written here.</item>
     /// <item>History rows: <c>CalcVersion</c>, <c>Status</c>, <c>EnergyKcal</c>, <c>Trigger</c> and <c>CalculatedAt</c>
     /// from the write. After adding one, keep only the 10 newest rows (by <c>CalculatedAt</c>, then id) of that recipe.</item>
     /// <item>A write for a recipe that no longer exists is skipped (no exception), so a batch is never blocked by one
@@ -31,7 +35,8 @@ public interface IRecipeNutritionStore
     /// <summary>
     /// Sets <c>IsStale = 1</c> on the <c>RecipeNutrition</c> row of every recipe with an ingredient line whose
     /// <c>ProductId</c> is in <paramref name="productIds"/> (optional lines included), in one set-based
-    /// <c>ExecuteUpdate</c> through <c>RecipeIngredients.ProductId</c>. Recipes without a row are left alone (the queue
+    /// <c>ExecuteUpdate</c> through <c>RecipeIngredients.ProductId</c>; <c>StaleSince</c> is set to now, also on rows that
+    /// were already stale (those are not counted). Recipes without a row are left alone (the queue
     /// finds them anyway). Returns the number of rows marked. An empty list marks nothing.
     /// </summary>
     /// <param name="productIds">Products whose profile, food, density, unit weights or pack changed.</param>

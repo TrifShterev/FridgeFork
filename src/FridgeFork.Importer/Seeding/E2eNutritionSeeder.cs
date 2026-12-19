@@ -3,6 +3,7 @@ using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
 using FridgeFork.Importer.Nutrition;
 using FridgeFork.Infrastructure.Persistence;
+using FridgeFork.Infrastructure.Persistence.Stores;
 using Microsoft.EntityFrameworkCore;
 
 namespace FridgeFork.Importer.Seeding;
@@ -35,6 +36,26 @@ internal static class E2eNutritionSeeder
         new("salt", "SALT", "Сол", "SUOLA", 0m, 0m, 0m, 0m, 0m, 100m, null, true),
         new("black-pepper", "BLACK PEPPER", "Черен пипер", "MUSTAPIPPURI", 10m, 40m, 3m, 25m, 0.6m, 0m, null, true),
     ];
+
+    /// <summary>Products whose mapping is seeded as Suggested, so the recipes using them come out Medium (butter: the 3-egg and 2-egg pancake-style recipes).</summary>
+    private static readonly HashSet<string> SuggestedKeys = new(StringComparer.Ordinal) { "butter" };
+
+    /// <summary>
+    /// Calculates the nutrition of every seeded recipe (ExternalId "e2e:...") with the real calculator through the same ports the
+    /// importer's <c>calc-nutrition</c> uses, so the e2e database holds High (all lines Confirmed), Medium (butter Suggested), Low
+    /// (one unmapped line) and Unavailable (nothing mapped) values. Idempotent: an unchanged recipe is only touched when its input hash changed.
+    /// </summary>
+    public static async Task<int> SeedRecipeNutritionAsync(FridgeForkDbContext db, CancellationToken ct)
+    {
+        var ids = await db.Recipes.AsNoTracking()
+            .Where(r => r.ExternalId != null && r.ExternalId.StartsWith(E2eSeeder.ExternalPrefix))
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+        var run = await NutritionRecalculation.RunAsync(
+            new NutritionInputReader(db), new RecipeNutritionStore(db), ids, NutritionTrigger.Import, dryRun: false, collector: null, ct);
+        db.ChangeTracker.Clear();
+        return run.Calculated;
+    }
 
     public static async Task SeedAsync(FridgeForkDbContext db, IReadOnlyDictionary<string, Guid> productIds, CancellationToken ct)
     {
@@ -79,9 +100,10 @@ internal static class E2eNutritionSeeder
             }
 
             profile.FoodNutritionId = foodId;
-            profile.MatchStatus = NutritionMatchStatus.Confirmed;
-            profile.MatchMethod = NutritionMatchMethod.Admin;
-            profile.MatchScore = 100;
+            var suggested = SuggestedKeys.Contains(food.Key);
+            profile.MatchStatus = suggested ? NutritionMatchStatus.Suggested : NutritionMatchStatus.Confirmed;
+            profile.MatchMethod = suggested ? NutritionMatchMethod.Fuzzy : NutritionMatchMethod.Admin;
+            profile.MatchScore = suggested ? 92 : 100;
             profile.IsNegligible = food.Negligible;
             profile.DensityGPerMl = food.GramsPerDl is { } dl ? dl / 100m : null;
             profile.DensitySource = food.GramsPerDl is null ? null : DensitySource.Portion;

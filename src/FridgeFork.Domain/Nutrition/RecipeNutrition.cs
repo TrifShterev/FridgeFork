@@ -41,6 +41,17 @@ public class RecipeNutrition
     public bool NeedsReview { get; set; }
 
     public DateTime CalculatedAt { get; set; }
+
+    /// <summary>When the row was last marked stale. A recalculation that started before this moment keeps <see cref="IsStale"/>.</summary>
+    public DateTime? StaleSince { get; set; }
+
+    /// <summary>An Admin hid this recipe's nutrition. Recalculation never touches it (unlike <see cref="NeedsReview"/>).</summary>
+    public bool HiddenByAdmin { get; set; }
+
+    public DateTime? HiddenAt { get; set; }
+
+    /// <summary>The Admin who hid it (no FK; cleared by the account eraser).</summary>
+    public Guid? HiddenBy { get; set; }
 }
 
 /// <summary>One past calculation result of a recipe. Pruned to the last 10 per recipe.</summary>

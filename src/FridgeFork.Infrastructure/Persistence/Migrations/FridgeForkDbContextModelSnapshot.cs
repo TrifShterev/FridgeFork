@@ -1866,6 +1866,17 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasPrecision(9, 3)
                         .HasColumnType("decimal(9,3)");
 
+                    b.Property<DateTime?>("HiddenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("HiddenBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("HiddenByAdmin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<byte[]>("InputHash")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1891,6 +1902,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<decimal?>("SaltG")
                         .HasPrecision(9, 3)
                         .HasColumnType("decimal(9,3)");
+
+                    b.Property<DateTime?>("StaleSince")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
                         .IsRequired()

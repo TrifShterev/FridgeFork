@@ -68,7 +68,7 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
             }
             else if (row.CalcVersion == write.CalcVersion && row.InputHash.AsSpan().SequenceEqual(write.InputHash))
             {
-                row.IsStale = false;
+                row.IsStale = IsStillStale(row, write);
             }
             else
             {
@@ -127,12 +127,18 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
         }
 
         // Rows that are already stale are not counted again, so the result is the number newly marked.
+        // A row already stale is not counted again, but its StaleSince moves forward, so a calculation running right now
+        // (which started before this mark) cannot clear the flag.
+        var now = DateTime.UtcNow;
         var marked = 0;
         foreach (var chunk in productIds.Distinct().Chunk(ChunkSize))
         {
             marked += await db.RecipeNutrition
                 .Where(n => !n.IsStale && db.RecipeIngredients.Any(i => i.RecipeId == n.RecipeId && chunk.Contains(i.ProductId)))
-                .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsStale, true), cancellationToken);
+                .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsStale, true).SetProperty(n => n.StaleSince, now), cancellationToken);
+            await db.RecipeNutrition
+                .Where(n => n.IsStale && n.StaleSince != now && db.RecipeIngredients.Any(i => i.RecipeId == n.RecipeId && chunk.Contains(i.ProductId)))
+                .ExecuteUpdateAsync(s => s.SetProperty(n => n.StaleSince, now), cancellationToken);
         }
 
         return marked;
@@ -195,7 +201,14 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
         row.LinesTotal = write.LinesTotal;
         row.LinesCalculated = write.LinesCalculated;
         row.NeedsReview = write.NeedsReview;
-        row.IsStale = false;
+        row.IsStale = IsStillStale(row, write);
         row.CalculatedAt = write.CalculatedAt;
     }
+
+    /// <summary>
+    /// A mark that landed after the calculation started (<c>StaleSince &gt; CalculatedAt</c>) is newer than the inputs the
+    /// calculation read, so it survives; <c>StaleSince</c> is kept as it was.
+    /// </summary>
+    private static bool IsStillStale(RecipeNutrition row, RecipeNutritionWrite write) =>
+        row.IsStale && row.StaleSince is { } since && since > write.CalculatedAt;
 }
