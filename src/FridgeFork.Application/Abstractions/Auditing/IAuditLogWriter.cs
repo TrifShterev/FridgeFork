@@ -299,6 +299,16 @@ public static class AuditActions
     /// </summary>
     public const string ProductAllergensReviewed = "products.allergens-reviewed";
 
+    // ---------------------------------------------------------------- Nutrition review (Admin). The family filters as "nutrition".
+
+    /// <summary>
+    /// An admin changed a product's nutrition data in Admin → Nutrition (target: Product / id; details: <c>change</c> =
+    /// confirm, change-food, no-match, negligible, density, unit-weight, unit-weight-delete or reset; the profile
+    /// <c>before</c> and <c>after</c> (status, method, food id, negligible, density); unit-weight changes add the unit and
+    /// its grams, source and status before and after; <c>bulk: true</c> for a bulk confirmation).
+    /// </summary>
+    public const string NutritionProductReviewed = "nutrition.product-reviewed";
+
     // ---------------------------------------------------------------- Feature switches (Admin). The family filters as "features".
 
     /// <summary>An admin saved a feature's global switch (target: FeatureSwitch / key; details: key, enabled and enabledBefore, sourceBefore).</summary>

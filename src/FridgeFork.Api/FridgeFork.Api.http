@@ -1223,3 +1223,95 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 { "mode": "inherit" }
+
+### ---------------------------------------------------------------- Admin → Nutrition (N2 review)
+@nutritionProductId = 00000000-0000-0000-0000-000000000000
+@nutritionFoodId = 00000000-0000-0000-0000-000000000000
+@nutritionRowVersion = AAAAAAAAB9E=
+
+### Review queue: pending products, most-used first
+GET {{baseUrl}}/api/v1/admin/nutrition/products?status=pending&confidence=low&page=1&pageSize=25
+Authorization: Bearer {{adminToken}}
+
+### One product: food, portions, unit weights, candidates, units, example recipes
+GET {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}?lang=en
+Authorization: Bearer {{adminToken}}
+
+### Search reference foods (Fineli only)
+GET {{baseUrl}}/api/v1/admin/nutrition/foods?q=onion&source=fineli
+Authorization: Bearer {{adminToken}}
+
+### Sources
+GET {{baseUrl}}/api/v1/admin/nutrition/sources
+Authorization: Bearer {{adminToken}}
+
+### Gate progress over the top 1,000 products
+GET {{baseUrl}}/api/v1/admin/nutrition/stats?top=1000
+Authorization: Bearer {{adminToken}}
+
+### Preview a change on up to 5 recipes (read-only)
+POST {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/preview?lang=en
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "foodId": "{{nutritionFoodId}}", "unitWeights": [ { "unit": "piece", "gramsPerUnit": 110 } ] }
+
+### Confirm the current suggestion
+POST {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/confirm
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}" }
+
+### Map to another food (Confirmed, method admin)
+PUT {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/food
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}", "foodId": "{{nutritionFoodId}}" }
+
+### No matching food
+POST {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/no-match
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}" }
+
+### Negligible
+PUT {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/negligible
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}", "isNegligible": true }
+
+### Density (null removes it)
+PUT {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/density
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}", "densityGPerMl": 0.53 }
+
+### Unit weight (gramsPerUnit null confirms the stored one)
+PUT {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/unit-weights/piece
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}", "gramsPerUnit": 110 }
+
+### Delete a unit weight
+DELETE {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/unit-weights/piece?rowVersion={{nutritionRowVersion}}
+Authorization: Bearer {{adminToken}}
+
+### Reset to unmatched
+POST {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/reset
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}" }
+
+### Bulk confirm (at most 100)
+POST {{baseUrl}}/api/v1/admin/nutrition/products/confirm
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "items": [ { "productId": "{{nutritionProductId}}", "rowVersion": "{{nutritionRowVersion}}" } ] }

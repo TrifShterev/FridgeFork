@@ -8,6 +8,7 @@ using FridgeFork.Application.Admin.Catalogue;
 using FridgeFork.Application.Admin.Comments;
 using FridgeFork.Application.Admin.FeatureSwitches;
 using FridgeFork.Application.Admin.GoLive;
+using FridgeFork.Application.Admin.Nutrition;
 using FridgeFork.Application.Admin.Organizations;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.Retailers;
@@ -597,6 +598,38 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ConfirmProductAllergensCommand>, ConfirmProductAllergensCommandValidator>();
         services.TryAddScoped<ConfirmProductAllergensBulkHandler>();
         services.TryAddSingleton<IValidator<ConfirmProductAllergensBulkRequest>, ConfirmProductAllergensBulkRequestValidator>();
+
+        // Nutrition, N2: Admin → Nutrition (/admin/nutrition). INutritionReviewStore and IFoodNutritionSearch come from
+        // AddPersistence() (optional until domain-data registers them: the handlers answer 503 nutrition-review-unavailable);
+        // INutritionInputReader and IRecipeNutritionStore come from AddPersistence() too. No AI on this path.
+        services.TryAddScoped<NutritionReviewWriter>();
+        services.TryAddScoped<GetNutritionReviewQueueHandler>();
+        services.TryAddScoped<GetNutritionProductHandler>();
+        services.TryAddScoped<SearchNutritionFoodsHandler>();
+        services.TryAddScoped<ListNutritionSourcesHandler>();
+        services.TryAddScoped<GetNutritionReviewStatsHandler>();
+        services.TryAddScoped<PreviewNutritionChangeHandler>();
+        services.TryAddScoped<ConfirmNutritionMatchHandler>();
+        services.TryAddScoped<ChangeNutritionFoodHandler>();
+        services.TryAddScoped<MarkNutritionNoMatchHandler>();
+        services.TryAddScoped<SetNutritionNegligibleHandler>();
+        services.TryAddScoped<SetNutritionDensityHandler>();
+        services.TryAddScoped<SaveNutritionUnitWeightHandler>();
+        services.TryAddScoped<DeleteNutritionUnitWeightHandler>();
+        services.TryAddScoped<ResetNutritionMatchHandler>();
+        services.TryAddScoped<ConfirmNutritionMatchesBulkHandler>();
+        services.TryAddSingleton<IValidator<NutritionReviewQueueQuery>, NutritionReviewQueueQueryValidator>();
+        services.TryAddSingleton<IValidator<NutritionProductQuery>, NutritionProductQueryValidator>();
+        services.TryAddSingleton<IValidator<NutritionFoodSearchQuery>, NutritionFoodSearchQueryValidator>();
+        services.TryAddSingleton<IValidator<NutritionReviewStatsQuery>, NutritionReviewStatsQueryValidator>();
+        services.TryAddSingleton<IValidator<PreviewNutritionCommand>, PreviewNutritionCommandValidator>();
+        services.TryAddSingleton<IValidator<NutritionReviewCommand>, NutritionReviewCommandValidator>();
+        services.TryAddSingleton<IValidator<ChangeNutritionFoodCommand>, ChangeNutritionFoodCommandValidator>();
+        services.TryAddSingleton<IValidator<SetNutritionNegligibleCommand>, SetNutritionNegligibleCommandValidator>();
+        services.TryAddSingleton<IValidator<SetNutritionDensityCommand>, SetNutritionDensityCommandValidator>();
+        services.TryAddSingleton<IValidator<SaveNutritionUnitWeightCommand>, SaveNutritionUnitWeightCommandValidator>();
+        services.TryAddSingleton<IValidator<DeleteNutritionUnitWeightCommand>, DeleteNutritionUnitWeightCommandValidator>();
+        services.TryAddSingleton<IValidator<ConfirmNutritionBulkRequest>, ConfirmNutritionBulkRequestValidator>();
 
         // SuperAdmin → AI Management (/admin/ai). The ports come from elsewhere: IAiConfigStore, IAiUsageReader and
         // IAiModelTestStore from AddPersistence(); IAiRouteProvider, IAiModelDiscovery and IAiModelTester from AddAi();

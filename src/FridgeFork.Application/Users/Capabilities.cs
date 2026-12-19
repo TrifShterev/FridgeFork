@@ -85,6 +85,11 @@ public enum RecipePrintRule
 /// SuperAdmin → AI Management (<c>/admin/ai</c>): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin
 /// only (signed in with TOTP); show the nav link only when true.
 /// </param>
+/// <param name="CanReviewNutrition">
+/// Admin → Nutrition (<c>/admin/nutrition</c>): the product-to-food review queue, densities, unit weights, previews and the
+/// review progress. Admin and above, the same visibility as the allergen review; shown <b>whatever</b> the public
+/// nutrition switch says, because the review happens before launch.
+/// </param>
 /// <param name="HasBusinessPlan">
 /// The account belongs to an organization with an active Business plan (Business, organization active, not expired): it
 /// has the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company
@@ -127,6 +132,7 @@ public sealed record CapabilitiesDto(
     bool CanUseSmartBasket,
     bool SmartBasketEnabled,
     bool CanManageAi,
+    bool CanReviewNutrition,
     bool HasBusinessPlan = false);
 
 /// <summary>
@@ -217,6 +223,7 @@ public static class Capabilities
             CanUseSmartBasket: ShoppingBasketAccess.CanUse(featureLevel, basketOn),
             SmartBasketEnabled: basketOn,
             CanManageAi: level >= RoleLevel.SuperAdmin,
+            CanReviewNutrition: level >= RoleLevel.Admin,
             HasBusinessPlan: plan.IsBusiness);
     }
 
