@@ -186,6 +186,7 @@ internal static class NutritionSourceCommand
         var unitWeights = await db.ProductUnitWeights.CountAsync(ct);
         var recipeRows = await db.RecipeNutrition.CountAsync(ct);
         log.WriteLine($"Profiles: {profiles:N0}; unit weights: {unitWeights:N0}; recipe nutrition rows: {recipeRows:N0}.");
+        await NutritionMatchReport.PrintAsync(db, log, ct);
         return 0;
     }
 }

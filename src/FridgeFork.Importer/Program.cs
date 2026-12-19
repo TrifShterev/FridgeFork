@@ -26,6 +26,7 @@ using FridgeFork.Importer.Seeding;
 //   draft-allergens  AI Suggested EU allergens for top products [--top 1000] [--only-missing] [--batch]
 //   export-allergens / import-allergens  carry Confirmed product allergens between databases via db/catalogue/allergens.json (conflicts are reported, never overwritten)
 //   extract-ncpha / import-nutrition-source / nutrition-report  nutrition reference data (Fineli, НЦОЗА): docs/nutrition-plan.md
+//   match-nutrition / derive-unit-weights / export-nutrition-mappings / import-nutrition-mappings  product nutrition mapping (plan M2-M4)
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -365,6 +366,54 @@ nutritionReport.Options.Add(nrTarget);
 nutritionReport.SetAction(async (parse, ct) =>
     await NutritionSourceCommand.ReportAsync(parse.GetValue(nrTarget) ?? ImporterSettings.Load().TargetConnectionString, Console.Out, ct));
 root.Subcommands.Add(nutritionReport);
+
+// ------------------------------------------------------------------ match-nutrition / derive-unit-weights / nutrition mappings
+var mnTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var mnTop = new Option<int>("--top") { Description = "How many products (most used in recipes first).", DefaultValueFactory = _ => 1000 };
+var mnAi = new Option<bool>("--ai") { Description = "Send the products without an unambiguous exact match (up to 8 candidates each) to the AI chooser." };
+var mnBatch = new Option<bool>("--batch") { Description = "With --ai: use the provider batch API. State in .local/importer/nutrition/match-batch.json; re-run to poll and store." };
+var mnOnlyUnmatched = new Option<bool>("--only-unmatched") { Description = "Skip products that already have a Suggested or NoMatch profile." };
+var mnDry = new Option<bool>("--dry-run") { Description = "Report only: no database writes and no AI call (with --ai it prints how many products and calls would be sent)." };
+var matchNutrition = new Command("match-nutrition", "Match products to reference foods: deterministic candidates (exact, synonym, all tokens, head word), then with --ai the AI chooser. Writes Suggested profiles; Confirmed and Admin ones are never touched. Idempotent.");
+foreach (var option in new Option[] { mnTarget, mnTop, mnAi, mnBatch, mnOnlyUnmatched, mnDry })
+{
+    matchNutrition.Options.Add(option);
+}
+
+matchNutrition.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).MatchNutritionAsync(
+        parse.GetValue(mnTarget),
+        new MatchOptions(parse.GetValue(mnTop), parse.GetValue(mnAi), parse.GetValue(mnBatch), parse.GetValue(mnOnlyUnmatched), parse.GetValue(mnDry)),
+        ct));
+root.Subcommands.Add(matchNutrition);
+
+var uwTop = new Option<int>("--top") { Description = "How many products (most used first).", DefaultValueFactory = _ => 2000 };
+var uwDry = new Option<bool>("--dry-run") { Description = "Report only; write nothing." };
+var deriveUnitWeights = new Command("derive-unit-weights", "Derive densities and piece/tablespoon/teaspoon weights from the matched food's portions, and container weights from Reviewed TypicalPacks. Suggested; Confirmed and Admin values are never overwritten. Water-like liquids get an explicit 1 g/ml (source Default).");
+deriveUnitWeights.Options.Add(mnTarget);
+deriveUnitWeights.Options.Add(uwTop);
+deriveUnitWeights.Options.Add(uwDry);
+deriveUnitWeights.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).DeriveUnitWeightsAsync(parse.GetValue(mnTarget), parse.GetValue(uwTop), parse.GetValue(uwDry), ct));
+root.Subcommands.Add(deriveUnitWeights);
+
+var nmOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/nutrition-mappings.json under the repository root." };
+var exportNutritionMappings = new Command("export-nutrition-mappings", "Write the Confirmed and Admin product-to-food mappings, densities and unit weights to a deterministic JSON file keyed by Product.ExternalId (foods by source code and source food id; no reviewer ids). --dry-run prints the counts only.");
+exportNutritionMappings.Options.Add(mnTarget);
+exportNutritionMappings.Options.Add(nmOut);
+exportNutritionMappings.Options.Add(mnDry);
+exportNutritionMappings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportNutritionMappingsAsync(parse.GetValue(mnTarget), parse.GetValue(nmOut), parse.GetValue(mnDry), ct));
+root.Subcommands.Add(exportNutritionMappings);
+
+var nmIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/nutrition-mappings.json under the repository root." };
+var importNutritionMappings = new Command("import-nutrition-mappings", "Apply a nutrition mappings file (idempotent). Products match by ExternalId and foods by source code + source food id (unknown ones are reported, never created). A Confirmed/Admin value that differs is a conflict and is kept. Writes no AuditLog rows.");
+importNutritionMappings.Options.Add(mnTarget);
+importNutritionMappings.Options.Add(nmIn);
+importNutritionMappings.Options.Add(mnDry);
+importNutritionMappings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportNutritionMappingsAsync(parse.GetValue(mnTarget), parse.GetValue(nmIn), parse.GetValue(mnDry), ct));
+root.Subcommands.Add(importNutritionMappings);
 
 // ------------------------------------------------------------------ seed (e2e profile)
 var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };
