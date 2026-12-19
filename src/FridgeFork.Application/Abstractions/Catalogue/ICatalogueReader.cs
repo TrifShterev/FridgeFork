@@ -93,7 +93,41 @@ public sealed record CatalogueRecipeRow(
     /// reader does not project it (the feed then sends <c>updatedAt</c> null).
     /// </summary>
     public DateTime? UpdatedAt { get; init; }
+
+    /// <summary>
+    /// The recipe's <c>RecipeNutrition</c> row reduced to what recipe cards need (nutrition plan section 7.1, "loaded at
+    /// warm-up"), or null when the recipe has no row, or its status is <c>Unavailable</c> and it is not
+    /// <c>HiddenByAdmin</c> (both mean "no card value"; a hidden Unavailable row is projected so the hide survives
+    /// in-process patches). Both
+    /// <see cref="ICatalogueReader.ReadAllAsync"/> and <see cref="ICatalogueReader.ReadRecipesAsync"/> project it, in the
+    /// same pass (a left join, no query per recipe). Defaults to null, so a reader that does not project it yet shows no
+    /// card values.
+    /// </summary>
+    public CatalogueNutritionRow? Nutrition { get; init; }
 }
+
+/// <summary>
+/// The card part of a <c>RecipeNutrition</c> row: whole-recipe values at <paramref name="BaseServings"/> (the row's
+/// snapshot); the index divides them per serving. Projected for High, Medium and Low rows, and for Unavailable rows only
+/// when they are <c>HiddenByAdmin</c>.
+/// </summary>
+/// <param name="Status"><c>RecipeNutrition.Status</c>.</param>
+/// <param name="EnergyKcal"><c>EnergyKcal</c> (whole recipe).</param>
+/// <param name="ProteinG"><c>ProteinG</c> (whole recipe).</param>
+/// <param name="CarbohydrateG"><c>CarbohydrateG</c> (whole recipe).</param>
+/// <param name="FatG"><c>FatG</c> (whole recipe).</param>
+/// <param name="BaseServings"><c>RecipeNutrition.BaseServings</c>.</param>
+/// <param name="NeedsReview"><c>NeedsReview</c>.</param>
+/// <param name="HiddenByAdmin"><c>HiddenByAdmin</c>.</param>
+public sealed record CatalogueNutritionRow(
+    Domain.Nutrition.NutritionStatus Status,
+    decimal? EnergyKcal,
+    decimal? ProteinG,
+    decimal? CarbohydrateG,
+    decimal? FatG,
+    int BaseServings,
+    bool NeedsReview,
+    bool HiddenByAdmin);
 
 /// <summary>An ingredient line reduced to what matching needs.</summary>
 /// <param name="ProductId"><see cref="RecipeIngredient.ProductId"/>.</param>

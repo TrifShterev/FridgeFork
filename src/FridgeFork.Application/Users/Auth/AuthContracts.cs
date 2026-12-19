@@ -83,7 +83,8 @@ public sealed record CurrentUserDto(
         PlanLimitsOptions limits,
         MyFridge.Scans.SnapFridgeOptions? snapFridge = null,
         ShoppingBasket.ShoppingBasketOptions? shoppingBasket = null,
-        bool? smartBasketEnabled = null)
+        bool? smartBasketEnabled = null,
+        bool nutritionEnabled = false)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
@@ -96,7 +97,7 @@ public sealed record CurrentUserDto(
             account.TwoFactorEnabled,
             level,
             account.ProExpiresAt,
-            Users.Capabilities.For(account, limits, snapFridge, shoppingBasket, smartBasketEnabled),
+            Users.Capabilities.For(account, limits, snapFridge, shoppingBasket, smartBasketEnabled, nutritionEnabled),
             account.CommentEmails,
             account.EmailConfirmed,
             AvatarDto.From(account),
@@ -324,7 +325,7 @@ public sealed class AuthSessionIssuer(
             activity.Touch(issued.FamilyId, now);
         }
 
-        return Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken));
+        return Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken), await features.NutritionForAsync(user, cancellationToken));
     }
 
     /// <summary>Rotates <paramref name="current"/>; null when another request rotated it first.</summary>
@@ -334,13 +335,13 @@ public sealed class AuthSessionIssuer(
         ArgumentNullException.ThrowIfNull(current);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var issued = await refreshTokens.RotateAsync(current, now + RefreshLifetime(user), cancellationToken);
-        return issued is null ? null : Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken));
+        return issued is null ? null : Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken), await features.NutritionForAsync(user, cancellationToken));
     }
 
     private TimeSpan RefreshLifetime(UserAccount user) =>
         user.IsInRole(Roles.Admin) ? settings.AdminRefreshTokenLifetime : settings.RefreshTokenLifetime;
 
-    private AuthResult<SessionResponse> Complete(UserAccount user, IssuedRefreshToken issued, bool? smartBasketEnabled)
+    private AuthResult<SessionResponse> Complete(UserAccount user, IssuedRefreshToken issued, bool? smartBasketEnabled, bool nutritionEnabled)
     {
         var isAdmin = user.IsInRole(Roles.Admin);
 
@@ -349,7 +350,7 @@ public sealed class AuthSessionIssuer(
             access.Token,
             new DateTimeOffset(access.ExpiresAt, TimeSpan.Zero),
             isAdmin ? (int)settings.AdminIdleTimeout.TotalMinutes : null,
-            CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, smartBasketEnabled));
+            CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, smartBasketEnabled, nutritionEnabled));
         return AuthResult<SessionResponse>.Ok(session, new RefreshCookie(issued.Token, new DateTimeOffset(issued.ExpiresAt, TimeSpan.Zero)));
     }
 }

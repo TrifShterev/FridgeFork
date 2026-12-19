@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.Ratings;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
@@ -97,6 +98,14 @@ public sealed class GetRecipeQueryValidator : AbstractValidator<GetRecipeQuery>
 /// True when the recipe is a colleague's approved <c>private</c> recipe, shown because the caller and its author belong to
 /// the same company. It is not in search or suggestions, has no rating and no comments; show a "Company recipe" tag.
 /// </param>
+/// <param name="Nutrition">
+/// Calories and macronutrients (nutrition plan section 9), or null when there is nothing to show: the <c>nutrition</c>
+/// feature is off for the caller, the recipe has no calculated values or its status is Unavailable ("Nutrition not
+/// available yet"), or the values wait for an Admin review / were hidden by an Admin. Admin and above also get those last
+/// values, flagged with <c>needsReview</c> / <c>hiddenByAdmin</c>. <c>perServing</c> never changes with <c>servings</c>;
+/// <c>wholeRecipe</c> is for <c>servings</c>. <c>jsonLd</c> is the Recipe JSON-LD <c>nutrition</c> block (status High and
+/// <c>isIndexable</c> only).
+/// </param>
 public sealed record RecipeDetailDto(
     Guid Id,
     string Slug,
@@ -128,7 +137,8 @@ public sealed record RecipeDetailDto(
     string? ImageUrl = null,
     ImageCreditDto? ImageCredit = null,
     RecipeRatingDto? Rating = null,
-    bool IsCompanyShared = false);
+    bool IsCompanyShared = false,
+    RecipeNutritionDto? Nutrition = null);
 
 /// <summary>The credit line of a recipe photo.</summary>
 /// <param name="Name">The source's name, e.g. "FoodiesFeed".</param>
@@ -181,7 +191,8 @@ public sealed class GetRecipeHandler(
     RecipeRatingCache? ratings = null,
     IRecipeRatingStore? ratingStore = null,
     ICompanyDirectory? companies = null,
-    RecipeCommentCountCache? comments = null)
+    RecipeCommentCountCache? comments = null,
+    NutritionAccess? nutrition = null)
 {
     /// <summary>Returns the page, or null when the recipe does not exist or the caller may not see it.</summary>
     public async Task<RecipeDetailDto?> HandleAsync(GetRecipeQuery query, Language language, CancellationToken cancellationToken)
@@ -232,6 +243,11 @@ public sealed class GetRecipeHandler(
         var rating = await RatingOfAsync(record, isMine, cancellationToken);
         var imageUrl = MediaKeys.PublicPathOrNull(record.ImageKey);
         var isListed = RecipeVisibility.IsListed(record.Origin, record.Visibility, record.Statuses);
+        var isIndexable = RecipeIndexing.IsIndexable(isListed, record.ContentSource);
+        var showNutrition = nutrition is not null && await nutrition.IsShownAsync(cancellationToken);
+        var nutritionDto = showNutrition
+            ? NutritionDisplay.ForRecipePage(record.Nutrition, servings, NameOf(text, text.Lang), isIndexable, nutrition!.SeesHidden)
+            : null;
         return new RecipeDetailDto(
             record.Id,
             record.Slug,
@@ -257,14 +273,24 @@ public sealed class GetRecipeHandler(
             isMine,
             isListed ? comments?.Get(record.Id) ?? 0 : 0,
             Utc.From(record.UpdatedAt),
-            RecipeIndexing.IsIndexable(isListed, record.ContentSource),
+            isIndexable,
             record.ContentSource,
-            RelatedOf(record, text.Lang),
+            RelatedOf(record, text.Lang, showNutrition),
             imageUrl,
             imageUrl is null ? null : CreditOf(record.ImageAttribution, record.ImageSourceUrl),
             rating,
-            isCompanyShared);
+            isCompanyShared,
+            nutritionDto);
     }
+
+    /// <summary>
+    /// The name of an excluded line for the nutrition note: the line's product name in the served language (by position,
+    /// else by product), else the index's name for the product, else empty.
+    /// </summary>
+    private Func<int, Guid, string> NameOf(RecipeDetailText text, Language language) => (position, productId) =>
+        text.Ingredients.FirstOrDefault(i => i.Position == position && i.ProductId == productId)?.ProductName
+        ?? text.Ingredients.FirstOrDefault(i => i.ProductId == productId)?.ProductName
+        ?? (index.Snapshot?.Products.TryGetValue(productId, out var product) == true ? product.NameIn(language) : string.Empty);
 
     /// <summary>
     /// True when the signed-in caller and the author of this approved <b>Private</b> user recipe belong to the same
@@ -320,10 +346,10 @@ public sealed class GetRecipeHandler(
     /// Up to <see cref="RelatedRecipes.Count"/> related indexable recipes shown in <paramref name="language"/>, as cards
     /// (<see cref="RelatedRecipes.For"/>); empty when the index is not loaded (never throws).
     /// </summary>
-    private IReadOnlyList<RecipeCardDto> RelatedOf(RecipeDetailRecord record, Language language) =>
+    private IReadOnlyList<RecipeCardDto> RelatedOf(RecipeDetailRecord record, Language language, bool withNutrition) =>
         index.Snapshot is { } data
             ? [.. RelatedRecipes.For(data, record.Id, record.Cuisine, record.Course, language)
-                .Select(r => RecipeCards.Plain(r, language, ratings, comments))]
+                .Select(r => RecipeCards.Plain(r, language, ratings, comments, withNutrition))]
             : [];
 
     /// <summary>The recipe's diet codes from the index snapshot; empty when not indexed or not loaded (never throws).</summary>

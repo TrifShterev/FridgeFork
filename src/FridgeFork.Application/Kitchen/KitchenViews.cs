@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.Suggestions;
@@ -54,7 +55,8 @@ public sealed class KitchenViewLoader(
     IOwnRecipeCardReader ownRecipes,
     RecipeRatingCache? ratings = null,
     RecipeCommentCountCache? comments = null,
-    IUserFridgeStore? fridge = null)
+    IUserFridgeStore? fridge = null,
+    NutritionAccess? nutrition = null)
 {
     /// <summary>
     /// 404 unless every recipe can be shown as a card: listed in the catalogue index, or the caller's own approved recipe
@@ -128,7 +130,8 @@ public sealed class KitchenViewLoader(
             fridgeProducts = (await fridge.ListAsync(userId, cancellationToken)).Select(i => i.ProductId).ToHashSet();
         }
 
-        return new KitchenViews(data, language, saved, custom, own, ratings, comments, fridgeProducts);
+        var withNutrition = nutrition is not null && await nutrition.IsShownAsync(cancellationToken);
+        return new KitchenViews(data, language, saved, custom, own, ratings, comments, fridgeProducts) { WithNutrition = withNutrition };
     }
 }
 
@@ -165,6 +168,9 @@ internal sealed class KitchenViews
         CustomById = customMenus.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First());
     }
 
+    /// <summary>The <c>nutrition</c> feature is on for the caller: index cards carry the nutrition badge.</summary>
+    public bool WithNutrition { get; init; }
+
     public CatalogueData Data { get; }
 
     public Language Language { get; }
@@ -186,7 +192,7 @@ internal sealed class KitchenViews
         if (!_cards.TryGetValue(recipeId, out var card))
         {
             card = Data.RecipesById.TryGetValue(recipeId, out var recipe)
-                ? RecipeCards.Plain(recipe, Language, _ratings, _comments)
+                ? RecipeCards.Plain(recipe, Language, _ratings, _comments, WithNutrition)
                 : _ownCards.GetValueOrDefault(recipeId);
             _cards[recipeId] = card;
         }

@@ -38,7 +38,78 @@ internal static class AdminNutritionEndpoints
 
         MapReads(nutrition);
         MapActions(nutrition);
+        MapRecipes(nutrition);
         return v1;
+    }
+
+    private static void MapRecipes(RouteGroupBuilder nutrition)
+    {
+        nutrition.MapGet("/recipes/{id:guid}", async Task<Results<Ok<AdminRecipeNutritionResponse>, ValidationProblem>> (
+                Guid id,
+                [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
+                GetAdminRecipeNutritionHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var language = EnumParameter.Parse<Language>(lang, "lang", errors);
+                if (EnumParameter.Problem(context, errors, ("lang", typeof(Language))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                var query = new RecipeNutritionAdminQuery(id, language ?? context.GetRequestLanguage());
+                if (await ValidationFilter<RecipeNutritionAdminQuery>.CheckAsync(context, query) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(query, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetAdminRecipeNutrition")
+            .WithSummary("A recipe's stored nutrition, hidden values included (Admin)")
+            .WithDescription(
+                "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a " +
+                "plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same " +
+                "shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); " +
+                "excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no " +
+                "result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the " +
+                "values once the `nutrition` feature is on. Not behind the feature switch. 404 unknown recipe.");
+
+        nutrition.MapPut("/recipes/{id:guid}/hidden", async Task<Results<Ok<AdminRecipeNutritionResponse>, ValidationProblem>> (
+                Guid id,
+                [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
+                SetRecipeNutritionHiddenRequest body,
+                SetRecipeNutritionHiddenHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var language = EnumParameter.Parse<Language>(lang, "lang", errors);
+                if (EnumParameter.Problem(context, errors, ("lang", typeof(Language))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                var command = new SetRecipeNutritionHiddenCommand(id, language ?? context.GetRequestLanguage(), body);
+                if (await ValidationFilter<SetRecipeNutritionHiddenCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SetRecipeNutritionHidden")
+            .WithSummary("Hide or show a recipe's nutrition for the public (Admin)")
+            .WithDescription(
+                "`hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone " +
+                "below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay " +
+                "hidden until a recalculation clears it). Recalculations never change the flag. Audited " +
+                "(`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's " +
+                "nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.");
     }
 
     private static void MapReads(RouteGroupBuilder nutrition)

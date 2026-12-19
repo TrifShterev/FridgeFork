@@ -6,6 +6,7 @@ using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Ratings;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
@@ -454,7 +455,8 @@ public sealed class GetDashboardHandler(
     PlanLimitsOptions limits,
     RecipeRatingCache? ratings = null,
     RecipeCommentCountCache? comments = null,
-    IUserFridgeStore? fridge = null)
+    IUserFridgeStore? fridge = null,
+    NutritionAccess? nutrition = null)
 {
     public async Task<DashboardResponse> HandleAsync(Language language, CancellationToken cancellationToken)
     {
@@ -463,6 +465,7 @@ public sealed class GetDashboardHandler(
         var saved = await store.ListAsync(userId, cancellationToken);
         var hidden = await store.HiddenCountAsync(userId, cancellationToken);
         var tier = limits.For(level);
+        var withNutrition = nutrition is not null && await nutrition.IsShownAsync(cancellationToken);
 
         // Every saved recipe the index does not hold is looked up (once): own approved recipes and company-shared ones.
         var ownIds = saved.Recipes.Select(r => r.RecipeId)
@@ -518,7 +521,7 @@ public sealed class GetDashboardHandler(
 
         RecipeCardDto? Card(Guid recipeId) =>
             data.RecipesById.TryGetValue(recipeId, out var recipe)
-                ? RecipeCards.Plain(recipe, language, ratings, comments)
+                ? RecipeCards.Plain(recipe, language, ratings, comments, withNutrition)
                 : own.GetValueOrDefault(recipeId);
     }
 }

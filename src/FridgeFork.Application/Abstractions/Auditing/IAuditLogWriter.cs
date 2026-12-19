@@ -309,6 +309,13 @@ public static class AuditActions
     /// </summary>
     public const string NutritionProductReviewed = "nutrition.product-reviewed";
 
+    /// <summary>
+    /// An admin hid or showed a recipe's nutrition for the public (target: Recipe / id; details: <c>hidden</c>,
+    /// <c>hiddenBefore</c>, the stored <c>status</c>, <c>needsReview</c>, <c>energyKcal</c> and <c>calcVersion</c>). Written
+    /// also when the flag already had that value.
+    /// </summary>
+    public const string NutritionRecipeHidden = "nutrition.recipe-hidden";
+
     // ---------------------------------------------------------------- Feature switches (Admin). The family filters as "features".
 
     /// <summary>An admin saved a feature's global switch (target: FeatureSwitch / key; details: key, enabled and enabledBefore, sourceBefore).</summary>

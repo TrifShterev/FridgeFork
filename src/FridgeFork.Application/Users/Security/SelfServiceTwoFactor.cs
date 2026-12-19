@@ -315,7 +315,7 @@ public sealed class DisableTwoFactorHandler(
 
         var updated = await accounts.FindByIdAsync(user.Id, cancellationToken) ?? user with { TwoFactorEnabled = false };
         return AuthResult<CurrentUserDto>.Ok(
-            CurrentUserDto.From(updated, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(updated, cancellationToken)));
+            CurrentUserDto.From(updated, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(updated, cancellationToken), await features.NutritionForAsync(updated, cancellationToken)));
     }
 }
 

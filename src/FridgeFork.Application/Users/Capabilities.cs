@@ -95,6 +95,13 @@ public enum RecipePrintRule
 /// has the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company
 /// members and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.
 /// </param>
+/// <param name="CanSeeNutrition">
+/// Public nutrition (calories and macros on the recipe page, the card badge, the JSON-LD block) is switched on <b>for this
+/// caller</b>: the <c>nutrition</c> feature switch (their active company's override, else the global switch an Admin saved,
+/// else <c>Nutrition:Enabled</c>, off until launch). Every plan alike (guests too, through the null/present
+/// <c>nutrition</c> fields). Independent of <paramref name="CanReviewNutrition"/>. The responses already leave nutrition
+/// out while it is false; use this flag only to hide nutrition-related UI (e.g. "How we calculate").
+/// </param>
 public sealed record CapabilitiesDto(
     bool CanSpinMenus,
     bool CanSpinRecipes,
@@ -133,7 +140,8 @@ public sealed record CapabilitiesDto(
     bool SmartBasketEnabled,
     bool CanManageAi,
     bool CanReviewNutrition,
-    bool HasBusinessPlan = false);
+    bool HasBusinessPlan = false,
+    bool CanSeeNutrition = false);
 
 /// <summary>
 /// The capability matrix, the single source of truth (docs/implementation-plan.md, "Roles &amp; Pro"). Each level
@@ -153,7 +161,7 @@ public static class Capabilities
     /// <summary>
     /// The capabilities of <paramref name="level"/>. <paramref name="emailConfirmed"/>: the account's e-mail is confirmed
     /// (writing recipes needs it). Every signed-in caller passes the account's real value
-    /// (<see cref="For(Abstractions.Auth.UserAccount, PlanLimitsOptions, SnapFridgeOptions, ShoppingBasketOptions, bool?)"/>).
+    /// (<see cref="For(Abstractions.Auth.UserAccount, PlanLimitsOptions, SnapFridgeOptions, ShoppingBasketOptions, bool?, bool)"/>).
     /// <paramref name="smartBasketEnabled"/>: the caller's effective Smart Shopping Basket switch
     /// (<see cref="Features.IFeatureAvailability"/>); when null, <paramref name="shoppingBasket"/>'s <c>Enabled</c> is used.
     /// </summary>
@@ -163,8 +171,9 @@ public static class Capabilities
         bool emailConfirmed = true,
         SnapFridgeOptions? snapFridge = null,
         ShoppingBasketOptions? shoppingBasket = null,
-        bool? smartBasketEnabled = null) =>
-        For(EffectivePlan.Of(level), limits, emailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled);
+        bool? smartBasketEnabled = null,
+        bool nutritionEnabled = false) =>
+        For(EffectivePlan.Of(level), limits, emailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled, nutritionEnabled);
 
     /// <summary>
     /// The capabilities of an effective plan (<see cref="EffectivePlan"/>): the limits are <see cref="PlanLimitsOptions.For(EffectivePlan)"/>
@@ -177,7 +186,8 @@ public static class Capabilities
         bool emailConfirmed = true,
         SnapFridgeOptions? snapFridge = null,
         ShoppingBasketOptions? shoppingBasket = null,
-        bool? smartBasketEnabled = null)
+        bool? smartBasketEnabled = null,
+        bool nutritionEnabled = false)
     {
         ArgumentNullException.ThrowIfNull(plan);
         var level = plan.Level;
@@ -224,7 +234,8 @@ public static class Capabilities
             SmartBasketEnabled: basketOn,
             CanManageAi: level >= RoleLevel.SuperAdmin,
             CanReviewNutrition: level >= RoleLevel.Admin,
-            HasBusinessPlan: plan.IsBusiness);
+            HasBusinessPlan: plan.IsBusiness,
+            CanSeeNutrition: nutritionEnabled);
     }
 
     /// <summary>
@@ -239,12 +250,13 @@ public static class Capabilities
         PlanLimitsOptions limits,
         SnapFridgeOptions? snapFridge = null,
         ShoppingBasketOptions? shoppingBasket = null,
-        bool? smartBasketEnabled = null)
+        bool? smartBasketEnabled = null,
+        bool nutritionEnabled = false)
     {
         ArgumentNullException.ThrowIfNull(account);
         ArgumentNullException.ThrowIfNull(limits);
         var companyAdmin = account.IsCompanyAdmin && account.OrganizationActive;
-        return For(EffectivePlan.For(account), limits, account.EmailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled) with
+        return For(EffectivePlan.For(account), limits, account.EmailConfirmed, snapFridge, shoppingBasket, smartBasketEnabled, nutritionEnabled) with
         {
             CanManageCompanyUsers = companyAdmin,
             CanModerateCompanyRecipes = companyAdmin,

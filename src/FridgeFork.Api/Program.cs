@@ -6,6 +6,7 @@ using FridgeFork.Api.Billing;
 using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
 using FridgeFork.Api.Http;
+using FridgeFork.Api.Nutrition;
 using FridgeFork.Api.Middleware;
 using FridgeFork.Api.Ratings;
 using FridgeFork.Api.RecipeImages;
@@ -17,6 +18,7 @@ using FridgeFork.Application.Common;
 using FridgeFork.Application.Contact;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.ShoppingBasket;
 using FridgeFork.Application.ShoppingList;
 using FridgeFork.Application.Site;
@@ -191,6 +193,14 @@ try
         provider.GetRequiredService<IConfiguration>().GetSection(ShoppingBasketOptions.SectionName).Get<ShoppingBasketOptions>()
         ?? new ShoppingBasketOptions());
 
+    // Nutrition:* (Enabled false = the fallback of the "nutrition" feature switch, so public nutrition ships off;
+    // RecalcEnabled true (Testing false), RecalcIntervalSeconds 30, RecalcBatchSize 500, RecalcInitialDelaySeconds 30,
+    // RecalcMaxBackoffMinutes 60), read lazily so test hosts can override it. Feeds IFeatureAvailability, NutritionAccess and
+    // NutritionRecalcWorker. No database access here.
+    builder.Services.AddSingleton(provider =>
+        provider.GetRequiredService<IConfiguration>().GetSection(NutritionOptions.SectionName).Get<NutritionOptions>()
+        ?? new NutritionOptions());
+
     // UserRecipes:DailyLimit (default 5 submissions in any 24 hours; appsettings.Testing.json raises it for the E2E story),
     // read lazily so test hosts can override it.
     builder.Services.AddSingleton(provider =>
@@ -314,6 +324,11 @@ try
     // The public comment count per recipe (RecipeCommentCountCache, registered by AddApplication()) for cards and the recipe
     // page, loaded after start-up and reloaded every 10 minutes once AddPersistence() provides IRecipeCommentCountReader.
     builder.Services.AddHostedService<RecipeCommentCountWorker>();
+
+    // ---------------------------------------------------------------- Nutrition recalculation
+    // Every 30 s: stale RecipeNutrition rows, older calculation versions and recipes without a row are recalculated and
+    // patched into the catalogue index (Nutrition:Recalc*; off in Testing). First tick after 30 s, never at start-up.
+    builder.Services.AddHostedService<NutritionRecalcWorker>();
 
     // ---------------------------------------------------------------- SnapMyFridge retention
     // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.

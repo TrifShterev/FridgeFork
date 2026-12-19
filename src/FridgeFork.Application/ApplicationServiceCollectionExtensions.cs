@@ -25,6 +25,7 @@ using FridgeFork.Application.Features;
 using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Products.Matching;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Ratings;
@@ -94,7 +95,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped(sp => new GetFeaturedRecipesHandler(
             sp.GetRequiredService<CatalogueIndex>(),
             ratings: sp.GetRequiredService<RecipeRatingCache>(),
-            comments: sp.GetRequiredService<RecipeCommentCountCache>()));
+            comments: sp.GetRequiredService<RecipeCommentCountCache>(),
+            nutrition: sp.GetService<NutritionAccess>()));
         // SEO feeds (sitemap feed, hubs, facets): indexable recipes only, from the index.
         services.TryAddScoped<GetSitemapFeedHandler>();
         services.TryAddScoped<BrowseRecipesHandler>();
@@ -630,6 +632,20 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SaveNutritionUnitWeightCommand>, SaveNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<DeleteNutritionUnitWeightCommand>, DeleteNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<ConfirmNutritionBulkRequest>, ConfirmNutritionBulkRequestValidator>();
+
+        // Nutrition, N3: the shared recalculation (worker + recipe write handlers; INutritionInputReader and
+        // IRecipeNutritionStore come from AddPersistence()), the per-request public switch (feature "nutrition", off by
+        // default: Nutrition:Enabled) and Admin → Nutrition per recipe (IRecipeNutritionAdminStore from AddPersistence(),
+        // optional until then: 503). Nothing here touches the database at start-up.
+        services.TryAddSingleton(new NutritionOptions());
+        services.TryAddSingleton<NutritionRecalcQueue>();
+        services.TryAddScoped<NutritionRecalculator>();
+        services.TryAddScoped<NutritionAccess>();
+        services.TryAddScoped<GetAdminRecipeNutritionHandler>();
+        services.TryAddScoped<SetRecipeNutritionHiddenHandler>();
+        services.TryAddSingleton<IValidator<RecipeNutritionAdminQuery>, RecipeNutritionAdminQueryValidator>();
+        services.TryAddSingleton<IValidator<SetRecipeNutritionHiddenRequest>, SetRecipeNutritionHiddenRequestValidator>();
+        services.TryAddSingleton<IValidator<SetRecipeNutritionHiddenCommand>, SetRecipeNutritionHiddenCommandValidator>();
 
         // SuperAdmin → AI Management (/admin/ai). The ports come from elsewhere: IAiConfigStore, IAiUsageReader and
         // IAiModelTestStore from AddPersistence(); IAiRouteProvider, IAiModelDiscovery and IAiModelTester from AddAi();

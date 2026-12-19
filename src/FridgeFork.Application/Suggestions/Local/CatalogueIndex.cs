@@ -138,6 +138,88 @@ public sealed class CatalogueIndex(TimeProvider timeProvider)
             _data = new CatalogueData(new Dictionary<Guid, CatalogueRecipeRow>(current.RecipeRows), products, timeProvider.GetUtcNow());
         }
     }
+
+    /// <summary>
+    /// Applies stored nutrition recalculations in place (nutrition plan section 5.5: "patches <c>CatalogueIndex</c> in
+    /// memory"): no database read and no rebuild of the index version, only the recipe's row and its
+    /// <see cref="IndexedRecipe.Nutrition"/> are swapped. The Admin hide already held for a recipe is kept. Recipes the index
+    /// does not hold are ignored (not public, or no load yet: the next load reads the stored values). Returns how many
+    /// recipes were patched.
+    /// </summary>
+    public int ApplyNutrition(IReadOnlyCollection<RecipeNutritionPatch> patches)
+    {
+        ArgumentNullException.ThrowIfNull(patches);
+        if (patches.Count == 0)
+        {
+            return 0;
+        }
+
+        var patched = 0;
+        lock (_writeLock)
+        {
+            var current = _data;
+            if (current is null)
+            {
+                return 0;
+            }
+
+            foreach (var patch in patches)
+            {
+                if (!current.RecipeRows.TryGetValue(patch.RecipeId, out var row))
+                {
+                    continue;
+                }
+
+                var nutrition = patch.ToRow(row.Nutrition?.HiddenByAdmin ?? false);
+                current.ReplaceRecipeRow(row with { Nutrition = nutrition });
+                if (current.RecipesById.TryGetValue(patch.RecipeId, out var indexed))
+                {
+                    indexed.Nutrition = RecipeCardNutrition.From(nutrition);
+                    patched++;
+                }
+            }
+        }
+
+        return patched;
+    }
+
+    /// <summary>
+    /// Sets or clears the Admin hide of one recipe's nutrition in place (after <c>PUT /admin/nutrition/recipes/{id}/hidden</c>),
+    /// keeping its values. Ignored when the index does not hold the recipe (the next load reads the stored flag). Returns true
+    /// when a listed recipe was patched.
+    /// </summary>
+    public bool ApplyNutritionHidden(Guid recipeId, bool hidden)
+    {
+        lock (_writeLock)
+        {
+            var current = _data;
+            if (current is null || !current.RecipeRows.TryGetValue(recipeId, out var row))
+            {
+                return false;
+            }
+
+            // No card row means Unavailable (or not calculated): a hide still has to be remembered, so a later
+            // recalculation patch to High or Medium does not show what the Admin hid.
+            var nutrition = row.Nutrition
+                ?? (hidden
+                    ? new CatalogueNutritionRow(Domain.Nutrition.NutritionStatus.Unavailable, null, null, null, null, row.BaseServings, false, false)
+                    : null);
+            if (nutrition is null || nutrition.HiddenByAdmin == hidden)
+            {
+                return false;
+            }
+
+            var changed = nutrition with { HiddenByAdmin = hidden };
+            current.ReplaceRecipeRow(row with { Nutrition = changed });
+            if (current.RecipesById.TryGetValue(recipeId, out var indexed))
+            {
+                indexed.Nutrition = RecipeCardNutrition.From(changed);
+                return true;
+            }
+
+            return false;
+        }
+    }
 }
 
 /// <summary>

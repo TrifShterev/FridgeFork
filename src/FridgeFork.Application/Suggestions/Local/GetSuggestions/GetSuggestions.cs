@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Spins;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
@@ -86,7 +87,8 @@ public sealed class SuggestionsRequestValidator : AbstractValidator<SuggestionsR
 public sealed class GetSuggestionsHandler(
     [FromKeyedServices(SuggestionEngineKeys.Local)] ISuggestionEngine engine,
     ICurrentUser caller,
-    SpinCharger spins)
+    SpinCharger spins,
+    NutritionAccess? nutrition = null)
 {
     public async Task<SuggestionsResponse> HandleAsync(SuggestionsRequest request, Language language, CancellationToken cancellationToken)
     {
@@ -104,6 +106,7 @@ public sealed class GetSuggestionsHandler(
             Diets = DietCodes.ToFlags(request.Diets),
             RecipeRound = request.RecipeRound,
             MenuRound = request.MenuRound,
+            WithNutrition = nutrition is not null && await nutrition.IsShownAsync(cancellationToken),
         };
         return await engine.SuggestAsync(query, cancellationToken);
     }

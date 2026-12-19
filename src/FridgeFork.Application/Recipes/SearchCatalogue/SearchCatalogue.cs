@@ -4,6 +4,7 @@ using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Ratings;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Users;
@@ -76,9 +77,19 @@ public sealed class SearchCatalogueHandler(
     CatalogueIndex index,
     ICurrentUser caller,
     RecipeRatingCache? ratings = null,
-    RecipeCommentCountCache? comments = null)
+    RecipeCommentCountCache? comments = null,
+    NutritionAccess? nutrition = null)
 {
-    public CatalogueSearchResponse Handle(CatalogueSearchRequest request, Language language)
+    /// <summary><see cref="Handle"/> with the nutrition badge when the <c>nutrition</c> feature is on for the caller.</summary>
+    public async Task<CatalogueSearchResponse> HandleAsync(CatalogueSearchRequest request, Language language, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        caller.RequireLevel(RoleLevel.User);
+        return Handle(request, language, nutrition is not null && await nutrition.IsShownAsync(cancellationToken));
+    }
+
+    /// <summary>The search; cards carry the nutrition badge only when <paramref name="withNutrition"/>.</summary>
+    public CatalogueSearchResponse Handle(CatalogueSearchRequest request, Language language, bool withNutrition = false)
     {
         ArgumentNullException.ThrowIfNull(request);
         caller.RequireLevel(RoleLevel.User);
@@ -118,7 +129,7 @@ public sealed class SearchCatalogueHandler(
             .ThenBy(h => h.Recipe.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(h => RecipeCards.Plain(h.Recipe, language, ratings, comments))
+            .Select(h => RecipeCards.Plain(h.Recipe, language, ratings, comments, withNutrition))
             .ToList();
 
         return new CatalogueSearchResponse(items, page, pageSize, hits.Count);

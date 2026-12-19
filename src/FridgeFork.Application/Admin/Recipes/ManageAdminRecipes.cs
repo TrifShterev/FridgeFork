@@ -8,7 +8,9 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Nutrition;
 using FridgeFork.Domain.Recipes;
 
 namespace FridgeFork.Application.Admin.Recipes;
@@ -220,7 +222,12 @@ public sealed class AdminRecipeStateCommandValidator : AbstractValidator<AdminRe
 /// <c>approve</c> (then reviewed by this admin). Course/cuisine given = confirmed. The store audits
 /// <c>recipes.create</c>; the recipe is then added to the catalogue index. Returns the new recipe.
 /// </summary>
-public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
+public sealed class CreateAdminRecipeHandler(
+    IAdminRecipeEditor editor,
+    IAdminRecipeStore store,
+    CatalogueIndexUpdater index,
+    ICurrentUser caller,
+    NutritionRecalculator? nutrition = null)
 {
     public async Task<AdminRecipeResponse> HandleAsync(AdminRecipeWriteRequest request, CancellationToken cancellationToken)
     {
@@ -268,6 +275,10 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
             new AdminRecipeCreate(Slug.FromTitle(bg.Title.Trim()), content, actor, details),
             cancellationToken);
         await index.RefreshAsync([id], cancellationToken);
+        if (nutrition is not null)
+        {
+            await nutrition.TryRecalculateAsync(id, NutritionTrigger.Edit, cancellationToken);
+        }
 
         var created = await store.GetAsync(id, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", id.ToString());
@@ -288,7 +299,12 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 /// <c>recipes.update</c> with the changed fields and each language's status before/after; the catalogue index is
 /// refreshed. Returns the updated recipe.
 /// </summary>
-public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
+public sealed class UpdateAdminRecipeHandler(
+    IAdminRecipeEditor editor,
+    IAdminRecipeStore store,
+    CatalogueIndexUpdater index,
+    ICurrentUser caller,
+    NutritionRecalculator? nutrition = null)
 {
     public async Task<AdminRecipeResponse> HandleAsync(UpdateAdminRecipeCommand command, CancellationToken cancellationToken)
     {
@@ -354,6 +370,10 @@ public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 
         await editor.UpdateAsync(new AdminRecipeUpdate(command.RecipeId, expected, content, actor, details), cancellationToken);
         await index.RefreshAsync([command.RecipeId], cancellationToken);
+        if (nutrition is not null)
+        {
+            await nutrition.TryRecalculateAsync(command.RecipeId, NutritionTrigger.Edit, cancellationToken);
+        }
 
         var updated = await store.GetAsync(command.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());

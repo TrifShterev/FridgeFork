@@ -17515,13 +17515,223 @@
         ]
       }
     },
+    "/api/v1/admin/nutrition/recipes/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A recipe's stored nutrition, hidden values included (Admin)",
+        "description": "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. Not behind the feature switch. 404 unknown recipe.",
+        "operationId": "GetAdminRecipeNutrition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeNutritionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/recipes/{id}/hidden": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Hide or show a recipe's nutrition for the public (Admin)",
+        "description": "`hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay hidden until a recalculation clears it). Recalculations never change the flag. Audited (`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.",
+        "operationId": "SetRecipeNutritionHidden",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRecipeNutritionHiddenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeNutritionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/features/{key}": {
       "get": {
         "tags": [
           "Admin"
         ],
         "summary": "A feature's global switch and company overrides (Admin)",
-        "description": "`key`: `smart-basket` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.",
+        "description": "`key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.",
         "operationId": "GetFeatureSwitch",
         "parameters": [
           {
@@ -21035,6 +21245,124 @@
           }
         },
         "description": "A page of the admin recipe list."
+      },
+      "AdminRecipeNutritionResponse": {
+        "required": [
+          "recipeId",
+          "slug",
+          "isDeleted",
+          "isCalculated",
+          "status",
+          "isShownToPublic",
+          "needsReview",
+          "hiddenByAdmin",
+          "hiddenAt",
+          "hiddenBy",
+          "isStale",
+          "staleSince",
+          "currentVersion",
+          "linesTotal",
+          "linesCalculated",
+          "nutrition"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The recipe slug (link to the recipe page)."
+          },
+          "isDeleted": {
+            "type": "boolean",
+            "description": "The recipe is soft-deleted."
+          },
+          "isCalculated": {
+            "type": "boolean",
+            "description": "False when the recipe has no stored result yet (the worker will calculate it); every field below is then null or false."
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The stored status (`unavailable` included), or null when not calculated.",
+                "$ref": "#/components/schemas/NutritionStatus"
+              }
+            ]
+          },
+          "isShownToPublic": {
+            "type": "boolean",
+            "description": "True when the public would see values while the `nutrition` feature is on: status High, Medium or Low, with an\nenergy value, not NeedsReview and not HiddenByAdmin. Cards also need High or Medium."
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "A plausibility rule fired on the last calculation: hidden from the public until the inputs are fixed."
+          },
+          "hiddenByAdmin": {
+            "type": "boolean",
+            "description": "An Admin hid the values."
+          },
+          "hiddenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When they were hidden (UTC), or null.",
+            "format": "date-time"
+          },
+          "hiddenBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who hid them (user id), or null.",
+            "format": "uuid"
+          },
+          "isStale": {
+            "type": "boolean",
+            "description": "Inputs changed since the last calculation; the worker recalculates it shortly."
+          },
+          "staleSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was marked stale (UTC), or null.",
+            "format": "date-time"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "description": "The calculation rules version now (a lower `nutrition.calcVersion` is recalculated).",
+            "format": "int32"
+          },
+          "linesTotal": {
+            "type": "integer",
+            "description": "Required lines, or 0.",
+            "format": "int32"
+          },
+          "linesCalculated": {
+            "type": "integer",
+            "description": "Required lines calculated or negligible, or 0.",
+            "format": "int32"
+          },
+          "nutrition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The values at the recipe's base servings (same shape as the recipe page; null values when Unavailable; no JSON-LD), or\nnull when not calculated.",
+                "$ref": "#/components/schemas/RecipeNutritionDto"
+              }
+            ]
+          }
+        },
+        "description": "A recipe's stored nutrition as an Admin sees it."
       },
       "AdminRecipeResponse": {
         "required": [
@@ -24625,6 +24953,11 @@
           "hasBusinessPlan": {
             "type": "boolean",
             "description": "The account belongs to an organization with an active Business plan (Business, organization active, not expired): it\nhas the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company\nmembers and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.",
+            "default": false
+          },
+          "canSeeNutrition": {
+            "type": "boolean",
+            "description": "Public nutrition (calories and macros on the recipe page, the card badge, the JSON-LD block) is switched on <b>for this\ncaller</b>: the `nutrition` feature switch (their active company's override, else the global switch an Admin saved,\nelse `Nutrition:Enabled`, off until launch). Every plan alike (guests too, through the null/present\n`nutrition` fields). Independent of CanReviewNutrition. The responses already leave nutrition\nout while it is false; use this flag only to hide nutrition-related UI (e.g. \"How we calculate\").",
             "default": false
           }
         },
@@ -31226,6 +31559,113 @@
         },
         "description": "How one unit of the product converts to grams with the data stored now."
       },
+      "NutritionDisplayValuesDto": {
+        "required": [
+          "energyKcal",
+          "proteinG",
+          "carbohydrateG",
+          "fatG",
+          "fibreG",
+          "sugarsG"
+        ],
+        "type": "object",
+        "properties": {
+          "energyKcal": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Energy, kcal (nearest 10; nearest 5 below 100).",
+            "format": "int32"
+          },
+          "proteinG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Protein.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "carbohydrateG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Available carbohydrate (EU definition, fibre excluded).",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "fatG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fat.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "fibreG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fibre.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "sugarsG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Total sugars.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          }
+        },
+        "description": "Six values rounded for display; each is null when not known (\"—\")."
+      },
+      "NutritionExcludedLineDto": {
+        "required": [
+          "position",
+          "productId",
+          "name",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "The line's position in the recipe (from 1).",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product name in the response language (plain text)."
+          },
+          "reason": {
+            "description": "Why: `noAmount` (\"to taste\", \"for frying\"), `notMapped`, `noMatch`, `foodRetired`,\n`foodEnergyFlagged`, `dishNotConfirmed`, `foodWithoutEnergy`, `noDensity`, `noUnitWeight`, or\n`optional` (optional lines).",
+            "$ref": "#/components/schemas/NutritionExclusionReason"
+          }
+        },
+        "description": "An ingredient line left out of the totals."
+      },
       "NutritionExclusionReason": {
         "enum": [
           "optional",
@@ -31239,7 +31679,8 @@
           "noDensity",
           "noUnitWeight"
         ],
-        "type": "string"
+        "type": "string",
+        "description": "Why a line is not in the totals. Serialised by name (camelCase) in `ExcludedJson`."
       },
       "NutritionFoodDetailDto": {
         "required": [
@@ -31465,6 +31906,83 @@
           }
         },
         "description": "The N2 gate (nutrition plan section 13): enough top products done, and their lines convertible."
+      },
+      "NutritionGramsDto": {
+        "required": [
+          "value",
+          "isBelowHalf"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "Grams: whole from 10 g, 0.5 g steps below; 0.5 when IsBelowHalf.",
+            "format": "double"
+          },
+          "isBelowHalf": {
+            "type": "boolean",
+            "description": "True for a trace above 0 and below 0.5 g: show \"&lt; 0.5 g\", not the value."
+          }
+        },
+        "description": "A gram value rounded for display."
+      },
+      "NutritionJsonLdDto": {
+        "required": [
+          "calories",
+          "proteinContent",
+          "carbohydrateContent",
+          "fatContent",
+          "fiberContent",
+          "sugarContent",
+          "servingSize"
+        ],
+        "type": "object",
+        "properties": {
+          "calories": {
+            "type": "string",
+            "description": "Energy per serving, e.g. \"240 calories\"."
+          },
+          "proteinContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"12 g\"."
+          },
+          "carbohydrateContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"30 g\"."
+          },
+          "fatContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"8.5 g\"."
+          },
+          "fiberContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"4 g\"."
+          },
+          "sugarContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"6 g\"."
+          },
+          "servingSize": {
+            "type": "string",
+            "description": "Always \"1 serving\"."
+          }
+        },
+        "description": "schema.org `NutritionInformation` values as strings (\"240 calories\", \"12 g\"), per serving. A nutrient that is not\nknown, or is below 0.5 g, is null (leave it out)."
       },
       "NutritionLineOutcome": {
         "enum": [
@@ -32388,8 +32906,7 @@
           "medium",
           "high"
         ],
-        "type": "string",
-        "description": "How much a recipe's nutrition can be trusted (plan section 5.4)."
+        "type": "string"
       },
       "NutritionUnitUsageDto": {
         "required": [
@@ -33727,6 +34244,25 @@
             "description": "How many votes the average is from (0 = no badge).",
             "format": "int32",
             "default": 0
+          },
+          "energyKcalPerServing": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The nutrition badge (\"≈ 420 kcal\"): energy per serving of the recipe as written, rounded (nearest 10 kcal, 5 below\n100); it never changes with servings. Null when there is no badge: the `nutrition` feature is off for the caller,\nthe status is Low or Unavailable, the values wait for an Admin review, or the recipe is not in the catalogue index (the\ncaller's own private recipes). From memory, never a query per card.",
+            "format": "int32"
+          },
+          "nutritionStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`high` (plain value) or `medium` (prefix \"≈\" and an \"Estimated\" title) when\n        EnergyKcalPerServing is set; null otherwise.",
+                "$ref": "#/components/schemas/NutritionStatus"
+              }
+            ]
           }
         },
         "description": "A recipe card with its match against the fridge."
@@ -33959,6 +34495,17 @@
             "type": "boolean",
             "description": "True when the recipe is a colleague's approved `private` recipe, shown because the caller and its author belong to\nthe same company. It is not in search or suggestions, has no rating and no comments; show a \"Company recipe\" tag.",
             "default": false
+          },
+          "nutrition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Calories and macronutrients (nutrition plan section 9), or null when there is nothing to show: the `nutrition`\nfeature is off for the caller, the recipe has no calculated values or its status is Unavailable (\"Nutrition not\navailable yet\"), or the values wait for an Admin review / were hidden by an Admin. Admin and above also get those last\nvalues, flagged with `needsReview` / `hiddenByAdmin`. `perServing` never changes with `servings`;\n`wholeRecipe` is for `servings`. `jsonLd` is the Recipe JSON-LD `nutrition` block (status High and\n`isIndexable` only).",
+                "$ref": "#/components/schemas/RecipeNutritionDto"
+              }
+            ]
           }
         },
         "description": "A recipe page."
@@ -34067,6 +34614,117 @@
           }
         },
         "description": "One language of a user recipe."
+      },
+      "RecipeNutritionDto": {
+        "required": [
+          "status",
+          "perServing",
+          "wholeRecipe",
+          "wholeRecipeServings",
+          "per100G",
+          "baseServings",
+          "excludedCount",
+          "excluded",
+          "optionalExcluded",
+          "sources",
+          "calcVersion",
+          "updatedAt",
+          "needsReview",
+          "hiddenByAdmin",
+          "jsonLd"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`high`, `medium` or `low` (`unavailable` only in the Admin view).",
+            "$ref": "#/components/schemas/NutritionStatus"
+          },
+          "perServing": {
+            "description": "One serving of the recipe as written. It never changes with the displayed servings.",
+            "$ref": "#/components/schemas/NutritionDisplayValuesDto"
+          },
+          "wholeRecipe": {
+            "description": "The whole dish for WholeRecipeServings servings (the response's `servings`): exact per serving ×\nservings, then rounded. While the servings stepper waits for its request, the app may show\n`perServing × servings` instead.",
+            "$ref": "#/components/schemas/NutritionDisplayValuesDto"
+          },
+          "wholeRecipeServings": {
+            "type": "integer",
+            "description": "The servings WholeRecipe is for.",
+            "format": "int32"
+          },
+          "per100G": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Per 100 g of the finished dish, or null when the recipe has no measured final weight (disable the \"Per 100 g\" scope with a hint).",
+                "$ref": "#/components/schemas/NutritionDisplayValuesDto"
+              }
+            ]
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "The servings the calculation is for (the recipe's own when it was calculated).",
+            "format": "int32"
+          },
+          "excludedCount": {
+            "type": "integer",
+            "description": "Required lines left out of the totals (can exceed the Excluded list, which is capped).",
+            "format": "int32"
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionExcludedLineDto"
+            },
+            "description": "Required lines left out, with the product name in the response language and the reason: \"Doesn't include: …\"."
+          },
+          "optionalExcluded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionExcludedLineDto"
+            },
+            "description": "Optional lines (never counted): \"Optional ingredients not included\"."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The reference databases used, for the credit line: `fineli` (\"Finnish Institute for Health and Welfare, Fineli\n(CC BY 4.0)\"), `usda-foundation` / `usda-sr` / `usda-fndds` (\"USDA FoodData Central\"), `ncpha`\n(\"НЦОЗА, Българска база данни за състав на храните (09.2021)\"), `admin` (an Admin-entered food with its citation)."
+          },
+          "calcVersion": {
+            "type": "integer",
+            "description": "The calculation rules version.",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the values were calculated (UTC).",
+            "format": "date-time"
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "Admin view only (Admin and above): a plausibility rule fired, so the public does not see these values. Always false for\neveryone else (the object is then absent)."
+          },
+          "hiddenByAdmin": {
+            "type": "boolean",
+            "description": "Admin view only: an Admin hid these values from the public. Always false for everyone else."
+          },
+          "jsonLd": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The schema.org `NutritionInformation` for the page's Recipe JSON-LD (`nutrition`), or null. Present only when\nthe status is `high`, the recipe is indexable (`isIndexable`) and the values are public (plan D9): render it\nas given.",
+                "$ref": "#/components/schemas/NutritionJsonLdDto"
+              }
+            ]
+          }
+        },
+        "description": "A recipe's nutrition on the recipe page (nutrition plan sections 5.4, 7.1 and 9). Every value is rounded for display\n(NutritionRounding): energy to 10 kcal (5 below 100), grams whole from 10 g, 0.5 g steps below, and\n\"&lt; 0.5 g\" as `isBelowHalf`. A null value means \"not known\" (show \"—\"), never 0.\nStatus:high (show the value), medium (show \"≈ value\" and an \"Estimated\" tag) or low\n(recipe page only: \"≈ value · doesn't include: …\" from Excluded). Unavailable recipes have no object\n(show \"Nutrition not available yet\")."
       },
       "RecipePrintRule": {
         "enum": [
@@ -35460,6 +36118,22 @@
           }
         },
         "description": "The body of `PUT /api/v1/admin/features/{key}/organizations/{organizationId}`."
+      },
+      "SetRecipeNutritionHiddenRequest": {
+        "required": [
+          "hidden"
+        ],
+        "type": "object",
+        "properties": {
+          "hidden": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True hides the recipe's values from the public (recipe page, cards, JSON-LD); false shows them again (the status rules still apply). Required."
+          }
+        },
+        "description": "The body of `PUT /api/v1/admin/nutrition/recipes/{id}/hidden`."
       },
       "SetShoppingListItemCheckedRequest": {
         "required": [

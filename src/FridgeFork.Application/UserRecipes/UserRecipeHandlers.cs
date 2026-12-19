@@ -3,10 +3,12 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.UserRecipes;
 using FridgeFork.Application.Admin.Recipes;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Nutrition;
 using FridgeFork.Domain.Recipes;
 
 namespace FridgeFork.Application.UserRecipes;
@@ -31,7 +33,8 @@ public sealed class SubmitUserRecipeHandler(
     ICurrentUser caller,
     IUserAccounts accounts,
     UserRecipesOptions options,
-    TimeProvider time)
+    TimeProvider time,
+    NutritionRecalculator? nutrition = null)
 {
     public async Task<MyRecipeDto> HandleAsync(UserRecipeWriteRequest request, Language responseLanguage, CancellationToken cancellationToken)
     {
@@ -55,6 +58,11 @@ public sealed class SubmitUserRecipeHandler(
 
         var id = await store.CreateAsync(
             new UserRecipeCreate(userId, Slug.FromTitle(request.Title.Trim()), content, request.Visibility), cancellationToken);
+        if (nutrition is not null)
+        {
+            await nutrition.TryRecalculateAsync(id, NutritionTrigger.Edit, cancellationToken);
+        }
+
         var record = await store.GetAsync(id, userId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", id.ToString());
         return UserRecipeWrites.Detail(record, responseLanguage);
@@ -77,7 +85,8 @@ public sealed class UpdateUserRecipeHandler(
     ICurrentUser caller,
     IUserAccounts accounts,
     UserRecipesOptions options,
-    TimeProvider time)
+    TimeProvider time,
+    NutritionRecalculator? nutrition = null)
 {
     public async Task<MyRecipeDto> HandleAsync(UpdateUserRecipeCommand command, Language responseLanguage, CancellationToken cancellationToken)
     {
@@ -115,6 +124,11 @@ public sealed class UpdateUserRecipeHandler(
             : UserRecipeWrites.Content(body, body.Lang, []);
 
         await store.UpdateAsync(new UserRecipeUpdate(command.RecipeId, userId, expected, content, body.Visibility), cancellationToken);
+        if (nutrition is not null)
+        {
+            await nutrition.TryRecalculateAsync(command.RecipeId, NutritionTrigger.Edit, cancellationToken);
+        }
+
         var updated = await store.GetAsync(command.RecipeId, userId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         return UserRecipeWrites.Detail(updated, responseLanguage);

@@ -17,13 +17,22 @@ public static class RecipeCards
     /// requested one when shown, else a shown fallback), <c>coverage</c> 0, <c>matchedCount</c> 0, no used or
     /// missing products. <c>requiredCount</c> is the recipe's distinct required products. The rating badge comes from
     /// <paramref name="ratings"/> and the comment count from <paramref name="comments"/> (both in memory; none when null);
-    /// the diets from the index.
+    /// the diets from the index. <paramref name="nutrition"/>: the <c>nutrition</c> feature is on for the caller, so the card
+    /// carries the nutrition badge when the recipe's values may appear on cards (<see cref="RecipeCardDto.WithNutrition"/>).
     /// </summary>
     public static RecipeCardDto Plain(
         IndexedRecipe recipe,
         Language language,
         RecipeRatingCache? ratings = null,
-        RecipeCommentCountCache? comments = null)
+        RecipeCommentCountCache? comments = null,
+        bool nutrition = false) =>
+        PlainCard(recipe, language, ratings, comments).WithNutrition(recipe, nutrition);
+
+    private static RecipeCardDto PlainCard(
+        IndexedRecipe recipe,
+        Language language,
+        RecipeRatingCache? ratings,
+        RecipeCommentCountCache? comments)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         var served = recipe.ServedLanguage(language);

@@ -13,7 +13,7 @@ namespace FridgeFork.Application.Features;
 public static class FeatureSwitchKeys
 {
     /// <summary>Every switchable key, in a stable order.</summary>
-    public static IReadOnlyList<string> All { get; } = [FeatureKeys.SmartBasket];
+    public static IReadOnlyList<string> All { get; } = [FeatureKeys.SmartBasket, Nutrition.NutritionFeature.Key];
 
     /// <summary>True when <paramref name="key"/> is a switchable feature (exact, case-sensitive).</summary>
     public static bool IsKnown(string? key) => key is not null && All.Contains(key, StringComparer.Ordinal);
@@ -54,7 +54,8 @@ public sealed record FeatureGlobalState(bool Enabled, FeatureSource Source, Date
 /// <item>the override of the caller's organization, while the organization is <b>active</b> (a deactivated company's
 /// override is ignored and its members follow the global switch);</item>
 /// <item>the global switch saved by an Admin;</item>
-/// <item>the configuration fallback (<c>ShoppingBasket:Enabled</c> for <see cref="FeatureKeys.SmartBasket"/>).</item>
+/// <item>the configuration fallback (<c>ShoppingBasket:Enabled</c> for <see cref="FeatureKeys.SmartBasket"/>,
+/// <c>Nutrition:Enabled</c> for <see cref="Nutrition.NutritionFeature.Key"/>).</item>
 /// </list>
 /// Guests and users without a company skip step 1. Plan rules (e.g. Pro and above) are applied by the feature, on top.
 /// Scoped: each value is read at most once per request (at most two small queries per feature); nothing is cached
@@ -77,7 +78,10 @@ public interface IFeatureAvailability
 }
 
 /// <summary>The request-scoped <see cref="IFeatureAvailability"/> over <see cref="IFeatureSwitchStore"/>.</summary>
-public sealed class FeatureAvailability(IFeatureSwitchStore store, ShoppingBasketOptions shoppingBasket) : IFeatureAvailability
+public sealed class FeatureAvailability(
+    IFeatureSwitchStore store,
+    ShoppingBasketOptions shoppingBasket,
+    Nutrition.NutritionOptions? nutrition = null) : IFeatureAvailability
 {
     private readonly Dictionary<string, FeatureGlobalState> _globals = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Key, Guid OrganizationId), bool?> _overrides = [];
@@ -85,6 +89,7 @@ public sealed class FeatureAvailability(IFeatureSwitchStore store, ShoppingBaske
     public bool ConfigurationDefault(string key) => key switch
     {
         FeatureKeys.SmartBasket => shoppingBasket.Enabled,
+        Nutrition.NutritionFeature.Key => nutrition?.Enabled ?? false,
         _ => false,
     };
 
@@ -139,6 +144,17 @@ public static class FeatureAvailabilityExtensions
         return features is null
             ? null
             : await features.IsEnabledForAsync(FeatureKeys.SmartBasket, account.OrganizationId, account.OrganizationActive, cancellationToken);
+    }
+
+    /// <summary>
+    /// Whether public nutrition (the <c>nutrition</c> switch) is on for <paramref name="account"/>: its active organization's
+    /// override, else global, else <c>Nutrition:Enabled</c>; false when no <see cref="IFeatureAvailability"/> is available.
+    /// </summary>
+    public static async Task<bool> NutritionForAsync(this IFeatureAvailability? features, UserAccount account, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+        return features is not null
+            && await features.IsEnabledForAsync(Nutrition.NutritionFeature.Key, account.OrganizationId, account.OrganizationActive, cancellationToken);
     }
 
     /// <summary>The wire mode of an override value (null = inherit).</summary>

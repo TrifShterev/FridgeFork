@@ -53,14 +53,14 @@ public sealed class LocalSuggestionEngine(
         // The cooking-time and diet filters remove candidates before scoring, so recipe picks and menus both respect them.
         var ranked = matching.Rank(data, fridge, query.CookingTime, query.Diets);
         var (recipePicks, hasMoreRecipes) = RecipeRound(ranked, Math.Clamp(query.RecipeRound, 0, SuggestionRules.MaxRound));
-        var recipes = recipePicks.Select(m => ToCard(m, data, query.Language, ratings, comments)).ToList();
+        var recipes = recipePicks.Select(m => ToCard(m, data, query.Language, ratings, comments).WithNutrition(m.Recipe, query.WithNutrition)).ToList();
 
         List<MenuCardDto> menuCards = [];
         var hasMoreMenus = false;
         if (gate == SuggestionGate.RecipesAndMenus)
         {
             var (built, more) = MenuRound(ranked, Math.Clamp(query.MenuRound, 0, SuggestionRules.MaxRound));
-            menuCards = [.. built.Select(m => ToMenuCard(m, data, query.Language, ratings, comments))];
+            menuCards = [.. built.Select(m => ToMenuCard(m, data, query.Language, ratings, comments, query.WithNutrition))];
             hasMoreMenus = more;
         }
 
@@ -151,12 +151,13 @@ public sealed class LocalSuggestionEngine(
         CatalogueData data,
         Language language,
         RecipeRatingCache? ratings,
-        RecipeCommentCountCache? comments) => new(
+        RecipeCommentCountCache? comments,
+        bool nutrition) => new(
         menu.MenuId,
         menu.Cuisine,
-        ToCard(menu.Starter, data, language, ratings, comments),
-        ToCard(menu.Main, data, language, ratings, comments),
-        ToCard(menu.Dessert, data, language, ratings, comments),
+        ToCard(menu.Starter, data, language, ratings, comments).WithNutrition(menu.Starter.Recipe, nutrition),
+        ToCard(menu.Main, data, language, ratings, comments).WithNutrition(menu.Main.Recipe, nutrition),
+        ToCard(menu.Dessert, data, language, ratings, comments).WithNutrition(menu.Dessert.Recipe, nutrition),
         menu.BorrowedCourses,
         menu.TotalMinutes,
         Math.Round(menu.Coverage, 3),

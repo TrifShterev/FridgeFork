@@ -1,3 +1,4 @@
+using FridgeFork.Application.Abstractions.Nutrition;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -96,6 +97,15 @@ public sealed record RecipeDetailRecord(
     /// indexable).
     /// </summary>
     public ContentSource ContentSource { get; init; }
+
+    /// <summary>
+    /// The recipe's stored <c>RecipeNutrition</c> row, projected in the same query (nutrition plan section 7.1: "the reader
+    /// joins the one row"), with <see cref="RecipeNutritionRecord.FinalWeightGrams"/> from the recipe and
+    /// <see cref="RecipeNutritionRecord.SourceCodes"/> as documented there; null when the recipe has no row. The reader
+    /// projects it whatever the status or flags: the handler applies the display rules and the feature switch.
+    /// Defaults to null, so a reader that does not project it yet shows no nutrition.
+    /// </summary>
+    public RecipeNutritionRecord? Nutrition { get; init; }
 }
 
 /// <summary>The texts of one language.</summary>
