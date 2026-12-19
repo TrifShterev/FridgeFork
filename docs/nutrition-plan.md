@@ -8,8 +8,16 @@
 > - Fineli: 4,238 foods loaded; 6 flagged for an energy mismatch above 10 %.
 > - НЦОЗА: the PDF holds **827** codes, not 828. Code 522 is absent from the PDF.
 > - The НЦОЗА carbohydrate check found it is **by difference** (13 of 18 pairs). It is stored as CHO − fibre.
-> - 9 НЦОЗА rows have protein + fat + CHO above 100 g (codes 32, 38, 40, 41, 54, 72, 73, 76, 89). Seven are flagged, and the matcher must not offer flagged foods.
-> - `db/nutrition/ncpha-2021-09.csv` is committed only after a person checks those rows against the PDF.
+> - 9 НЦОЗА rows have protein + fat + CHO above 100 g (codes 32, 38, 40, 41, 54, 72, 73, 76, 89). On 19 Dec 2026 all 9 were checked against PDF pages 6–8: **the CSV matches the PDF in every value**, so the errors are in the source.
+>   - **Excluded (flagged; the matcher never offers them):**
+>     - 72, 73 and 76, the waffles: about 6–11 g over;
+>     - 32 and 38, the Витоша and Закуска biscuits: about 3–4 g over even before fibre;
+>     - 89, veal brains: CHO 120 g. That row is garbled (Mg 0.04 mg is also impossible); lamb brains, code 7, are usable instead;
+>     - 40, chocolate-covered biscuits: 100.7 g, kept flagged by the 100.5 g rule. It is a rounding case, and its loss is trivial.
+>   - **Usable (rounding only):**
+>     - 41, cream sandwich biscuits: 100.1 g. Its group code is 5 in the PDF itself;
+>     - 54, mint bonbons: 100.5 g. Its added sugar of 102.2 g is wrong, but added sugar is never used.
+> - The CSV was committed after this check.
 > - **Rev 2 (19 Dec 2026):** the user supplied the Fineli Release 20 open-data packages and THL's instructions. Every Fineli claim is now verified (§3.5).
 > - Result: Fineli moves from "secondary" to **primary for European generic foods**, with USDA filling the gaps (D1 updated).
 > - The packages are unpacked, git-ignored, under `.local/nutrition-sources/fineli-rel20/{basic,r40,full74}/`.
