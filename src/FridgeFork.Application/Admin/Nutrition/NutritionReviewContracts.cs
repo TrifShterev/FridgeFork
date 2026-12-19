@@ -684,7 +684,8 @@ public sealed class PreviewNutritionCommandValidator : AbstractValidator<Preview
         RuleFor(c => c.Body).NotNull();
         When(c => c.Body is not null, () =>
         {
-            RuleFor(c => c.Body.FoodId).NotEmpty().OverridePropertyName("foodId").When(c => c.Body.FoodId is not null);
+            // NotEmpty on a Guid? lets Guid.Empty through (only null is "empty"): compare explicitly.
+            RuleFor(c => c.Body.FoodId).NotEqual(Guid.Empty).OverridePropertyName("foodId").When(c => c.Body.FoodId is not null);
             RuleFor(c => c.Body)
                 .Must(b => (b.FoodId is not null ? 1 : 0) + (b.NoMatch == true ? 1 : 0) + (b.Confirm == true ? 1 : 0) <= 1)
                 .WithMessage("Send at most one of 'foodId', 'noMatch' and 'confirm'.")
