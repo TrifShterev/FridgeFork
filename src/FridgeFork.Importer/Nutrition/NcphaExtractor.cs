@@ -103,8 +103,10 @@ internal static partial class NcphaExtractor
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
         using var reader = XmlReader.Create(htmlPath, settings);
         List<PdfWord>? current = null;
-        while (reader.Read())
+        var advance = true;
+        while (!advance || reader.Read())
         {
+            advance = true;
             if (reader.NodeType != XmlNodeType.Element)
             {
                 continue;
@@ -123,6 +125,7 @@ internal static partial class NcphaExtractor
                 var y1 = double.Parse(reader.GetAttribute("yMax")!, CultureInfo.InvariantCulture);
                 var text = reader.ReadElementContentAsString();
                 current.Add(new PdfWord(x0, y0, x1, y1, text));
+                advance = false; // ReadElementContentAsString already moved to the next node
             }
         }
 
