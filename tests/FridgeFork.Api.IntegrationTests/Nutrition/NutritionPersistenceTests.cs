@@ -578,22 +578,112 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
         (await read.RecipeNutrition.AnyAsync(n => n.RecipeId == r5, Token)).ShouldBeFalse();
     }
 
+    private async Task<Guid> StaleRecipeAsync(FridgeForkDbContext db, DateTime staleSince)
+    {
+        var p1 = await AddProductAsync(db, "p1");
+        var r1 = await AddRecipeAsync(db, "r1", lines: [(p1, Quantity.Of(1m, Unit.Gram), false)]);
+        await new RecipeNutritionStore(db).UpsertAsync([Write(r1, 100m, at: T0)], Token);
+        await using var mark = database.CreateDbContext();
+        (await new RecipeNutritionStore(mark).MarkStaleByProductsAsync([p1], Token)).ShouldBe(1);
+        await using var set = database.CreateDbContext();
+        await set.RecipeNutrition.Where(n => n.RecipeId == r1)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.StaleSince, staleSince), Token);
+        return r1;
+    }
+
+    private async Task<RecipeNutrition> ReadRowAsync(Guid recipeId)
+    {
+        await using var read = database.CreateDbContext();
+        return await read.RecipeNutrition.AsNoTracking().SingleAsync(n => n.RecipeId == recipeId, Token);
+    }
+
+    [Theory]
+    [InlineData(1)] // same hash
+    [InlineData(2)] // changed hash
+    public async Task MarkStale_AMarkAfterCalculatedAt_SurvivesTheUpsert(byte hashSeed)
+    {
+        await using var db = await FreshAsync();
+        var r1 = await StaleRecipeAsync(db, T0.AddMinutes(10));
+
+        await using (var again = database.CreateDbContext())
+        {
+            await new RecipeNutritionStore(again).UpsertAsync([Write(r1, 100m + hashSeed, hashSeed: hashSeed, at: T0.AddMinutes(5))], Token);
+        }
+
+        var row = await ReadRowAsync(r1);
+        row.IsStale.ShouldBeTrue();
+        row.StaleSince.ShouldBe(T0.AddMinutes(10));
+    }
+
+    [Theory]
+    [InlineData(1, 20)]
+    [InlineData(2, 20)]
+    [InlineData(1, 10)] // equal: not after, so cleared
+    public async Task MarkStale_AMarkNotAfterCalculatedAt_IsCleared(byte hashSeed, int calculatedMinutes)
+    {
+        await using var db = await FreshAsync();
+        var r1 = await StaleRecipeAsync(db, T0.AddMinutes(10));
+
+        await using (var again = database.CreateDbContext())
+        {
+            await new RecipeNutritionStore(again).UpsertAsync([Write(r1, 100m + hashSeed, hashSeed: hashSeed, at: T0.AddMinutes(calculatedMinutes))], Token);
+        }
+
+        (await ReadRowAsync(r1)).IsStale.ShouldBeFalse();
+    }
+
     [Fact]
-    public async Task MarkStale_AUpsertWithTheSameHash_ClearsTheMark()
+    public async Task MarkStale_ReMarkingAStaleRow_MovesStaleSinceForward_AndIsNotCounted()
     {
         await using var db = await FreshAsync();
         var p1 = await AddProductAsync(db, "p1");
         var r1 = await AddRecipeAsync(db, "r1", lines: [(p1, Quantity.Of(1m, Unit.Gram), false)]);
         await new RecipeNutritionStore(db).UpsertAsync([Write(r1, 100m)], Token);
-        (await new RecipeNutritionStore(db).MarkStaleByProductsAsync([p1], Token)).ShouldBe(1);
+        await using (var first = database.CreateDbContext())
+        {
+            (await new RecipeNutritionStore(first).MarkStaleByProductsAsync([p1], Token)).ShouldBe(1);
+        }
+
+        var before = (await ReadRowAsync(r1)).StaleSince;
+        before.ShouldNotBeNull();
+        await Task.Delay(50, Token);
+        await using (var second = database.CreateDbContext())
+        {
+            (await new RecipeNutritionStore(second).MarkStaleByProductsAsync([p1], Token)).ShouldBe(0);
+        }
+
+        var after = await ReadRowAsync(r1);
+        after.IsStale.ShouldBeTrue();
+        after.StaleSince.ShouldNotBeNull();
+        after.StaleSince.Value.ShouldBeGreaterThan(before.Value);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Upsert_KeepsTheAdminHideColumns(byte hashSeed)
+    {
+        await using var db = await FreshAsync();
+        var p1 = await AddProductAsync(db, "p1");
+        var r1 = await AddRecipeAsync(db, "r1", lines: [(p1, Quantity.Of(1m, Unit.Gram), false)]);
+        await new RecipeNutritionStore(db).UpsertAsync([Write(r1, 100m)], Token);
+        var admin = Guid.NewGuid();
+        var hiddenAt = T0.AddHours(1);
+        await using (var hide = database.CreateDbContext())
+        {
+            await hide.RecipeNutrition.Where(n => n.RecipeId == r1).ExecuteUpdateAsync(s => s
+                .SetProperty(n => n.HiddenByAdmin, true).SetProperty(n => n.HiddenAt, hiddenAt).SetProperty(n => n.HiddenBy, admin), Token);
+        }
 
         await using (var again = database.CreateDbContext())
         {
-            await new RecipeNutritionStore(again).UpsertAsync([Write(r1, 100m)], Token);
+            await new RecipeNutritionStore(again).UpsertAsync([Write(r1, 200m, hashSeed: hashSeed, at: T0.AddMinutes(30))], Token);
         }
 
-        await using var read = database.CreateDbContext();
-        (await read.RecipeNutrition.AsNoTracking().SingleAsync(n => n.RecipeId == r1, Token)).IsStale.ShouldBeFalse();
+        var row = await ReadRowAsync(r1);
+        row.HiddenByAdmin.ShouldBeTrue();
+        row.HiddenAt.ShouldBe(hiddenAt);
+        row.HiddenBy.ShouldBe(admin);
     }
 
     // ---------------------------------------------------------------- ReadRecalculationQueueAsync
@@ -675,5 +765,32 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
         g.FoodNutritionId.ShouldBe(food.Id);
         g.ReviewedAt.ShouldBe(T0);
         o.ReviewedBy.ShouldBe(other);
+    }
+
+    [Fact]
+    public async Task Eraser_ClearsHiddenBy_KeepsTheHideFlags_AndOtherAdmins()
+    {
+        await using var db = await FreshAsync();
+        var gone = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var p1 = await AddProductAsync(db, "p1");
+        var r1 = await AddRecipeAsync(db, "r1", lines: [(p1, Quantity.Of(1m, Unit.Gram), false)]);
+        var r2 = await AddRecipeAsync(db, "r2", lines: [(p1, Quantity.Of(1m, Unit.Gram), false)]);
+        await new RecipeNutritionStore(db).UpsertAsync([Write(r1, 1m), Write(r2, 1m)], Token);
+        await db.RecipeNutrition.Where(n => n.RecipeId == r1).ExecuteUpdateAsync(s => s
+            .SetProperty(n => n.HiddenByAdmin, true).SetProperty(n => n.HiddenAt, T0).SetProperty(n => n.HiddenBy, gone), Token);
+        await db.RecipeNutrition.Where(n => n.RecipeId == r2).ExecuteUpdateAsync(s => s
+            .SetProperty(n => n.HiddenByAdmin, true).SetProperty(n => n.HiddenAt, T0).SetProperty(n => n.HiddenBy, other), Token);
+
+        await using (var erase = database.CreateDbContext())
+        {
+            await new UserContentEraser(erase).EraseUserContentAsync(gone, Token);
+        }
+
+        var a = await ReadRowAsync(r1);
+        a.HiddenBy.ShouldBeNull();
+        a.HiddenByAdmin.ShouldBeTrue();
+        a.HiddenAt.ShouldBe(T0);
+        (await ReadRowAsync(r2)).HiddenBy.ShouldBe(other);
     }
 }
