@@ -42,7 +42,6 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
                 r.AuthorId,
                 r.ContentSource,
                 r.FinalWeightGrams,
-                Nutrition = RecipeNutritionProjection.RowOf(db, r.Id),
                 AuthorName = r.Origin == Origin.User
                     ? db.Users.Where(u => u.Id == r.AuthorId && u.DeletedAt == null).Select(u => u.DisplayName).FirstOrDefault()
                     : null,
@@ -75,7 +74,7 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
         }
 
         RecipeNutritionRecord? nutrition = null;
-        if (recipe.Nutrition is { } nutritionRow)
+        if (await RecipeNutritionProjection.RowAsync(db, recipe.Id, cancellationToken) is { } nutritionRow)
         {
             var codes = await RecipeNutritionProjection.SourceCodesAsync(db, recipe.Id, cancellationToken);
             nutrition = RecipeNutritionProjection.ToRecord(nutritionRow, recipe.FinalWeightGrams, codes);

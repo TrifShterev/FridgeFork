@@ -35,6 +35,9 @@ internal static class ServingsCandidates
 
     public sealed record ScopeCounts(int Kaggle, int KaggleNoCsvRow, int GotvachDefault, int GotvachNoSourceRow);
 
+    /// <summary>True when the gotvach source portions are missing or outside 1 to <see cref="MaxSourcePortions"/> (the recipe needs verification).</summary>
+    public static bool IsDefaultScope(int? sourcePortions) => sourcePortions is not (>= 1 and <= MaxSourcePortions);
+
     private sealed record Row(Guid Id, string ExternalId, int BaseServings, string? Course, string? Cuisine);
 
     public static async Task<(List<ServingsCandidate> Candidates, ScopeCounts Counts)> LoadAsync(
@@ -100,7 +103,7 @@ internal static class ServingsCandidates
                     continue;
                 }
 
-                if (recipe.PortionsCount is >= 1 and <= MaxSourcePortions)
+                if (!IsDefaultScope(recipe.PortionsCount))
                 {
                     continue;
                 }

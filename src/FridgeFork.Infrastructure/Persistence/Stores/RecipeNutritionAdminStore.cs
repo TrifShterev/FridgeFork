@@ -17,7 +17,6 @@ public sealed class RecipeNutritionAdminStore(FridgeForkDbContext db) : IRecipeN
                 r.BaseServings,
                 r.FinalWeightGrams,
                 IsDeleted = r.DeletedAt != null,
-                Row = RecipeNutritionProjection.RowOf(db, r.Id),
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (recipe is null)
@@ -26,7 +25,7 @@ public sealed class RecipeNutritionAdminStore(FridgeForkDbContext db) : IRecipeN
         }
 
         RecipeNutritionRecord? record = null;
-        if (recipe.Row is { } row)
+        if (await RecipeNutritionProjection.RowAsync(db, recipeId, cancellationToken) is { } row)
         {
             var codes = await RecipeNutritionProjection.SourceCodesAsync(db, recipeId, cancellationToken);
             record = RecipeNutritionProjection.ToRecord(row, recipe.FinalWeightGrams, codes);

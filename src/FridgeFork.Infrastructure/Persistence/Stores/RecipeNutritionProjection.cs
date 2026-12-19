@@ -54,9 +54,9 @@ internal sealed class RecipeNutritionRaw
 
 internal static class RecipeNutritionProjection
 {
-    /// <summary>The row of one recipe as a correlated, single-row subquery (for use inside another projection).</summary>
-    public static RecipeNutritionRaw? RowOf(FridgeForkDbContext db, Guid recipeId) =>
-        db.RecipeNutrition.Where(n => n.RecipeId == recipeId)
+    /// <summary>The row of one recipe, read as its own cheap keyed query (awaited after the recipe query, so no reader is left open).</summary>
+    public static Task<RecipeNutritionRaw?> RowAsync(FridgeForkDbContext db, Guid recipeId, CancellationToken cancellationToken) =>
+        db.RecipeNutrition.AsNoTracking().Where(n => n.RecipeId == recipeId)
             .Select(n => new RecipeNutritionRaw
             {
                 CalcVersion = n.CalcVersion,
@@ -80,7 +80,7 @@ internal static class RecipeNutritionProjection
                 HiddenAt = n.HiddenAt,
                 HiddenBy = n.HiddenBy,
             })
-            .FirstOrDefault();
+            .FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>Distinct source codes of the foods mapped (Suggested or Confirmed) to the products of the non-optional lines, ordinal order.</summary>
     public static async Task<IReadOnlyList<string>> SourceCodesAsync(FridgeForkDbContext db, Guid recipeId, CancellationToken cancellationToken)
