@@ -162,7 +162,8 @@ internal static class UserRecipeWrites
                 }
 
                 return new AdminStepWrite(stepTexts);
-            })]);
+            })],
+            ServingsSource.Source);
     }
 
     /// <summary>True when the translator's answer has one step text per step (anything else counts as a failed translation).</summary>

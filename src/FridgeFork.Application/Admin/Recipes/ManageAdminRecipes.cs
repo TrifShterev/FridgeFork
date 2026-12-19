@@ -248,7 +248,12 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
         var classification = request.Course is null && string.IsNullOrWhiteSpace(request.Cuisine)
             ? ClassificationStatus.Unclassified
             : ClassificationStatus.Confirmed;
-        var content = AdminRecipeWrites.Content(request, classification, request.Visibility ?? Visibility.Public, texts);
+        var content = AdminRecipeWrites.Content(
+            request,
+            classification,
+            request.Visibility ?? Visibility.Public,
+            texts,
+            AdminRecipeWrites.ServingsSourceFor(null, request.BaseServings));
 
         var details = AdminRecipeWrites.Json(new
         {
@@ -278,7 +283,8 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 /// or machine (web/user recipes, which show machine text) unless <c>approve</c>. The classification becomes confirmed
 /// when course or cuisine changed. Visibility: null or the current value keeps it; pending/rejected are never a new
 /// value, and a pending or rejected user recipe cannot change visibility here (approve/reject do that). Origin, author,
-/// slug and photo are kept by the store; the author's submission ledger is not touched. The store audits
+/// slug and photo are kept by the store; the author's submission ledger is not touched. A change of <c>baseServings</c>
+/// stores <c>ServingsSource = Admin</c> (the importers then keep it); otherwise the servings source is kept. The store audits
 /// <c>recipes.update</c> with the changed fields and each language's status before/after; the catalogue index is
 /// refreshed. Returns the updated recipe.
 /// </summary>
@@ -328,7 +334,12 @@ public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
         var classification = body.Course == record.Course && string.Equals(cuisine, record.Cuisine, StringComparison.Ordinal)
             ? record.Classification
             : body.Course is null && cuisine is null ? ClassificationStatus.Unclassified : ClassificationStatus.Confirmed;
-        var content = AdminRecipeWrites.Content(body, classification, visibility, texts);
+        var content = AdminRecipeWrites.Content(
+            body,
+            classification,
+            visibility,
+            texts,
+            AdminRecipeWrites.ServingsSourceFor(record, body.BaseServings));
 
         var details = AdminRecipeWrites.Json(new
         {
@@ -504,7 +515,8 @@ internal static class AdminRecipeWrites
         AdminRecipeWriteRequest request,
         ClassificationStatus classification,
         Visibility visibility,
-        IReadOnlyList<AdminRecipeTextWrite> texts) =>
+        IReadOnlyList<AdminRecipeTextWrite> texts,
+        ServingsSource? servingsSource) =>
         new(
             request.BaseServings,
             request.Minutes,
@@ -524,7 +536,15 @@ internal static class AdminRecipeWrites
                 (i.Notes ?? [])
                     .Where(n => !string.IsNullOrWhiteSpace(n.Text))
                     .ToDictionary(n => n.Lang, n => n.Text.Trim())))],
-            [.. request.Steps.Select(s => new AdminStepWrite(s.Texts.ToDictionary(t => t.Lang, t => t.Text.Trim())))]);
+            [.. request.Steps.Select(s => new AdminStepWrite(s.Texts.ToDictionary(t => t.Lang, t => t.Text.Trim())))],
+            servingsSource);
+
+    /// <summary>
+    /// The servings source an admin write stores (nutrition plan section 5.6): <c>Admin</c> on create and when an update
+    /// changes <c>BaseServings</c>, so the importers never overwrite it; null (keep) when an update leaves the servings alone.
+    /// </summary>
+    public static ServingsSource? ServingsSourceFor(AdminRecipeRecord? before, int baseServings) =>
+        before is null || before.BaseServings != baseServings ? ServingsSource.Admin : null;
 
     /// <summary>Did the admin change this language's title, description, step texts or ingredient notes?</summary>
     public static bool TextChanged(AdminRecipeRecord record, AdminRecipeTranslation? before, AdminRecipeTextRequest text, AdminRecipeWriteRequest body)

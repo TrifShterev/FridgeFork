@@ -172,6 +172,11 @@ public sealed record RecipeVersion(byte[] Recipe, IReadOnlyDictionary<Language, 
 /// <param name="Translations">One per language, at least Bulgarian on create.</param>
 /// <param name="Ingredients">Ingredient lines in order.</param>
 /// <param name="Steps">Steps in order; each has a text for every language in <paramref name="Translations"/>.</param>
+/// <param name="ServingsSource">
+/// The <c>Recipe.ServingsSource</c> to store, or null to keep the stored value (on insert: the entity default,
+/// <c>Source</c>). The admin editor sends <c>Admin</c> on create and when an update changes <c>BaseServings</c>
+/// (null otherwise); user-recipe writes always send <c>Source</c> (nutrition plan section 5.6).
+/// </param>
 public sealed record AdminRecipeContent(
     int BaseServings,
     int Minutes,
@@ -185,7 +190,8 @@ public sealed record AdminRecipeContent(
     string? SourceUrl,
     IReadOnlyList<AdminRecipeTextWrite> Translations,
     IReadOnlyList<AdminIngredientWrite> Ingredients,
-    IReadOnlyList<AdminStepWrite> Steps);
+    IReadOnlyList<AdminStepWrite> Steps,
+    ServingsSource? ServingsSource = null);
 
 /// <summary>Title, description and resulting status of one language.</summary>
 /// <param name="Lang">Language.</param>
