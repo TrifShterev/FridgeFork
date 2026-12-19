@@ -234,13 +234,8 @@ internal sealed class NutritionMatchStage(Staging staging, IProductNutritionMatc
         row.UpdatedAt = now;
     }
 
-    internal static ProductNames BuildNames(IEnumerable<(Language Lang, string Name, IReadOnlyList<string> Synonyms)> translations)
-    {
-        var list = translations.ToList();
-        IReadOnlyList<string> Primary(Language l) => list.Where(t => t.Lang == l && !string.IsNullOrWhiteSpace(t.Name)).Select(t => t.Name).ToList();
-        IReadOnlyList<string> Syn(Language l) => list.Where(t => t.Lang == l).SelectMany(t => t.Synonyms).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
-        return new ProductNames(Primary(Language.Bg), Syn(Language.Bg), Primary(Language.En), Syn(Language.En), Primary(Language.Fi), Syn(Language.Fi));
-    }
+    internal static FoodSearchNames BuildNames(IEnumerable<(Language Lang, string Name, IReadOnlyList<string> Synonyms)> translations) =>
+        FoodSearchNames.From(translations);
 
     private static string DisplayName(IEnumerable<(Language Lang, string Name)> translations)
     {

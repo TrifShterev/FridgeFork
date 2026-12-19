@@ -166,7 +166,7 @@ internal static class UnitWeightStage
 
                 if (!dryRun)
                 {
-                    Upsert(db, weights, p.Id, unit, grams, UnitWeightSource.Portion, picked.Id);
+                    Upsert(db, profiles, weights, p.Id, unit, grams, UnitWeightSource.Portion, picked.Id, now);
                 }
 
                 summary.UnitWeightsPortion++;
@@ -196,7 +196,7 @@ internal static class UnitWeightStage
 
                         if (!dryRun)
                         {
-                            Upsert(db, weights, p.Id, unit, Math.Round(g, 2), UnitWeightSource.TypicalPack, null);
+                            Upsert(db, profiles, weights, p.Id, unit, Math.Round(g, 2), UnitWeightSource.TypicalPack, null, now);
                         }
 
                         summary.UnitWeightsPack++;
@@ -230,19 +230,48 @@ internal static class UnitWeightStage
         return row;
     }
 
-    private static void Upsert(FridgeForkDbContext db, Dictionary<(Guid, Unit), ProductUnitWeight> weights, Guid productId, Unit unit, decimal grams, UnitWeightSource source, Guid? portionId)
+    /// <summary>
+    /// Writes one suggested weight. When the weight row is new or changes, the product's profile row is touched too (created when missing,
+    /// <c>UpdatedAt</c> forced), so its RowVersion is also the concurrency token of the importer's weight writes.
+    /// </summary>
+    private static void Upsert(
+        FridgeForkDbContext db,
+        Dictionary<Guid, ProductNutritionProfile> profiles,
+        Dictionary<(Guid, Unit), ProductUnitWeight> weights,
+        Guid productId,
+        Unit unit,
+        decimal grams,
+        UnitWeightSource source,
+        Guid? portionId,
+        DateTime now)
     {
+        var changed = false;
         if (!weights.TryGetValue((productId, unit), out var row))
         {
             row = new ProductUnitWeight { ProductId = productId, Unit = unit };
             db.ProductUnitWeights.Add(row);
             weights[(productId, unit)] = row;
+            changed = true;
+        }
+        else
+        {
+            changed = row.GramsPerUnit != grams || row.Source != source || row.FoodPortionId != portionId || row.Status != UnitWeightStatus.Suggested;
         }
 
         row.GramsPerUnit = grams;
         row.Source = source;
         row.FoodPortionId = portionId;
         row.Status = UnitWeightStatus.Suggested;
+
+        if (changed)
+        {
+            var profile = Ensure(db, profiles, productId, now);
+            profile.UpdatedAt = now;
+            if (db.Entry(profile).State == EntityState.Unchanged)
+            {
+                db.Entry(profile).Property(p => p.UpdatedAt).IsModified = true;
+            }
+        }
     }
 
     /// <summary>Median density of the volume portions, preferring real volumes (cup, dl) over spoons (heaped, so less reliable). Null when none is plausible.</summary>

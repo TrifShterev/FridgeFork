@@ -65,7 +65,8 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
         return new NutritionInputBatch(recipeInputs, products);
     }
 
-    private async Task<Dictionary<Guid, NutritionProductInput>> ReadProductsAsync(Guid[] productIds, CancellationToken ct)
+    /// <summary>The calculator input of each product (profile, food, unit weights, reviewed pack); also used by the review store.</summary>
+    internal async Task<Dictionary<Guid, NutritionProductInput>> ReadProductsAsync(Guid[] productIds, CancellationToken ct)
     {
         var result = new Dictionary<Guid, NutritionProductInput>(productIds.Length);
         foreach (var chunk in productIds.Chunk(ChunkSize))

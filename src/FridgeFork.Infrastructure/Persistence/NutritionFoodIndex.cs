@@ -1,13 +1,12 @@
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
-using FridgeFork.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace FridgeFork.Importer.Nutrition;
+namespace FridgeFork.Infrastructure.Persistence;
 
 /// <summary>A reference food in memory: the values a candidate summary needs and the names for display.</summary>
-internal sealed record IndexedFood(
+public sealed record IndexedFood(
     Guid Id,
     string Source,
     string SourceFoodId,
@@ -21,7 +20,7 @@ internal sealed record IndexedFood(
     string? FiName,
     string? BgName);
 
-internal enum MatchTier
+public enum MatchTier
 {
     Head = 0,
     AllTokens = 1,
@@ -30,22 +29,33 @@ internal enum MatchTier
 }
 
 /// <summary>One ranked candidate food for a product.</summary>
-internal sealed record FoodCandidate(int FoodIndex, MatchTier Tier, int BaseScore, int Rank);
+public sealed record FoodCandidate(int FoodIndex, MatchTier Tier, int BaseScore, int Rank);
 
-/// <summary>The names of one product, folded for matching (plan section 8: deterministic scoring with the existing TextFolding).</summary>
-internal sealed record ProductNames(
+/// <summary>The names of one product, for matching (plan section 8: deterministic scoring with the existing TextFolding).</summary>
+public sealed record FoodSearchNames(
     IReadOnlyList<string> Bg,
     IReadOnlyList<string> BgSynonyms,
     IReadOnlyList<string> En,
     IReadOnlyList<string> EnSynonyms,
     IReadOnlyList<string> Fi,
-    IReadOnlyList<string> FiSynonyms);
+    IReadOnlyList<string> FiSynonyms)
+{
+    /// <summary>The names of a product from its translations (any status; blank names skipped).</summary>
+    public static FoodSearchNames From(IEnumerable<(Language Lang, string Name, IReadOnlyList<string> Synonyms)> translations)
+    {
+        ArgumentNullException.ThrowIfNull(translations);
+        var list = translations.ToList();
+        IReadOnlyList<string> Primary(Language l) => list.Where(t => t.Lang == l && !string.IsNullOrWhiteSpace(t.Name)).Select(t => t.Name).ToList();
+        IReadOnlyList<string> Syn(Language l) => list.Where(t => t.Lang == l).SelectMany(t => t.Synonyms).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        return new FoodSearchNames(Primary(Language.Bg), Syn(Language.Bg), Primary(Language.En), Syn(Language.En), Primary(Language.Fi), Syn(Language.Fi));
+    }
+}
 
 /// <summary>
 /// An in-memory index over the usable reference foods (not retired, not energy-flagged, with energy): exact keys and an inverted
 /// token index per language. Bulgarian names match only НЦОЗА, English names Fineli EN and USDA, Finnish names Fineli FI.
 /// </summary>
-internal sealed class NutritionFoodIndex
+public sealed class NutritionFoodIndex
 {
     private const int MaxCandidates = 8;
 
@@ -149,7 +159,7 @@ internal sealed class NutritionFoodIndex
 
     private static string Key(Language lang, string folded) => string.Join(' ', Tokens(lang, folded));
 
-    internal static string[] Tokens(Language lang, string text) =>
+    public static string[] Tokens(Language lang, string text) =>
         TextFolding.Fold(text).Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Where(t => !NoiseTokens.Contains(t))
             .Select(t => Stem(lang, t))
@@ -181,7 +191,7 @@ internal sealed class NutritionFoodIndex
     // ------------------------------------------------------------------ search
 
     /// <summary>The ranked candidate foods for a product, best first, at most <paramref name="max"/>.</summary>
-    public List<FoodCandidate> Search(ProductNames names, int max = MaxCandidates)
+    public List<FoodCandidate> Search(FoodSearchNames names, int max = MaxCandidates)
     {
         var best = new Dictionary<int, (MatchTier Tier, int Score)>();
         void Offer(int foodIndex, MatchTier tier, int score)

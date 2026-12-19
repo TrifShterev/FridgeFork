@@ -120,7 +120,8 @@ internal static class NutritionMappingTransfer
             var matchReviewed = profile is not null && (profile.MatchStatus == NutritionMatchStatus.Confirmed || (profile.MatchStatus == NutritionMatchStatus.NoMatch && profile.MatchMethod == NutritionMatchMethod.Admin));
             var densityKept = profile is { DensityGPerMl: not null } && (profile.DensitySource == DensitySource.Admin || profile.MatchStatus == NutritionMatchStatus.Confirmed);
             var weights = (weightsByProduct.GetValueOrDefault(productId) ?? []).Where(w => w.Status == UnitWeightStatus.Confirmed || w.Source == UnitWeightSource.Admin).OrderBy(w => w.Unit).ToList();
-            if (!matchReviewed && !densityKept && weights.Count == 0)
+            var negligibleKept = profile is { IsNegligible: true };
+            if (!matchReviewed && !densityKept && !negligibleKept && weights.Count == 0)
             {
                 continue;
             }
@@ -145,10 +146,10 @@ internal static class NutritionMappingTransfer
                 matchReviewed ? profile!.MatchScore : null,
                 matchReviewed ? profile!.AiConfidence : null,
                 matchReviewed ? profile!.AiReason : null,
-                matchReviewed || densityKept ? profile!.IsNegligible : null,
+                matchReviewed || densityKept || negligibleKept ? profile!.IsNegligible : null,
                 densityKept ? new NutritionDensity(profile!.DensityGPerMl!.Value, (profile.DensitySource ?? DensitySource.Portion).ToString()) : null,
                 weights.Count == 0 ? null : weights.Select(w => new NutritionUnitWeight(w.Unit.ToString(), w.GramsPerUnit, w.Source.ToString(), w.Status.ToString(), w.FoodPortionId is { } pid ? portions.GetValueOrDefault(pid) : null)).ToList(),
-                matchReviewed || densityKept ? profile!.ReviewedAt : null));
+                matchReviewed || densityKept || negligibleKept ? profile!.ReviewedAt : null));
         }
 
         entries = [.. entries.OrderBy(e => e.ExternalId, StringComparer.Ordinal)];
