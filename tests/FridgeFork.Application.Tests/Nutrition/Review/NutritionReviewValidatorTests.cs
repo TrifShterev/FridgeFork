@@ -147,6 +147,21 @@ public sealed class NutritionReviewValidatorTests
     }
 
     [Fact]
+    public void Preview_AnEmptyFoodId_IsRejectedOnFoodId_ButNullAndARealIdAreValid()
+    {
+        var validator = new PreviewNutritionCommandValidator();
+
+        var empty = validator.Validate(Preview(Body(food: Guid.Empty)));
+
+        empty.IsValid.ShouldBeFalse();
+        var error = empty.Errors.ShouldHaveSingleItem();
+        error.PropertyName.ShouldEndWith("FoodId", Case.Insensitive);
+        error.ErrorCode.ShouldBe("NotEqualValidator");
+        validator.Validate(Preview(Body(food: null))).IsValid.ShouldBeTrue();
+        validator.Validate(Preview(Body(food: Guid.NewGuid()))).IsValid.ShouldBeTrue();
+    }
+
+    [Fact]
     public void Preview_DensityAndUnitWeights()
     {
         var validator = new PreviewNutritionCommandValidator();
