@@ -1,3 +1,4 @@
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
 
@@ -46,7 +47,7 @@ internal static class NcphaParser
             };
 
             var alcohol = row["AlcoholVol_pct"] is { } vol ? vol * EthanolGramsPerMl : (decimal?)null;
-            var energy = EuEnergy.Kcal(row["Protein_g"], carbs, row["Fat_g"], fibre, alcohol, null, null);
+            var energy = EnergyFactors.Kcal(row["Protein_g"], carbs, row["Fat_g"], fibre, alcohol, null, null);
             if (energy is null)
             {
                 report.WithoutEnergy++;

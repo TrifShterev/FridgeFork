@@ -103,10 +103,50 @@ internal static class NutritionSourceCommand
                 return 0;
             }
 
+            case "usda-sr" or "usda-foundation" or "usda-fndds":
+            {
+                var sr = source.Equals("usda-sr", StringComparison.OrdinalIgnoreCase);
+                if (sr ? !Directory.Exists(path) : !File.Exists(path))
+                {
+                    await Console.Error.WriteLineAsync($"{(sr ? "Folder" : "File")} not found: {path}");
+                    return 2;
+                }
+
+                var (info, foods, report) = source.ToLowerInvariant() switch
+                {
+                    "usda-sr" => await WithInfo(UsdaParser.SrSource, UsdaParser.ParseSrAsync(path, ct)),
+                    "usda-foundation" => await WithInfo(UsdaParser.FoundationSource, UsdaParser.ParseFoundationAsync(path, ct)),
+                    _ => await WithInfo(UsdaParser.FnddsSource, UsdaParser.ParseFnddsAsync(path, ct)),
+                };
+
+                log.WriteLine(string.Create(inv, $"{info.Code}: {report.Foods:N0} foods ({report.Foods - report.Dishes:N0} single foods, {report.Dishes:N0} dishes; {report.SkippedFoods:N0} without any nutrient value skipped), {foods.Sum(f => f.Names.Count):N0} names, {foods.Sum(f => f.Portions.Count):N0} portions ({report.SkippedPortions:N0} source portions not mappable, skipped)."));
+                log.WriteLine(string.Create(inv, $"Energy check (recomputed with the EU factors vs the source kcal): above 5 %: {report.EnergyAbove5:N0}; above 10 % (flagged): {report.EnergyAbove10:N0} ({(double)report.EnergyAbove10 / Math.Max(1, report.Foods):P2} of foods); energy not computable: {report.WithoutEnergy:N0}."));
+                foreach (var line in report.Flagged.Take(25))
+                {
+                    log.WriteLine("  flagged: " + line);
+                }
+
+                if (report.Flagged.Count > 25)
+                {
+                    log.WriteLine($"  ... and {report.Flagged.Count - 25:N0} more flagged.");
+                }
+
+                var counts = await NutritionSourceUpserter.UpsertAsync(db, info, foods, now, dryRun, ct);
+                log.WriteLine(NutritionSourceUpserter.Describe(counts, dryRun));
+                return 0;
+            }
+
             default:
-                await Console.Error.WriteLineAsync($"Unknown source '{source}'. Supported in this build: fineli, ncpha (USDA follows).");
+                await Console.Error.WriteLineAsync($"Unknown source '{source}'. Supported: fineli, ncpha, usda-sr, usda-foundation, usda-fndds.");
                 return 2;
         }
+    }
+
+    private static async Task<(NutritionSourceInfo Info, List<ParsedFood> Foods, ParseReport Report)> WithInfo(
+        NutritionSourceInfo info, Task<(List<ParsedFood> Foods, ParseReport Report)> parse)
+    {
+        var (foods, report) = await parse;
+        return (info, foods, report);
     }
 
     private static string DefaultFullPath() =>
@@ -133,13 +173,13 @@ internal static class NutritionSourceCommand
             var noSugars = await foods.CountAsync(f => f.SugarsG == null, ct);
             var noCarbs = await foods.CountAsync(f => f.CarbohydrateG == null, ct);
             var names = await db.FoodNutritionNames.AsNoTracking().Where(n => foods.Any(f => f.Id == n.FoodNutritionId)).GroupBy(n => n.Lang).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
-            var portions = await db.FoodPortions.AsNoTracking().Where(p => foods.Any(f => f.Id == p.FoodNutritionId)).GroupBy(p => p.Description).Select(g => new { g.Key, Count = g.Count() }).OrderBy(g => g.Key).ToListAsync(ct);
+            var portions = await db.FoodPortions.AsNoTracking().Where(p => foods.Any(f => f.Id == p.FoodNutritionId)).GroupBy(p => p.Unit).Select(g => new { g.Key, Count = g.Count() }).OrderBy(g => g.Key).ToListAsync(ct);
 
             log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"[{source.Code}] {source.Name}, release {source.ReleaseLabel}, imported {source.ImportedAt:yyyy-MM-dd HH:mm} UTC"));
             log.WriteLine($"  attribution: {source.AttributionText}; licence: {source.Licence}");
             log.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  foods {total:N0} (dishes {dishes:N0}, retired {retired:N0}); energy flagged {flagged:N0}; without energy {noEnergy:N0}, without carbohydrate {noCarbs:N0}, without sugars {noSugars:N0}"));
             log.WriteLine("  names: " + (names.Count == 0 ? "none" : string.Join(", ", names.Select(n => $"{n.Key} {n.Count:N0}"))));
-            log.WriteLine("  portions per unit: " + (portions.Count == 0 ? "none" : string.Join(", ", portions.Select(p => $"{p.Key} {p.Count:N0}"))));
+            log.WriteLine("  portions per unit: " + (portions.Count == 0 ? "none" : string.Join(", ", portions.Select(p => $"{(p.Key == null ? "none" : p.Key.ToString())} {p.Count:N0}"))));
         }
 
         var profiles = await db.ProductNutritionProfiles.CountAsync(ct);

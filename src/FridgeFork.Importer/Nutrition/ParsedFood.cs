@@ -57,4 +57,10 @@ internal sealed class ParseReport
     public List<string> Flagged { get; } = [];
 
     public List<string> Notes { get; } = [];
+
+    /// <summary>Foods without any nutrient value (USDA), not imported.</summary>
+    public int SkippedFoods { get; set; }
+
+    /// <summary>Source portions that could not be mapped cleanly to a volume or piece (USDA), not imported.</summary>
+    public int SkippedPortions { get; set; }
 }

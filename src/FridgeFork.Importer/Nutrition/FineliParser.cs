@@ -1,3 +1,4 @@
+using FridgeFork.Application.Nutrition;
 using System.Globalization;
 using System.Text;
 using FridgeFork.Domain.Common;
@@ -152,9 +153,9 @@ internal static class FineliParser
             var carbs = V("CHOAVL");
             var fibre = V("FIBC");
             var alcohol = V("ALC");
-            var energy = EuEnergy.Kcal(protein, carbs, fat, fibre, alcohol, V("OA"), V("SUGOH"));
-            var sourceEnergy = V("ENERC") is { } kj ? kj / EuEnergy.KjPerKcal : (decimal?)null;
-            var (relative, above5, above10) = EuEnergy.Compare(energy, sourceEnergy);
+            var energy = EnergyFactors.Kcal(protein, carbs, fat, fibre, alcohol, V("OA"), V("SUGOH"));
+            var sourceEnergy = V("ENERC") is { } kj ? kj / EnergyFactors.KjPerKcal : (decimal?)null;
+            var (relative, above5, above10) = EnergyCheck.Compare(energy, sourceEnergy);
             if (energy is null)
             {
                 report.WithoutEnergy++;

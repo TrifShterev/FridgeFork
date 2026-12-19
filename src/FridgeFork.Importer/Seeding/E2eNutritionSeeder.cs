@@ -1,3 +1,4 @@
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
 using FridgeFork.Importer.Nutrition;
@@ -43,7 +44,7 @@ internal static class E2eNutritionSeeder
         {
             SourceFoodId = "e2e:" + f.Key,
             State = FoodState.Raw,
-            EnergyKcal = EuEnergy.Kcal(f.Protein, f.Carbs, f.Fat, f.Fibre, null, null, null),
+            EnergyKcal = EnergyFactors.Kcal(f.Protein, f.Carbs, f.Fat, f.Fibre, null, null, null),
             ProteinG = f.Protein,
             CarbohydrateG = f.Carbs,
             FatG = f.Fat,

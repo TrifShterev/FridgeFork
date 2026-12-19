@@ -325,8 +325,8 @@ extractNcpha.SetAction(async (parse, ct) =>
 root.Subcommands.Add(extractNcpha);
 
 // ------------------------------------------------------------------ import-nutrition-source / nutrition-report
-var insSource = new Option<string>("--source") { Description = "fineli or ncpha (USDA sources follow).", Required = true };
-var insPath = new Option<string>("--path") { Description = "fineli: the folder of the Release 20 basic package. ncpha: the CSV written by extract-ncpha (db/nutrition/ncpha-2021-09.csv).", Required = true };
+var insSource = new Option<string>("--source") { Description = "fineli, ncpha, usda-sr, usda-foundation or usda-fndds.", Required = true };
+var insPath = new Option<string>("--path") { Description = "fineli: the folder of the Release 20 basic package. ncpha: the CSV written by extract-ncpha (db/nutrition/ncpha-2021-09.csv). usda-sr: the SR Legacy CSV folder; usda-foundation: the Foundation Foods JSON; usda-fndds: surveyDownload.json (all under .local/nutrition-sources/usda/).", Required = true };
 var insTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
 var insDry = new Option<bool>("--dry-run") { Description = "Parse and report; write nothing." };
 var insCarb = new Option<string>("--carb-method") { Description = "ncpha only: auto (decide from the Fineli comparison, default), available, difference or none.", DefaultValueFactory = _ => "auto" };

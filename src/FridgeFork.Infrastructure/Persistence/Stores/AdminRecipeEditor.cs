@@ -300,6 +300,10 @@ public sealed class AdminRecipeEditor(
 
         recipe.Visibility = content.Visibility;
         recipe.SourceUrl = content.SourceUrl;
+        if (content.ServingsSource is { } servingsSource)
+        {
+            recipe.ServingsSource = servingsSource;
+        }
     }
 
     private static RecipeTranslation NewTranslation(AdminRecipeTextWrite text, ActorContext actor, DateTime now) =>
