@@ -1189,14 +1189,45 @@
         "ingredientAmount": "Ainesosa {{line}}: anna kelvollinen määrä (yläraja ei voi olla alempi).",
         "note": "Ainesosa {{line}}: {{lang}}-huomautus on liian pitkä (enintään 400 merkkiä).",
         "stepsCount": "Lisää 1-{{max}} vaihetta.",
-        "stepText": "Vaihe {{line}}: {{lang}}-teksti vaaditaan (enintään 4 000 merkkiä)."
+        "stepText": "Vaihe {{line}}: {{lang}}-teksti vaaditaan (enintään 4 000 merkkiä).",
+        "finalWeight": "Painon on oltava kokonaisluku grammoina, 1–20 000, tai tyhjä."
       },
       "save": "Tallenna muutokset",
       "create": "Luo resepti",
       "delete": "Poista resepti",
       "deleteTitle": "Poistetaanko tämä resepti?",
       "deleteBody": "Resepti piilotetaan sivustolta mutta säilytetään, joten voit palauttaa sen myöhemmin.",
-      "deleteConfirm": "Poista resepti"
+      "deleteConfirm": "Poista resepti",
+      "finalWeight": "Lopputulos paino kypsennyksen jälkeen (g)",
+      "finalWeightHint": "Valinnainen. Mahdollistaa ravintoarvot 100 g:aa kohden.",
+      "nutrition": {
+        "title": "Ravintoarvot",
+        "notCalculated": "Ei vielä laskettu. Arvot ilmestyvät seuraavan taustalaskennan jälkeen.",
+        "shown": "Näkyy kävijöille",
+        "notShown": "Ei näy kävijöille",
+        "needsReview": "Tarkistettava",
+        "stale": "Uudelleenlaskenta odottaa",
+        "hiddenInfo": "Ylläpitäjä ({{who}}) piilotti arvot {{when}}.",
+        "unknownAdmin": "tuntematon",
+        "excluded": "Summista pois jätetyt rivit",
+        "excludedLine": "Rivi {{position}}: {{name}} ({{reason}})",
+        "hide": "Piilota arvot kävijöiltä",
+        "show": "Näytä arvot kävijöille",
+        "fixProducts": "Korjaa tuotteiden vastaavuudet",
+        "reason": {
+          "noAmount": "ei määrää",
+          "notMapped": "tuotetta ei ole yhdistetty",
+          "noMatch": "ei vastaavaa elintarviketta",
+          "foodRetired": "elintarvike poistettu",
+          "foodEnergyFlagged": "elintarvikkeen energia merkitty",
+          "dishNotConfirmed": "ruokalajia ei ole vahvistettu",
+          "foodWithoutEnergy": "elintarvikkeella ei ole energia-arvoa",
+          "noDensity": "tarvitsee tiheyden",
+          "noUnitWeight": "tarvitsee yksikköpainon",
+          "optional": "valinnainen",
+          "other": "muu"
+        }
+      }
     },
     "users": {
       "title": "Käyttäjät",
@@ -2923,7 +2954,8 @@
         "note": "Ainesosa {{line}}: huomautus on liian pitkä (enintään 200 merkkiä).",
         "stepsCount": "Lisää 1–{{max}} vaihetta.",
         "stepText": "Vaihe {{line}}: kirjoita vaiheen teksti (enintään 1 000 merkkiä).",
-        "totalText": "Reseptin teksti on liian pitkä. Sen on oltava yhteensä alle {{total}} merkkiä."
+        "totalText": "Reseptin teksti on liian pitkä. Sen on oltava yhteensä alle {{total}} merkkiä.",
+        "finalWeight": "Painon on oltava kokonaisluku grammoina, 1–20 000, tai tyhjä."
       },
       "submit": "Lähetä hyväksyttäväksi",
       "saveEdit": "Tallenna ja lähetä hyväksyttäväksi",
@@ -2934,7 +2966,9 @@
         "public": "Julkinen",
         "publicHint": "Kuka tahansa voi löytää ja valmistaa sen. Se näytetään nimelläsi."
       },
-      "notSet": "Ei valittu"
+      "notSet": "Ei valittu",
+      "finalWeight": "Lopputulos paino kypsennyksen jälkeen (g)",
+      "finalWeightHint": "Valinnainen. Mahdollistaa ravintoarvot 100 g:aa kohden."
     },
     "errors": {
       "unsupportedLanguage": "Kieltä ({{language}}) ei vielä tueta. Kirjoita reseptisi bulgariaksi, englanniksi tai suomeksi.",

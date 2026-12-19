@@ -1189,14 +1189,45 @@
         "ingredientAmount": "Ingredient {{line}}: enter a valid amount (the upper amount cannot be lower).",
         "note": "Ingredient {{line}}: the {{lang}} note is too long (up to 400 characters).",
         "stepsCount": "Add between 1 and {{max}} steps.",
-        "stepText": "Step {{line}}: the {{lang}} text is required (up to 4,000 characters)."
+        "stepText": "Step {{line}}: the {{lang}} text is required (up to 4,000 characters).",
+        "finalWeight": "The final weight must be a whole number of grams from 1 to 20,000, or empty."
       },
       "save": "Save changes",
       "create": "Create recipe",
       "delete": "Delete recipe",
       "deleteTitle": "Delete this recipe?",
       "deleteBody": "The recipe is hidden from the site but kept, so you can restore it later.",
-      "deleteConfirm": "Delete recipe"
+      "deleteConfirm": "Delete recipe",
+      "finalWeight": "Final weight after cooking (g)",
+      "finalWeightHint": "Optional. Enables the per 100 g nutrition values.",
+      "nutrition": {
+        "title": "Nutrition",
+        "notCalculated": "Not calculated yet. The values appear after the next background calculation.",
+        "shown": "Shown to the public",
+        "notShown": "Not shown to the public",
+        "needsReview": "Needs review",
+        "stale": "Recalculation pending",
+        "hiddenInfo": "Hidden by an admin ({{who}}) on {{when}}.",
+        "unknownAdmin": "unknown",
+        "excluded": "Lines left out of the totals",
+        "excludedLine": "Line {{position}}: {{name}} ({{reason}})",
+        "hide": "Hide values from the public",
+        "show": "Show values to the public",
+        "fixProducts": "Fix the product matches",
+        "reason": {
+          "noAmount": "no amount",
+          "notMapped": "product not mapped",
+          "noMatch": "no food match",
+          "foodRetired": "food retired",
+          "foodEnergyFlagged": "food energy flagged",
+          "dishNotConfirmed": "dish not confirmed",
+          "foodWithoutEnergy": "food has no energy value",
+          "noDensity": "needs a density",
+          "noUnitWeight": "needs a unit weight",
+          "optional": "optional",
+          "other": "other"
+        }
+      }
     },
     "users": {
       "title": "Users",
@@ -2923,7 +2954,8 @@
         "note": "Ingredient {{line}}: the note is too long (up to 200 characters).",
         "stepsCount": "Add between 1 and {{max}} steps.",
         "stepText": "Step {{line}}: write the step (up to 1,000 characters).",
-        "totalText": "The recipe text is too long. Keep it under {{total}} characters in total."
+        "totalText": "The recipe text is too long. Keep it under {{total}} characters in total.",
+        "finalWeight": "The final weight must be a whole number of grams from 1 to 20,000, or empty."
       },
       "submit": "Submit for approval",
       "saveEdit": "Save and send for approval",
@@ -2934,7 +2966,9 @@
         "public": "Public",
         "publicHint": "Everyone can find it and cook it. It is shown with your name."
       },
-      "notSet": "Not set"
+      "notSet": "Not set",
+      "finalWeight": "Final weight after cooking (g)",
+      "finalWeightHint": "Optional. Enables the per 100 g nutrition values."
     },
     "errors": {
       "unsupportedLanguage": "We don't support {{language}} yet. Please write your recipe in Bulgarian, English or Finnish.",

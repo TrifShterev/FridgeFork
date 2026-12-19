@@ -33,6 +33,8 @@ import { Select } from '../../ui/Select/Select';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { Textarea } from '../../ui/Textarea/Textarea';
+import { useCapabilities } from '../auth/session';
+import { RecipeNutritionSection } from './RecipeNutritionSection';
 import { RecipePhotoSection } from './RecipePhotoSection';
 import { ProductPicker } from '../products/ProductPicker';
 import { focusField, type SummaryItem } from '../userRecipes/formFields';
@@ -159,6 +161,7 @@ interface RecipeFormProps {
 function RecipeForm({ recipe, notice, onNotice: setNotice, onPhotoSaved }: RecipeFormProps) {
   const { t, i18n } = useTranslation();
   const lang = useLanguage();
+  const capabilities = useCapabilities();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -488,6 +491,17 @@ function RecipeForm({ recipe, notice, onNotice: setNotice, onPhotoSaved }: Recip
               {...fieldProps(arf.cookMinutes)}
               data-cy="admin-form-cook-minutes"
             />
+            <Input
+              label={t('admin.form.finalWeight')}
+              hint={t('admin.form.finalWeightHint')}
+              inputMode="numeric"
+              value={form.finalWeightGrams}
+              onChange={(event) => {
+                patch({ finalWeightGrams: event.target.value });
+              }}
+              {...fieldProps(arf.finalWeight)}
+              data-cy="admin-recipe-final-weight"
+            />
             <Select
               label={t('admin.recipes.difficulty')}
               value={form.difficulty}
@@ -775,6 +789,8 @@ function RecipeForm({ recipe, notice, onNotice: setNotice, onPhotoSaved }: Recip
         </ButtonLink>
       </div>
       </form>
+
+      {recipe && !isDeleted && capabilities.canReviewNutrition ? <RecipeNutritionSection recipeId={recipe.id} /> : null}
 
       {recipe ? (
         <RecipePhotoSection recipe={recipe} onSaved={onPhotoSaved} />

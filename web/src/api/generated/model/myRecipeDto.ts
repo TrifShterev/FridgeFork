@@ -46,6 +46,12 @@ export interface MyRecipeDto {
   description: string | null;
   /** Servings the amounts are for. */
   baseServings: number;
+  /**
+     * Measured weight of the finished dish after cooking, in grams, or null. Prefill the form's "Final weight after cooking
+     * (g)" field with it and send it back with `PUT` (null clears it).
+     * @nullable
+     */
+  finalWeightGrams: number | null;
   /** Total minutes. */
   minutes: number;
   /**

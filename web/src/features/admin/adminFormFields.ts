@@ -7,6 +7,7 @@ export const arf = {
   minutes: 'arf-minutes',
   prepMinutes: 'arf-prep-minutes',
   cookMinutes: 'arf-cook-minutes',
+  finalWeight: 'arf-final-weight',
   sourceUrl: 'arf-source-url',
   ingredients: 'arf-ingredients',
   steps: 'arf-steps',
@@ -30,6 +31,8 @@ export function fieldsOfProblem(problem: FormError): string[] {
       return [arf.minutes];
     case 'optionalMinutes':
       return [arf.prepMinutes, arf.cookMinutes];
+    case 'finalWeight':
+      return [arf.finalWeight];
     case 'sourceUrl':
       return [arf.sourceUrl];
     case 'title':
@@ -87,6 +90,8 @@ export function fieldOfServerKey(key: string, present: readonly FormLanguage[]):
       return arf.prepMinutes;
     case 'cookminutes':
       return arf.cookMinutes;
+    case 'finalweightgrams':
+      return arf.finalWeight;
     case 'sourceurl':
       return arf.sourceUrl;
     default:

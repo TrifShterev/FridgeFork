@@ -1,0 +1,26 @@
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+}
+
+.subTitle {
+  font-size: var(--ff-text-md);
+  font-weight: var(--ff-weight-bold);
+  margin-bottom: var(--ff-space-2);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  padding-left: var(--ff-space-5);
+  list-style: disc;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-4);
+}
