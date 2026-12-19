@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Abstractions.Nutrition;
 using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Nutrition;
+using FridgeFork.Domain.Common;
 using FridgeFork.Infrastructure.Persistence;
 using FridgeFork.Infrastructure.Persistence.Stores;
 using Microsoft.EntityFrameworkCore;
@@ -32,14 +33,11 @@ public sealed class RecipeNutritionStoresTests(SqlServerFixture database)
         return db;
     }
 
-    /// <summary>
-    /// A context set up like the API's (retrying execution strategy, which buffers query results). <see cref="RecipeNutritionProjection.RowOf"/>
-    /// runs a nested query inside a projection; that only works while results are buffered, so the admin store is read through this.
-    /// </summary>
-    private FridgeForkDbContext ApiLikeContext()
+    /// <summary>A context without the retrying execution strategy (no buffered results): the readers must work on it too.</summary>
+    private FridgeForkDbContext NonRetryingContext()
     {
         var options = new DbContextOptionsBuilder<FridgeForkDbContext>();
-        options.UseFridgeForkSqlServer(database.ConnectionString, enableRetryOnFailure: true);
+        options.UseFridgeForkSqlServer(database.ConnectionString, enableRetryOnFailure: false);
         return new FridgeForkDbContext(options.Options);
     }
 
@@ -86,7 +84,7 @@ public sealed class RecipeNutritionStoresTests(SqlServerFixture database)
     public async Task Admin_Get_UnknownRecipe_IsNull_AndANotCalculatedOneHasNoRow()
     {
         await using var db = await SeededAsync();
-        await using var api = ApiLikeContext();
+        await using var api = NonRetryingContext();
         var store = new RecipeNutritionAdminStore(api);
 
         (await store.GetAsync(Guid.NewGuid(), Token)).ShouldBeNull();
@@ -176,7 +174,7 @@ public sealed class RecipeNutritionStoresTests(SqlServerFixture database)
         await MapAsync(db, ShoppingSeed.Milk, fineli2, NutritionMatchStatus.Unmatched);
         await new RecipeNutritionStore(db).UpsertAsync([Write(ShoppingSeed.Soup), Write(ShoppingSeed.Pasta)], Token);
 
-        await using var read = ApiLikeContext();
+        await using var read = NonRetryingContext();
         var store = new RecipeNutritionAdminStore(read);
 
         (await store.GetAsync(ShoppingSeed.Soup, Token))!.Nutrition!.SourceCodes.ShouldBe(["fineli", "usda-sr"]);
@@ -192,13 +190,31 @@ public sealed class RecipeNutritionStoresTests(SqlServerFixture database)
         var actor = Guid.NewGuid();
         await new RecipeNutritionAdminStore(db).SetHiddenAsync(Hide(ShoppingSeed.Soup, true, actor, T0), Token);
 
-        await using var read = ApiLikeContext();
+        await using var read = NonRetryingContext();
         var n = (await new RecipeNutritionAdminStore(read).GetAsync(ShoppingSeed.Soup, Token))!.Nutrition!;
 
         n.Status.ShouldBe(NutritionStatus.Medium);
         n.NeedsReview.ShouldBeTrue();
         n.HiddenByAdmin.ShouldBeTrue();
         n.HiddenBy.ShouldBe(actor);
+        n.FinalWeightGrams.ShouldBe(700);
+        n.Total!.EnergyKcal.ShouldBe(800m);
+        n.BaseServings.ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task DetailReader_GetBySlug_CarriesTheNutritionRow_OnANonRetryingContext()
+    {
+        await using var db = await SeededAsync();
+        await db.Recipes.Where(r => r.Id == ShoppingSeed.Soup).ExecuteUpdateAsync(s => s.SetProperty(r => r.FinalWeightGrams, 700), Token);
+        await new RecipeNutritionStore(db).UpsertAsync([Write(ShoppingSeed.Soup, NutritionStatus.Medium, needsReview: true)], Token);
+
+        await using var read = NonRetryingContext();
+        var detail = (await new RecipeDetailReader(read).GetBySlugAsync("tomato-soup", Language.Bg, Token)).ShouldNotBeNull();
+
+        var n = detail.Nutrition.ShouldNotBeNull();
+        n.Status.ShouldBe(NutritionStatus.Medium);
+        n.NeedsReview.ShouldBeTrue();
         n.FinalWeightGrams.ShouldBe(700);
         n.Total!.EnergyKcal.ShouldBe(800m);
         n.BaseServings.ShouldBe(4);
