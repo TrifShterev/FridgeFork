@@ -4,6 +4,9 @@ namespace FridgeFork.Domain.Features;
 public static class FeatureKeys
 {
     public const string SmartBasket = "smart-basket";
+
+    /// <summary>Nutrition values on recipe pages and cards (nutrition plan section 9).</summary>
+    public const string Nutrition = "nutrition";
 }
 
 /// <summary>Global on/off switch of a feature. No row means "fall back to configuration".</summary>

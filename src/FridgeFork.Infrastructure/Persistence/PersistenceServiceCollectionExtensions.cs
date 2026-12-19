@@ -91,6 +91,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Billing.IBillingStore, BillingStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Nutrition.INutritionInputReader, NutritionInputReader>();
         services.AddScoped<FridgeFork.Application.Abstractions.Nutrition.IRecipeNutritionStore, RecipeNutritionStore>();
+        services.AddScoped<FridgeFork.Application.Abstractions.Nutrition.IRecipeNutritionAdminStore, RecipeNutritionAdminStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Nutrition.INutritionReviewStore, NutritionReviewStore>();
         services.AddScoped<FridgeFork.Application.Abstractions.Nutrition.IFoodNutritionSearch, FoodNutritionSearch>();
         // The candidate-search food index: built lazily on first use (never at start-up), rebuilt after 10 minutes.

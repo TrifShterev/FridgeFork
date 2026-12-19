@@ -24,7 +24,7 @@ internal enum CalcScope
 }
 
 /// <summary>
-/// <c>calc-nutrition [--all | --stale | --recipe &lt;slug&gt;] [--dry-run]</c> (nutrition plan M6): runs <see cref="NutritionRecalculation"/> and writes
+/// <c>calc-nutrition [--all | --stale | --recipe &lt;slug&gt;] [--dry-run]</c> (nutrition plan M6): runs <see cref="NutritionRecalculationService"/> and writes
 /// the report <c>.local/importer/nutrition-calc-report.csv</c> (next to the nutrition staging folder, not inside it).
 /// </summary>
 internal static class CalcNutritionCommand
@@ -72,7 +72,7 @@ internal static class CalcNutritionCommand
         var trigger = scope switch { CalcScope.All => NutritionTrigger.Import, CalcScope.Stale => NutritionTrigger.Mapping, _ => NutritionTrigger.Admin };
         await log.WriteLineAsync(string.Create(Inv, $"calc-nutrition ({scope}{(dryRun ? ", dry run: nothing is written" : string.Empty)}): {ids.Count:N0} recipes, calculator version {NutritionCalculator.Version}."));
         var collector = new NutritionStatsCollector(sources);
-        var run = await NutritionRecalculation.RunAsync(new NutritionInputReader(db), new RecipeNutritionStore(db), ids, trigger, dryRun, collector, ct, log);
+        var run = await NutritionRecalculationService.RunAsync(new NutritionInputReader(db), new RecipeNutritionStore(db), ids, trigger, dryRun, collector, ct, NutritionRecalculationHooks.Writing(log));
         db.ChangeTracker.Clear();
 
         var names = await ProductNamesAsync(db, collector.Blockers.Keys, ct);
@@ -155,7 +155,7 @@ internal static class CalcNutritionCommand
     private static string Escape(string value) =>
         value.Length > 0 && value.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : value;
 
-    private static void Print(RecalculationRun run, NutritionStatsCollector stats, IReadOnlyDictionary<Guid, string> names, string path, TextWriter w)
+    private static void Print(NutritionRecalculationRun run, NutritionStatsCollector stats, IReadOnlyDictionary<Guid, string> names, string path, TextWriter w)
     {
         w.WriteLine(string.Create(Inv, $"Calculated {run.Calculated:N0} of {run.Requested:N0} recipes (failed {run.Failed:N0}, missing {run.Missing:N0})."));
         w.WriteLine("Status per content source:");

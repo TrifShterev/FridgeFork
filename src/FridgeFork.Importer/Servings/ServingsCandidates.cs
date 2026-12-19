@@ -136,7 +136,7 @@ internal static class ServingsCandidates
     public static async Task<Dictionary<Guid, (int Kcal, int Grams)>> HintsAsync(INutritionInputReader reader, IReadOnlyCollection<Guid> recipeIds, CancellationToken ct)
     {
         var hints = new Dictionary<Guid, (int, int)>();
-        foreach (var page in recipeIds.Chunk(FridgeFork.Importer.Nutrition.NutritionRecalculation.BatchSize))
+        foreach (var page in recipeIds.Chunk(FridgeFork.Application.Nutrition.NutritionRecalculationService.BatchSize))
         {
             var batch = await reader.ReadAsync(page, ct);
             foreach (var recipe in batch.Recipes)

@@ -51,8 +51,8 @@ internal static class E2eNutritionSeeder
             .Where(r => r.ExternalId != null && r.ExternalId.StartsWith(E2eSeeder.ExternalPrefix))
             .Select(r => r.Id)
             .ToListAsync(ct);
-        var run = await NutritionRecalculation.RunAsync(
-            new NutritionInputReader(db), new RecipeNutritionStore(db), ids, NutritionTrigger.Import, dryRun: false, collector: null, ct);
+        var run = await NutritionRecalculationService.RunAsync(
+            new NutritionInputReader(db), new RecipeNutritionStore(db), ids, NutritionTrigger.Import, dryRun: false, sink: null, ct);
         db.ChangeTracker.Clear();
         return run.Calculated;
     }
