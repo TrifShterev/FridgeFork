@@ -315,6 +315,7 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log, Lang
             Slug = slug,
             Origin = Origin.Catalogue,
             ContentSource = item.Mapped.ContentSource,
+            ServingsSource = item.Mapped.ContentSource == ContentSource.Kaggle ? ServingsSource.AiEstimated : ServingsSource.Source,
             Visibility = Visibility.Public,
             ExternalId = item.Mapped.ExternalId,
             SourceHash = stamp,
@@ -334,7 +335,12 @@ public sealed class CatalogueLoader(FridgeForkDbContext db, TextWriter log, Lang
         recipe.Minutes = mapped.Minutes;
         recipe.PrepMinutes = mapped.PrepMinutes;
         recipe.CookMinutes = mapped.CookMinutes;
-        recipe.BaseServings = mapped.BaseServings;
+        // A verified, corrected or admin-set serving count is never overwritten by a re-import (nutrition plan 5.6).
+        if (!ServingsGuard.IsProtected(recipe.ServingsSource))
+        {
+            recipe.BaseServings = mapped.BaseServings;
+        }
+
         recipe.SourceCategory = mapped.SourceCategory;
         recipe.SourceUrl = mapped.SourceUrl;
         recipe.ContentSource = mapped.ContentSource;

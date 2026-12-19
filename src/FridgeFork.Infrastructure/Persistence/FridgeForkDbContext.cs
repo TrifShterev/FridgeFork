@@ -5,6 +5,7 @@ using FridgeFork.Domain.Comments;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Fridge;
 using FridgeFork.Domain.Moderation;
+using FridgeFork.Domain.Nutrition;
 using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Users;
@@ -116,6 +117,22 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
     public DbSet<FridgeFork.Domain.Ai.AiCallLog> AiCallLogs => Set<FridgeFork.Domain.Ai.AiCallLog>();
     public DbSet<FridgeFork.Domain.Ai.AiModelTestRun> AiModelTestRuns => Set<FridgeFork.Domain.Ai.AiModelTestRun>();
 
+    public DbSet<NutritionSource> NutritionSources => Set<NutritionSource>();
+
+    public DbSet<FoodNutrition> FoodNutrition => Set<FoodNutrition>();
+
+    public DbSet<FoodNutritionName> FoodNutritionNames => Set<FoodNutritionName>();
+
+    public DbSet<FoodPortion> FoodPortions => Set<FoodPortion>();
+
+    public DbSet<ProductNutritionProfile> ProductNutritionProfiles => Set<ProductNutritionProfile>();
+
+    public DbSet<ProductUnitWeight> ProductUnitWeights => Set<ProductUnitWeight>();
+
+    public DbSet<RecipeNutrition> RecipeNutrition => Set<RecipeNutrition>();
+
+    public DbSet<RecipeNutritionHistory> RecipeNutritionHistory => Set<RecipeNutritionHistory>();
+
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
@@ -151,5 +168,14 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
         configurationBuilder.Properties<ApprovalScope>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<RevisionStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<ReportStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<FoodState>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<NutritionMatchStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<NutritionMatchMethod>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<DensitySource>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<UnitWeightSource>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<UnitWeightStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<NutritionStatus>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<NutritionTrigger>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<ServingsSource>().HaveConversion<string>().HaveMaxLength(16).AreUnicode(false);
     }
 }

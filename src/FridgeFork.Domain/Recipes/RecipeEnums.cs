@@ -92,3 +92,25 @@ public enum ClassificationStatus
     /// <summary>Confirmed by an admin (or chosen by the author of a user recipe).</summary>
     Confirmed = 3,
 }
+
+/// <summary>Where <see cref="Recipe.BaseServings"/> came from (nutrition plan section 5.6). The importers never overwrite a verified, corrected or admin value.</summary>
+public enum ServingsSource
+{
+    /// <summary>The source data (gotvach portions) or the author of a user recipe.</summary>
+    Source = 0,
+
+    /// <summary>Estimated by the AI structuring step (Kaggle recipes).</summary>
+    AiEstimated = 1,
+
+    /// <summary>An explicit yield in the source text ("Serves 6").</summary>
+    SourceText = 2,
+
+    /// <summary>A second model agreed with the estimate.</summary>
+    AiVerified = 3,
+
+    /// <summary>A second model disagreed and the value was corrected.</summary>
+    AiCorrected = 4,
+
+    /// <summary>An admin set it.</summary>
+    Admin = 5,
+}

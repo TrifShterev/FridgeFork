@@ -1,0 +1,40 @@
+namespace FridgeFork.Domain.Nutrition;
+
+/// <summary>1:1 with <c>Product</c>: which reference food it maps to, and the density used for volume units.</summary>
+public class ProductNutritionProfile
+{
+    public Guid ProductId { get; set; }
+
+    public Guid? FoodNutritionId { get; set; }
+
+    public FoodNutrition? Food { get; set; }
+
+    public NutritionMatchStatus MatchStatus { get; set; } = NutritionMatchStatus.Unmatched;
+
+    public NutritionMatchMethod? MatchMethod { get; set; }
+
+    /// <summary>0 to 100.</summary>
+    public int? MatchScore { get; set; }
+
+    /// <summary>The AI's confidence ("high"/"low"). Kept after confirmation.</summary>
+    public string? AiConfidence { get; set; }
+
+    /// <summary>The AI's short reason (plain text, at most 200 characters).</summary>
+    public string? AiReason { get; set; }
+
+    /// <summary>Salt, pepper, dried spices and the like: an unquantified line costs nothing.</summary>
+    public bool IsNegligible { get; set; }
+
+    public decimal? DensityGPerMl { get; set; }
+
+    public DensitySource? DensitySource { get; set; }
+
+    /// <summary>Reviewing admin. No FK; cleared when that account is erased.</summary>
+    public Guid? ReviewedBy { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+
+    public byte[] RowVersion { get; set; } = [];
+}

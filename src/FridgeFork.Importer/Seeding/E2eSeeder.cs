@@ -126,6 +126,7 @@ internal static class E2eSeeder
         }
 
         var (pIns, pUpd, pSame, productIds) = await SeedProductsAsync(db, ct);
+        await E2eNutritionSeeder.SeedAsync(db, productIds, ct);
         var (rIns, rUpd, rSame) = await SeedRecipesAsync(db, productIds, adminId, options.Reset, ct);
         await SeedCompanyFridgesAsync(db, options, productIds, ct);
         await SeedRetailersAsync(db, ct);

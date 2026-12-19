@@ -5,6 +5,7 @@ using FridgeFork.Importer;
 using FridgeFork.Importer.Csv;
 using FridgeFork.Importer.Inventory;
 using FridgeFork.Importer.Mapping;
+using FridgeFork.Importer.Nutrition;
 using FridgeFork.Importer.Pipeline;
 using FridgeFork.Importer.Seeding;
 
@@ -24,6 +25,7 @@ using FridgeFork.Importer.Seeding;
 //   export-shop-hints / import-shop-hints  carry Reviewed shop terms, packs and corrected product names between databases via db/catalogue/shop-hints.json
 //   draft-allergens  AI Suggested EU allergens for top products [--top 1000] [--only-missing] [--batch]
 //   export-allergens / import-allergens  carry Confirmed product allergens between databases via db/catalogue/allergens.json (conflicts are reported, never overwritten)
+//   extract-ncpha / import-nutrition-source / nutrition-report  nutrition reference data (Fineli, НЦОЗА): docs/nutrition-plan.md
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -304,6 +306,65 @@ status.Options.Add(statusReport);
 status.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).StatusAsync(parse.GetValue(statusReport), ct));
 root.Subcommands.Add(status);
+
+// ------------------------------------------------------------------ extract-ncpha
+var encPdf = new Option<string>("--pdf") { Description = "The НЦОЗА PDF (DB_chemical_composition-09.2021.pdf).", Required = true };
+var encOut = new Option<string>("--out") { Description = "Output CSV. Default: db/nutrition/ncpha-2021-09.csv under the repository root." };
+var encExe = new Option<string>("--pdftotext") { Description = "Path of Poppler's pdftotext (needs -bbox-layout and -enc). Default: the winget Poppler install, else pdftotext on PATH." };
+var extractNcpha = new Command("extract-ncpha", "One-off: read the НЦОЗА table from the PDF by word positions (pdftotext -bbox-layout) and write it as CSV. Validation gates (828 food codes, every number parses, protein+fat+CHO+fibre <= 100 g) are printed and fail the run; the CSV is written either way so rows can be fixed by hand.");
+extractNcpha.Options.Add(encPdf);
+extractNcpha.Options.Add(encOut);
+extractNcpha.Options.Add(encExe);
+extractNcpha.SetAction(async (parse, ct) =>
+    await NcphaExtractCommand.RunAsync(
+        parse.GetValue(encPdf)!,
+        parse.GetValue(encOut) ?? Path.Combine(ImporterSettings.RepositoryRoot(), "db", "nutrition", "ncpha-2021-09.csv"),
+        parse.GetValue(encExe),
+        Console.Out,
+        ct));
+root.Subcommands.Add(extractNcpha);
+
+// ------------------------------------------------------------------ import-nutrition-source / nutrition-report
+var insSource = new Option<string>("--source") { Description = "fineli or ncpha (USDA sources follow).", Required = true };
+var insPath = new Option<string>("--path") { Description = "fineli: the folder of the Release 20 basic package. ncpha: the CSV written by extract-ncpha (db/nutrition/ncpha-2021-09.csv).", Required = true };
+var insTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var insDry = new Option<bool>("--dry-run") { Description = "Parse and report; write nothing." };
+var insCarb = new Option<string>("--carb-method") { Description = "ncpha only: auto (decide from the Fineli comparison, default), available, difference or none.", DefaultValueFactory = _ => "auto" };
+var insFull = new Option<string>("--fineli-full-path") { Description = "ncpha only: folder of the 74-nutrient Fineli package (for CHOCDF). Default: .local/nutrition-sources/fineli-rel20/full74." };
+var importNutritionSource = new Command("import-nutrition-source", "Load a nutrition reference source (per 100 g edible portion, EU energy factors, null = not analysed) with its names and household portions. Idempotent by (source, source food id); foods missing from the file are marked retired.");
+foreach (var option in new Option[] { insSource, insPath, insTarget, insDry, insCarb, insFull })
+{
+    importNutritionSource.Options.Add(option);
+}
+
+importNutritionSource.SetAction(async (parse, ct) =>
+{
+    try
+    {
+        return await NutritionSourceCommand.ImportAsync(
+            parse.GetValue(insSource)!,
+            parse.GetValue(insPath)!,
+            parse.GetValue(insTarget) ?? ImporterSettings.Load().TargetConnectionString,
+            parse.GetValue(insDry),
+            parse.GetValue(insCarb)!,
+            parse.GetValue(insFull),
+            Console.Out,
+            ct);
+    }
+    catch (ArgumentException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+});
+root.Subcommands.Add(importNutritionSource);
+
+var nrTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var nutritionReport = new Command("nutrition-report", "Counts per nutrition source: foods, dishes, flagged energy, names per language, portions per unit, and the product/recipe nutrition tables.");
+nutritionReport.Options.Add(nrTarget);
+nutritionReport.SetAction(async (parse, ct) =>
+    await NutritionSourceCommand.ReportAsync(parse.GetValue(nrTarget) ?? ImporterSettings.Load().TargetConnectionString, Console.Out, ct));
+root.Subcommands.Add(nutritionReport);
 
 // ------------------------------------------------------------------ seed (e2e profile)
 var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };

@@ -23,6 +23,12 @@ public class Recipe : Entity
     /// <summary>The servings the ingredient amounts are written for.</summary>
     public int BaseServings { get; set; }
 
+    /// <summary>Where <see cref="BaseServings"/> came from. The importers keep the value when this is SourceText, AiVerified, AiCorrected or Admin.</summary>
+    public ServingsSource ServingsSource { get; set; } = ServingsSource.Source;
+
+    /// <summary>Measured weight of the finished dish in grams. Optional; enables the per-100 g nutrition values.</summary>
+    public int? FinalWeightGrams { get; set; }
+
     /// <summary>Null until classified. Menus need it.</summary>
     public Course? Course { get; set; }
 
