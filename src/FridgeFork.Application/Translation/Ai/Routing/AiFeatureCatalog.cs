@@ -1,3 +1,4 @@
+using FridgeFork.Application.Translation.Nutrition;
 using FridgeFork.Domain.Ai;
 
 namespace FridgeFork.Application.Translation.Ai.Routing;
@@ -32,6 +33,7 @@ public enum AiCanaryKind
 /// <param name="MinContextLength">The smallest context window (tokens) the feature's prompts and answers need. Checked only when the model's is known.</param>
 /// <param name="CanBeEnabled">False for a feature that is reserved but not built (none today).</param>
 /// <param name="Canary">The fixture the model test runs.</param>
+/// <param name="FallbackAllowed">False when the route must never have a fallback model (the servings verifier: a Gemma fallback would make the check depend on the model that made the original estimate). <see cref="AiCompatibilityChecker"/> refuses a fallback on such a feature.</param>
 public sealed record AiFeatureInfo(
     string Key,
     AiTask? Task,
@@ -40,7 +42,8 @@ public sealed record AiFeatureInfo(
     bool NeedsImage,
     int MinContextLength,
     bool CanBeEnabled,
-    AiCanaryKind Canary)
+    AiCanaryKind Canary,
+    bool FallbackAllowed = true)
 {
     public bool IsBatch => Mode == AiExecutionMode.Batch;
 }
@@ -69,6 +72,9 @@ public static class AiFeatureCatalog
         new(AiFeatureKeys.DetectFridgeProducts, AiTask.DetectFridgeProducts, AiExecutionMode.Sync, true, true, Small, true, AiCanaryKind.Vision),
         new(AiFeatureKeys.BulkTranslate, null, AiExecutionMode.Batch, false, false, Large, true, AiCanaryKind.RecipeTranslation),
         new(AiFeatureKeys.BulkShopHints, null, AiExecutionMode.Batch, false, false, Small, true, AiCanaryKind.ShopHints),
+        new(NutritionAiFeatureKeys.MatchProductNutrition, AiTask.MatchProductNutrition, AiExecutionMode.Sync, false, false, Small, true, AiCanaryKind.None),
+        new(NutritionAiFeatureKeys.VerifyRecipeServings, AiTask.VerifyRecipeServings, AiExecutionMode.Sync, false, false, Medium, true, AiCanaryKind.None, FallbackAllowed: false),
+        new(NutritionAiFeatureKeys.BulkVerifyServings, null, AiExecutionMode.Batch, false, false, Medium, true, AiCanaryKind.None, FallbackAllowed: false),
     ];
 
     public static AiFeatureInfo? Find(string? key) =>
@@ -84,5 +90,10 @@ public static class AiFeatureCatalog
 
     /// <summary>The batch feature that serves a task's requests when they are sent through the batch API.</summary>
     public static string BatchFeatureForTask(AiTask task) =>
-        task is AiTask.DraftShopHints or AiTask.DraftProductAllergens ? AiFeatureKeys.BulkShopHints : AiFeatureKeys.BulkTranslate;
+        task switch
+        {
+            AiTask.DraftShopHints or AiTask.DraftProductAllergens or AiTask.MatchProductNutrition => AiFeatureKeys.BulkShopHints,
+            AiTask.VerifyRecipeServings => NutritionAiFeatureKeys.BulkVerifyServings,
+            _ => AiFeatureKeys.BulkTranslate,
+        };
 }

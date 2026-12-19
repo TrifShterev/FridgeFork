@@ -37,6 +37,7 @@ public static class AiCompatibilityCodes
     public const string ModelDisabled = "model-disabled";
     public const string SamePrimaryAndFallback = "same-primary-and-fallback";
     public const string CapabilitiesUnknown = "capabilities-unknown";
+    public const string FallbackNotAllowed = "fallback-not-allowed";
 }
 
 /// <summary>
@@ -76,6 +77,11 @@ public static class AiCompatibilityChecker
         if (input.Fallback is not null && string.Equals(input.Primary.Slug, input.Fallback.Slug, StringComparison.OrdinalIgnoreCase))
         {
             issues.Add(new(AiCompatibilityCodes.SamePrimaryAndFallback, AiIssueSeverity.Error, "The fallback model must differ from the primary model.", "fallback", input.Fallback.Slug));
+        }
+
+        if (input.Fallback is not null && !feature.FallbackAllowed)
+        {
+            issues.Add(new(AiCompatibilityCodes.FallbackNotAllowed, AiIssueSeverity.Error, "This feature must not have a fallback model: a second opinion has to stay independent of the model that made the first.", "fallback", input.Fallback.Slug));
         }
 
         CheckModel(issues, input, feature, input.Primary, "primary");

@@ -287,6 +287,8 @@ public sealed partial class FakeGeminiClient(
             AiTask.DetectFridgeProducts => DetectFridgeProducts(request),
             AiTask.DraftShopHints => DraftShopHints(request.UserContent),
             AiTask.DraftProductAllergens => DraftProductAllergens(request.UserContent),
+            AiTask.MatchProductNutrition => MatchProductNutrition(request.UserContent),
+            AiTask.VerifyRecipeServings => VerifyRecipeServings(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -413,6 +415,22 @@ public sealed partial class FakeGeminiClient(
         var input = AiJson.Deserialize<FridgeFork.Application.Translation.Allergens.ProductAllergenInputPayload>(userContent);
         return AiJson.Serialize(new FridgeFork.Application.Translation.Allergens.ProductAllergenOutputPayload(
             input.Products.Select(product => FakeAllergenRules.Draft(product.Key, product.Name, product.EnglishName)).ToArray()));
+    }
+
+    /// <summary>Nutrition matching, offline: see <see cref="FakeNutritionMatchRules"/>. Echoes exactly the keys it was sent, in order, and only offered candidate keys.</summary>
+    private static string MatchProductNutrition(string userContent)
+    {
+        var input = AiJson.Deserialize<FridgeFork.Application.Translation.Nutrition.ProductNutritionInputPayload>(userContent);
+        return AiJson.Serialize(new FridgeFork.Application.Translation.Nutrition.ProductNutritionOutputPayload(
+            input.Products.Select(FakeNutritionMatchRules.Match).ToArray()));
+    }
+
+    /// <summary>Servings verification, offline: see <see cref="FakeServingsRules"/>. Echoes exactly the keys it was sent, in order.</summary>
+    private static string VerifyRecipeServings(string userContent)
+    {
+        var input = AiJson.Deserialize<FridgeFork.Application.Translation.Nutrition.RecipeServingsInputPayload>(userContent);
+        return AiJson.Serialize(new FridgeFork.Application.Translation.Nutrition.RecipeServingsOutputPayload(
+            input.Recipes.Select(FakeServingsRules.Verify).ToArray()));
     }
 
     private static string ClassifyProductDiets(string userContent)

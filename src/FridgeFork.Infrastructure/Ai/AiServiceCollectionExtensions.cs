@@ -205,6 +205,8 @@ public static partial class AiServiceCollectionExtensions
         services.TryAddSingleton<ICatalogueClassifier, CatalogueClassifier>();
         services.TryAddSingleton<IShopHintDrafter, ShopHintDrafter>();
         services.TryAddSingleton<IProductAllergenDrafter, ProductAllergenDrafter>();
+        services.TryAddSingleton<FridgeFork.Application.Translation.Nutrition.IProductNutritionMatcher, FridgeFork.Application.Translation.Nutrition.ProductNutritionMatcher>();
+        services.TryAddSingleton<FridgeFork.Application.Translation.Nutrition.IRecipeServingsVerifier, FridgeFork.Application.Translation.Nutrition.RecipeServingsVerifier>();
         services.TryAddSingleton<IRecipePhotoPicker, RecipePhotoPicker>();
         services.TryAddSingleton<IRecipeStructurer, RecipeStructurer>();
         services.TryAddSingleton<IFridgeVisionService, FridgeVisionService>();
