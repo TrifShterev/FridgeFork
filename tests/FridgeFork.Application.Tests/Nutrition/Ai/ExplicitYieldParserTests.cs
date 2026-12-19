@@ -33,7 +33,7 @@ public sealed class ExplicitYieldParserTests
     public void Find_IgnoresWhatIsNotAnUnambiguousCount(string? text) =>
         ExplicitYieldParser.Find(text).ShouldBeNull();
 
-    [Fact(Skip = "Defect (ai-integration): '6 to 8 servings' returns 8 via the weak form; the range guard only looks after the number")]
+    [Fact]
     public void Find_ARangeBeforeTheWord_IsNotACount() =>
         ExplicitYieldParser.Find("6 to 8 servings").ShouldBeNull();
 

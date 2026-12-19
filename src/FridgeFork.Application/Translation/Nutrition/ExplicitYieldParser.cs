@@ -24,7 +24,8 @@ public sealed record ExplicitYield(int Servings, string Matched);
 public static partial class ExplicitYieldParser
 {
     // A number that is not part of a longer number, a fraction or a decimal.
-    private const string Num = @"(?<![\d/.,])(\d{1,2})(?![\d/]|[.,]\d)";
+    // Also not the end of a range ("6 to 8", "6-8", "6 or 8"): the lookbehind rejects a number that follows "<digit> to|or|dash".
+    private const string Num = @"(?<![\d/.,])(?<!\d\s*(?:-|–|—|to|or)\s*)(\d{1,2})(?![\d/]|[.,]\d)";
 
     // After a number: not the start of a range ("4-6", "4 to 6", "4 or 6").
     private const string NotRange = @"(?!\s*(?:-|–|—|to\b|or\b)\s*\d)";
