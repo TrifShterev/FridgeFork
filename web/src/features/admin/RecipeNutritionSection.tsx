@@ -14,6 +14,7 @@ import { formatDateTime } from '../../ui/format';
 import { NutritionPanel } from '../../ui/NutritionPanel/NutritionPanel';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
+import { formatNumber } from './nutrition/nutritionHelpers';
 import { describeAdminError } from './adminErrors';
 import styles from './Admin.module.css';
 import recipeStyles from './AdminRecipes.module.css';
@@ -128,6 +129,24 @@ export function RecipeNutritionSection({ recipeId }: RecipeNutritionSectionProps
                       position: line.position,
                       name: line.name,
                       reason: t(`admin.form.nutrition.reason.${KNOWN_REASONS.has(line.reason) ? line.reason : 'other'}`),
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {data.assumedLines.length > 0 ? (
+            <div data-cy="admin-recipe-nutrition-assumed">
+              <h3 className={sectionStyles.subTitle}>{t('admin.form.nutrition.assumed')}</h3>
+              <ul className={sectionStyles.list}>
+                {data.assumedLines.map((line) => (
+                  <li key={`${line.position}-${line.productId}`} data-cy="admin-recipe-nutrition-assumed-line">
+                    {t('admin.form.nutrition.assumedLine', {
+                      position: line.position,
+                      name: line.name,
+                      grams: formatNumber(lang, line.grams, 1),
+                      kcal: line.energyKcal === null ? '\u2014' : formatNumber(lang, line.energyKcal, 0),
                     })}
                   </li>
                 ))}

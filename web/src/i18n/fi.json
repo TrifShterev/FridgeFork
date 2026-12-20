@@ -1226,7 +1226,9 @@
           "noUnitWeight": "tarvitsee yksikköpainon",
           "optional": "valinnainen",
           "other": "muu"
-        }
+        },
+        "assumed": "Oletetut määrät",
+        "assumedLine": "Rivi {{position}}: {{name}}, {{grams}} g, {{kcal}} kcal"
       }
     },
     "users": {
@@ -2449,7 +2451,9 @@
         "negligibleOffSummary": "Tuote lasketaan jälleen mukaan.",
         "foodSummary": "Tuotteen yhdistäminen: \"{{name}}\".",
         "densitySummary": "Tiheyden muuttaminen.",
-        "weightSummary": "Yksikön \"{{unit}}\" painon muuttaminen."
+        "weightSummary": "Yksikön \"{{unit}}\" painon muuttaminen.",
+        "defaultAmountSummary": "Muuta oletusmäärää.",
+        "defaultAmountClearSummary": "Poista oletusmäärä."
       },
       "density": {
         "title": "Tiheys",
@@ -2506,7 +2510,8 @@
           "portionDensity": "annostiheys",
           "piecePortion": "kappale-annos",
           "typicalPack": "tyypillinen pakkaus",
-          "fixedPinch": "kiinteä ripaus"
+          "fixedPinch": "kiinteä ripaus",
+          "defaultAmount": "oletettu määrä"
         },
         "failure": {
           "noAmount": "Ei määrää",
@@ -2548,6 +2553,13 @@
         "stop": "Pysäytä",
         "confirmYes": "Vahvista {{count}}",
         "recipesStale": "Uudelleenlaskentaan merkittyjä reseptejä: {{count}}."
+      },
+      "defaultAmount": {
+        "title": "Määrä, kun resepti ei ilmoita sitä",
+        "label": "Määrä, kun resepti ei ilmoita sitä (grammaa)",
+        "hint": "Käytetään riveille kuten \"maun mukaan\" tai \"paistamiseen\". Tällaiset reseptit ovat enintään Keskitasoa.",
+        "invalid": "Syötä luku väliltä 0,1–1000.",
+        "clear": "Tyhjennä"
       }
     }
   },

@@ -14,6 +14,7 @@ import {
   usePreviewNutritionChange,
   useResetNutritionMatch,
   useSaveNutritionUnitWeight,
+  useSetNutritionDefaultAmount,
   useSetNutritionDensity,
   useSetNutritionNegligible,
 } from '../../../api/generated/endpoints/admin/admin';
@@ -45,6 +46,7 @@ type Change =
   | { kind: 'noMatch' }
   | { kind: 'negligible'; value: boolean }
   | { kind: 'density'; value: number | null }
+  | { kind: 'defaultAmount'; value: number | null }
   | { kind: 'unitWeight'; unit: Unit; grams: number | null };
 
 const EMPTY_REQUEST: PreviewNutritionRequest = {
@@ -53,6 +55,7 @@ const EMPTY_REQUEST: PreviewNutritionRequest = {
   confirm: null,
   isNegligible: null,
   densityGPerMl: null,
+  defaultAmountGrams: null,
   unitWeights: null,
 };
 
@@ -68,6 +71,8 @@ function previewRequest(change: Change, detail: NutritionProductDetailResponse):
       return { ...EMPTY_REQUEST, isNegligible: change.value };
     case 'density':
       return { ...EMPTY_REQUEST, densityGPerMl: change.value };
+    case 'defaultAmount':
+      return { ...EMPTY_REQUEST, defaultAmountGrams: change.value };
     case 'unitWeight': {
       const stored = detail.unitWeights.find((weight) => weight.unit === change.unit)?.gramsPerUnit;
       const grams = change.grams ?? stored;
@@ -100,6 +105,7 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
   const noMatch = useMarkNutritionNoMatch();
   const negligible = useSetNutritionNegligible();
   const density = useSetNutritionDensity();
+  const defaultAmount = useSetNutritionDefaultAmount();
   const saveWeight = useSaveNutritionUnitWeight();
   const deleteWeight = useDeleteNutritionUnitWeight();
   const reset = useResetNutritionMatch();
@@ -113,7 +119,7 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
   const data = detail.data;
   const rowVersion = data?.product.rowVersion ?? null;
   const busy =
-    confirmMatch.isPending || changeFood.isPending || noMatch.isPending || negligible.isPending || density.isPending || saveWeight.isPending || deleteWeight.isPending || reset.isPending;
+    confirmMatch.isPending || changeFood.isPending || noMatch.isPending || negligible.isPending || density.isPending || defaultAmount.isPending || saveWeight.isPending || deleteWeight.isPending || reset.isPending;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -124,6 +130,11 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
   const storedDensity = data?.product.profile.densityGPerMl;
   const densityText =
     densityDraft ?? (storedDensity === null || storedDensity === undefined ? '' : String(storedDensity).replace('.', lang === 'en' ? '.' : ','));
+
+  const [amountDraft, setAmountDraft] = useState<string | null>(null);
+  const storedAmount = data?.product.profile.defaultAmountGrams;
+  const amountText =
+    amountDraft ?? (storedAmount === null || storedAmount === undefined ? '' : String(storedAmount).replace('.', lang === 'en' ? '.' : ','));
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getListNutritionReviewQueryKey() });
@@ -138,6 +149,7 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
     setConfirmReset(false);
     setDeleteUnit(null);
     setDensityDraft(null);
+    setAmountDraft(null);
     refresh();
     const stale = result?.recipesMarkedStale ?? 0;
     toast.show({
@@ -197,6 +209,9 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
       case 'density':
         density.mutate({ id: productId, data: { rowVersion, densityGPerMl: change.value } }, options);
         break;
+      case 'defaultAmount':
+        defaultAmount.mutate({ id: productId, data: { rowVersion, defaultAmountGrams: change.value } }, options);
+        break;
       case 'unitWeight':
         saveWeight.mutate({ id: productId, unit: change.unit, data: { rowVersion, gramsPerUnit: change.grams } }, options);
         break;
@@ -237,6 +252,8 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
     const attribution = food ? sources.data?.items.find((source) => source.code === food.food.source)?.attributionText : undefined;
     const densityNumber = parseDecimal(densityText);
     const densityInvalid = densityText.trim() !== '' && (densityNumber === null || densityNumber <= 0);
+    const amountNumber = parseDecimal(amountText);
+    const amountInvalid = amountText.trim() !== '' && (amountNumber === null || amountNumber < 0.1 || amountNumber > 1000);
     body = (
       <>
         <section className={styles.section} aria-labelledby="nutrition-match-title" data-cy="nutrition-current-match">
@@ -401,6 +418,44 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
               data-cy="nutrition-density-save"
             >
               {t('admin.nutrition.density.review')}
+            </Button>
+          </div>
+        </section>
+
+        <section className={styles.section} aria-labelledby="nutrition-default-amount-title" data-cy="nutrition-default-amount">
+          <h3 id="nutrition-default-amount-title">{t('admin.nutrition.defaultAmount.title')}</h3>
+          <div className={styles.inlineForm}>
+            <Input
+              label={t('admin.nutrition.defaultAmount.label')}
+              hint={t('admin.nutrition.defaultAmount.hint')}
+              error={amountInvalid ? t('admin.nutrition.defaultAmount.invalid') : undefined}
+              inputMode="decimal"
+              value={amountText}
+              onChange={(event) => {
+                setAmountDraft(event.target.value);
+              }}
+              data-cy="nutrition-default-amount-input"
+            />
+            <Button
+              variant="secondary"
+              disabled={busy || amountInvalid || amountNumber === null || amountNumber === profile.defaultAmountGrams}
+              onClick={() => {
+                startChange({ kind: 'defaultAmount', value: amountNumber }, t('admin.nutrition.preview.defaultAmountSummary'));
+              }}
+              data-cy="nutrition-default-amount-save"
+            >
+              {t('admin.nutrition.density.review')}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy || profile.defaultAmountGrams === null}
+              onClick={() => {
+                setAmountDraft(null);
+                startChange({ kind: 'defaultAmount', value: null }, t('admin.nutrition.preview.defaultAmountClearSummary'));
+              }}
+              data-cy="nutrition-default-amount-clear"
+            >
+              {t('admin.nutrition.defaultAmount.clear')}
             </Button>
           </div>
         </section>

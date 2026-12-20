@@ -1226,7 +1226,9 @@
           "noUnitWeight": "needs a unit weight",
           "optional": "optional",
           "other": "other"
-        }
+        },
+        "assumed": "Assumed amounts",
+        "assumedLine": "Line {{position}}: {{name}}, {{grams}} g, {{kcal}} kcal"
       }
     },
     "users": {
@@ -2449,7 +2451,9 @@
         "negligibleOffSummary": "Count the product again.",
         "foodSummary": "Map the product to \"{{name}}\".",
         "densitySummary": "Change the density.",
-        "weightSummary": "Change the weight of one {{unit}}."
+        "weightSummary": "Change the weight of one {{unit}}.",
+        "defaultAmountSummary": "Change the default amount.",
+        "defaultAmountClearSummary": "Remove the default amount."
       },
       "density": {
         "title": "Density",
@@ -2506,7 +2510,8 @@
           "portionDensity": "portion density",
           "piecePortion": "piece portion",
           "typicalPack": "typical pack",
-          "fixedPinch": "fixed pinch"
+          "fixedPinch": "fixed pinch",
+          "defaultAmount": "assumed amount"
         },
         "failure": {
           "noAmount": "No amount",
@@ -2548,6 +2553,13 @@
         "stop": "Stop",
         "confirmYes": "Confirm {{count}}",
         "recipesStale": "Recipes marked for recalculation: {{count}}."
+      },
+      "defaultAmount": {
+        "title": "Amount when a recipe gives none",
+        "label": "Amount when a recipe gives none (grams)",
+        "hint": "Used for lines like \"to taste\" or \"for frying\". Such recipes are at most Medium.",
+        "invalid": "Enter a number from 0.1 to 1000.",
+        "clear": "Clear"
       }
     }
   },
