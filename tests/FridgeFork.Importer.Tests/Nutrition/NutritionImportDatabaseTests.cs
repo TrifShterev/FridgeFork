@@ -132,6 +132,32 @@ public sealed class NutritionImportDatabaseTests(ImporterDatabaseFixture databas
     }
 
     [Fact]
+    public async Task Upsert_UsdaCountablePortions_AreIdempotent_AndAChangedOneIsReplacedInPlace()
+    {
+        async Task<UpsertCounts> UsdaAsync(decimal cloveGrams, DateTime at)
+        {
+            await using var db = database.CreateDbContext();
+            return await NutritionSourceUpserter.UpsertAsync(
+                db, UsdaParser.SrSource, [Food("1", 149m, "Garlic, raw", new ParsedPortion("3 cloves", Unit.Clove, 3m, cloveGrams, null), new ParsedPortion("1 bulb", Unit.Head, 1m, 40m, null))], at, false, Token);
+        }
+
+        var first = await UsdaAsync(9m, Now);
+        var second = await UsdaAsync(9m, Now.AddDays(1));
+        var changed = await UsdaAsync(10.5m, Now.AddDays(2));
+
+        first.Inserted.ShouldBe(1);
+        second.Updated.ShouldBe(0);
+        second.Unchanged.ShouldBe(1);
+        changed.Updated.ShouldBe(1);
+        await using var db = database.CreateDbContext();
+        (await db.FoodNutrition.CountAsync(Token)).ShouldBe(1);
+        var portions = await db.FoodPortions.AsNoTracking().ToListAsync(Token);
+        portions.Count.ShouldBe(2);
+        portions.Single(p => p.Unit == Unit.Clove).GramWeight.ShouldBe(10.5m);
+        portions.Single(p => p.Unit == Unit.Head).Amount.ShouldBe(1m);
+    }
+
+    [Fact]
     public async Task Upsert_AChangedValueOrPortion_UpdatesOnlyThatFood()
     {
         await UpsertAsync([Food("1", 345m, "Flour", new ParsedPortion("DL", Unit.Millilitre, 100m, 55m, 100m)), Food("2", 100m, "Egg")], Now);

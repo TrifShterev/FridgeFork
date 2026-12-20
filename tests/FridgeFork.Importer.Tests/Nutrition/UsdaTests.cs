@@ -50,14 +50,69 @@ public sealed class UsdaTests : IDisposable
         UsdaPortions.Map(text, 0m, 10m, parseLeadingAmount: true).ShouldNotBeNull().MillilitreVolume.ShouldNotBeNull();
 
     [Theory]
-    [InlineData("cup, chopped")]
-    [InlineData("1 cup, chopped")]
-    [InlineData("1 slice")]
     [InlineData("1 serving")]
-    [InlineData("1 tbsp, packed")]
+    [InlineData("1 serving 5 sticks")]
+    [InlineData("1 stick")]
+    [InlineData("1 drumstick")]
+    [InlineData("1 tbsp, heaping")]
+    [InlineData("1 fl oz, packed")]
+    [InlineData("1 cup leaves, whole")]
     [InlineData("")]
     public void Portion_NotAPlainVolumeOrPiece_IsSkipped(string text) =>
         UsdaPortions.Map(text, 1m, 50m, parseLeadingAmount: text.Length > 0 && char.IsDigit(text[0])).ShouldBeNull();
+
+    [Theory]
+    [InlineData("cup, chopped", false)]
+    [InlineData("1 cup, packed", true)]
+    [InlineData("1 tbsp, packed", true)]
+    [InlineData("1 tsp, ground", true)]
+    [InlineData("tsp, ground", false)]
+    public void Portion_QualifiedVolumeMeasures_AreKept(string text, bool leading)
+    {
+        var p = UsdaPortions.Map(text, 1m, 50m, parseLeadingAmount: leading).ShouldNotBeNull();
+        p.MillilitreVolume.ShouldNotBeNull();
+        p.Description.ShouldBe(text);
+    }
+
+    [Fact]
+    public void Portion_FluidOunce_IsAVolume()
+    {
+        var p = UsdaPortions.Map("2 fl oz", 0m, 60m, parseLeadingAmount: true).ShouldNotBeNull();
+        (p.Unit, p.Amount).ShouldBe((Unit.Millilitre, 59.147m));
+        p.MillilitreVolume.ShouldBe(59.147m);
+    }
+
+    [Theory]
+    [InlineData("1 clove", 1, 3, Unit.Clove)]
+    [InlineData("3 cloves", 3, 9, Unit.Clove)]
+    [InlineData("1 bulb", 1, 40, Unit.Head)]
+    [InlineData("1 head, medium (6\" dia)", 1, 600, Unit.Head)]
+    [InlineData("1 slice", 1, 20, Unit.Slice)]
+    [InlineData("1 slice, medium", 1, 20, Unit.Slice)]
+    [InlineData("1 wedge or slice (1/4 of 6\" dia)", 1, 30, Unit.Slice)]
+    [InlineData("1 leaf, large", 1, 3, Unit.Leaf)]
+    [InlineData("5 leaves", 5, 2, Unit.Leaf)]
+    [InlineData("10 sprigs", 10, 5, Unit.Sprig)]
+    [InlineData("1 bunch", 1, 100, Unit.Bunch)]
+    [InlineData("1 handful", 1, 30, Unit.Handful)]
+    [InlineData("1 fruit (2-3/8\" dia)", 1, 120, Unit.Piece)]
+    [InlineData("1 medium (3\" dia)", 1, 150, Unit.Piece)]
+    public void Portion_CountableUnits_AreClassified_KeepingTheSourceText(string text, decimal amount, decimal grams, Unit unit)
+    {
+        var p = UsdaPortions.Map(text, 0m, grams, parseLeadingAmount: true).ShouldNotBeNull();
+
+        (p.Unit, p.Amount, p.GramWeight, p.MillilitreVolume).ShouldBe((unit, amount, grams, (decimal?)null));
+        p.Description.ShouldBe(text);
+    }
+
+    [Fact]
+    public void Portion_ThreeCloves9g_IsThreeGramsPerClove_AndMediumStaysInTheDescription()
+    {
+        var cloves = UsdaPortions.Map("3 cloves", 0m, 9m, parseLeadingAmount: true).ShouldNotBeNull();
+        (cloves.GramWeight / cloves.Amount).ShouldBe(3.0m);
+        UsdaPortions.Map("medium (2-1/2\" dia)", 1m, 110m, parseLeadingAmount: false).ShouldNotBeNull().Description.ShouldContain("medium");
+        UsdaPortions.Map("head, medium (6\" dia)", 1m, 600m, parseLeadingAmount: false).ShouldNotBeNull().Unit.ShouldBe(Unit.Head);
+    }
 
     [Fact]
     public void Portion_ModifierOnlyForms_UseTheAmountField()
@@ -199,11 +254,12 @@ public sealed class UsdaTests : IDisposable
         var (foods, report) = await UsdaParser.ParseSrAsync(_folder.Path, TestContext.Current.CancellationToken);
 
         var portions = foods[0].Portions;
-        portions.Select(p => p.Description).ShouldBe(["large", "tbsp", "cup", "egg, large"]);
+        portions.Select(p => p.Description).ShouldBe(["large", "cup, chopped", "tbsp", "cup", "egg, large"]);
         portions[0].Unit.ShouldBe(Unit.Piece);
-        portions[1].ShouldBe(new ParsedPortion("tbsp", Unit.Tablespoon, 2m, 30m, 30m));
-        portions[2].ShouldBe(new ParsedPortion("cup", Unit.Millilitre, 240m, 243m, 240m));
-        report.SkippedPortions.ShouldBe(1); // "cup, chopped"
+        portions[1].Unit.ShouldBe(Unit.Millilitre); // a qualified cup is kept now
+        portions[2].ShouldBe(new ParsedPortion("tbsp", Unit.Tablespoon, 2m, 30m, 30m));
+        portions[3].ShouldBe(new ParsedPortion("cup", Unit.Millilitre, 240m, 243m, 240m));
+        report.SkippedPortions.ShouldBe(0);
     }
 
     [Fact]
