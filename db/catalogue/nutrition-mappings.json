@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T17:12:55.6290949Z",
+    "exportedAtUtc": "2026-12-20T17:59:42.1888461Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -15700,7 +15700,7 @@
       "method": "Admin",
       "aiConfidence": "low",
       "aiReason": "The product combines salt and black pepper, and no candidate describes the mixture.",
-      "isNegligible": false,
+      "isNegligible": true,
       "reviewedAt": "2026-12-20T11:24:29.3639119Z"
     },
     {
@@ -23709,7 +23709,7 @@
       "method": "Admin",
       "aiConfidence": "low",
       "aiReason": "The candidates are mint-flavored foods or drinks, not fresh mint leaves.",
-      "isNegligible": false,
+      "isNegligible": true,
       "reviewedAt": "2026-12-20T11:24:29.5669059Z"
     },
     {
@@ -24673,6 +24673,10 @@
       "aiConfidence": "low",
       "aiReason": "This is brown sugar; another candidate describes the same product equally well.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.8875,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:54:10.6776799Z"
     },
     {
@@ -26214,6 +26218,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.8875,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:58:09.9729301Z"
     },
     {
@@ -28665,6 +28673,24 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9000,
+        "source": "Admin"
+      },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 110.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Head",
+          "gramsPerUnit": 110.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:10.4883722Z"
     },
     {
@@ -29083,6 +29109,24 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9000,
+        "source": "Admin"
+      },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 110.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Head",
+          "gramsPerUnit": 110.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:26:00.7704429Z"
     },
     {
@@ -29819,7 +29863,7 @@
       "method": "Admin",
       "aiConfidence": "low",
       "aiReason": "The candidates are mint-flavored foods or candy, not the fresh herb.",
-      "isNegligible": false,
+      "isNegligible": true,
       "reviewedAt": "2026-12-20T11:24:30.4289478Z"
     },
     {
@@ -31815,7 +31859,7 @@
         "sourceFoodId": "11177"
       },
       "matchScore": 100,
-      "isNegligible": false,
+      "isNegligible": true,
       "density": {
         "gPerMl": 0.4330,
         "source": "Portion"
@@ -31840,7 +31884,7 @@
         "sourceFoodId": "11177"
       },
       "matchScore": 100,
-      "isNegligible": false,
+      "isNegligible": true,
       "density": {
         "gPerMl": 0.4330,
         "source": "Portion"
@@ -32269,7 +32313,7 @@
       "matchScore": 45,
       "aiConfidence": "high",
       "aiReason": "This candidate specifically identifies mint leaves.",
-      "isNegligible": false,
+      "isNegligible": true,
       "density": {
         "gPerMl": 1.0140,
         "source": "Portion"
@@ -36008,7 +36052,7 @@
         "sourceFoodId": "35555"
       },
       "matchScore": 100,
-      "isNegligible": false,
+      "isNegligible": true,
       "density": {
         "gPerMl": 1.2500,
         "source": "Portion"
@@ -39310,7 +39354,7 @@
         "sourceFoodId": "11177"
       },
       "matchScore": 100,
-      "isNegligible": false,
+      "isNegligible": true,
       "density": {
         "gPerMl": 0.4330,
         "source": "Portion"
@@ -39731,6 +39775,24 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9000,
+        "source": "Admin"
+      },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 110.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Head",
+          "gramsPerUnit": 110.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:58.8989442Z"
     },
     {
