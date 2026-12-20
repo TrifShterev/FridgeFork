@@ -14,8 +14,9 @@ import { superAdminToken } from '../support/snapE2e';
 const FEATURE = '/api/v1/admin/features/nutrition';
 const HIGH = 'sweet-pancakes';
 const MEDIUM = 'crepes';
-const LOW = 'lemon-cake';
+const LOW = 'herb-omelette';
 const HUB = '/en/recipes/course/dessert';
+const LOW_HUB = '/en/recipes/course/starter';
 
 function setSwitch(enabled: boolean) {
   superAdminToken().then((token) => {
@@ -56,6 +57,18 @@ function headJsonLdText(): Cypress.Chainable<string> {
       .join('\n'),
   );
 }
+
+/**
+ * The browse endpoint is public-cached for an hour, so the browser would serve the switch-off hub response after the switch is
+ * turned on. The cache is a product feature, not what this spec tests: strip it from the response.
+ */
+beforeEach(() => {
+  cy.intercept({ method: 'GET', pathname: '/api/v1/recipes/browse' }, (req) => {
+    req.continue((res) => {
+      res.headers['cache-control'] = 'no-store';
+    });
+  });
+});
 
 describe('Recipe nutrition', () => {
   after(() => {
@@ -112,10 +125,10 @@ describe('Recipe nutrition', () => {
       cy.visit(`/en/recipes/${HIGH}`);
       cy.dataCy('nutrition-panel').should('be.visible');
 
-      cy.dataCy('nutrition-kcal').invoke('text').as('perServing');
+      cy.dataCy('nutrition-kcal').then(($kcal) => $kcal.text()).as('perServing');
       cy.dataCy('nutrition-scope-whole-recipe').check({ force: true });
       cy.dataCy('nutrition-caption').should('have.text', t('en', 'nutrition.caption.wholeRecipe', { count: 4 }));
-      cy.dataCy('nutrition-kcal').invoke('text').as('wholeFour');
+      cy.dataCy('nutrition-kcal').then(($kcal) => $kcal.text()).as('wholeFour');
 
       cy.dataCy('recipe-servings-increment').click();
       cy.dataCy('recipe-servings-value').should('have.text', t('en', 'recipeCard.servings', { count: 5 }));
@@ -154,7 +167,7 @@ describe('Recipe nutrition', () => {
 
       cy.dataCy('nutrition-status-partial').should('have.text', t('en', 'nutrition.statusPartial'));
 
-      cy.visit(HUB);
+      cy.visit(LOW_HUB);
       ticketOf(LOW).should('be.visible');
       ticketOf(LOW).find('[data-cy="hub-recipe-nutrition"]').should('not.exist');
     });
