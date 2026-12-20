@@ -64,6 +64,7 @@ function row(key: string, overrides: Partial<NutritionReviewRowDto> = {}): Nutri
       isNegligible: false,
       densityGPerMl: null,
       densitySource: null,
+      defaultAmountGrams: null,
       isReviewed: false,
       reviewedAt: null,
       updatedAt: null,
@@ -928,5 +929,129 @@ describe('NutritionPage: select the page, confirm all', () => {
     cy.wait('@dry');
     dc('nutrition-confirm-all-error').should('contain.text', t('en', 'admin.nutrition.errors.unavailable'));
     dc('nutrition-confirm-all-yes').should('not.exist');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('NutritionPage: the default amount per line', () => {
+  const withAmount = (grams: number | null) => {
+    const a = row('a');
+    return { ...a, profile: { ...a.profile, defaultAmountGrams: grams } } as NutritionReviewRowDto;
+  };
+
+  function openDetail(stored: number | null) {
+    const a = withAmount(stored);
+    stubShell([a]);
+    stubDetail(a);
+    cy.intercept({ method: 'POST', pathname: `${API}/products/${a.productId}/preview` }, { body: PREVIEW }).as('preview');
+    return a;
+  }
+
+  it('Clear is disabled when nothing is stored, Review until a value is typed', () => {
+    const a = openDetail(null);
+    mountPage(`${ROUTE.entry}?product=${a.productId}`);
+    cy.wait('@detail');
+
+    dc('nutrition-default-amount').should('be.visible');
+    dc('nutrition-default-amount-input').should('have.value', '');
+    dc('nutrition-default-amount-save').should('be.disabled');
+    dc('nutrition-default-amount-clear').should('be.disabled');
+  });
+
+  it('a typed value is previewed first; Apply sends the row version and the saved value is shown', () => {
+    const a = withAmount(null);
+    let saved = false;
+    stubShell([a]);
+    cy.intercept({ method: 'GET', pathname: `${API}/products/${a.productId}` }, (req) => {
+      req.reply({ body: detail(saved ? withAmount(25.5) : a) });
+    }).as('detail');
+    cy.intercept({ method: 'POST', pathname: `${API}/products/${a.productId}/preview` }, { body: PREVIEW }).as('preview');
+    cy.intercept({ method: 'PUT', pathname: `${API}/products/${a.productId}/default-amount` }, (req) => {
+      saved = true;
+      req.reply({ body: { product: withAmount(25.5), unitWeights: [], recipesMarkedStale: 3 } });
+    }).as('amount');
+    mountPage(`${ROUTE.entry}?product=${a.productId}`);
+    cy.wait('@detail');
+
+    dc('nutrition-default-amount-input').type('25.5');
+    dc('nutrition-default-amount-save').should('be.enabled').click();
+    cy.wait('@preview').its('request.body').should('deep.include', { defaultAmountGrams: 25.5 });
+    dc('nutrition-preview').should('be.visible');
+    cy.get('@amount.all').should('have.length', 0);
+    dc('nutrition-preview-apply').click();
+
+    cy.wait('@amount').its('request.body').should('deep.equal', { rowVersion: a.rowVersion, defaultAmountGrams: 25.5 });
+    dc('nutrition-toast-saved').should('be.visible');
+    dc('nutrition-default-amount-input').should('have.value', '25.5');
+    dc('nutrition-default-amount-clear').should('be.enabled');
+    dc('nutrition-default-amount-save').should('be.disabled');
+  });
+
+  it('Clear previews and sends null', () => {
+    const a = openDetail(25);
+    cy.intercept({ method: 'PUT', pathname: `${API}/products/${a.productId}/default-amount` }, { body: { product: withAmount(null), unitWeights: [], recipesMarkedStale: 0 } }).as('amount');
+    mountPage(`${ROUTE.entry}?product=${a.productId}`);
+    cy.wait('@detail');
+
+    dc('nutrition-default-amount-input').should('have.value', '25');
+    dc('nutrition-default-amount-clear').should('be.enabled').click();
+    cy.wait('@preview').its('request.body').should('deep.include', { defaultAmountGrams: null });
+    dc('nutrition-preview-apply').click();
+
+    cy.wait('@amount').its('request.body').should('deep.equal', { rowVersion: a.rowVersion, defaultAmountGrams: null });
+  });
+
+  ['0', '1001', 'abc', '-3'].forEach((text) => {
+    it(`"${text}" shows the error and disables Review`, () => {
+      const a = openDetail(null);
+      mountPage(`${ROUTE.entry}?product=${a.productId}`);
+      cy.wait('@detail');
+
+      dc('nutrition-default-amount-input').type(text);
+      dc('nutrition-default-amount').should('contain.text', t('en', 'admin.nutrition.defaultAmount.invalid'));
+      dc('nutrition-default-amount-save').should('be.disabled');
+      cy.get('@preview.all').should('have.length', 0);
+    });
+  });
+
+  it('the limits 0.1 and 1000 are accepted', () => {
+    const a = openDetail(null);
+    mountPage(`${ROUTE.entry}?product=${a.productId}`);
+    cy.wait('@detail');
+
+    dc('nutrition-default-amount-input').type('0.1');
+    dc('nutrition-default-amount-save').should('be.enabled');
+    dc('nutrition-default-amount-input').clear().type('1000');
+    dc('nutrition-default-amount').should('not.contain.text', t('en', 'admin.nutrition.defaultAmount.invalid'));
+    dc('nutrition-default-amount-save').should('be.enabled');
+  });
+
+  it('412: says someone else changed the product', () => {
+    const a = openDetail(null);
+    cy.intercept({ method: 'PUT', pathname: `${API}/products/${a.productId}/default-amount` }, problemResponse(412, 'precondition-failed')).as('amount');
+    mountPage(`${ROUTE.entry}?product=${a.productId}`);
+    cy.wait('@detail');
+
+    dc('nutrition-default-amount-input').type('20');
+    dc('nutrition-default-amount-save').click();
+    cy.wait('@preview');
+    dc('nutrition-preview-apply').click();
+    cy.wait('@amount');
+
+    dc('nutrition-error').should('have.text', t('en', 'admin.nutrition.errors.stale'));
+    dc('nutrition-preview').should('not.exist');
+  });
+
+  it('the units table labels the defaultAmount path "assumed amount"', () => {
+    const a = withAmount(25);
+    stubShell([a]);
+    stubDetail(a, {
+      units: [{ unit: 'toTaste', hasAmount: false, isOptional: false, lineCount: 7, conversion: { converts: true, gramsPerUnit: 25, path: 'defaultAmount', quality: 'assumed', failure: null, costsNothing: false } }],
+    } as Partial<NutritionProductDetailResponse>);
+    mountPage(`${ROUTE.entry}?product=${a.productId}`);
+    cy.wait('@detail');
+
+    dc('nutrition-unit-ok').should('contain.text', t('en', 'admin.nutrition.units.path.defaultAmount'));
   });
 });

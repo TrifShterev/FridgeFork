@@ -240,6 +240,34 @@ public sealed class NutritionReviewValidatorTests
         twenty.Length.ShouldBe(20);
     }
 
+    // ---- default amount per line, 0.1..1000, two decimals ----
+
+    [Theory]
+    [InlineData(0.1, true)]
+    [InlineData(1000, true)]
+    [InlineData(25.5, true)]
+    [InlineData(0.09, false)]
+    [InlineData(1000.01, false)]
+    [InlineData(12.345, false)]
+    [InlineData(0, false)]
+    [InlineData(-1, false)]
+    public void DefaultAmount_Range_And_TwoDecimals(double value, bool ok)
+    {
+        new SetNutritionDefaultAmountCommandValidator().Validate(new SetNutritionDefaultAmountCommand(Id, new SetNutritionDefaultAmountRequest(null, (decimal)value))).IsValid.ShouldBe(ok);
+        new PreviewNutritionCommandValidator().Validate(Preview(new PreviewNutritionRequest(null, null, null, null, null, null, (decimal)value))).IsValid.ShouldBe(ok);
+    }
+
+    [Fact]
+    public void DefaultAmount_NullIsValid_AndABadVersionOrEmptyIdFails()
+    {
+        var validator = new SetNutritionDefaultAmountCommandValidator();
+
+        validator.Validate(new SetNutritionDefaultAmountCommand(Id, new SetNutritionDefaultAmountRequest(null, null))).IsValid.ShouldBeTrue();
+        validator.Validate(new SetNutritionDefaultAmountCommand(Id, new SetNutritionDefaultAmountRequest("%%", 5m))).Errors.Single().PropertyName.ShouldBe("rowVersion");
+        validator.Validate(new SetNutritionDefaultAmountCommand(Guid.Empty, new SetNutritionDefaultAmountRequest(null, 5m))).IsValid.ShouldBeFalse();
+        new PreviewNutritionCommandValidator().Validate(Preview(new PreviewNutritionRequest(null, null, null, null, null, null, null))).IsValid.ShouldBeTrue();
+    }
+
     // ---- queries ----
 
     [Theory]

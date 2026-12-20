@@ -247,4 +247,58 @@ public sealed class NutritionMappingTransferTests(ImporterDatabaseFixture databa
         var profile = await ProfileOfAsync(db, seeded.Products["suggested"], Token);
         (profile.MatchStatus, profile.MatchMethod, profile.FoodNutritionId, profile.MatchScore).ShouldBe((NutritionMatchStatus.Confirmed, NutritionMatchMethod.Admin, seeded.Apple, 80));
     }
+
+    [Fact]
+    public async Task DefaultAmount_IsExported_AppliedIntoAnEmptyValue_KeptWhenReviewedAndDifferent_OverwrittenWhenUnreviewed()
+    {
+        var ids = new Dictionary<string, Guid>();
+        await using (var db = database.CreateDbContext())
+        {
+            var s = await SourcesAsync(db, Token);
+            var a = Food(s["fineli"], "11", en: "Apple");
+            var p = Food(s["usda-sr"], "22", en: "Pear");
+            db.FoodNutrition.AddRange(a, p);
+            var products = new[] { Product("amountonly", en: "Oil"), Product("reviewed", en: "Butter"), Product("unreviewed", en: "Sugar"), Product("empty", en: "Lard") };
+            db.Products.AddRange(products);
+            await db.SaveChangesAsync(Token);
+            ids = products.ToDictionary(x => x.ExternalId!, x => x.Id);
+            var amountOnly = Profile(ids["amountonly"], null, NutritionMatchStatus.Unmatched, null);
+            amountOnly.DefaultAmountGrams = 25m;
+            var reviewed = Profile(ids["reviewed"], a.Id, NutritionMatchStatus.Confirmed, NutritionMatchMethod.Admin, Now);
+            reviewed.DefaultAmountGrams = 15m;
+            var unreviewed = Profile(ids["unreviewed"], p.Id, NutritionMatchStatus.Suggested, NutritionMatchMethod.Fuzzy);
+            unreviewed.DefaultAmountGrams = 10m;
+            db.ProductNutritionProfiles.AddRange(amountOnly, reviewed, unreviewed);
+            await db.SaveChangesAsync(Token);
+        }
+
+        var (file, _) = await ExportAsync();
+
+        // The amount alone is enough to be exported, and it is carried on reviewed profiles; "empty" has no profile.
+        file.Products.Single(x => x.ExternalId == "amountonly").DefaultAmountGrams.ShouldBe(25m);
+        file.Products.Single(x => x.ExternalId == "reviewed").DefaultAmountGrams.ShouldBe(15m);
+        file.Products.Select(x => x.ExternalId).ShouldNotContain("empty");
+        var json = NutritionMappingTransfer.Serialize(file);
+        System.Text.Encoding.UTF8.GetString(json).ShouldContain("defaultAmountGrams");
+
+        // Import: an empty value is filled (also without a profile), a reviewed different one is a conflict and kept,
+        // an unreviewed one is overwritten.
+        var incoming = new NutritionMappingFile(
+            new NutritionMappingHeader(NutritionMappingTransfer.FormatVersion, Now, "n", 4),
+            [
+                new("empty", null, null, null, null, null, null, null, null, null, null, DefaultAmountGrams: 30m),
+                new("reviewed", null, null, null, null, null, null, null, null, null, null, DefaultAmountGrams: 99m),
+                new("unreviewed", null, null, null, null, null, null, null, null, null, null, DefaultAmountGrams: 12m),
+                new("amountonly", null, null, null, null, null, null, null, null, null, null, DefaultAmountGrams: 25m),
+            ]);
+
+        var summary = await ImportAsync(incoming);
+
+        summary.Conflicts.ShouldHaveSingleItem().ShouldStartWith("reviewed:");
+        await using var check = database.CreateDbContext();
+        (await ProfileOfAsync(check, ids["empty"], Token)).DefaultAmountGrams.ShouldBe(30m);
+        (await ProfileOfAsync(check, ids["reviewed"], Token)).DefaultAmountGrams.ShouldBe(15m);
+        (await ProfileOfAsync(check, ids["unreviewed"], Token)).DefaultAmountGrams.ShouldBe(12m);
+        (await ProfileOfAsync(check, ids["amountonly"], Token)).DefaultAmountGrams.ShouldBe(25m);
+    }
 }

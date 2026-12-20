@@ -100,6 +100,7 @@ public sealed class AdminNutritionApiTests(SqlServerFixture database) : Database
             (HttpMethod.Post, $"/products/{id}/no-match", new { rowVersion = (string?)null }),
             (HttpMethod.Put, $"/products/{id}/negligible", new { rowVersion = (string?)null, isNegligible = true }),
             (HttpMethod.Put, $"/products/{id}/density", new { rowVersion = (string?)null, densityGPerMl = 1m }),
+            (HttpMethod.Put, $"/products/{id}/default-amount", new { rowVersion = (string?)null, defaultAmountGrams = 25m }),
             (HttpMethod.Put, $"/products/{id}/unit-weights/piece", new { rowVersion = (string?)null, gramsPerUnit = 100m }),
             (HttpMethod.Delete, $"/products/{id}/unit-weights/piece", null),
             (HttpMethod.Post, $"/products/{id}/reset", new { rowVersion = (string?)null }),
@@ -767,5 +768,105 @@ public sealed class AdminNutritionApiTests(SqlServerFixture database) : Database
         using var delete = await DeleteWeightAsync(id, "piece");
         (await TestApp.JsonAsync(delete)).GetProperty("unitWeights").GetArrayLength().ShouldBe(0);
         (await WithDbAsync(db => db.ProductUnitWeights.CountAsync(Token))).ShouldBe(0);
+    }
+
+    // ---------------------------------------------------------------- default amount per line
+
+    [Fact]
+    public async Task DefaultAmount_SetChangeClear_Audits_MarksStale_AndFeedsPreviewRecipeViewAndStats()
+    {
+        await StartAsync();
+        var id = _seed.Suggested;
+        await WithDbAsync(async db =>
+        {
+            db.RecipeIngredients.Add(new FridgeFork.Domain.Recipes.RecipeIngredient { RecipeId = _seed.RecipeOne, ProductId = id, Position = 5, Quantity = Quantity.ToTaste });
+            await db.SaveChangesAsync(Token);
+            return 0;
+        });
+        var statsBefore = await GetOkAsync($"{Root}/stats");
+
+        // Preview "after" shows the line as assumed; nothing is stored.
+        using var preview = await SendAsync(HttpMethod.Post, $"/products/{id}/preview?lang=en", new { defaultAmountGrams = 30m });
+        preview.StatusCode.ShouldBe(HttpStatusCode.OK, await preview.Content.ReadAsStringAsync(Token));
+        var assumed = (await TestApp.JsonAsync(preview)).GetProperty("recipes").EnumerateArray()
+            .Single(r => r.GetProperty("slug").GetString() == "nutrition-one")
+            .GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("position").GetInt32() == 5);
+        assumed.GetProperty("before").GetProperty("reason").GetString().ShouldBe("noAmount");
+        assumed.GetProperty("after").GetProperty("outcome").GetString().ShouldBe("calculated");
+        assumed.GetProperty("after").GetProperty("path").GetString().ShouldBe("defaultAmount");
+        assumed.GetProperty("after").GetProperty("quality").GetString().ShouldBe("assumed");
+        assumed.GetProperty("after").GetProperty("grams").GetDecimal().ShouldBe(30m);
+        (await AuditCountAsync(id)).ShouldBe(0);
+
+        // Set.
+        var seen = await VersionAsync(id);
+        using var set = await SendAsync(HttpMethod.Put, $"/products/{id}/default-amount", new { rowVersion = seen, defaultAmountGrams = 30m });
+        set.StatusCode.ShouldBe(HttpStatusCode.OK, await set.Content.ReadAsStringAsync(Token));
+        var setBody = await TestApp.JsonAsync(set);
+        setBody.GetProperty("product").GetProperty("profile").GetProperty("defaultAmountGrams").GetDecimal().ShouldBe(30m);
+        setBody.GetProperty("product").GetProperty("rowVersion").GetString().ShouldNotBe(seen);
+        setBody.GetProperty("recipesMarkedStale").GetInt32().ShouldBe(2);
+        (await WithDbAsync(db => db.ProductNutritionProfiles.AsNoTracking().Where(p => p.ProductId == id).Select(p => p.DefaultAmountGrams).SingleAsync(Token))).ShouldBe(30m);
+        (await WithDbAsync(db => db.RecipeNutrition.CountAsync(r => r.IsStale, Token))).ShouldBe(2);
+
+        // A stale version is rejected and writes nothing.
+        using var stale = await SendAsync(HttpMethod.Put, $"/products/{id}/default-amount", new { rowVersion = seen, defaultAmountGrams = 99m });
+        await stale.ShouldBeProblemAsync(HttpStatusCode.PreconditionFailed, "precondition-failed");
+        (await AuditCountAsync(id)).ShouldBe(1);
+
+        // Change.
+        using var change = await SendAsync(HttpMethod.Put, $"/products/{id}/default-amount", new { rowVersion = await VersionAsync(id), defaultAmountGrams = 45.25m });
+        (await TestApp.JsonAsync(change)).GetProperty("product").GetProperty("profile").GetProperty("defaultAmountGrams").GetDecimal().ShouldBe(45.25m);
+
+        // The admin recipe view lists the assumed line (and only for the recipe that has one); stats count it as convertible.
+        var view = await GetOkAsync($"{Root}/recipes/{_seed.RecipeOne}");
+        var line = view.GetProperty("assumedLines").EnumerateArray().ShouldHaveSingleItem();
+        (line.GetProperty("position").GetInt32(), line.GetProperty("productId").GetGuid(), line.GetProperty("quality").GetString()).ShouldBe((5, id, "assumed"));
+        line.GetProperty("grams").GetDecimal().ShouldBe(45.3m);
+        line.GetProperty("outcome").GetString().ShouldBe("calculated");
+        (await GetOkAsync($"{Root}/recipes/{_seed.RecipeTwo}")).GetProperty("assumedLines").GetArrayLength().ShouldBe(0);
+        var statsAfter = await GetOkAsync($"{Root}/stats");
+        statsAfter.GetProperty("convertibleLines").GetInt32().ShouldBe(statsBefore.GetProperty("convertibleLines").GetInt32() + 1);
+        statsAfter.GetProperty("noAmountLines").GetInt32().ShouldBe(statsBefore.GetProperty("noAmountLines").GetInt32() - 1);
+
+        // Clear.
+        using var clear = await SendAsync(HttpMethod.Put, $"/products/{id}/default-amount", new { rowVersion = await VersionAsync(id), defaultAmountGrams = (decimal?)null });
+        clear.StatusCode.ShouldBe(HttpStatusCode.OK, await clear.Content.ReadAsStringAsync(Token));
+        (await TestApp.JsonAsync(clear)).GetProperty("product").GetProperty("profile").GetProperty("defaultAmountGrams").ValueKind.ShouldBe(JsonValueKind.Null);
+        (await GetOkAsync($"{Root}/recipes/{_seed.RecipeOne}")).GetProperty("assumedLines").GetArrayLength().ShouldBe(0);
+
+        var audits = await WithDbAsync(db => db.AuditLogs.AsNoTracking().Where(a => a.Action == "nutrition.product-reviewed" && a.TargetId == id.ToString()).Select(a => a.DetailsJson).ToListAsync(Token));
+        audits.Count.ShouldBe(3);
+        audits.ShouldAllBe(d => d!.Contains("\"change\":\"default-amount\""));
+    }
+
+    [Fact]
+    public async Task DefaultAmount_CreatesAProfileWhenNone_404ForUnknown_400ForBadValues()
+    {
+        await StartAsync();
+
+        using var created = await SendAsync(HttpMethod.Put, $"/products/{_seed.NoProfile}/default-amount", new { rowVersion = (string?)null, defaultAmountGrams = 20m });
+        created.StatusCode.ShouldBe(HttpStatusCode.OK, await created.Content.ReadAsStringAsync(Token));
+        var product = (await TestApp.JsonAsync(created)).GetProperty("product");
+        product.GetProperty("hasProfile").GetBoolean().ShouldBeTrue();
+        product.GetProperty("profile").GetProperty("defaultAmountGrams").GetDecimal().ShouldBe(20m);
+        product.GetProperty("profile").GetProperty("status").GetString().ShouldBe("unmatched");
+        (await AuditCountAsync(_seed.NoProfile)).ShouldBe(1);
+
+        using var unknown = await SendAsync(HttpMethod.Put, $"/products/{Guid.NewGuid()}/default-amount", new { rowVersion = (string?)null, defaultAmountGrams = 20m });
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var version = await VersionAsync(_seed.Suggested);
+        foreach (var bad in new[] { 0.09m, 1000.01m, 12.345m })
+        {
+            using var response = await SendAsync(HttpMethod.Put, $"/products/{_seed.Suggested}/default-amount", new { rowVersion = version, defaultAmountGrams = bad });
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest, bad.ToString());
+        }
+
+        using var badVersion = await SendAsync(HttpMethod.Put, $"/products/{_seed.Suggested}/default-amount", new { rowVersion = "%%", defaultAmountGrams = 5m });
+        badVersion.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var badPreview = await SendAsync(HttpMethod.Post, $"/products/{_seed.Suggested}/preview", new { defaultAmountGrams = 0.09m });
+        badPreview.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await AuditCountAsync(_seed.Suggested)).ShouldBe(0);
     }
 }

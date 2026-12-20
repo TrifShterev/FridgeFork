@@ -279,6 +279,31 @@ public sealed class NutritionReviewStoreTests(SqlServerFixture database) : IAsyn
     }
 
     [Fact]
+    public async Task Save_CarriesTheDefaultAmount_AndNullClearsIt()
+    {
+        await using var db = database.CreateDbContext();
+        var store = new NutritionReviewStore(db);
+        var before = (await store.GetAsync(_seed.Suggested, Token))!;
+        before.Profile!.DefaultAmountGrams.ShouldBeNull();
+
+        var saved = await store.SaveAsync(
+            new NutritionReviewWrite(_seed.Suggested, before.Profile.RowVersion, NutritionProfileState.From(before.Profile) with { DefaultAmountGrams = 25.5m }, null, DateTime.UtcNow, Audit(_seed.Suggested)),
+            Token);
+
+        await using var check = database.CreateDbContext();
+        var after = (await new NutritionReviewStore(check).GetAsync(_seed.Suggested, Token))!;
+        after.Profile!.DefaultAmountGrams.ShouldBe(25.5m);
+        NutritionProfileState.From(after.Profile).DefaultAmountGrams.ShouldBe(25.5m);
+
+        await using var db2 = database.CreateDbContext();
+        await new NutritionReviewStore(db2).SaveAsync(
+            new NutritionReviewWrite(_seed.Suggested, saved.RowVersion, NutritionProfileState.From(after.Profile) with { DefaultAmountGrams = null }, null, DateTime.UtcNow, Audit(_seed.Suggested)),
+            Token);
+        await using var check2 = database.CreateDbContext();
+        (await new NutritionReviewStore(check2).GetAsync(_seed.Suggested, Token))!.Profile!.DefaultAmountGrams.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Save_AStaleVersion_Throws_AndLeavesNoAuditRowAndNoChange()
     {
         await using var db = database.CreateDbContext();

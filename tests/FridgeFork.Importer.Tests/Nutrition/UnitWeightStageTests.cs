@@ -285,6 +285,24 @@ public sealed class UnitWeightStageTests(ImporterDatabaseFixture database) : IAs
     }
 
     [Fact]
+    public async Task DefaultAmountGrams_IsLeftUnchanged()
+    {
+        var (id, _) = await SeedAsync("oil", "Oil", [Portion("KPL_M", Unit.Piece, 1, 150), Portion("DL", Unit.Millilitre, 1, 92, 100)]);
+        var (otherId, _) = await SeedAsync("butter", "Butter", [Portion("KPL_M", Unit.Piece, 1, 10)]);
+        await using (var db = database.CreateDbContext())
+        {
+            await db.ProductNutritionProfiles.Where(p => p.ProductId == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.DefaultAmountGrams, 25m), Token);
+        }
+
+        await RunAsync();
+        await RunAsync();
+
+        await using var check = database.CreateDbContext();
+        (await ProfileOfAsync(check, id, Token)).DefaultAmountGrams.ShouldBe(25m);
+        (await ProfileOfAsync(check, otherId, Token)).DefaultAmountGrams.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task DryRun_WritesNothing_ButCounts()
     {
         var (id, _) = await SeedAsync("pear", "Pear", [Portion("KPL_M", Unit.Piece, 1, 150), Portion("DL", Unit.Millilitre, 1, 55, 100)]);

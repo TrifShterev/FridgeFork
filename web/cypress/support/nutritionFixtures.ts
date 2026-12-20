@@ -98,10 +98,11 @@ export function adminNutrition(patch: Partial<AdminRecipeNutritionResponse> = {}
     hiddenBy: null,
     isStale: false,
     staleSince: null,
-    currentVersion: 1,
+    currentVersion: 2,
     linesTotal: 6,
     linesCalculated: 6,
     nutrition: HIGH,
+    assumedLines: [],
     ...patch,
   };
 }

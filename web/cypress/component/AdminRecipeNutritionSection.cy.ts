@@ -210,3 +210,28 @@ describe('RecipeNutritionSection hide toggle', () => {
     dc('admin-recipe-nutrition-hide-not-calculated').should('not.exist');
   });
 });
+
+describe('RecipeNutritionSection: assumed amounts', () => {
+  it('lists the assumed lines with their grams and kcal', () => {
+    mountSection(
+      adminNutrition({
+        assumedLines: [
+          { position: 3, productId: 'p-oil', name: 'Sunflower oil', grams: 25, quality: 'assumed', outcome: 'calculated', energyKcal: 225 },
+          { position: 5, productId: 'p-salt', name: 'Salt', grams: 2, quality: 'assumed', outcome: 'excluded', energyKcal: null },
+        ],
+      }),
+    );
+
+    dc('admin-recipe-nutrition-assumed').should('be.visible').and('contain.text', t('en', 'admin.form.nutrition.assumed'));
+    dc('admin-recipe-nutrition-assumed-line').should('have.length', 2);
+    dc('admin-recipe-nutrition-assumed-line').eq(0).should('contain.text', 'Line 3').and('contain.text', 'Sunflower oil').and('contain.text', '25').and('contain.text', '225');
+    dc('admin-recipe-nutrition-assumed-line').eq(1).should('contain.text', 'Salt').and('contain.text', '\u2014');
+  });
+
+  it('shows no assumed block when there are none', () => {
+    mountSection(adminNutrition());
+
+    dc('admin-recipe-nutrition-status').should('be.visible');
+    dc('admin-recipe-nutrition-assumed').should('not.exist');
+  });
+});

@@ -258,6 +258,7 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
             p.IsNegligible.ShouldBeFalse();
             p.ProfileUpdatedAt.ShouldBeNull();
             p.UnitWeights.ShouldBeEmpty();
+            p.DefaultAmountGrams.ShouldBeNull();
         }
     }
 
@@ -276,6 +277,7 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
             IsNegligible = true,
             DensityGPerMl = 0.55m,
             DensitySource = DensitySource.Admin,
+            DefaultAmountGrams = 12.5m,
             UpdatedAt = profileUpdated,
         });
         db.ProductUnitWeights.AddRange(
@@ -292,6 +294,7 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
         product.DensityGPerMl.ShouldBe(0.55m);
         product.DensitySource.ShouldBe(DensitySource.Admin);
         product.ProfileUpdatedAt.ShouldBe(profileUpdated);
+        product.DefaultAmountGrams.ShouldBe(12.5m);
         product.ReviewedTypicalPack.ShouldBe(Quantity.Of(1m, Unit.Kilogram));
         product.UnitWeights.OrderBy(w => w.Unit).ShouldBe(
         [
