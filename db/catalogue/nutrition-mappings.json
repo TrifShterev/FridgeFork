@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T19:36:49.8951167Z",
+    "exportedAtUtc": "2026-12-20T19:41:10.5788243Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -21902,7 +21902,8 @@
         "gPerMl": 0.5200,
         "source": "Admin"
       },
-      "reviewedAt": "2026-12-20T09:54:06.9089297Z"
+      "reviewedAt": "2026-12-20T09:54:06.9089297Z",
+      "defaultAmountGrams": 10.00
     },
     {
       "externalId": "брашно ата",
@@ -25396,7 +25397,8 @@
         "gPerMl": 0.9000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:54:07.7346523Z"
+      "reviewedAt": "2026-12-20T09:54:07.7346523Z",
+      "defaultAmountGrams": 22.50
     },
     {
       "externalId": "златни стафиди",
@@ -29043,7 +29045,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T09:54:08.5660368Z"
+      "reviewedAt": "2026-12-20T09:54:08.5660368Z",
+      "defaultAmountGrams": 2.00
     },
     {
       "externalId": "магданозено песто",
@@ -32832,7 +32835,8 @@
         "gPerMl": 0.5000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:54:08.7621745Z"
+      "reviewedAt": "2026-12-20T09:54:08.7621745Z",
+      "defaultAmountGrams": 7.50
     },
     {
       "externalId": "пудра захар за",
