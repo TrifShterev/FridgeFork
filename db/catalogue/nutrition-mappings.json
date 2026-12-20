@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T18:10:30.1530292Z",
+    "exportedAtUtc": "2026-12-20T18:44:56.1660305Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -1034,6 +1034,20 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 0.200,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Leaf",
+          "gramsPerUnit": 0.200,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:26:11.0127243Z"
     },
     {
@@ -12157,18 +12171,32 @@
     {
       "externalId": "en:oil",
       "status": "Confirmed",
-      "method": "Exact",
+      "method": "Admin",
       "food": {
         "source": "fineli",
-        "sourceFoodId": "500"
+        "sourceFoodId": "540"
       },
-      "matchScore": 100,
       "isNegligible": false,
       "density": {
-        "gPerMl": 0.9500,
-        "source": "Portion"
+        "gPerMl": 0.9000,
+        "source": "Admin"
       },
-      "reviewedAt": "2026-12-20T11:25:49.3092289Z"
+      "unitWeights": [
+        {
+          "unit": "Teaspoon",
+          "gramsPerUnit": 4.500,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Tablespoon",
+          "gramsPerUnit": 13.500,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
+      "reviewedAt": "2026-12-20T18:23:15.865843Z",
+      "defaultAmountGrams": 22.50
     },
     {
       "externalId": "en:old bay seasoning",
@@ -23622,6 +23650,20 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 0.200,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Leaf",
+          "gramsPerUnit": 0.200,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:10.5826555Z"
     },
     {
@@ -23634,6 +23676,20 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 0.200,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Leaf",
+          "gramsPerUnit": 0.200,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:26:04.7687201Z"
     },
     {
@@ -28913,6 +28969,14 @@
         "gPerMl": 0.1330,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:09.878084Z"
     },
     {
@@ -28929,6 +28993,14 @@
         "gPerMl": 0.1330,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:08.5660368Z"
     },
     {
@@ -29645,7 +29717,8 @@
         "gPerMl": 0.9460,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:54:06.4565639Z"
+      "reviewedAt": "2026-12-20T09:54:06.4565639Z",
+      "defaultAmountGrams": 15.00
     },
     {
       "externalId": "масло от тиквени семки",
@@ -30629,7 +30702,8 @@
         "gPerMl": 0.9000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:54:06.7030642Z"
+      "reviewedAt": "2026-12-20T09:54:06.7030642Z",
+      "defaultAmountGrams": 22.50
     },
     {
       "externalId": "олио от авокадо",
@@ -35681,7 +35755,8 @@
         "gPerMl": 0.9000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:10.2824244Z"
+      "reviewedAt": "2026-12-20T11:26:10.2824244Z",
+      "defaultAmountGrams": 22.50
     },
     {
       "externalId": "слънчогледово семе",
@@ -39627,6 +39702,14 @@
         "gPerMl": 0.5670,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Head",
+          "gramsPerUnit": 40.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:06.5978104Z"
     },
     {

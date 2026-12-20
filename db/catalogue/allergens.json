@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-11T23:36:30.0897544Z",
+    "exportedAtUtc": "2026-12-20T18:45:08.4133031Z",
     "note": "Reviewed (Confirmed) product allergens of the generic catalogue product, EU Annex II codes, keyed by Product.ExternalId. An empty list means reviewed and contains no allergen. Drafts are never exported.",
     "products": 8214
   },
@@ -20877,10 +20877,8 @@
     },
     {
       "externalId": "en:oil",
-      "allergens": [
-        "milk"
-      ],
-      "reviewedAt": "2026-12-08T11:26:28.4950719Z"
+      "allergens": [],
+      "reviewedAt": "2026-12-20T18:27:00.3262293Z"
     },
     {
       "externalId": "en:oka cheese",
@@ -39429,7 +39427,7 @@
     {
       "externalId": "ким",
       "allergens": [],
-      "reviewedAt": "2026-12-08T10:10:01.8302289Z"
+      "reviewedAt": "2026-12-20T11:50:59.0656543Z"
     },
     {
       "externalId": "кимион",

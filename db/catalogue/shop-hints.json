@@ -1,12 +1,12 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-05T18:00:26.7803108Z",
+    "exportedAtUtc": "2026-12-20T18:45:02.0408804Z",
     "note": "Reviewed shop hints. A product is included when it has a Reviewed term or Reviewed pack, or an admin edited its names (audit action products.names-updated). For included products every name with status Reviewed or Source is exported; terms and packs only when Reviewed (Draft is never exported). Keyed by Product.ExternalId.",
     "counts": {
-      "products": 500,
-      "names": 1500,
-      "terms": 1495,
+      "products": 515,
+      "names": 1545,
+      "terms": 1516,
       "packs": 412
     }
   },
@@ -460,6 +460,32 @@
       }
     },
     {
+      "externalId": "en:cumin crust rub",
+      "names": {
+        "bg": "подправка с кимион за замазване",
+        "en": "cumin crust rub",
+        "fi": "kuminakuorrutemauste"
+      },
+      "terms": {
+        "bg": "кимион",
+        "en": "cumin",
+        "fi": "juustokuminajauhe"
+      }
+    },
+    {
+      "externalId": "en:cumin seed or ground cumin",
+      "names": {
+        "bg": "семена от кимион или кимион на прах",
+        "en": "cumin seed or ground cumin",
+        "fi": "juustokuminansiemen tai juustokuminajauhe"
+      },
+      "terms": {
+        "bg": "кимион на прах",
+        "en": "ground cumin",
+        "fi": "juustokuminajauhe"
+      }
+    },
+    {
       "externalId": "en:curry powder",
       "names": {
         "bg": "къри на прах",
@@ -837,18 +863,34 @@
     {
       "externalId": "en:oil",
       "names": {
-        "bg": "масло",
-        "en": "butter",
-        "fi": "voi"
+        "bg": "растително масло",
+        "en": "oil",
+        "fi": "öljy"
       },
       "terms": {
-        "bg": "масло",
-        "en": "butter",
-        "fi": "voi"
+        "bg": "олио",
+        "en": "vegetable oil",
+        "fi": "ruokaöljy"
       },
       "pack": {
-        "amount": 500,
-        "unit": "Gram"
+        "amount": 1,
+        "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "en:olive, caper, peperoncini, pickle, or other pickled ingredient",
+      "names": {
+        "bg": "маслина, каперс, люти чушки, кисела краставица или друг кисел продукт",
+        "en": "olive, caper, peperoncini, pickle, or other pickled ingredient",
+        "fi": "oliivi, kapris, peperoncini, suolakurkku tai muu säilötty ainesosa"
+      }
+    },
+    {
+      "externalId": "en:olive, pickle, peperoncini, or marinated artichoke heart",
+      "names": {
+        "bg": "маслина, кисела краставица, люти чушки или мариновано сърце от артишок",
+        "en": "olive, pickle, peperoncini, or marinated artichoke heart",
+        "fi": "oliivi, suolakurkku, peperoncini tai marinoitu artisokkien sydän"
       }
     },
     {
@@ -903,6 +945,14 @@
       }
     },
     {
+      "externalId": "en:parsley, parmesan, or jarred pepperoncini",
+      "names": {
+        "bg": "магданоз, пармезан или люти чушки от буркан",
+        "en": "parsley, parmesan, or jarred pepperoncini",
+        "fi": "persilja, parmesaani tai peperoncini"
+      }
+    },
+    {
       "externalId": "en:peanut oil",
       "names": {
         "bg": "фъстъчено масло",
@@ -917,6 +967,22 @@
       "pack": {
         "amount": 350,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:peperoncini",
+      "names": {
+        "bg": "люти чушки",
+        "en": "peperoncini",
+        "fi": "peperoncini"
+      }
+    },
+    {
+      "externalId": "en:peperoncini or red pepper flakes",
+      "names": {
+        "bg": "люти чушки или лют червен пипер на люспи",
+        "en": "peperoncini or red chili pepper flakes",
+        "fi": "peperoncini tai chiliflake"
       }
     },
     {
@@ -960,6 +1026,22 @@
         "bg": "поблано чушка",
         "en": "poblano chile",
         "fi": "poblano-chili"
+      }
+    },
+    {
+      "externalId": "en:pomegranate-cumin dressing",
+      "names": {
+        "bg": "дресинг от нар и кимион",
+        "en": "pomegranate-cumin dressing",
+        "fi": "granaattiomena-kuminadressing"
+      }
+    },
+    {
+      "externalId": "en:radish, peperoncini, and lemon",
+      "names": {
+        "bg": "репички, люти чушки и лимон",
+        "en": "radish, peperoncini, and lemon",
+        "fi": "retiisi, peperoncini ja sitruuna"
       }
     },
     {
@@ -1117,6 +1199,19 @@
       }
     },
     {
+      "externalId": "en:sea bream",
+      "names": {
+        "bg": "ципура",
+        "en": "sea bream",
+        "fi": "kultabassi"
+      },
+      "terms": {
+        "bg": "ципура",
+        "en": "gilthead bream",
+        "fi": "kultabassi"
+      }
+    },
+    {
       "externalId": "en:serrano chile",
       "names": {
         "bg": "чушка серано",
@@ -1204,6 +1299,19 @@
         "bg": "томатило",
         "en": "tomatillo",
         "fi": "tomatillo"
+      }
+    },
+    {
+      "externalId": "en:turbot",
+      "names": {
+        "bg": "ципура",
+        "en": "sea bream",
+        "fi": "kultabassi"
+      },
+      "terms": {
+        "bg": "ципура",
+        "en": "sea bream",
+        "fi": "kultabassi"
       }
     },
     {
@@ -3591,12 +3699,12 @@
     {
       "externalId": "ким",
       "names": {
-        "bg": "ким",
+        "bg": "кимион",
         "en": "cumin",
-        "fi": "kim"
+        "fi": "juustokumina"
       },
       "terms": {
-        "bg": "ким",
+        "bg": "кимион",
         "en": "cumin",
         "fi": "juustokumina"
       },
@@ -4257,6 +4365,19 @@
       "pack": {
         "amount": 20,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "лаврак",
+      "names": {
+        "bg": "лаврак",
+        "en": "seabass",
+        "fi": "meribassi"
+      },
+      "terms": {
+        "bg": "лаврак",
+        "en": "seabass",
+        "fi": "meribassi"
       }
     },
     {
@@ -7562,6 +7683,19 @@
       }
     },
     {
+      "externalId": "ципура",
+      "names": {
+        "bg": "ципура",
+        "en": "gilthead bream",
+        "fi": "dorada( kultabassi)"
+      },
+      "terms": {
+        "bg": "ципура",
+        "en": "gilthead bream",
+        "fi": "kultabassi"
+      }
+    },
+    {
       "externalId": "чедър",
       "names": {
         "bg": "чедър",
@@ -7743,6 +7877,19 @@
         "bg": "черен боб",
         "en": "black beans",
         "fi": "mustat pavut"
+      }
+    },
+    {
+      "externalId": "черен кимион",
+      "names": {
+        "bg": "черен кимион",
+        "en": "black cumin",
+        "fi": "mustakumina"
+      },
+      "terms": {
+        "bg": "черен кимион",
+        "en": "black cumin",
+        "fi": "mustakumina"
       }
     },
     {
@@ -7969,6 +8116,14 @@
       "pack": {
         "amount": 0.75,
         "unit": "Litre"
+      }
+    },
+    {
+      "externalId": "шамфъстъци",
+      "names": {
+        "bg": "шамфъстъци",
+        "en": "pistachios",
+        "fi": "pistaasit"
       }
     },
     {
