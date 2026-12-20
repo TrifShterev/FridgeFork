@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T19:41:10.5788243Z",
+    "exportedAtUtc": "2026-12-20T19:42:51.6897919Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -25381,7 +25381,8 @@
         "gPerMl": 0.9000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:54:07.1161209Z"
+      "reviewedAt": "2026-12-20T09:54:07.1161209Z",
+      "defaultAmountGrams": 22.50
     },
     {
       "externalId": "зехтин",
