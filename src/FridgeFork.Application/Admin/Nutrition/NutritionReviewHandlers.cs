@@ -534,52 +534,210 @@ public sealed class ConfirmNutritionMatchesBulkHandler(ICurrentUser caller, Nutr
         foreach (var item in items)
         {
             var expected = NutritionRowVersion.DecodeOrNull(item.RowVersion);
-            var product = await reviews.GetAsync(item.ProductId, cancellationToken);
-            if (product is null)
+            var outcome = await writer.ConfirmForBulkAsync(reviews, actor, item.ProductId, expected, null, cancellationToken);
+            if (outcome.Confirmed is { } done)
             {
-                notFound.Add(item.ProductId);
-                continue;
+                confirmed.Add(done);
             }
-
-            try
-            {
-                NutritionReviewSupport.CheckVersion(product.Profile, expected);
-            }
-            catch (ConcurrencyConflictException)
-            {
-                skipped.Add(new NutritionBulkSkippedDto(item.ProductId, NutritionBulkSkipReason.Conflict));
-                continue;
-            }
-
-            if (NutritionReviewChanges.BulkSkipReason(product) is { } reason)
+            else if (outcome.Skipped is { } reason)
             {
                 skipped.Add(new NutritionBulkSkippedDto(item.ProductId, reason));
-                continue;
             }
-
-            var now = writer.NowUtc();
-            var change = NutritionReviewChanges.Confirm(product, actor.ActorId, now);
-            NutritionReviewSaveResult result;
-            try
-            {
-                result = await writer.SaveAsync(reviews, actor, product, expected, change, now, bulk: true, cancellationToken);
-            }
-            catch (ConcurrencyConflictException)
-            {
-                skipped.Add(new NutritionBulkSkippedDto(item.ProductId, NutritionBulkSkipReason.Conflict));
-                continue;
-            }
-
-            if (result.Outcome == NutritionReviewSaveOutcome.NotFound || result.RowVersion is null)
+            else
             {
                 notFound.Add(item.ProductId);
-                continue;
             }
-
-            confirmed.Add(new NutritionBulkConfirmedDto(item.ProductId, NutritionRowVersion.Encode(result.RowVersion), change.Profile.MatchStatus));
         }
 
         var stale = await writer.MarkStaleAsync([.. confirmed.Select(c => c.ProductId)], cancellationToken);
         return new ConfirmNutritionBulkResponse(confirmed, notFound, skipped, stale);
     }
+}
+
+// ---------------------------------------------------------------- Confirm all (by filter)
+
+/// <summary>
+/// Use case: confirm every product that matches the queue filters and the scope, across all pages, most-used first.
+/// Scope <c>suggested</c>: suggested foods only; <c>all</c>: also unreviewed no-matches (an AI "none"). The scope is
+/// intersected with the status filter (status <c>confirmed</c> + scope <c>suggested</c> selects nothing). Products whose
+/// suggested food is unusable are counted (<c>unusableFood</c>) and never selected, so repeated calls terminate. Each call
+/// re-reads the selection with the current versions (no client versions), then confirms up to <c>limit</c> products
+/// exactly like the bulk confirmation: one commit and one audit row each (<c>bulk: true</c>, <c>scope</c>). A dry run
+/// only counts. Recipes of every confirmed product are marked stale once, at the end (also when the request is aborted).
+/// </summary>
+public sealed class ConfirmNutritionMatchesAllHandler(ICurrentUser caller, NutritionReviewWriter writer)
+{
+    /// <summary>The queue page used to read the selection (the port's largest page).</summary>
+    private const int ScanPageSize = NutritionReviewQueueQuery.MaxPageSize;
+
+    /// <summary>A guard against a runaway scan (10,000 pages of 100 = a million products).</summary>
+    private const int MaxScanPages = 10_000;
+
+    public async Task<ConfirmNutritionAllResponse> HandleAsync(ConfirmNutritionAllRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var actor = caller.RequireAdmin();
+        var limit = request.Limit ?? ConfirmNutritionAllRequest.DefaultLimit;
+        if (request.Scope is not { } scope || !Enum.IsDefined(scope) || limit is < 1 or > ConfirmNutritionAllRequest.MaxLimit)
+        {
+            // The validator ran at the endpoint; this guards direct callers before anything is written.
+            throw new ArgumentException("Invalid nutrition confirm-all request.", nameof(request));
+        }
+
+        var reviews = writer.Store;
+        var selection = await SelectAsync(reviews, request, scope, cancellationToken);
+        var matched = selection.Candidates.Count;
+        var lowConfidence = selection.Candidates.Count(c => c.IsLowConfidence);
+        if (request.DryRun == true || matched == 0)
+        {
+            return new ConfirmNutritionAllResponse(
+                scope, request.DryRun == true, matched, lowConfidence, selection.UnusableFood, 0,
+                NutritionBulkSkipCountsDto.None, 0, 0, matched);
+        }
+
+        var auditDetails = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["scope"] = scope == NutritionConfirmAllScope.All ? "all-filter" : "suggested-filter",
+        };
+        var confirmedIds = new List<Guid>();
+        int notSuggested = 0, alreadyReviewed = 0, foodUnusable = 0, conflict = 0, notFound = 0;
+        int? stale;
+        try
+        {
+            foreach (var candidate in selection.Candidates.Take(limit))
+            {
+                var outcome = await writer.ConfirmForBulkAsync(
+                    reviews, actor, candidate.ProductId, candidate.RowVersion, auditDetails, cancellationToken);
+                if (outcome.Confirmed is not null)
+                {
+                    confirmedIds.Add(candidate.ProductId);
+                    continue;
+                }
+
+                switch (outcome.Skipped)
+                {
+                    case NutritionBulkSkipReason.NotSuggested: notSuggested++; break;
+                    case NutritionBulkSkipReason.AlreadyReviewed: alreadyReviewed++; break;
+                    case NutritionBulkSkipReason.FoodUnusable: foodUnusable++; break;
+                    case NutritionBulkSkipReason.Conflict: conflict++; break;
+                    default: notFound++; break;
+                }
+            }
+        }
+        finally
+        {
+            // Every confirmation already committed: its recipes must be recalculated even when the client went away.
+            stale = await writer.MarkStaleAsync(confirmedIds, CancellationToken.None);
+        }
+
+        // Confirmed and skipped products left the selection (their state changed); a conflict may still match and is
+        // retried by the next call.
+        var processed = confirmedIds.Count + notSuggested + alreadyReviewed + foodUnusable + notFound;
+        return new ConfirmNutritionAllResponse(
+            scope,
+            false,
+            matched,
+            lowConfidence,
+            selection.UnusableFood,
+            confirmedIds.Count,
+            new NutritionBulkSkipCountsDto(notSuggested, alreadyReviewed, foodUnusable, conflict),
+            notFound,
+            stale,
+            Math.Max(0, matched - processed));
+    }
+
+    /// <summary>
+    /// Reads every queue row matching the filters and the scope (most-used first), page by page. Only the match statuses
+    /// the scope can confirm are read (suggested, and no-match for scope <c>all</c>); the status filter is applied on top.
+    /// </summary>
+    private static async Task<Selection> SelectAsync(
+        INutritionReviewStore reviews,
+        ConfirmNutritionAllRequest request,
+        NutritionConfirmAllScope scope,
+        CancellationToken cancellationToken)
+    {
+        var status = request.Status ?? NutritionReviewStatusFilter.All;
+        var method = request.Method ?? NutritionMethodFilter.Any;
+        var confidence = request.Confidence ?? NutritionConfidenceFilter.Any;
+        var source = string.IsNullOrWhiteSpace(request.Source) ? null : request.Source.Trim();
+        var search = string.IsNullOrWhiteSpace(request.Q) ? null : request.Q.Trim();
+
+        NutritionReviewStatusFilter[] targets = scope == NutritionConfirmAllScope.All
+            ? [NutritionReviewStatusFilter.Suggested, NutritionReviewStatusFilter.NoMatch]
+            : [NutritionReviewStatusFilter.Suggested];
+
+        var candidates = new List<Candidate>();
+        var seen = new HashSet<Guid>();
+        var unusable = 0;
+        foreach (var target in targets.Where(t => StatusFilterAllows(status, t)))
+        {
+            for (var page = 1; page <= MaxScanPages; page++)
+            {
+                var result = await reviews.ListAsync(
+                    new NutritionReviewQuery(
+                        target, method, confidence, source, request.HasDensity, request.NeedsUnitWeight,
+                        NutritionReviewRules.CountableUnits, search, page, ScanPageSize),
+                    cancellationToken);
+                foreach (var item in result.Items)
+                {
+                    if (item.Profile is not { } profile || !seen.Add(item.ProductId) || !StatusFilterMatches(status, profile))
+                    {
+                        continue;
+                    }
+
+                    if (scope == NutritionConfirmAllScope.Suggested && profile.MatchStatus != NutritionMatchStatus.Suggested)
+                    {
+                        continue;
+                    }
+
+                    switch (NutritionReviewChanges.BulkSkipReason(profile, item.Food))
+                    {
+                        case null:
+                            candidates.Add(new Candidate(
+                                item.ProductId,
+                                item.UsageCount,
+                                profile.RowVersion,
+                                NutritionReviewSupport.Confidence(profile.AiConfidence) == NutritionAiConfidence.Low));
+                            break;
+                        case NutritionBulkSkipReason.FoodUnusable:
+                            unusable++;
+                            break;
+                        default:
+                            break;
+                    }
+                }
+
+                if (result.Items.Count < ScanPageSize || page * ScanPageSize >= result.TotalCount)
+                {
+                    break;
+                }
+            }
+        }
+
+        // Most-used first, like the queue (a stable sort keeps the store's order between equal counts).
+        return new Selection([.. candidates.OrderByDescending(c => c.UsageCount)], unusable);
+    }
+
+    /// <summary>Whether rows of <paramref name="target"/> can pass the status filter at all (else the read is skipped).</summary>
+    private static bool StatusFilterAllows(NutritionReviewStatusFilter status, NutritionReviewStatusFilter target) => status switch
+    {
+        NutritionReviewStatusFilter.All or NutritionReviewStatusFilter.Pending or NutritionReviewStatusFilter.Done => true,
+        NutritionReviewStatusFilter.Suggested or NutritionReviewStatusFilter.NoMatch => status == target,
+        _ => false,
+    };
+
+    /// <summary>The status filter on one row (the store's predicate; done/pending depend on the negligible flag too).</summary>
+    private static bool StatusFilterMatches(NutritionReviewStatusFilter status, NutritionProfileRecord profile) => status switch
+    {
+        NutritionReviewStatusFilter.All => true,
+        NutritionReviewStatusFilter.Suggested => profile.MatchStatus == NutritionMatchStatus.Suggested,
+        NutritionReviewStatusFilter.NoMatch => profile.MatchStatus == NutritionMatchStatus.NoMatch,
+        NutritionReviewStatusFilter.Pending => !NutritionReviewSupport.IsDone(profile),
+        NutritionReviewStatusFilter.Done => NutritionReviewSupport.IsDone(profile),
+        _ => false,
+    };
+
+    private sealed record Candidate(Guid ProductId, int UsageCount, byte[] RowVersion, bool IsLowConfidence);
+
+    private sealed record Selection(IReadOnlyList<Candidate> Candidates, int UnusableFood);
 }

@@ -645,6 +645,113 @@ public sealed record ConfirmNutritionBulkResponse(
     IReadOnlyList<NutritionBulkSkippedDto> Skipped,
     int? RecipesMarkedStale);
 
+// ---------------------------------------------------------------- Confirm all (by filter)
+
+/// <summary>Which products a "confirm all" acts on (always intersected with the queue filters).</summary>
+public enum NutritionConfirmAllScope
+{
+    /// <summary>Only machine-suggested foods (<c>MatchStatus = Suggested</c>).</summary>
+    Suggested = 0,
+
+    /// <summary>Suggested foods and unreviewed no-matches (an AI "none" pick): the two cases a bulk confirmation handles.</summary>
+    All = 1,
+}
+
+/// <summary>
+/// Confirm every product that matches the queue filters and the scope, across all pages
+/// (<c>POST /api/v1/admin/nutrition/products/confirm-all</c>). The filters are those of
+/// <c>GET /api/v1/admin/nutrition/products</c>, with the same rules.
+/// </summary>
+/// <param name="Scope">Required: <c>suggested</c> or <c>all</c> (suggested + unreviewed no-match).</param>
+/// <param name="Status">Queue status filter (default <c>all</c>).</param>
+/// <param name="Method">Match method filter (default <c>any</c>).</param>
+/// <param name="Confidence">AI confidence filter (default <c>any</c>).</param>
+/// <param name="Source">The mapped food's source code, or null.</param>
+/// <param name="HasDensity">Only products with (true) or without (false) a density, or null.</param>
+/// <param name="NeedsUnitWeight">Only products that need (true) or don't need (false) a unit weight, or null.</param>
+/// <param name="Q">Name (any language) or external-id search, 1–100 characters of plain text, or null.</param>
+/// <param name="DryRun">True: only count (nothing written or audited). Default false.</param>
+/// <param name="Limit">How many products this call processes, 1–500 (default 200). Repeat while <c>remaining</c> &gt; 0.</param>
+public sealed record ConfirmNutritionAllRequest(
+    [property: System.Text.Json.Serialization.JsonRequired] NutritionConfirmAllScope? Scope,
+    NutritionReviewStatusFilter? Status = null,
+    NutritionMethodFilter? Method = null,
+    NutritionConfidenceFilter? Confidence = null,
+    string? Source = null,
+    bool? HasDensity = null,
+    bool? NeedsUnitWeight = null,
+    string? Q = null,
+    bool? DryRun = null,
+    int? Limit = null)
+{
+    public const int DefaultLimit = 200;
+    public const int MaxLimit = 500;
+}
+
+/// <summary>Rules for <see cref="ConfirmNutritionAllRequest"/>: a scope, the queue filters' rules, <c>limit</c> 1..500.</summary>
+public sealed class ConfirmNutritionAllRequestValidator : AbstractValidator<ConfirmNutritionAllRequest>
+{
+    public ConfirmNutritionAllRequestValidator()
+    {
+        RuleFor(r => r.Scope).NotNull().WithMessage("'scope' is required.").IsInEnum();
+        RuleFor(r => r.Status).IsInEnum().When(r => r.Status is not null);
+        RuleFor(r => r.Method).IsInEnum().When(r => r.Method is not null);
+        RuleFor(r => r.Confidence).IsInEnum().When(r => r.Confidence is not null);
+        RuleFor(r => (string?)r.Source!.Trim()).SourceCode()
+            .OverridePropertyName("source")
+            .When(r => !string.IsNullOrWhiteSpace(r.Source));
+        RuleFor(r => r.Q).Cascade(CascadeMode.Stop)
+            .Must(q => q!.Trim().Length <= NutritionReviewQueueQuery.MaxSearchLength)
+            .WithMessage($"'q' must be at most {NutritionReviewQueueQuery.MaxSearchLength} characters.")
+            .PlainTextLine()
+            .When(r => !string.IsNullOrWhiteSpace(r.Q));
+        RuleFor(r => r.Limit).InclusiveBetween(1, ConfirmNutritionAllRequest.MaxLimit).When(r => r.Limit is not null);
+    }
+}
+
+/// <summary>Products of a "confirm all" call that were not confirmed, counted by reason.</summary>
+/// <param name="NotSuggested">The product no longer had a suggestion (changed since it was selected).</param>
+/// <param name="AlreadyReviewed">Reviewed in the meantime (confirmed, or a reviewed no-match).</param>
+/// <param name="FoodUnusable">The suggested food became retired, energy-flagged or energy-less in the meantime.</param>
+/// <param name="Conflict">The product changed between selection and confirmation; a later call retries it.</param>
+public sealed record NutritionBulkSkipCountsDto(int NotSuggested, int AlreadyReviewed, int FoodUnusable, int Conflict)
+{
+    /// <summary>Nothing skipped.</summary>
+    public static NutritionBulkSkipCountsDto None { get; } = new(0, 0, 0, 0);
+}
+
+/// <summary>The outcome of one "confirm all" call.</summary>
+/// <param name="Scope">The applied scope.</param>
+/// <param name="DryRun">True when nothing was written.</param>
+/// <param name="Matched">
+/// Products that matched the filters and the scope and could be confirmed, before this call (a suggestion with a usable
+/// food, or an unreviewed no-match with scope <c>all</c>).
+/// </param>
+/// <param name="LowConfidence">Of <paramref name="Matched"/>: AI picks marked low confidence (review them with care).</param>
+/// <param name="UnusableFood">
+/// Products that matched the filters and the scope but whose suggested food is retired, energy-flagged or energy-less:
+/// never confirmed in bulk (choose another food), not in <paramref name="Matched"/> nor <paramref name="Remaining"/>.
+/// </param>
+/// <param name="Confirmed">Products confirmed by this call (0 on a dry run).</param>
+/// <param name="Skipped">Products this call tried but did not confirm, by reason.</param>
+/// <param name="NotFound">Products deleted between selection and confirmation.</param>
+/// <param name="RecipesMarkedStale">Recipes marked for recalculation, or null when marking failed.</param>
+/// <param name="Remaining">
+/// Confirmable products still matching after this call (equals <paramref name="Matched"/> on a dry run). Call again while
+/// it is above 0 and the last call confirmed something.
+/// </param>
+public sealed record ConfirmNutritionAllResponse(
+    NutritionConfirmAllScope Scope,
+    bool DryRun,
+    int Matched,
+    int LowConfidence,
+    int UnusableFood,
+    int Confirmed,
+    NutritionBulkSkipCountsDto Skipped,
+    int NotFound,
+    int? RecipesMarkedStale,
+    int Remaining);
+
 // ---------------------------------------------------------------- Preview
 
 /// <summary>A weight to try for one unit in a preview.</summary>

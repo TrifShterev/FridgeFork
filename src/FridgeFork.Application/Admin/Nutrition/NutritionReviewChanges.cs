@@ -44,13 +44,16 @@ internal static class NutritionReviewChanges
     }
 
     /// <summary>What the bulk confirmation does with this product: confirm it, or skip it with a reason.</summary>
-    public static NutritionBulkSkipReason? BulkSkipReason(NutritionReviewProduct product)
+    public static NutritionBulkSkipReason? BulkSkipReason(NutritionReviewProduct product) =>
+        BulkSkipReason(product.Profile, product.Food?.Summary);
+
+    /// <summary>The same decision from a queue row's profile and mapped food (the "confirm all" selection).</summary>
+    public static NutritionBulkSkipReason? BulkSkipReason(NutritionProfileRecord? profile, FoodSummaryRecord? food)
     {
-        var profile = product.Profile;
         return profile?.MatchStatus switch
         {
             NutritionMatchStatus.Suggested when profile.FoodNutritionId is not null =>
-                product.Food is not null && NutritionReviewSupport.IsUsable(product.Food.Summary) ? null : NutritionBulkSkipReason.FoodUnusable,
+                food is not null && NutritionReviewSupport.IsUsable(food) ? null : NutritionBulkSkipReason.FoodUnusable,
             NutritionMatchStatus.NoMatch when profile.ReviewedAt is null => null,
             NutritionMatchStatus.Confirmed or NutritionMatchStatus.NoMatch => NutritionBulkSkipReason.AlreadyReviewed,
             _ => NutritionBulkSkipReason.NotSuggested,

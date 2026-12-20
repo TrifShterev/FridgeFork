@@ -530,6 +530,33 @@ internal static class AdminNutritionEndpoints
                 "with a `reason`: `notSuggested`, `alreadyReviewed`, `foodUnusable` or `conflict` (stale `rowVersion`). " +
                 "Unknown ids go to `notFound`. Neither is an error. Returns the confirmed products with their new " +
                 "`rowVersion`, and how many recipes were marked for recalculation.");
+
+        nutrition.MapPost("/products/confirm-all", async Task<Results<Ok<ConfirmNutritionAllResponse>, ValidationProblem>> (
+                ConfirmNutritionAllRequest body,
+                ConfirmNutritionMatchesAllHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<ConfirmNutritionAllRequest>.CheckAsync(context, body) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(body, cancellationToken));
+            })
+            .WithName("ConfirmNutritionMatchesAll")
+            .WithSummary("Confirm every suggested nutrition match matching the queue filters, across all pages (Admin)")
+            .WithDescription(
+                "`scope` (required): `suggested` (suggested foods only) or `all` (also unreviewed no-matches, an AI " +
+                "\"none\"). The queue filters of `GET /admin/nutrition/products` (`status`, `method`, `confidence`, " +
+                "`source`, `hasDensity`, `needsUnitWeight`, `q`; same rules) narrow it; the scope is intersected with " +
+                "`status` (e.g. `confirmed` + `suggested` selects nothing). The server reads the selection and the current " +
+                "versions itself, most-used first, and confirms up to `limit` products (1–500, default 200) exactly like " +
+                "the bulk confirmation: each in its own commit with its own audit row (`bulk: true`, `scope`). Returns " +
+                "`matched` (confirmable before the call), `lowConfidence` (of those, low-confidence AI picks), " +
+                "`unusableFood` (suggested foods that cannot be confirmed: never selected), `confirmed`, `skipped` by " +
+                "reason, `notFound`, `recipesMarkedStale` and `remaining`: call again while `remaining` > 0 and the last " +
+                "call confirmed something. `dryRun: true` only counts (nothing written or audited; `remaining` = `matched`).");
     }
 
     /// <summary>The problems every single-product action can answer besides 400/401/403/503.</summary>

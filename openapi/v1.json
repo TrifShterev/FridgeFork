@@ -17515,6 +17515,83 @@
         ]
       }
     },
+    "/api/v1/admin/nutrition/products/confirm-all": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Confirm every suggested nutrition match matching the queue filters, across all pages (Admin)",
+        "description": "`scope` (required): `suggested` (suggested foods only) or `all` (also unreviewed no-matches, an AI \"none\"). The queue filters of `GET /admin/nutrition/products` (`status`, `method`, `confidence`, `source`, `hasDensity`, `needsUnitWeight`, `q`; same rules) narrow it; the scope is intersected with `status` (e.g. `confirmed` + `suggested` selects nothing). The server reads the selection and the current versions itself, most-used first, and confirms up to `limit` products (1–500, default 200) exactly like the bulk confirmation: each in its own commit with its own audit row (`bulk: true`, `scope`). Returns `matched` (confirmable before the call), `lowConfidence` (of those, low-confidence AI picks), `unusableFood` (suggested foods that cannot be confirmed: never selected), `confirmed`, `skipped` by reason, `notFound`, `recipesMarkedStale` and `remaining`: call again while `remaining` > 0 and the last call confirmed something. `dryRun: true` only counts (nothing written or audited; `remaining` = `matched`).",
+        "operationId": "ConfirmNutritionMatchesAll",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmNutritionAllRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmNutritionAllResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/nutrition/recipes/{id}": {
       "get": {
         "tags": [
@@ -26194,6 +26271,170 @@
         },
         "description": "The confirmation link's values (`POST /api/v1/auth/email/confirm`)."
       },
+      "ConfirmNutritionAllRequest": {
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Required: `suggested` or `all` (suggested + unreviewed no-match).",
+                "$ref": "#/components/schemas/NutritionConfirmAllScope"
+              }
+            ]
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Queue status filter (default `all`).",
+                "$ref": "#/components/schemas/NutritionReviewStatusFilter"
+              }
+            ]
+          },
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Match method filter (default `any`).",
+                "$ref": "#/components/schemas/NutritionMethodFilter"
+              }
+            ]
+          },
+          "confidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "AI confidence filter (default `any`).",
+                "$ref": "#/components/schemas/NutritionConfidenceFilter"
+              }
+            ]
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The mapped food's source code, or null."
+          },
+          "hasDensity": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Only products with (true) or without (false) a density, or null."
+          },
+          "needsUnitWeight": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Only products that need (true) or don't need (false) a unit weight, or null."
+          },
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name (any language) or external-id search, 1–100 characters of plain text, or null."
+          },
+          "dryRun": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True: only count (nothing written or audited). Default false."
+          },
+          "limit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How many products this call processes, 1–500 (default 200). Repeat while `remaining` &gt; 0.",
+            "format": "int32"
+          }
+        },
+        "description": "Confirm every product that matches the queue filters and the scope, across all pages\n(`POST /api/v1/admin/nutrition/products/confirm-all`). The filters are those of\n`GET /api/v1/admin/nutrition/products`, with the same rules."
+      },
+      "ConfirmNutritionAllResponse": {
+        "required": [
+          "scope",
+          "dryRun",
+          "matched",
+          "lowConfidence",
+          "unusableFood",
+          "confirmed",
+          "skipped",
+          "notFound",
+          "recipesMarkedStale",
+          "remaining"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "description": "The applied scope.",
+            "$ref": "#/components/schemas/NutritionConfirmAllScope"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "True when nothing was written."
+          },
+          "matched": {
+            "type": "integer",
+            "description": "Products that matched the filters and the scope and could be confirmed, before this call (a suggestion with a usable\nfood, or an unreviewed no-match with scope `all`).",
+            "format": "int32"
+          },
+          "lowConfidence": {
+            "type": "integer",
+            "description": "Of Matched: AI picks marked low confidence (review them with care).",
+            "format": "int32"
+          },
+          "unusableFood": {
+            "type": "integer",
+            "description": "Products that matched the filters and the scope but whose suggested food is retired, energy-flagged or energy-less:\nnever confirmed in bulk (choose another food), not in Matched nor Remaining.",
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "integer",
+            "description": "Products confirmed by this call (0 on a dry run).",
+            "format": "int32"
+          },
+          "skipped": {
+            "description": "Products this call tried but did not confirm, by reason.",
+            "$ref": "#/components/schemas/NutritionBulkSkipCountsDto"
+          },
+          "notFound": {
+            "type": "integer",
+            "description": "Products deleted between selection and confirmation.",
+            "format": "int32"
+          },
+          "recipesMarkedStale": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Recipes marked for recalculation, or null when marking failed.",
+            "format": "int32"
+          },
+          "remaining": {
+            "type": "integer",
+            "description": "Confirmable products still matching after this call (equals Matched on a dry run). Call again while\nit is above 0 and the last call confirmed something.",
+            "format": "int32"
+          }
+        },
+        "description": "The outcome of one \"confirm all\" call."
+      },
       "ConfirmNutritionBulkItem": {
         "required": [
           "productId",
@@ -31457,6 +31698,38 @@
         },
         "description": "A confirmed product of a bulk confirmation, with its new version."
       },
+      "NutritionBulkSkipCountsDto": {
+        "required": [
+          "notSuggested",
+          "alreadyReviewed",
+          "foodUnusable",
+          "conflict"
+        ],
+        "type": "object",
+        "properties": {
+          "notSuggested": {
+            "type": "integer",
+            "description": "The product no longer had a suggestion (changed since it was selected).",
+            "format": "int32"
+          },
+          "alreadyReviewed": {
+            "type": "integer",
+            "description": "Reviewed in the meantime (confirmed, or a reviewed no-match).",
+            "format": "int32"
+          },
+          "foodUnusable": {
+            "type": "integer",
+            "description": "The suggested food became retired, energy-flagged or energy-less in the meantime.",
+            "format": "int32"
+          },
+          "conflict": {
+            "type": "integer",
+            "description": "The product changed between selection and confirmation; a later call retries it.",
+            "format": "int32"
+          }
+        },
+        "description": "Products of a \"confirm all\" call that were not confirmed, counted by reason."
+      },
       "NutritionBulkSkippedDto": {
         "required": [
           "productId",
@@ -31521,6 +31794,14 @@
         ],
         "type": "string",
         "description": "Which AI confidence to list."
+      },
+      "NutritionConfirmAllScope": {
+        "enum": [
+          "suggested",
+          "all"
+        ],
+        "type": "string",
+        "description": "Which products a \"confirm all\" acts on (always intersected with the queue filters)."
       },
       "NutritionConversionDto": {
         "required": [

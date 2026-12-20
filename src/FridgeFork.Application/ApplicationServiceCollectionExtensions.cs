@@ -620,6 +620,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<DeleteNutritionUnitWeightHandler>();
         services.TryAddScoped<ResetNutritionMatchHandler>();
         services.TryAddScoped<ConfirmNutritionMatchesBulkHandler>();
+        services.TryAddScoped<ConfirmNutritionMatchesAllHandler>();
         services.TryAddSingleton<IValidator<NutritionReviewQueueQuery>, NutritionReviewQueueQueryValidator>();
         services.TryAddSingleton<IValidator<NutritionProductQuery>, NutritionProductQueryValidator>();
         services.TryAddSingleton<IValidator<NutritionFoodSearchQuery>, NutritionFoodSearchQueryValidator>();
@@ -632,6 +633,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SaveNutritionUnitWeightCommand>, SaveNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<DeleteNutritionUnitWeightCommand>, DeleteNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<ConfirmNutritionBulkRequest>, ConfirmNutritionBulkRequestValidator>();
+        services.TryAddSingleton<IValidator<ConfirmNutritionAllRequest>, ConfirmNutritionAllRequestValidator>();
 
         // Nutrition, N3: the shared recalculation (worker + recipe write handlers; INutritionInputReader and
         // IRecipeNutritionStore come from AddPersistence()), the per-request public switch (feature "nutrition", off by

@@ -216,6 +216,17 @@ internal sealed record NutritionChange(
     IReadOnlyList<UnitWeightState>? UnitWeights,
     IReadOnlyDictionary<string, object?>? Details = null);
 
+/// <summary>What happened to one product of a bulk confirmation: confirmed, skipped with a reason, or not found.</summary>
+/// <param name="Confirmed">The confirmed product with its new version, or null.</param>
+/// <param name="Skipped">Why it was skipped, or null.</param>
+/// <param name="NotFound">The product does not exist (any more).</param>
+internal sealed record NutritionBulkOutcome(NutritionBulkConfirmedDto? Confirmed, NutritionBulkSkipReason? Skipped, bool NotFound)
+{
+    public static NutritionBulkOutcome Missing { get; } = new(null, null, true);
+
+    public static NutritionBulkOutcome Skip(NutritionBulkSkipReason reason) => new(null, reason, false);
+}
+
 /// <summary>
 /// Writes one product's review action: loads the product, checks the version (412), computes the change, stores it with
 /// its <c>nutrition.product-reviewed</c> audit row in one commit, marks the recipes that use the product stale (best
@@ -284,6 +295,72 @@ public sealed partial class NutritionReviewWriter(
                 now,
                 BuildAuditEntry(actor, product, change, bulk)),
             cancellationToken);
+
+    /// <summary>
+    /// One product of a bulk confirmation (the selection and "confirm all"): reloads it, checks <paramref name="expected"/>
+    /// (a mismatch is a <see cref="NutritionBulkSkipReason.Conflict"/> skip), applies the bulk rule
+    /// (<see cref="NutritionReviewChanges.BulkSkipReason(NutritionReviewProduct)"/>) and stores the confirmation with its
+    /// own audit row (<c>bulk: true</c> plus <paramref name="auditDetails"/>) in its own commit. Never throws for a
+    /// skipped or missing product. Does not mark recipes stale (the caller does once, at the end).
+    /// </summary>
+    internal async Task<NutritionBulkOutcome> ConfirmForBulkAsync(
+        INutritionReviewStore reviews,
+        ActorContext actor,
+        Guid productId,
+        byte[]? expected,
+        IReadOnlyDictionary<string, object?>? auditDetails,
+        CancellationToken cancellationToken)
+    {
+        var product = await reviews.GetAsync(productId, cancellationToken);
+        if (product is null)
+        {
+            return NutritionBulkOutcome.Missing;
+        }
+
+        try
+        {
+            NutritionReviewSupport.CheckVersion(product.Profile, expected);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return NutritionBulkOutcome.Skip(NutritionBulkSkipReason.Conflict);
+        }
+
+        if (NutritionReviewChanges.BulkSkipReason(product) is { } reason)
+        {
+            return NutritionBulkOutcome.Skip(reason);
+        }
+
+        var now = NowUtc();
+        var change = NutritionReviewChanges.Confirm(product, actor.ActorId, now);
+        if (auditDetails is { Count: > 0 })
+        {
+            var details = new Dictionary<string, object?>(change.Details ?? new Dictionary<string, object?>(), StringComparer.Ordinal);
+            foreach (var (key, value) in auditDetails)
+            {
+                details[key] = value;
+            }
+
+            change = change with { Details = details };
+        }
+
+        NutritionReviewSaveResult result;
+        try
+        {
+            result = await SaveAsync(reviews, actor, product, expected, change, now, bulk: true, cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return NutritionBulkOutcome.Skip(NutritionBulkSkipReason.Conflict);
+        }
+
+        return result.Outcome == NutritionReviewSaveOutcome.NotFound || result.RowVersion is null
+            ? NutritionBulkOutcome.Missing
+            : new NutritionBulkOutcome(
+                new NutritionBulkConfirmedDto(productId, NutritionRowVersion.Encode(result.RowVersion), change.Profile.MatchStatus),
+                null,
+                false);
+    }
 
     /// <summary>Marks the stored nutrition of every recipe using the products stale. Best effort: null when it failed.</summary>
     internal async Task<int?> MarkStaleAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)

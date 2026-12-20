@@ -197,6 +197,14 @@ import type {
 } from '../../model/confirmClassificationRequest';
 
 import type {
+  ConfirmNutritionAllRequest
+} from '../../model/confirmNutritionAllRequest';
+
+import type {
+  ConfirmNutritionAllResponse
+} from '../../model/confirmNutritionAllResponse';
+
+import type {
   ConfirmNutritionBulkRequest
 } from '../../model/confirmNutritionBulkRequest';
 
@@ -7994,6 +8002,94 @@ export const useConfirmNutritionMatchesBulk = <TError = ErrorType<HttpValidation
         TContext
       > => {
       return useMutation(getConfirmNutritionMatchesBulkMutationOptions(options), queryClient);
+    }
+    export const getConfirmNutritionMatchesAllUrl = () => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/confirm-all`
+}
+
+/**
+ * `scope` (required): `suggested` (suggested foods only) or `all` (also unreviewed no-matches, an AI "none"). The queue filters of `GET /admin/nutrition/products` (`status`, `method`, `confidence`, `source`, `hasDensity`, `needsUnitWeight`, `q`; same rules) narrow it; the scope is intersected with `status` (e.g. `confirmed` + `suggested` selects nothing). The server reads the selection and the current versions itself, most-used first, and confirms up to `limit` products (1–500, default 200) exactly like the bulk confirmation: each in its own commit with its own audit row (`bulk: true`, `scope`). Returns `matched` (confirmable before the call), `lowConfidence` (of those, low-confidence AI picks), `unusableFood` (suggested foods that cannot be confirmed: never selected), `confirmed`, `skipped` by reason, `notFound`, `recipesMarkedStale` and `remaining`: call again while `remaining` > 0 and the last call confirmed something. `dryRun: true` only counts (nothing written or audited; `remaining` = `matched`).
+ * @summary Confirm every suggested nutrition match matching the queue filters, across all pages (Admin)
+ */
+export const confirmNutritionMatchesAll = async (confirmNutritionAllRequest: ConfirmNutritionAllRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmNutritionAllResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<ConfirmNutritionAllResponse>(getConfirmNutritionMatchesAllUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(confirmNutritionAllRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmNutritionMatchesAllMutationKey = () => ['confirmNutritionMatchesAll'] as const;
+
+export const getConfirmNutritionMatchesAllMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatchesAll>>, TError,ConfirmNutritionMatchesAllMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatchesAll>>, TError,ConfirmNutritionMatchesAllMutationVariables, TContext> => {
+
+const mutationKey = getConfirmNutritionMatchesAllMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmNutritionMatchesAll>>, ConfirmNutritionMatchesAllMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmNutritionMatchesAll(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmNutritionMatchesAllMutationResult = NonNullable<Awaited<ReturnType<typeof confirmNutritionMatchesAll>>>
+    export type ConfirmNutritionMatchesAllMutationBody = BodyType<ConfirmNutritionAllRequest>
+    export type ConfirmNutritionMatchesAllMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type ConfirmNutritionMatchesAllMutationVariables = {data: BodyType<ConfirmNutritionAllRequest>}
+
+    /**
+ * @summary Confirm every suggested nutrition match matching the queue filters, across all pages (Admin)
+ */
+export const useConfirmNutritionMatchesAll = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmNutritionMatchesAll>>, TError,ConfirmNutritionMatchesAllMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmNutritionMatchesAll>>,
+        TError,
+        ConfirmNutritionMatchesAllMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmNutritionMatchesAllMutationOptions(options), queryClient);
     }
     export const getGetAdminRecipeNutritionUrl = (id: string,
     params?: GetAdminRecipeNutritionParams,) => {
