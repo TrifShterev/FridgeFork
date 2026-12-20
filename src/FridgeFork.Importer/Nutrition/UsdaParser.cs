@@ -503,17 +503,24 @@ internal static partial class UsdaParser
     }
 }
 
-/// <summary>Maps a USDA portion text to a volume portion (cup, tablespoon, teaspoon) or a piece; anything else is skipped.</summary>
+/// <summary>
+/// Maps a USDA portion text to a volume portion (cup, fl oz, tablespoon, teaspoon) or a countable one (piece, clove, head, slice, leaf,
+/// sprig, bunch, handful); anything else is skipped. The source text is kept as the description (so "medium" stays visible to the
+/// piece picker). A stick has no <c>Unit</c> value yet and is skipped.
+/// </summary>
 internal static partial class UsdaPortions
 {
     private const decimal CupMl = 240m;
     private const decimal TablespoonMl = 15m;
     private const decimal TeaspoonMl = 5m;
+    private const decimal FluidOunceMl = 29.5735m;
 
     [GeneratedRegex(@"^\s*(?<n>\d+(?:\.\d+)?(?:\s+\d+/\d+)?|\d+/\d+)\s+(?<rest>.+)$")]
     private static partial Regex LeadingNumber();
 
-    [GeneratedRegex(@"^(?<unit>cups?|tbsps?|tablespoons?|tsps?|teaspoons?)(?:\s*\(.*\))?$")]
+    // A measure may carry a preparation qualifier ("tsp, ground", "tbsp, leaves", "cup, packed", "cup, chopped") that says how the food sits in the measure;
+    // "heaping" and the like, and fl oz with a qualifier, stay skipped.
+    [GeneratedRegex(@"^(?<unit>cups?|tbsps?|tablespoons?|tsps?|teaspoons?|fl\.?\s?oz)(?:\s*\(.*\))?(?:,\s*(?<q>ground|leaves|whole|crushed|crumbled|dried|rubbed|flakes|seeds?|grated|minced|powder|fresh|packed|unpacked|sifted|unsifted|chopped|sliced|diced|shredded|halves|pieces|cubes))?$")]
     private static partial Regex Volume();
 
     [GeneratedRegex(@"^(?:(?:extra large|extra small|large|medium|small|jumbo)(?:\s+whole)?|each|pieces?|unit|whole|eggs?)(?:\s+eggs?)?$|^eggs?,\s*(?:extra large|large|medium|small|jumbo)$")]
@@ -521,6 +528,26 @@ internal static partial class UsdaPortions
 
     [GeneratedRegex(@"\s*\([^)]*\)\s*$")]
     private static partial Regex TrailingParenthesis();
+
+    [GeneratedRegex(@"^[a-z]+")]
+    private static partial Regex FirstWord();
+
+    [GeneratedRegex(@"\b(?<w>cloves?|heads?|bulbs?|slices?|wedges?|rings?|leaf|leaves|sprigs?|bunch(?:es)?|handfuls?)\b")]
+    private static partial Regex CountKeyword();
+
+    // First words of a portion that is a measure or a package, never a countable of the food itself.
+    private static readonly HashSet<string> NotCountable = new(StringComparer.Ordinal)
+    {
+        "cup", "cups", "tbsp", "tbsps", "tsp", "tsps", "tablespoon", "tablespoons", "teaspoon", "teaspoons", "oz", "lb", "fl", "cubic", "serving", "package",
+        "packet", "can", "jar", "bottle", "container", "bag", "box", "pint", "quart", "gallon", "liter", "ml", "stick", "drumstick", "breadstick",
+    };
+
+    // Whole items named by what they are ("1 medium", "1 fruit (2-3/8" dia)", "1 tomato").
+    private static readonly HashSet<string> PieceFirstWords = new(StringComparer.Ordinal)
+    {
+        "fruit", "item", "large", "medium", "small", "extra", "jumbo", "each", "piece", "pieces", "unit", "whole", "egg", "eggs",
+        "tomato", "tomatoes", "onion", "onions", "potato", "potatoes", "banana", "ear", "stalk", "spear", "pepper", "pod",
+    };
 
     public static ParsedPortion? Map(string rawText, decimal amountField, decimal grams, bool parseLeadingAmount)
     {
@@ -552,10 +579,16 @@ internal static partial class UsdaPortions
         if (Volume().Match(rest) is { Success: true } v)
         {
             var unit = v.Groups["unit"].Value;
+            var qualified = v.Groups["q"].Success;
             if (unit.StartsWith("cup", StringComparison.Ordinal))
             {
                 // A cup is stored as "amount x 240 ml weighs grams" so the density is grams per ml.
                 return new ParsedPortion(text, Unit.Millilitre, amount * CupMl, grams, amount * CupMl);
+            }
+
+            if (unit.StartsWith("fl", StringComparison.Ordinal))
+            {
+                return qualified ? null : new ParsedPortion(text, Unit.Millilitre, amount * FluidOunceMl, grams, amount * FluidOunceMl);
             }
 
             return unit.StartsWith("tb", StringComparison.Ordinal)
@@ -564,7 +597,24 @@ internal static partial class UsdaPortions
                     : new ParsedPortion(text, Unit.Teaspoon, amount, grams, amount * TeaspoonMl);
         }
 
-        if (PieceWords().IsMatch(TrailingParenthesis().Replace(rest, string.Empty).Trim()))
+        var cleaned = TrailingParenthesis().Replace(rest, string.Empty).Trim();
+        var first = FirstWord().Match(cleaned).Value;
+        if (first.Length > 0 && !NotCountable.Contains(first) && CountKeyword().Match(cleaned) is { Success: true } k)
+        {
+            var counted = k.Groups["w"].Value switch
+            {
+                var w when w.StartsWith("clove", StringComparison.Ordinal) => Unit.Clove,
+                var w when w.StartsWith("head", StringComparison.Ordinal) || w.StartsWith("bulb", StringComparison.Ordinal) => Unit.Head,
+                var w when w.StartsWith("leaf", StringComparison.Ordinal) || w == "leaves" => Unit.Leaf,
+                var w when w.StartsWith("sprig", StringComparison.Ordinal) => Unit.Sprig,
+                var w when w.StartsWith("bunch", StringComparison.Ordinal) => Unit.Bunch,
+                var w when w.StartsWith("handful", StringComparison.Ordinal) => Unit.Handful,
+                _ => Unit.Slice,
+            };
+            return new ParsedPortion(text, counted, amount, grams, null);
+        }
+
+        if (PieceWords().IsMatch(cleaned) || (first.Length > 0 && PieceFirstWords.Contains(first)))
         {
             return new ParsedPortion(text, Unit.Piece, amount, grams, null);
         }

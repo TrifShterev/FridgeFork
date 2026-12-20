@@ -409,7 +409,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return 0;
     }
 
-    public async Task<int> DeriveUnitWeightsAsync(string? target, int top, bool dryRun, CancellationToken ct)
+    public async Task<int> DeriveUnitWeightsAsync(string? target, int top, bool dryRun, bool noDonor, CancellationToken ct)
     {
         await using var db = OpenTarget(target);
         if (await PendingMigrationsAsync(db, ct) is { } pendingError)
@@ -418,8 +418,11 @@ internal sealed class PipelineRunner(ImporterSettings settings)
             return 2;
         }
 
-        var summary = await Nutrition.UnitWeightStage.RunAsync(db, top, dryRun, ct);
+        var summary = await Nutrition.UnitWeightStage.RunAsync(db, top, dryRun, ct, noDonor);
         Nutrition.UnitWeightStage.Print(summary, dryRun, Console.Out);
+        var reportPath = Path.Combine(_staging.Root, "unit-weights-report.csv");
+        Nutrition.UnitWeightStage.WriteReport(summary, reportPath);
+        Console.Out.WriteLine("  report: " + reportPath);
         return 0;
     }
 

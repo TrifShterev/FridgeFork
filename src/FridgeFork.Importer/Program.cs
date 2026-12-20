@@ -389,12 +389,14 @@ root.Subcommands.Add(matchNutrition);
 
 var uwTop = new Option<int>("--top") { Description = "How many products (most used first).", DefaultValueFactory = _ => 2000 };
 var uwDry = new Option<bool>("--dry-run") { Description = "Report only; write nothing." };
-var deriveUnitWeights = new Command("derive-unit-weights", "Derive densities and piece/tablespoon/teaspoon weights from the matched food's portions, and container weights from Reviewed TypicalPacks. Suggested; Confirmed and Admin values are never overwritten. Water-like liquids get an explicit 1 g/ml (source Default).");
+var uwNoDonor = new Option<bool>("--no-donor") { Description = "Use only the matched food's own portions (piece, tablespoon, teaspoon); no USDA donor portions and no clove/head/slice/leaf/sprig/bunch/handful weights." };
+var deriveUnitWeights = new Command("derive-unit-weights", "Derive densities and piece/tablespoon/teaspoon (and, when recipes use them, clove/head/slice/leaf/sprig/bunch/handful) weights from the matched food's portions, borrowing missing ones from the closest USDA food (Suggested, traceable by FoodPortionId), and container weights from Reviewed TypicalPacks. Confirmed and Admin values are never overwritten. Water-like liquids get an explicit 1 g/ml (source Default). Writes .local/importer/unit-weights-report.csv.");
+deriveUnitWeights.Options.Add(uwNoDonor);
 deriveUnitWeights.Options.Add(mnTarget);
 deriveUnitWeights.Options.Add(uwTop);
 deriveUnitWeights.Options.Add(uwDry);
 deriveUnitWeights.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).DeriveUnitWeightsAsync(parse.GetValue(mnTarget), parse.GetValue(uwTop), parse.GetValue(uwDry), ct));
+    await new PipelineRunner(ImporterSettings.Load()).DeriveUnitWeightsAsync(parse.GetValue(mnTarget), parse.GetValue(uwTop), parse.GetValue(uwDry), parse.GetValue(uwNoDonor), ct));
 root.Subcommands.Add(deriveUnitWeights);
 
 var nmOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/nutrition-mappings.json under the repository root." };
