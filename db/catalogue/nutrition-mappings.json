@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T17:59:42.1888461Z",
+    "exportedAtUtc": "2026-12-20T18:10:30.1530292Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -22531,6 +22531,14 @@
         "gPerMl": 0.8670,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 2.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:05.2329151Z"
     },
     {
@@ -22547,6 +22555,14 @@
         "gPerMl": 0.8670,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 2.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:08.1450515Z"
     },
     {
@@ -22967,6 +22983,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes ground breadcrumbs.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4500,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:56:58.6493441Z"
     },
     {
@@ -24908,6 +24928,20 @@
         "gPerMl": 0.4170,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 15.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 15.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:55.6855391Z"
     },
     {
@@ -28680,13 +28714,13 @@
       "unitWeights": [
         {
           "unit": "Piece",
-          "gramsPerUnit": 110.000,
+          "gramsPerUnit": 40.000,
           "source": "Admin",
           "status": "Confirmed"
         },
         {
           "unit": "Head",
-          "gramsPerUnit": 110.000,
+          "gramsPerUnit": 40.000,
           "source": "Admin",
           "status": "Confirmed"
         }
@@ -29116,13 +29150,13 @@
       "unitWeights": [
         {
           "unit": "Piece",
-          "gramsPerUnit": 110.000,
+          "gramsPerUnit": 40.000,
           "source": "Admin",
           "status": "Confirmed"
         },
         {
           "unit": "Head",
-          "gramsPerUnit": 110.000,
+          "gramsPerUnit": 40.000,
           "source": "Admin",
           "status": "Confirmed"
         }
@@ -34936,12 +34970,14 @@
     },
     {
       "externalId": "сирене",
-      "status": "NoMatch",
+      "status": "Confirmed",
       "method": "Admin",
-      "aiConfidence": "low",
-      "aiReason": "None of the candidates clearly describes Bulgarian-style white brined cheese.",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "643"
+      },
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:24:29.4619669Z"
+      "reviewedAt": "2026-12-20T18:09:01.2499639Z"
     },
     {
       "externalId": "сирене бри",
@@ -38529,8 +38565,8 @@
       "aiReason": "This is the standard breadcrumbs match; the gluten-free option is a special variant.",
       "isNegligible": false,
       "density": {
-        "gPerMl": 0.5000,
-        "source": "Portion"
+        "gPerMl": 0.4500,
+        "source": "Admin"
       },
       "reviewedAt": "2026-12-20T11:21:51.0939598Z"
     },
@@ -39251,6 +39287,14 @@
       "aiConfidence": "low",
       "aiReason": "Raw red bell pepper matches the product; an equivalent red sweet-pepper candidate is also listed.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 119.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:59.5348929Z"
     },
     {
@@ -39782,13 +39826,13 @@
       "unitWeights": [
         {
           "unit": "Piece",
-          "gramsPerUnit": 110.000,
+          "gramsPerUnit": 40.000,
           "source": "Admin",
           "status": "Confirmed"
         },
         {
           "unit": "Head",
-          "gramsPerUnit": 110.000,
+          "gramsPerUnit": 40.000,
           "source": "Admin",
           "status": "Confirmed"
         }
