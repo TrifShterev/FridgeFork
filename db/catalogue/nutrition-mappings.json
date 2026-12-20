@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T20:10:53.1580789Z",
+    "exportedAtUtc": "2026-12-20T20:57:14.7136918Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -24533,7 +24533,7 @@
       "unitWeights": [
         {
           "unit": "Piece",
-          "gramsPerUnit": 25.000,
+          "gramsPerUnit": 10.000,
           "source": "Admin",
           "status": "Confirmed"
         },
@@ -29917,7 +29917,7 @@
       "unitWeights": [
         {
           "unit": "Piece",
-          "gramsPerUnit": 25.000,
+          "gramsPerUnit": 10.000,
           "source": "Admin",
           "status": "Confirmed"
         },
@@ -34479,7 +34479,7 @@
       "unitWeights": [
         {
           "unit": "Piece",
-          "gramsPerUnit": 25.000,
+          "gramsPerUnit": 10.000,
           "source": "Admin",
           "status": "Confirmed"
         },
