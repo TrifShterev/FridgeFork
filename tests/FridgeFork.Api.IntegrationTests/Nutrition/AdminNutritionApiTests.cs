@@ -104,6 +104,7 @@ public sealed class AdminNutritionApiTests(SqlServerFixture database) : Database
             (HttpMethod.Delete, $"/products/{id}/unit-weights/piece", null),
             (HttpMethod.Post, $"/products/{id}/reset", new { rowVersion = (string?)null }),
             (HttpMethod.Post, "/products/confirm", new { items = new[] { new { productId = id, rowVersion = (string?)null } } }),
+            (HttpMethod.Post, "/products/confirm-all", new { scope = "all", dryRun = true }),
         };
         var tokens = new Dictionary<string, string>
         {
@@ -580,6 +581,7 @@ public sealed class AdminNutritionApiTests(SqlServerFixture database) : Database
         body.GetProperty("recipesMarkedStale").GetInt32().ShouldBe(2);
         (await WithDbAsync(db => db.AuditLogs.CountAsync(a => a.Action == "nutrition.product-reviewed" && a.DetailsJson!.Contains("\"bulk\":true"), Token))).ShouldBe(2);
         (await AuditCountAsync(_seed.Confirmed)).ShouldBe(0);
+        (await WithDbAsync(db => db.AuditLogs.CountAsync(a => a.Action == "nutrition.product-reviewed" && a.DetailsJson!.Contains("\"scope\""), Token))).ShouldBe(0);
         var aiNone = await WithDbAsync(db => db.ProductNutritionProfiles.AsNoTracking().SingleAsync(p => p.ProductId == _seed.AiNone, Token));
         (aiNone.MatchStatus, aiNone.MatchMethod, aiNone.ReviewedAt is not null).ShouldBe((NutritionMatchStatus.NoMatch, NutritionMatchMethod.Admin, true));
     }
@@ -593,6 +595,157 @@ public sealed class AdminNutritionApiTests(SqlServerFixture database) : Database
         using var response = await SendAsync(HttpMethod.Post, "/products/confirm", new { items });
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    // ---------------------------------------------------------------- confirm all (by filter)
+
+    private async Task<JsonElement> ConfirmAllAsync(object body)
+    {
+        using var response = await SendAsync(HttpMethod.Post, "/products/confirm-all", body);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Token));
+        return await TestApp.JsonAsync(response);
+    }
+
+    private Task<int> ReviewAuditsAsync(string? scope = null) =>
+        WithDbAsync(db => db.AuditLogs.CountAsync(
+            a => a.Action == "nutrition.product-reviewed" && a.DetailsJson!.Contains("\"bulk\":true")
+                && (scope == null || a.DetailsJson!.Contains("\"scope\":\"" + scope + "\"")),
+            Token));
+
+    private Task<(NutritionMatchStatus Status, NutritionMatchMethod? Method, bool Reviewed)> StateAsync(Guid productId) =>
+        WithDbAsync(async db =>
+        {
+            var p = await db.ProductNutritionProfiles.AsNoTracking().SingleAsync(x => x.ProductId == productId, Token);
+            return (p.MatchStatus, p.MatchMethod, p.ReviewedAt is not null);
+        });
+
+    [Fact]
+    public async Task ConfirmAll_Suggested_ConfirmsUsableSuggestionsOnly_AuditsEachAndEndsInOneCall()
+    {
+        await StartAsync();
+
+        var body = await ConfirmAllAsync(new { scope = "suggested" });
+
+        body.GetProperty("scope").GetString().ShouldBe("suggested");
+        body.GetProperty("dryRun").GetBoolean().ShouldBeFalse();
+        (body.GetProperty("matched").GetInt32(), body.GetProperty("confirmed").GetInt32(), body.GetProperty("remaining").GetInt32()).ShouldBe((1, 1, 0));
+        (body.GetProperty("lowConfidence").GetInt32(), body.GetProperty("unusableFood").GetInt32()).ShouldBe((0, 1));
+        body.GetProperty("notFound").GetInt32().ShouldBe(0);
+        body.GetProperty("skipped").GetProperty("conflict").GetInt32().ShouldBe(0);
+        body.GetProperty("recipesMarkedStale").GetInt32().ShouldBe(2);
+        (await StateAsync(_seed.Suggested)).ShouldBe((NutritionMatchStatus.Confirmed, NutritionMatchMethod.Exact, true));
+        (await StateAsync(_seed.AiNone)).ShouldBe((NutritionMatchStatus.NoMatch, NutritionMatchMethod.Ai, false));
+        (await StateAsync(_seed.UnusableSuggested)).Status.ShouldBe(NutritionMatchStatus.Suggested);
+        (await StateAsync(_seed.Confirmed)).Status.ShouldBe(NutritionMatchStatus.Confirmed);
+        (await ReviewAuditsAsync("suggested-filter")).ShouldBe(1);
+        (await ReviewAuditsAsync()).ShouldBe(1);
+
+        var again = await ConfirmAllAsync(new { scope = "suggested" });
+        (again.GetProperty("matched").GetInt32(), again.GetProperty("confirmed").GetInt32(), again.GetProperty("unusableFood").GetInt32()).ShouldBe((0, 0, 1));
+    }
+
+    [Fact]
+    public async Task ConfirmAll_All_AlsoReviewsUnreviewedNoMatch_ButNeverTouchesReviewedOrUnmatched()
+    {
+        await StartAsync();
+
+        var body = await ConfirmAllAsync(new { scope = "all" });
+
+        (body.GetProperty("matched").GetInt32(), body.GetProperty("confirmed").GetInt32(), body.GetProperty("remaining").GetInt32()).ShouldBe((2, 2, 0));
+        (body.GetProperty("lowConfidence").GetInt32(), body.GetProperty("unusableFood").GetInt32()).ShouldBe((1, 1));
+        (await StateAsync(_seed.Suggested)).Status.ShouldBe(NutritionMatchStatus.Confirmed);
+        (await StateAsync(_seed.AiNone)).ShouldBe((NutritionMatchStatus.NoMatch, NutritionMatchMethod.Admin, true));
+        (await StateAsync(_seed.AdminNone)).ShouldBe((NutritionMatchStatus.NoMatch, NutritionMatchMethod.Admin, true));
+        (await StateAsync(_seed.Negligible)).Status.ShouldBe(NutritionMatchStatus.Unmatched);
+        (await StateAsync(_seed.UnusableSuggested)).Status.ShouldBe(NutritionMatchStatus.Suggested);
+        (await ReviewAuditsAsync("all-filter")).ShouldBe(2);
+        (await AuditCountAsync(_seed.Confirmed)).ShouldBe(0);
+        (await AuditCountAsync(_seed.AdminNone)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ConfirmAll_DryRun_IntersectsWithTheQueueFilters_AndWritesNothing()
+    {
+        await StartAsync();
+        async Task<(int Matched, int Low, int Unusable, int Remaining)> DryAsync(Dictionary<string, object?> filter)
+        {
+            filter["dryRun"] = true;
+            var r = await ConfirmAllAsync(filter);
+            r.GetProperty("dryRun").GetBoolean().ShouldBeTrue();
+            r.GetProperty("confirmed").GetInt32().ShouldBe(0);
+            return (r.GetProperty("matched").GetInt32(), r.GetProperty("lowConfidence").GetInt32(), r.GetProperty("unusableFood").GetInt32(), r.GetProperty("remaining").GetInt32());
+        }
+
+        static Dictionary<string, object?> F(string scope, string? status = null, string? q = null, string? confidence = null, string? source = null)
+        {
+            var d = new Dictionary<string, object?> { ["scope"] = scope };
+            if (status is not null) d["status"] = status;
+            if (q is not null) d["q"] = q;
+            if (confidence is not null) d["confidence"] = confidence;
+            if (source is not null) d["source"] = source;
+            return d;
+        }
+
+        (await DryAsync(F("suggested"))).ShouldBe((1, 0, 1, 1));
+        (await DryAsync(F("all"))).ShouldBe((2, 1, 1, 2));
+        (await DryAsync(F("suggested", status: "confirmed"))).Matched.ShouldBe(0);
+        (await DryAsync(F("all", status: "noMatch"))).ShouldBe((1, 1, 0, 1));
+        (await DryAsync(F("all", status: "suggested"))).Matched.ShouldBe(1);
+        (await DryAsync(F("all", q: "Ghost"))).ShouldBe((1, 1, 0, 1));
+        (await DryAsync(F("all", confidence: "low"))).ShouldBe((1, 1, 0, 1));
+        (await DryAsync(F("all", source: "usda-sr"))).Matched.ShouldBe(0);
+        (await DryAsync(F("suggested", q: "Retired"))).ShouldBe((0, 0, 1, 0));
+
+        (await ReviewAuditsAsync()).ShouldBe(0);
+        (await StateAsync(_seed.Suggested)).Status.ShouldBe(NutritionMatchStatus.Suggested);
+        (await StateAsync(_seed.AiNone)).ShouldBe((NutritionMatchStatus.NoMatch, NutritionMatchMethod.Ai, false));
+    }
+
+    [Fact]
+    public async Task ConfirmAll_OnlyUnusableFoods_NeverConfirmsThem_AndEndsInOneCall()
+    {
+        await StartAsync();
+
+        var body = await ConfirmAllAsync(new { scope = "all", q = "Retired" });
+
+        (body.GetProperty("matched").GetInt32(), body.GetProperty("confirmed").GetInt32(), body.GetProperty("unusableFood").GetInt32(), body.GetProperty("remaining").GetInt32())
+            .ShouldBe((0, 0, 1, 0));
+        (await StateAsync(_seed.UnusableSuggested)).Status.ShouldBe(NutritionMatchStatus.Suggested);
+        (await ReviewAuditsAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ConfirmAll_Limit_SplitsTheWork_MostUsedFirst_UntilRemainingIsZero()
+    {
+        await StartAsync();
+
+        var first = await ConfirmAllAsync(new { scope = "all", limit = 1 });
+
+        (first.GetProperty("matched").GetInt32(), first.GetProperty("confirmed").GetInt32(), first.GetProperty("remaining").GetInt32()).ShouldBe((2, 1, 1));
+        (await StateAsync(_seed.Suggested)).Status.ShouldBe(NutritionMatchStatus.Confirmed);
+        (await StateAsync(_seed.AiNone)).ShouldBe((NutritionMatchStatus.NoMatch, NutritionMatchMethod.Ai, false));
+
+        var second = await ConfirmAllAsync(new { scope = "all", limit = 1 });
+
+        (second.GetProperty("matched").GetInt32(), second.GetProperty("confirmed").GetInt32(), second.GetProperty("remaining").GetInt32()).ShouldBe((1, 1, 0));
+        (await StateAsync(_seed.AiNone)).ShouldBe((NutritionMatchStatus.NoMatch, NutritionMatchMethod.Admin, true));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"scope\":\"everything\"}")]
+    [InlineData("{\"scope\":\"all\",\"limit\":0}")]
+    [InlineData("{\"scope\":\"all\",\"limit\":501}")]
+    [InlineData("{\"scope\":\"all\",\"status\":\"nope\"}")]
+    [InlineData("{\"scope\":\"all\",\"source\":\"Bad Source\"}")]
+    public async Task ConfirmAll_BadBodies_Are400_AndWriteNothing(string json)
+    {
+        await StartAsync();
+
+        using var response = await SendAsync(HttpMethod.Post, "/products/confirm-all", JsonSerializer.Deserialize<JsonElement>(json));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ReviewAuditsAsync()).ShouldBe(0);
     }
 
     [Fact]

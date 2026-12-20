@@ -209,3 +209,35 @@ describe('Checkbox', () => {
     cy.checkA11y('[data-cy="cb"]', { includedImpacts: ['serious', 'critical'] });
   });
 });
+
+describe('Checkbox: indeterminate', () => {
+  function mountMixed(checked: boolean, indeterminate: boolean) {
+    const onChange = cy.stub().as('onChange');
+    return mountApp(
+      'en',
+      createElement(Checkbox, { checked, indeterminate, onChange, label: 'All flour', 'data-cy': 'cb' }) as ReactElement,
+    );
+  }
+
+  it('sets the native indeterminate property on the input when unchecked', () => {
+    mountMixed(false, true);
+
+    dc('cb').should('have.prop', 'indeterminate', true).and('not.be.checked');
+  });
+
+  it('is not indeterminate by default, nor when the box is checked', () => {
+    mountBox();
+    dc('cb').should('have.prop', 'indeterminate', false);
+
+    mountMixed(true, true);
+    dc('cb').should('have.prop', 'indeterminate', false).and('be.checked');
+  });
+
+  it('the next click reports true', () => {
+    mountMixed(false, true);
+
+    dc('cb').check({ force: true });
+
+    cy.get('@onChange').should('have.been.calledOnceWith', true);
+  });
+});

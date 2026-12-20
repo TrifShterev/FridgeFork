@@ -124,6 +124,68 @@ public sealed class NutritionReviewValidatorTests
         validator.Validate(new ConfirmNutritionBulkRequest([Item(Id, V(8))])).IsValid.ShouldBeTrue();
     }
 
+    // ---- confirm all (by filter) ----
+
+    private static ConfirmNutritionAllRequest All(
+        NutritionConfirmAllScope? scope = NutritionConfirmAllScope.Suggested, string? source = null, string? q = null, int? limit = null) =>
+        new(scope, Source: source, Q: q, Limit: limit);
+
+    [Fact]
+    public void ConfirmAll_ScopeIsRequiredAndKnown()
+    {
+        var validator = new ConfirmNutritionAllRequestValidator();
+
+        validator.Validate(All(null)).IsValid.ShouldBeFalse();
+        validator.Validate(All((NutritionConfirmAllScope)7)).IsValid.ShouldBeFalse();
+        validator.Validate(All(NutritionConfirmAllScope.Suggested)).IsValid.ShouldBeTrue();
+        validator.Validate(All(NutritionConfirmAllScope.All)).IsValid.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void ConfirmAll_UnknownFilterEnumsAreInvalid()
+    {
+        var validator = new ConfirmNutritionAllRequestValidator();
+        var scope = NutritionConfirmAllScope.All;
+
+        validator.Validate(new ConfirmNutritionAllRequest(scope, Status: (NutritionReviewStatusFilter)99)).IsValid.ShouldBeFalse();
+        validator.Validate(new ConfirmNutritionAllRequest(scope, Method: (NutritionMethodFilter)99)).IsValid.ShouldBeFalse();
+        validator.Validate(new ConfirmNutritionAllRequest(scope, Confidence: (NutritionConfidenceFilter)99)).IsValid.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(1, true)]
+    [InlineData(200, true)]
+    [InlineData(500, true)]
+    [InlineData(0, false)]
+    [InlineData(-1, false)]
+    [InlineData(501, false)]
+    public void ConfirmAll_LimitIs1To500(int? limit, bool ok) =>
+        new ConfirmNutritionAllRequestValidator().Validate(All(limit: limit)).IsValid.ShouldBe(ok);
+
+    [Theory]
+    [InlineData("fineli", true)]
+    [InlineData("usda-sr", true)]
+    [InlineData("  ", true)]
+    [InlineData(null, true)]
+    [InlineData("Fineli", false)]
+    [InlineData("bad source", false)]
+    [InlineData("a;drop", false)]
+    public void ConfirmAll_SourceIsACodeOrBlank(string? source, bool ok) =>
+        new ConfirmNutritionAllRequestValidator().Validate(All(source: source)).IsValid.ShouldBe(ok);
+
+    [Fact]
+    public void ConfirmAll_SearchIsOnePlainLineOfAtMost100Characters()
+    {
+        var validator = new ConfirmNutritionAllRequestValidator();
+
+        validator.Validate(All(q: "apple")).IsValid.ShouldBeTrue();
+        validator.Validate(All(q: "   ")).IsValid.ShouldBeTrue();
+        validator.Validate(All(q: new string('a', 100))).IsValid.ShouldBeTrue();
+        validator.Validate(All(q: new string('a', 101))).IsValid.ShouldBeFalse();
+        validator.Validate(All(q: "two\nlines")).IsValid.ShouldBeFalse();
+    }
+
     // ---- preview ----
 
     private static PreviewNutritionCommand Preview(PreviewNutritionRequest body) => new(Id, Language.En, body);

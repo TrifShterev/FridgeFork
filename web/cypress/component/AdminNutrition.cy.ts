@@ -7,6 +7,7 @@
 // Owner: qa-test.
 import { createElement } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
+import type { ConfirmNutritionAllResponse } from '../../src/api/generated/model/confirmNutritionAllResponse';
 import type { ConfirmNutritionBulkResponse } from '../../src/api/generated/model/confirmNutritionBulkResponse';
 import type { NutritionProductDetailResponse } from '../../src/api/generated/model/nutritionProductDetailResponse';
 import type { NutritionReviewPageResponse } from '../../src/api/generated/model/nutritionReviewPageResponse';
@@ -676,5 +677,256 @@ describe('NutritionPage: phone layout', () => {
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth).to.be.lte(doc.documentElement.clientWidth + 1);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('NutritionPage: select the page, confirm all', () => {
+  const CONFIRM_ALL = `${API}/products/confirm-all`;
+
+  const suggested = (key: string) => row(key);
+  const aiNoMatch = (key: string, reviewed = false) =>
+    row(key, { profile: { ...row(key).profile, status: 'noMatch', method: 'ai', aiConfidence: 'low' }, food: null, isDone: reviewed } as Partial<NutritionReviewRowDto>);
+  const confirmed = (key: string) =>
+    row(key, { profile: { ...row(key).profile, status: 'confirmed', method: 'admin', isReviewed: true }, isDone: true });
+
+  function response(over: Partial<ConfirmNutritionAllResponse> = {}): ConfirmNutritionAllResponse {
+    return {
+      scope: 'suggested',
+      dryRun: false,
+      matched: 0,
+      lowConfidence: 0,
+      unusableFood: 0,
+      confirmed: 0,
+      skipped: { notSuggested: 0, alreadyReviewed: 0, foodUnusable: 0, conflict: 0 },
+      notFound: 0,
+      recipesMarkedStale: 0,
+      remaining: 0,
+      ...over,
+    };
+  }
+
+  /** Answers a dry run with `dry` and the real calls one by one with `calls` (the last one repeats). */
+  function stubConfirmAll(dry: ConfirmNutritionAllResponse, calls: ConfirmNutritionAllResponse[], delayMs = 0) {
+    const counter = { real: 0 };
+    cy.intercept({ method: 'POST', pathname: CONFIRM_ALL }, (req) => {
+      if ((req.body as { dryRun?: boolean }).dryRun === true) {
+        req.alias = 'dry';
+        req.reply({ body: dry });
+        return Promise.resolve();
+      }
+      req.alias = 'confirmAll';
+      const body = calls[Math.min(counter.real, calls.length - 1)];
+      counter.real += 1;
+      const wait = counter.real === 1 ? delayMs : 0;
+      return new Promise<void>((resolve) => {
+        setTimeout(() => {
+          req.reply({ body });
+          resolve();
+        }, wait);
+      });
+    });
+    return counter;
+  }
+
+  it('the header tick selects every suggested and unreviewed AI no-match row, and only those', () => {
+    stubShell([suggested('a'), aiNoMatch('b'), aiNoMatch('c', true), confirmed('d')]);
+    mountPage();
+
+    dc('nutrition-select-page').should('not.be.checked').and('be.enabled');
+    dc('nutrition-select-page').check({ force: true });
+
+    dc('nutrition-row-select').eq(0).should('be.checked');
+    dc('nutrition-row-select').eq(1).should('be.checked');
+    dc('nutrition-row-select').eq(2).should('not.be.checked').and('be.disabled');
+    dc('nutrition-row-select').eq(3).should('not.be.checked').and('be.disabled');
+    dc('nutrition-select-page').should('be.checked');
+    dc('nutrition-bulk-confirm').should('contain.text', t('en', 'admin.nutrition.bulk.button', { count: 2, max: 100 }));
+
+    dc('nutrition-select-page').uncheck({ force: true });
+    dc('nutrition-row-select').eq(0).should('not.be.checked');
+    dc('nutrition-row-select').eq(1).should('not.be.checked');
+    dc('nutrition-bulk-confirm').should('be.disabled');
+  });
+
+  it('a partial selection leaves the header tick indeterminate; ticking it then selects the page', () => {
+    stubShell([suggested('a'), suggested('b')]);
+    mountPage();
+
+    dc('nutrition-row-select').first().check({ force: true });
+
+    dc('nutrition-select-page').should('not.be.checked').and('have.prop', 'indeterminate', true);
+    dc('nutrition-select-page').check({ force: true });
+    dc('nutrition-select-page').should('be.checked').and('have.prop', 'indeterminate', false);
+    dc('nutrition-row-select').each(($box) => {
+      expect($box.prop('checked')).to.eq(true);
+    });
+  });
+
+  it('the header tick is disabled when no row on the page can be confirmed', () => {
+    stubShell([confirmed('a'), aiNoMatch('b', true)]);
+    mountPage();
+
+    dc('nutrition-select-page').should('be.disabled');
+  });
+
+  it('changing the page or a filter clears the ticks', () => {
+    stubShell([suggested('a'), suggested('b')], 120);
+    mountPage();
+
+    dc('nutrition-select-page').check({ force: true });
+    dc('nutrition-bulk-confirm').should('be.enabled');
+    dc('nutrition-pagination-next').click();
+    dc('nutrition-pagination-page').should('contain.text', '2');
+    dc('nutrition-select-page').should('not.be.checked');
+    dc('nutrition-bulk-confirm').should('be.disabled');
+
+    dc('nutrition-select-page').check({ force: true });
+    dc('nutrition-filter-method').select('ai');
+    dc('nutrition-row-select').first().should('not.be.checked');
+    dc('nutrition-bulk-confirm').should('be.disabled');
+  });
+
+  it('"Confirm all suggested" dry-runs with the current filters (no page), counts, warns about low confidence; Cancel sends no real call', () => {
+    stubShell([suggested('a')]);
+    const counter = stubConfirmAll(response({ dryRun: true, matched: 7, lowConfidence: 3, remaining: 7 }), [response()]);
+    mountPage(`${ROUTE.entry}?status=suggested&method=ai&confidence=low&source=fineli&density=yes&unitWeight=no&q=apple`);
+
+    dc('nutrition-confirm-all-suggested').click();
+
+    cy.wait('@dry').its('request.body').should('deep.equal', {
+      status: 'suggested',
+      method: 'ai',
+      confidence: 'low',
+      source: 'fineli',
+      hasDensity: true,
+      needsUnitWeight: false,
+      q: 'apple',
+      scope: 'suggested',
+      dryRun: true,
+    });
+    dc('nutrition-confirm-all-dialog').should('be.visible');
+    dc('nutrition-confirm-all-count').should('contain.text', '7');
+    dc('nutrition-confirm-all-low-confidence').should('contain.text', '3');
+    dc('nutrition-confirm-all-yes').should('contain.text', t('en', 'admin.nutrition.bulkAll.confirmYes', { count: 7 }));
+
+    dc('nutrition-confirm-all-cancel').click();
+
+    dc('nutrition-confirm-all-dialog').should('not.have.attr', 'open');
+    cy.wrap(counter).its('real').should('eq', 0);
+  });
+
+  it('no low-confidence warning when none of the matches is a low pick', () => {
+    stubShell([suggested('a')]);
+    stubConfirmAll(response({ dryRun: true, matched: 4, lowConfidence: 0, remaining: 4 }), [response()]);
+    mountPage();
+
+    dc('nutrition-confirm-all-suggested').click();
+
+    dc('nutrition-confirm-all-count').should('be.visible');
+    dc('nutrition-confirm-all-low-confidence').should('not.exist');
+  });
+
+  it('Confirm loops until remaining is 0, shows the progress and the result, and reloads the queue', () => {
+    stubShell([suggested('a')]);
+    stubConfirmAll(
+      response({ dryRun: true, matched: 5, remaining: 5 }),
+      [response({ matched: 5, confirmed: 3, remaining: 2, recipesMarkedStale: 6 }), response({ matched: 2, confirmed: 2, remaining: 0, recipesMarkedStale: 4 })],
+      400,
+    );
+    mountPage();
+    cy.wait('@list');
+
+    dc('nutrition-confirm-all-suggested').click();
+    dc('nutrition-confirm-all-yes').click();
+
+    dc('nutrition-confirm-all-progress').should('be.visible');
+    dc('nutrition-confirm-all-stop').should('be.visible');
+    cy.wait('@confirmAll').its('request.body').should('deep.equal', { status: 'pending', method: 'any', confidence: 'any', scope: 'suggested', dryRun: false });
+    cy.wait('@confirmAll');
+    dc('nutrition-bulk-result')
+      .should('contain.text', t('en', 'admin.nutrition.bulk.confirmed', { count: 5 }))
+      .and('contain.text', t('en', 'admin.nutrition.bulkAll.recipesStale', { count: 10 }));
+    dc('nutrition-confirm-all-dialog').should('not.have.attr', 'open');
+    cy.get('@confirmAll.all').should('have.length', 2);
+    cy.get('@list.all').should('have.length.greaterThan', 1);
+  });
+
+  it('"Confirm all" sends scope all', () => {
+    stubShell([suggested('a')]);
+    stubConfirmAll(response({ scope: 'all', dryRun: true, matched: 2, remaining: 2 }), [response({ scope: 'all', matched: 2, confirmed: 2, remaining: 0 })]);
+    mountPage();
+
+    dc('nutrition-confirm-all').click();
+
+    cy.wait('@dry').its('request.body.scope').should('eq', 'all');
+    dc('nutrition-confirm-all-yes').click();
+    cy.wait('@confirmAll').its('request.body').should('include', { scope: 'all', dryRun: false });
+    dc('nutrition-bulk-result').should('contain.text', t('en', 'admin.nutrition.bulk.confirmed', { count: 2 }));
+  });
+
+  it('nothing to confirm shows the message and only a Close button', () => {
+    stubShell([suggested('a')]);
+    const counter = stubConfirmAll(response({ dryRun: true, matched: 0, remaining: 0 }), [response()]);
+    mountPage();
+
+    dc('nutrition-confirm-all').click();
+
+    dc('nutrition-confirm-all-nothing').should('contain.text', t('en', 'admin.nutrition.bulkAll.nothing'));
+    dc('nutrition-confirm-all-yes').should('not.exist');
+    dc('nutrition-confirm-all-cancel').should('contain.text', t('en', 'common.close')).click();
+    dc('nutrition-confirm-all-dialog').should('not.have.attr', 'open');
+    cy.wrap(counter).its('real').should('eq', 0);
+  });
+
+  it('Stop ends the loop after the current call', () => {
+    stubShell([suggested('a')]);
+    stubConfirmAll(
+      response({ dryRun: true, matched: 9, remaining: 9 }),
+      [response({ matched: 9, confirmed: 3, remaining: 6 }), response({ matched: 6, confirmed: 3, remaining: 3 })],
+      500,
+    );
+    mountPage();
+
+    dc('nutrition-confirm-all-suggested').click();
+    dc('nutrition-confirm-all-yes').click();
+    dc('nutrition-confirm-all-stop').click();
+
+    dc('nutrition-bulk-result').should('contain.text', t('en', 'admin.nutrition.bulk.confirmed', { count: 3 }));
+    cy.get('@confirmAll.all').should('have.length', 1);
+  });
+
+  it('a failed confirm call shows the translated bulk error and closes the dialog', () => {
+    stubShell([suggested('a')]);
+    cy.intercept({ method: 'POST', pathname: CONFIRM_ALL }, (req) => {
+      if ((req.body as { dryRun?: boolean }).dryRun === true) {
+        req.alias = 'dry';
+        req.reply({ body: response({ dryRun: true, matched: 2, remaining: 2 }) });
+        return;
+      }
+      req.alias = 'confirmAll';
+      req.reply(problemResponse(503, 'service-unavailable', { code: 'nutrition-review-unavailable' }));
+    });
+    mountPage();
+
+    dc('nutrition-confirm-all-suggested').click();
+    dc('nutrition-confirm-all-yes').click();
+
+    cy.wait('@confirmAll');
+    dc('nutrition-bulk-error').should('contain.text', t('en', 'admin.nutrition.errors.unavailable'));
+    dc('nutrition-confirm-all-dialog').should('not.have.attr', 'open');
+  });
+
+  it('an API error on the dry run is shown in the dialog and nothing can be confirmed', () => {
+    stubShell([suggested('a')]);
+    cy.intercept({ method: 'POST', pathname: CONFIRM_ALL }, problemResponse(503, 'service-unavailable', { code: 'nutrition-review-unavailable' })).as('dry');
+    mountPage();
+
+    dc('nutrition-confirm-all').click();
+
+    cy.wait('@dry');
+    dc('nutrition-confirm-all-error').should('contain.text', t('en', 'admin.nutrition.errors.unavailable'));
+    dc('nutrition-confirm-all-yes').should('not.exist');
   });
 });
