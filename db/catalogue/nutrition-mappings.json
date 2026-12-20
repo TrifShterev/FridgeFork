@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T19:42:51.6897919Z",
+    "exportedAtUtc": "2026-12-20T20:10:53.1580789Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -18525,6 +18525,14 @@
         "gPerMl": 0.1400,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:55.3307803Z"
     },
     {
@@ -24522,6 +24530,20 @@
         "gPerMl": 0.8000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 25.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Cube",
+          "gramsPerUnit": 25.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:51.7742662Z"
     },
     {
@@ -25200,6 +25222,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 4.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:15.1367725Z"
     },
     {
@@ -29686,6 +29716,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 4.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:15.9523059Z"
     },
     {
@@ -29713,6 +29751,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 4.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:57.9790127Z"
     },
     {
@@ -29868,6 +29914,20 @@
         "gPerMl": 0.8000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 25.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Cube",
+          "gramsPerUnit": 25.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:10.383172Z"
     },
     {
@@ -32506,6 +32566,14 @@
         "gPerMl": 0.1400,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:26:17.3709514Z"
     },
     {
@@ -33954,6 +34022,14 @@
         "gPerMl": 0.1400,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:57.0838958Z"
     },
     {
@@ -34400,6 +34476,20 @@
         "gPerMl": 0.8000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 25.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Cube",
+          "gramsPerUnit": 25.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:26:14.8305619Z"
     },
     {
@@ -39725,6 +39815,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 4.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:02.9815904Z"
     },
     {
