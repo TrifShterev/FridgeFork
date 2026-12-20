@@ -1852,6 +1852,10 @@
         "title": "Älykäs ostoskori",
         "description": "Antaa Pro-tasolle ja sen yli mahdollisuuden muuttaa ostoslistan kaupan hauksi. Kun se on pois päältä, ostoslistan painike ja kauppasivu piilotetaan; Ylläpito → Kaupat ja kauppavihjeiden tarkistus toimivat edelleen."
       },
+      "nutrition": {
+        "title": "Ravintoarvot",
+        "description": "Kun tämä on päällä, reseptisivuilla näkyvät kalorit ja ravintoaineet, ja reseptikorteilla näkyy kcal-merkki. Arvioksi (Low) merkityt arvot näkyvät vain reseptisivulla. Tarkistusta odottavia tai ylläpitäjän piilottamia arvoja ei näytetä koskaan. Ruokalaji- ja selaussivut ovat välimuistissa, ja muutoksen näkyminen voi kestää jopa tunnin."
+      },
       "global": "Käytössä kaikille",
       "on": "Päällä",
       "off": "Pois",

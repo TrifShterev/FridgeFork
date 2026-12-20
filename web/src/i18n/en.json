@@ -1852,6 +1852,10 @@
         "title": "Smart Shopping Basket",
         "description": "Lets Pro and above turn a shopping list into a search at a supermarket. When it is off, the shopping-list button and the shop page are hidden; Admin → Shops and the shop-hints review keep working."
       },
+      "nutrition": {
+        "title": "Nutrition",
+        "description": "When on, recipe pages show calories and nutrients, and recipe cards show a kcal badge. Values marked as an estimate (Low) only show on the recipe page. Values waiting for review, or hidden by an Admin, are never shown. Course and browse pages are cached and can take up to an hour to follow a change."
+      },
       "global": "On for everyone",
       "on": "On",
       "off": "Off",
