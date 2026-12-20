@@ -16,7 +16,8 @@ public interface INutritionInputReader
     /// row stays valid for a restore). Unknown ids are simply absent. Lines: every <c>RecipeIngredient</c>, optional
     /// ones included, with the stored (unscaled) <c>Quantity</c>, any order (the calculator sorts by position).</item>
     /// <item><b>Products:</b> one <see cref="NutritionProductInput"/> for every distinct <c>ProductId</c> of those lines,
-    /// keyed by product id. Without a profile row: <see cref="NutritionProductInput.Unprofiled"/> plus the pack.
+    /// keyed by product id; <see cref="NutritionProductInput.DefaultAmountGrams"/> =
+    /// <c>ProductNutritionProfile.DefaultAmountGrams</c>. Without a profile row: <see cref="NutritionProductInput.Unprofiled"/> plus the pack.
     /// <c>ReviewedTypicalPack</c> = <c>Product.TypicalPack</c> only when <c>TypicalPackStatus == Reviewed</c>, else null.
     /// <c>UnitWeights</c>: every <c>ProductUnitWeight</c> row of the product, any status. <c>Food</c>: the profile's
     /// <c>FoodNutrition</c> with its <c>NutritionSource.Code</c> and every <c>FoodPortion</c>, whatever its flags (the

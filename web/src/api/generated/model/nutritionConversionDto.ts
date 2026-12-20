@@ -16,7 +16,8 @@ export interface NutritionConversionDto {
   /** The unit converts (or the line costs nothing because the product is negligible). */
   converts: boolean;
   /**
-     * Grams for one unit when it converts, or null.
+     * Grams for one unit when it converts, or null. For lines without an amount: the grams of one whole line (the product's
+     * default amount per line).
      * @nullable
      */
   gramsPerUnit: number | null;

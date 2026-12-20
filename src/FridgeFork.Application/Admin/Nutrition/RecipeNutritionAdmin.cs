@@ -85,6 +85,11 @@ public sealed class SetRecipeNutritionHiddenCommandValidator : AbstractValidator
 /// The values at the recipe's base servings (same shape as the recipe page; null values when Unavailable; no JSON-LD), or
 /// null when not calculated.
 /// </param>
+/// <param name="AssumedLines">
+/// Required lines without an amount ("to taste") that use their product's default amount per line: label them "assumed
+/// amount". Worked out from the current inputs (while <c>isStale</c> is true they may not match the
+/// stored values yet); empty when there are none or the inputs cannot be read.
+/// </param>
 public sealed record AdminRecipeNutritionResponse(
     Guid RecipeId,
     string Slug,
@@ -101,9 +106,14 @@ public sealed record AdminRecipeNutritionResponse(
     int CurrentVersion,
     int LinesTotal,
     int LinesCalculated,
-    RecipeNutritionDto? Nutrition)
+    RecipeNutritionDto? Nutrition,
+    IReadOnlyList<AdminNutritionAssumedLineDto> AssumedLines)
 {
-    internal static AdminRecipeNutritionResponse From(RecipeNutritionLookup lookup, CatalogueIndex index, Language language)
+    internal static AdminRecipeNutritionResponse From(
+        RecipeNutritionLookup lookup,
+        CatalogueIndex index,
+        Language language,
+        IReadOnlyList<AdminNutritionAssumedLineDto> assumedLines)
     {
         var row = lookup.Nutrition;
         var products = index.Snapshot?.Products;
@@ -129,9 +139,27 @@ public sealed record AdminRecipeNutritionResponse(
             NutritionCalculator.Version,
             row?.LinesTotal ?? 0,
             row?.LinesCalculated ?? 0,
-            dto);
+            dto,
+            assumedLines);
     }
 }
+
+/// <summary>A recipe line without an amount that the calculator counts with its product's default amount per line.</summary>
+/// <param name="Position">Line position.</param>
+/// <param name="ProductId">The product.</param>
+/// <param name="Name">The product's name in the requested language.</param>
+/// <param name="Grams">The assumed grams for the whole line at base servings (1 decimal).</param>
+/// <param name="Quality">Always <c>assumed</c>: show "assumed amount".</param>
+/// <param name="Outcome"><c>calculated</c>; <c>negligible</c> or <c>excluded</c> when the product's mapping cannot be used (the grams then do not count).</param>
+/// <param name="EnergyKcal">The line's energy when calculated (1 decimal), or null.</param>
+public sealed record AdminNutritionAssumedLineDto(
+    int Position,
+    Guid ProductId,
+    string Name,
+    decimal Grams,
+    ConversionQuality Quality,
+    NutritionLineOutcome Outcome,
+    decimal? EnergyKcal);
 
 // ---------------------------------------------------------------- Handlers
 
@@ -139,7 +167,11 @@ public sealed record AdminRecipeNutritionResponse(
 /// Use case: a recipe's stored nutrition for an Admin, whatever its status, plausibility flag or hide (so NeedsReview
 /// values can be checked). Read-only, not audited. 404 for an unknown recipe; 503 until the store exists.
 /// </summary>
-public sealed class GetAdminRecipeNutritionHandler(ICurrentUser caller, CatalogueIndex index, IRecipeNutritionAdminStore? store = null)
+public sealed class GetAdminRecipeNutritionHandler(
+    ICurrentUser caller,
+    CatalogueIndex index,
+    IRecipeNutritionAdminStore? store = null,
+    INutritionInputReader? inputs = null)
 {
     public async Task<AdminRecipeNutritionResponse> HandleAsync(RecipeNutritionAdminQuery query, CancellationToken cancellationToken)
     {
@@ -148,7 +180,8 @@ public sealed class GetAdminRecipeNutritionHandler(ICurrentUser caller, Catalogu
         var recipes = RecipeNutritionAdminSupport.Require(store);
         var lookup = await recipes.GetAsync(query.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", query.RecipeId.ToString());
-        return AdminRecipeNutritionResponse.From(lookup, index, query.Lang);
+        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, index, query.RecipeId, query.Lang, cancellationToken);
+        return AdminRecipeNutritionResponse.From(lookup, index, query.Lang, assumed);
     }
 }
 
@@ -163,7 +196,8 @@ public sealed class SetRecipeNutritionHiddenHandler(
     ICurrentUser caller,
     CatalogueIndex index,
     TimeProvider timeProvider,
-    IRecipeNutritionAdminStore? store = null)
+    IRecipeNutritionAdminStore? store = null,
+    INutritionInputReader? inputs = null)
 {
     public async Task<AdminRecipeNutritionResponse> HandleAsync(SetRecipeNutritionHiddenCommand command, CancellationToken cancellationToken)
     {
@@ -204,7 +238,8 @@ public sealed class SetRecipeNutritionHiddenHandler(
 
         var after = await recipes.GetAsync(command.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
-        return AdminRecipeNutritionResponse.From(after, index, command.Lang);
+        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, index, command.RecipeId, command.Lang, cancellationToken);
+        return AdminRecipeNutritionResponse.From(after, index, command.Lang, assumed);
     }
 }
 
@@ -216,4 +251,40 @@ public static class RecipeNutritionAdminSupport
 
     internal static IRecipeNutritionAdminStore Require(IRecipeNutritionAdminStore? store) =>
         store ?? throw new NutritionReviewUnavailableException("No IRecipeNutritionAdminStore is registered.");
+
+    /// <summary>
+    /// The recipe's required lines that use a default amount per line (<see cref="ConversionQuality.Assumed"/>), from the
+    /// current inputs through the pure calculator; empty without a reader or when the recipe has none.
+    /// </summary>
+    internal static async Task<IReadOnlyList<AdminNutritionAssumedLineDto>> AssumedLinesAsync(
+        INutritionInputReader? inputs,
+        CatalogueIndex index,
+        Guid recipeId,
+        Language language,
+        CancellationToken cancellationToken)
+    {
+        if (inputs is null)
+        {
+            return [];
+        }
+
+        var batch = await inputs.ReadAsync([recipeId], cancellationToken);
+        var recipe = batch.Recipes.FirstOrDefault(r => r.RecipeId == recipeId);
+        if (recipe is null)
+        {
+            return [];
+        }
+
+        var products = index.Snapshot?.Products;
+        return [.. NutritionCalculator.Calculate(recipe, batch.Products).Lines
+            .Where(l => l.Conversion?.Quality == ConversionQuality.Assumed && l.Conversion.Grams is not null)
+            .Select(l => new AdminNutritionAssumedLineDto(
+                l.Position,
+                l.ProductId,
+                products is not null && products.TryGetValue(l.ProductId, out var product) ? product.NameIn(language) : string.Empty,
+                Math.Round(l.Conversion!.Grams!.Value, 1, MidpointRounding.AwayFromZero),
+                ConversionQuality.Assumed,
+                l.Outcome,
+                l.Nutrients?.EnergyKcal is { } kcal ? Math.Round(kcal, 1, MidpointRounding.AwayFromZero) : null))];
+    }
 }

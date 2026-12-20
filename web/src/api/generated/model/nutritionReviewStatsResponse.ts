@@ -39,11 +39,14 @@ export interface NutritionReviewStatsResponse {
   unmatched: number;
   /** Non-optional lines of the assessed products. */
   requiredLines: number;
-  /** Of those, lines that convert to grams with the stored data, or cost nothing (negligible product). */
+  /**
+     * Of those, lines that convert to grams with the stored data (lines without an amount through the product's default
+     * amount per line included), or cost nothing (negligible product).
+     */
   convertibleLines: number;
   /** ConvertibleLines ÷ RequiredLines (0..1, 4 decimals; 0 when there are none). */
   convertibleShare: number;
-  /** Required lines without an amount on a product that is not negligible. */
+  /** Required lines without an amount on a product that is neither negligible nor has a default amount per line. */
   noAmountLines: number;
   /** Required volume lines without a density. */
   noDensityLines: number;

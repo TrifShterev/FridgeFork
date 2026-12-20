@@ -10,8 +10,8 @@ namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
 /// Admin → Nutrition (nutrition plan N2): the product-to-food review queue, product detail with candidates and example
-/// recipes, reference food search, the review actions (confirm, change food, no match, negligible, density, unit weights,
-/// reset, bulk confirm), a read-only preview and the gate progress. Admin and above: the <c>admin</c> policy (Admin signed
+/// recipes, reference food search, the review actions (confirm, change food, no match, negligible, density, default amount,
+/// unit weights, reset, bulk confirm), a read-only preview and the gate progress. Admin and above: the <c>admin</c> policy (Admin signed
 /// in with TOTP) guards the group and every handler checks again. Every write is audited
 /// (<c>nutrition.product-reviewed</c>), uses the profile's <c>rowVersion</c> for optimistic concurrency (412 when stale)
 /// and marks the recipes using the product for recalculation. Responses are <c>no-store</c>. Not behind the launch
@@ -75,7 +75,9 @@ internal static class AdminNutritionEndpoints
                 "shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); " +
                 "excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no " +
                 "result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the " +
-                "values once the `nutrition` feature is on. Not behind the feature switch. 404 unknown recipe.");
+                "values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their " +
+                "product's default amount per line (quality `assumed`: label them \"assumed amount\"), worked out from the " +
+                "current inputs. Not behind the feature switch. 404 unknown recipe.");
 
         nutrition.MapPut("/recipes/{id:guid}/hidden", async Task<Results<Ok<AdminRecipeNutritionResponse>, ValidationProblem>> (
                 Guid id,
@@ -308,8 +310,10 @@ internal static class AdminNutritionEndpoints
                 "with the stored data (`before`) and with the change applied to this product (`after`): status, " +
                 "plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most " +
                 "one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional " +
-                "`isNegligible`, `densityGPerMl` (0.05–3) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). " +
-                "Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.");
+                "`isNegligible`, `densityGPerMl` (0.05–3), `defaultAmountGrams` (0.1–1,000 g per line without an amount) " +
+                "and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). A line that used the default amount shows path " +
+                "`defaultAmount` and quality `assumed`. Nothing is stored and nothing is audited. 400 `foodId` unknown " +
+                "food; 404 unknown product.");
     }
 
     private static void MapActions(RouteGroupBuilder nutrition)
@@ -402,7 +406,8 @@ internal static class AdminNutritionEndpoints
             .WithSummary("Mark or unmark a product as negligible (Admin)")
             .WithDescription(
                 "`isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count " +
-                "as 0 and cost nothing (salt, pepper, dried spices, water...). The match is untouched. " + ConcurrencyNote);
+                "as 0 and cost nothing (salt, pepper, dried spices, water...); a default amount per line, when set, is used " +
+                "first. The match is untouched. " + ConcurrencyNote);
 
         nutrition.MapPut("/products/{id:guid}/density", async Task<Results<Ok<NutritionProductStateResponse>, ValidationProblem>> (
                 Guid id,
@@ -425,6 +430,32 @@ internal static class AdminNutritionEndpoints
             .WithDescription(
                 "`densityGPerMl` 0.05–3 (at most 4 decimals) is stored with source `admin` (send the current value to " +
                 "confirm it); null removes the density, so volume lines use the food's own volume portions. " + ConcurrencyNote);
+
+        nutrition.MapPut("/products/{id:guid}/default-amount", async Task<Results<Ok<NutritionProductStateResponse>, ValidationProblem>> (
+                Guid id,
+                SetNutritionDefaultAmountRequest body,
+                SetNutritionDefaultAmountHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new SetNutritionDefaultAmountCommand(id, body);
+                if (await ValidationFilter<SetNutritionDefaultAmountCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesActionProblems()
+            .WithName("SetNutritionDefaultAmount")
+            .WithSummary("Set, confirm or remove a product's default amount per line without an amount (Admin)")
+            .WithDescription(
+                "`defaultAmountGrams` 0.1–1,000 (at most 2 decimals): the grams assumed for one recipe line of the product " +
+                "that has no amount (\"to taste\", unspecified), for the whole recipe at its base servings, not per serving " +
+                "(for example 25 for sunflower oil, 15 for butter). Such lines are then calculated with quality `assumed` " +
+                "(path `defaultAmount`; the recipe is at most `medium`) instead of being left out; the default applies before " +
+                "the negligible rule, and a line with an amount never uses it. Send the current value to confirm it; null " +
+                "removes it. The match is untouched; a product without a profile gets one. " + ConcurrencyNote);
 
         nutrition.MapPut("/products/{id:guid}/unit-weights/{unit}", async Task<Results<Ok<NutritionProductStateResponse>, ValidationProblem>> (
                 Guid id,

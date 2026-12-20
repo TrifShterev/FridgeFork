@@ -348,6 +348,11 @@ public sealed class PreviewNutritionChangeHandler(
             next = next with { DensityGPerMl = density, DensitySource = DensitySource.Admin };
         }
 
+        if (body.DefaultAmountGrams is { } defaultAmount)
+        {
+            next = next with { DefaultAmountGrams = defaultAmount };
+        }
+
         if (body.UnitWeights is { Count: > 0 } weights)
         {
             var units = weights.Select(w => w.Unit).ToHashSet();
@@ -461,6 +466,23 @@ public sealed class SetNutritionDensityHandler(ICurrentUser caller, NutritionRev
     }
 }
 
+/// <summary>
+/// Use case: set, confirm (same value) or remove the product's default amount per recipe line without an amount (a
+/// product without a profile gets one). 412; 404.
+/// </summary>
+public sealed class SetNutritionDefaultAmountHandler(ICurrentUser caller, NutritionReviewWriter writer)
+{
+    public Task<NutritionProductStateResponse> HandleAsync(SetNutritionDefaultAmountCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireAdmin();
+        return writer.ApplyAsync(
+            actor, command.ProductId, command.Body.RowVersion,
+            (product, _) => NutritionReviewChanges.DefaultAmount(product, command.Body.DefaultAmountGrams),
+            cancellationToken);
+    }
+}
+
 /// <summary>Use case: add, edit or confirm the product's weight for one unit. 404 unknown product, or no weight to confirm; 412.</summary>
 public sealed class SaveNutritionUnitWeightHandler(ICurrentUser caller, NutritionReviewWriter writer)
 {
@@ -489,7 +511,7 @@ public sealed class DeleteNutritionUnitWeightHandler(ICurrentUser caller, Nutrit
     }
 }
 
-/// <summary>Use case: reset the match to Unmatched (density, negligible and unit weights kept). 412; 404.</summary>
+/// <summary>Use case: reset the match to Unmatched (density, default amount, negligible and unit weights kept). 412; 404.</summary>
 public sealed class ResetNutritionMatchHandler(ICurrentUser caller, NutritionReviewWriter writer)
 {
     public Task<NutritionProductStateResponse> HandleAsync(NutritionReviewCommand command, CancellationToken cancellationToken)

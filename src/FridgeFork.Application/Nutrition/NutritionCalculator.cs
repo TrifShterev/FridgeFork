@@ -13,10 +13,16 @@ namespace FridgeFork.Application.Nutrition;
 /// its product maps to a usable food: the profile is Suggested or Confirmed and has a food that is not retired, not
 /// energy-flagged, has an energy value, and is not a dish unless the mapping is Confirmed. Its values are
 /// grams ÷ 100 × the food's value per 100 g.</item>
+/// <item>A line <b>without an amount</b> ("to taste", unspecified, a null amount) converts through the product's
+/// <b>default amount per line</b> (<see cref="NutritionProductInput.DefaultAmountGrams"/>, the whole line's grams at base
+/// servings) when it has one: <see cref="ConversionPath.DefaultAmount"/>, quality <see cref="ConversionQuality.Assumed"/>.
+/// A real amount always wins, and the default applies <b>before</b> the negligible rule: a negligible product with a
+/// default amount and a usable mapping is calculated. A line with an amount whose conversion fails is not helped by it.</item>
 /// <item>Otherwise a <b>negligible</b> product (<c>IsNegligible</c>) counts as 0 and costs nothing
-/// (<see cref="NutritionLineOutcome.Negligible"/>), whatever the reason: no amount, no mapping or no conversion.</item>
+/// (<see cref="NutritionLineOutcome.Negligible"/>), whatever the reason: no amount (and no default amount), no mapping or
+/// no conversion.</item>
 /// <item>Otherwise the line is <see cref="NutritionLineOutcome.Excluded"/>. The reason is <c>NoAmount</c> when there is no
-/// amount, else the mapping problem, else the conversion problem.</item>
+/// amount and no default amount, else the mapping problem, else the conversion problem.</item>
 /// </list>
 /// <para><b>Totals:</b> sums over calculated lines. A nutrient is null for the recipe when a calculated line with more than
 /// 10 % of the recipe's energy has that nutrient null; a null on a smaller line is ignored, and that caps the status at
@@ -27,7 +33,8 @@ namespace FridgeFork.Application.Nutrition;
 /// the stored precision, or more excluded lines than Low allows.</item>
 /// <item><see cref="NutritionStatus.High"/>: nothing excluded; every calculated and negligible line's mapping is Confirmed;
 /// every conversion is <see cref="ConversionQuality.Exact"/>, <see cref="ConversionQuality.Source"/> or
-/// <see cref="ConversionQuality.Admin"/>; no null nutrient was ignored.</item>
+/// <see cref="ConversionQuality.Admin"/> (so an <see cref="ConversionQuality.Assumed"/> default amount is never High); no
+/// null nutrient was ignored.</item>
 /// <item><see cref="NutritionStatus.Medium"/>: nothing excluded, but not High.</item>
 /// <item><see cref="NutritionStatus.Low"/>: 1 or 2 excluded lines that are at most 25 % of the required lines.</item>
 /// </list>
@@ -36,8 +43,16 @@ namespace FridgeFork.Application.Nutrition;
 /// </summary>
 public static class NutritionCalculator
 {
-    /// <summary>The calculation version. Bump on every change of a rule, a factor or a default.</summary>
-    public const int Version = 1;
+    /// <summary>
+    /// The calculation version. Bump on every change of a rule, a factor or a default.
+    /// <list type="bullet">
+    /// <item>1: the first rules (nutrition plan section 5).</item>
+    /// <item>2: a line without an amount uses the product's default amount per line
+    /// (<see cref="NutritionProductInput.DefaultAmountGrams"/>, <see cref="ConversionQuality.Assumed"/>) before the
+    /// negligible rule.</item>
+    /// </list>
+    /// </summary>
+    public const int Version = 2;
 
     /// <summary>Plausibility: lowest believable energy per serving, kcal.</summary>
     public const decimal MinKcalPerServing = 15m;

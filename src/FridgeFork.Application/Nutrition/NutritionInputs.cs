@@ -39,6 +39,12 @@ public sealed record NutritionLineInput(int Position, Guid ProductId, Quantity Q
 /// <param name="UnitWeights">Every <c>ProductUnitWeight</c> row of the product (any status).</param>
 /// <param name="ReviewedTypicalPack"><c>Product.TypicalPack</c> only when <c>TypicalPackStatus</c> is Reviewed; otherwise null.</param>
 /// <param name="ProfileUpdatedAt"><c>ProductNutritionProfile.UpdatedAt</c>, or null when there is no profile (part of the input hash).</param>
+/// <param name="DefaultAmountGrams">
+/// <c>ProductNutritionProfile.DefaultAmountGrams</c>, or null (always null when there is no profile): the grams of this
+/// product assumed for <b>one recipe line</b> that has no amount ("to taste", unspecified, or a null amount), for the whole
+/// recipe at its base servings (not per serving). A line with a real amount never uses it. See
+/// <see cref="UnitToGrams.Convert"/> (<see cref="ConversionQuality.Assumed"/>).
+/// </param>
 public sealed record NutritionProductInput(
     Guid ProductId,
     NutritionMatchStatus MatchStatus,
@@ -48,7 +54,8 @@ public sealed record NutritionProductInput(
     NutritionFoodInput? Food,
     IReadOnlyList<NutritionUnitWeightInput> UnitWeights,
     Quantity? ReviewedTypicalPack,
-    DateTime? ProfileUpdatedAt)
+    DateTime? ProfileUpdatedAt,
+    decimal? DefaultAmountGrams = null)
 {
     /// <summary>A product with no profile, no food, no weights and no pack.</summary>
     public static NutritionProductInput Unprofiled(Guid productId) =>

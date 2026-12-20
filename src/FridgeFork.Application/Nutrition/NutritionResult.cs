@@ -96,7 +96,7 @@ public enum NutritionExclusionReason
     /// <summary>An optional ingredient.</summary>
     Optional = 0,
 
-    /// <summary>No amount ("to taste", "for frying") on a product that is not negligible.</summary>
+    /// <summary>No amount ("to taste", "for frying") on a product that is not negligible and has no default amount per line.</summary>
     NoAmount = 1,
 
     /// <summary>The product has no profile, or it is Unmatched.</summary>

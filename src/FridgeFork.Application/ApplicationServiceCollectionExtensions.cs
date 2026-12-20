@@ -616,6 +616,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<MarkNutritionNoMatchHandler>();
         services.TryAddScoped<SetNutritionNegligibleHandler>();
         services.TryAddScoped<SetNutritionDensityHandler>();
+        services.TryAddScoped<SetNutritionDefaultAmountHandler>();
         services.TryAddScoped<SaveNutritionUnitWeightHandler>();
         services.TryAddScoped<DeleteNutritionUnitWeightHandler>();
         services.TryAddScoped<ResetNutritionMatchHandler>();
@@ -630,6 +631,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ChangeNutritionFoodCommand>, ChangeNutritionFoodCommandValidator>();
         services.TryAddSingleton<IValidator<SetNutritionNegligibleCommand>, SetNutritionNegligibleCommandValidator>();
         services.TryAddSingleton<IValidator<SetNutritionDensityCommand>, SetNutritionDensityCommandValidator>();
+        services.TryAddSingleton<IValidator<SetNutritionDefaultAmountCommand>, SetNutritionDefaultAmountCommandValidator>();
         services.TryAddSingleton<IValidator<SaveNutritionUnitWeightCommand>, SaveNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<DeleteNutritionUnitWeightCommand>, DeleteNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<ConfirmNutritionBulkRequest>, ConfirmNutritionBulkRequestValidator>();

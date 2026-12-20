@@ -15,7 +15,8 @@ namespace FridgeFork.Application.Nutrition;
 /// <item><see cref="NutritionCalculator.Version"/>, <c>BaseServings</c> and <c>FinalWeightGrams</c>;</item>
 /// <item>every line: position, product, amount, upper bound, unit, optional flag;</item>
 /// <item>for every product of the lines: the profile's <c>UpdatedAt</c> (as the plan says) <b>and</b> the values the
-/// calculator reads (match status, negligible, density and its source, unit weights, reviewed pack), so a change that
+/// calculator reads (match status, negligible, density and its source, unit weights, reviewed pack, default amount per
+/// line), so a change that
 /// does not touch the profile row (a unit weight, a pack review, a food re-import) still changes the hash;</item>
 /// <item>the matched food: id, source, flags, <c>UpdatedAt</c>, the seven values and every portion.</item>
 /// </list>
@@ -63,7 +64,8 @@ public static class NutritionInputHash
                 Num(product.DensityGPerMl),
                 product.DensitySource?.ToString(),
                 Ticks(product.ProfileUpdatedAt),
-                Pack(product.ReviewedTypicalPack));
+                Pack(product.ReviewedTypicalPack),
+                Num(product.DefaultAmountGrams));
 
             foreach (var weight in product.UnitWeights.OrderBy(w => w.Unit).ThenBy(w => w.Source).ThenBy(w => w.Status).ThenBy(w => w.GramsPerUnit))
             {

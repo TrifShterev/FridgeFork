@@ -92,9 +92,14 @@ public enum NutritionAiConfidence
 /// <param name="MatchScore">The deterministic score 0–100, or null.</param>
 /// <param name="AiConfidence">The AI pick's confidence, or null.</param>
 /// <param name="AiReason">The AI's short reason (plain text, ≤ 200), or null.</param>
-/// <param name="IsNegligible">Salt, pepper, dried spices...: a line without an amount costs nothing.</param>
+/// <param name="IsNegligible">Salt, pepper, dried spices...: a line without an amount (and no <c>defaultAmountGrams</c>) costs nothing.</param>
 /// <param name="DensityGPerMl">Grams per millilitre for volume units, or null (the food's own volume portions are used then).</param>
 /// <param name="DensitySource">Where the density came from (<c>portion</c>, <c>default</c> = water-like 1 g/ml, <c>admin</c>), or null.</param>
+/// <param name="DefaultAmountGrams">
+/// Grams assumed for one recipe line without an amount ("to taste", unspecified), for the whole recipe at its base
+/// servings, or null. Such lines are then calculated with quality <c>assumed</c> (at most status Medium) instead of being
+/// left out; a line with an amount never uses it.
+/// </param>
 /// <param name="IsReviewed">An admin decided the match (confirmed, chose a food or marked no match).</param>
 /// <param name="ReviewedAt">When the match was last decided by an admin (UTC), or null.</param>
 /// <param name="UpdatedAt">Last change of the profile (UTC), or null when there is no stored profile.</param>
@@ -107,6 +112,7 @@ public sealed record NutritionProfileDto(
     bool IsNegligible,
     decimal? DensityGPerMl,
     DensitySource? DensitySource,
+    decimal? DefaultAmountGrams,
     bool IsReviewed,
     DateTimeOffset? ReviewedAt,
     DateTimeOffset? UpdatedAt);
@@ -310,9 +316,15 @@ public sealed record NutritionCandidateDto(NutritionFoodSummaryDto Food, int Sco
 
 /// <summary>How one unit of the product converts to grams with the data stored now.</summary>
 /// <param name="Converts">The unit converts (or the line costs nothing because the product is negligible).</param>
-/// <param name="GramsPerUnit">Grams for one unit when it converts, or null.</param>
-/// <param name="Path">The rule used (<c>mass</c>, <c>unitWeight</c>, <c>spoonPortion</c>, <c>profileDensity</c>, ...), or null.</param>
-/// <param name="Quality">How trustworthy the conversion is (<c>exact</c>, <c>source</c>, <c>admin</c> allow status High; <c>suggested</c>, <c>default</c> don't), or null.</param>
+/// <param name="GramsPerUnit">
+/// Grams for one unit when it converts, or null. For lines without an amount: the grams of one whole line (the product's
+/// default amount per line).
+/// </param>
+/// <param name="Path">The rule used (<c>mass</c>, <c>unitWeight</c>, <c>spoonPortion</c>, <c>profileDensity</c>, ..., <c>defaultAmount</c>), or null.</param>
+/// <param name="Quality">
+/// How trustworthy the conversion is (<c>exact</c>, <c>source</c>, <c>admin</c> allow status High; <c>suggested</c>,
+/// <c>default</c> and <c>assumed</c> = "assumed amount" from the default amount per line don't), or null.
+/// </param>
 /// <param name="Failure">Why it does not convert (<c>noAmount</c>, <c>noDensity</c>, <c>noUnitWeight</c>), or null.</param>
 /// <param name="CostsNothing">The product is negligible: a line that does not convert counts as 0 and costs nothing.</param>
 public sealed record NutritionConversionDto(
@@ -509,6 +521,38 @@ public sealed class SetNutritionDensityCommandValidator : AbstractValidator<SetN
             .Must(NutritionReviewValidation.FitsFourDecimals).WithMessage("'densityGPerMl' can have at most 4 decimals.")
             .OverridePropertyName("densityGPerMl")
             .When(c => c.Body?.DensityGPerMl is not null);
+    }
+}
+
+/// <summary>Set, confirm or remove the product's default amount per recipe line without an amount.</summary>
+/// <param name="RowVersion">The <c>rowVersion</c> as last read; null when the product had no profile.</param>
+/// <param name="DefaultAmountGrams">
+/// Grams (0.1–1,000, at most 2 decimals) assumed for one recipe line of the product that has no amount ("to taste",
+/// unspecified), for the whole recipe at its base servings (not per serving): for example 25 for sunflower oil, 15 for
+/// butter. Send the current value to confirm it. Null removes it (such lines are then left out again, unless the product
+/// is negligible).
+/// </param>
+public sealed record SetNutritionDefaultAmountRequest(string? RowVersion, decimal? DefaultAmountGrams)
+{
+    public const decimal MinGrams = 0.1m;
+    public const decimal MaxGrams = 1000m;
+}
+
+/// <summary>The route's product and the body.</summary>
+public sealed record SetNutritionDefaultAmountCommand(Guid ProductId, SetNutritionDefaultAmountRequest Body);
+
+/// <summary>Rules for <see cref="SetNutritionDefaultAmountCommand"/>.</summary>
+public sealed class SetNutritionDefaultAmountCommandValidator : AbstractValidator<SetNutritionDefaultAmountCommand>
+{
+    public SetNutritionDefaultAmountCommandValidator()
+    {
+        RuleFor(c => c.ProductId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.RowVersion).ProfileRowVersion().OverridePropertyName("rowVersion").When(c => c.Body is not null);
+        RuleFor(c => c.Body.DefaultAmountGrams!.Value)
+            .DefaultAmountGrams()
+            .OverridePropertyName("defaultAmountGrams")
+            .When(c => c.Body?.DefaultAmountGrams is not null);
     }
 }
 
@@ -767,13 +811,17 @@ public sealed record PreviewUnitWeightDto(Unit Unit, decimal GramsPerUnit);
 /// <param name="IsNegligible">Try negligible on/off; null leaves it.</param>
 /// <param name="DensityGPerMl">Try this density (admin); null leaves it.</param>
 /// <param name="UnitWeights">Try these unit weights (admin, confirmed), at most 20, each unit once.</param>
+/// <param name="DefaultAmountGrams">
+/// Try this default amount per recipe line without an amount (0.1–1,000 g, at most 2 decimals); null leaves it.
+/// </param>
 public sealed record PreviewNutritionRequest(
     Guid? FoodId,
     bool? NoMatch,
     bool? Confirm,
     bool? IsNegligible,
     decimal? DensityGPerMl,
-    IReadOnlyList<PreviewUnitWeightDto>? UnitWeights)
+    IReadOnlyList<PreviewUnitWeightDto>? UnitWeights,
+    decimal? DefaultAmountGrams = null)
 {
     public const int MaxUnitWeights = 20;
 }
@@ -801,6 +849,10 @@ public sealed class PreviewNutritionCommandValidator : AbstractValidator<Preview
                 .InclusiveBetween(SetNutritionDensityRequest.MinDensity, SetNutritionDensityRequest.MaxDensity)
                 .OverridePropertyName("densityGPerMl")
                 .When(c => c.Body.DensityGPerMl is not null);
+            RuleFor(c => c.Body.DefaultAmountGrams!.Value)
+                .DefaultAmountGrams()
+                .OverridePropertyName("defaultAmountGrams")
+                .When(c => c.Body.DefaultAmountGrams is not null);
             RuleFor(c => c.Body.UnitWeights!.Count)
                 .LessThanOrEqualTo(PreviewNutritionRequest.MaxUnitWeights)
                 .OverridePropertyName("unitWeights")
@@ -839,8 +891,8 @@ public sealed record NutritionPreviewResultDto(
 /// <param name="Outcome">Calculated, negligible, excluded or optional.</param>
 /// <param name="Reason">Why it is excluded, or null.</param>
 /// <param name="Grams">The line's grams when it converted, or null.</param>
-/// <param name="Path">The conversion rule, or null.</param>
-/// <param name="Quality">The conversion quality, or null.</param>
+/// <param name="Path">The conversion rule (<c>defaultAmount</c> for a line without an amount that used the default amount per line), or null.</param>
+/// <param name="Quality">The conversion quality (<c>assumed</c>: an assumed amount, from the default amount per line), or null.</param>
 /// <param name="EnergyKcal">The line's energy when calculated (1 decimal), or null.</param>
 public sealed record NutritionPreviewLineResultDto(
     NutritionLineOutcome Outcome,
@@ -923,10 +975,12 @@ public sealed record NutritionGateDto(int RequiredDone, decimal RequiredConverti
 /// <param name="NoMatchSuggested">Assessed products with an unreviewed "no match" (an AI pick).</param>
 /// <param name="Unmatched">Assessed products without a match (no profile, or unmatched).</param>
 /// <param name="RequiredLines">Non-optional lines of the assessed products.</param>
-/// <param name="ConvertibleLines">Of those, lines that convert to grams with the stored data, or cost nothing (negligible product).</param>
+/// <param name="ConvertibleLines">
+/// Of those, lines that convert to grams with the stored data (lines without an amount through the product's default
+/// amount per line included), or cost nothing (negligible product).
+/// </param>
 /// <param name="ConvertibleShare">ConvertibleLines ÷ RequiredLines (0..1, 4 decimals; 0 when there are none).</param>
-/// <param name="NoAmountLines">Required lines without an amount on a product that is not negligible.</param>
-/// <param name="NoDensityLines">Required volume lines without a density.</param>
+/// <param name="NoAmountLines">Required lines without an amount on a product that is neither negligible nor has a default amount per line.</param>/// <param name="NoDensityLines">Required volume lines without a density.</param>
 /// <param name="NoUnitWeightLines">Required countable lines without a unit weight.</param>
 /// <param name="OptionalLines">Optional lines of the assessed products (never counted).</param>
 /// <param name="Gate">The N2 gate assessed on these products.</param>
@@ -980,4 +1034,12 @@ internal static class NutritionReviewValidation
 
     /// <summary>The value fits <c>decimal(9,4)</c>'s scale (the density column).</summary>
     public static bool FitsFourDecimals(decimal value) => decimal.Round(value, 4) == value;
+
+    /// <summary>The value fits a scale of 2 (the default-amount column).</summary>
+    public static bool FitsTwoDecimals(decimal value) => decimal.Round(value, 2) == value;
+
+    /// <summary>A default amount per line: 0.1–1,000 g with at most 2 decimals.</summary>
+    public static IRuleBuilderOptions<T, decimal> DefaultAmountGrams<T>(this IRuleBuilder<T, decimal> rule) =>
+        rule.InclusiveBetween(SetNutritionDefaultAmountRequest.MinGrams, SetNutritionDefaultAmountRequest.MaxGrams)
+            .Must(FitsTwoDecimals).WithMessage("'defaultAmountGrams' can have at most 2 decimals.");
 }

@@ -15,4 +15,5 @@ export const ConversionQuality = {
   admin: 'admin',
   suggested: 'suggested',
   default: 'default',
+  assumed: 'assumed',
 } as const;

@@ -473,6 +473,10 @@ import type {
 } from '../../model/setFeatureSwitchRequest';
 
 import type {
+  SetNutritionDefaultAmountRequest
+} from '../../model/setNutritionDefaultAmountRequest';
+
+import type {
   SetNutritionDensityRequest
 } from '../../model/setNutritionDensityRequest';
 
@@ -7124,7 +7128,7 @@ export const getPreviewNutritionChangeUrl = (id: string,
 }
 
 /**
- * Runs the nutrition calculator on up to 5 recipes that use the product (covering its most frequent units), with the stored data (`before`) and with the change applied to this product (`after`): status, plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional `isNegligible`, `densityGPerMl` (0.05–3) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.
+ * Runs the nutrition calculator on up to 5 recipes that use the product (covering its most frequent units), with the stored data (`before`) and with the change applied to this product (`after`): status, plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional `isNegligible`, `densityGPerMl` (0.05–3), `defaultAmountGrams` (0.1–1,000 g per line without an amount) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). A line that used the default amount shows path `defaultAmount` and quality `assumed`. Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.
  * @summary Preview a nutrition change on recipes (Admin, read-only)
  */
 export const previewNutritionChange = async (id: string,
@@ -7481,7 +7485,7 @@ export const useMarkNutritionNoMatch = <TError = ErrorType<HttpValidationProblem
 }
 
 /**
- * `isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count as 0 and cost nothing (salt, pepper, dried spices, water...). The match is untouched. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * `isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count as 0 and cost nothing (salt, pepper, dried spices, water...); a default amount per line, when set, is used first. The match is untouched. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Mark or unmark a product as negligible (Admin)
  */
 export const setNutritionNegligible = async (id: string,
@@ -7649,6 +7653,95 @@ export const useSetNutritionDensity = <TError = ErrorType<HttpValidationProblemD
         TContext
       > => {
       return useMutation(getSetNutritionDensityMutationOptions(options), queryClient);
+    }
+    export const getSetNutritionDefaultAmountUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/default-amount`
+}
+
+/**
+ * `defaultAmountGrams` 0.1–1,000 (at most 2 decimals): the grams assumed for one recipe line of the product that has no amount ("to taste", unspecified), for the whole recipe at its base servings, not per serving (for example 25 for sunflower oil, 15 for butter). Such lines are then calculated with quality `assumed` (path `defaultAmount`; the recipe is at most `medium`) instead of being left out; the default applies before the negligible rule, and a line with an amount never uses it. Send the current value to confirm it; null removes it. The match is untouched; a product without a profile gets one. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Set, confirm or remove a product's default amount per line without an amount (Admin)
+ */
+export const setNutritionDefaultAmount = async (id: string,
+    setNutritionDefaultAmountRequest: SetNutritionDefaultAmountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getSetNutritionDefaultAmountUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setNutritionDefaultAmountRequest)
+  }
+);}
+
+
+
+
+
+export const getSetNutritionDefaultAmountMutationKey = () => ['setNutritionDefaultAmount'] as const;
+
+export const getSetNutritionDefaultAmountMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionDefaultAmount>>, TError,SetNutritionDefaultAmountMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setNutritionDefaultAmount>>, TError,SetNutritionDefaultAmountMutationVariables, TContext> => {
+
+const mutationKey = getSetNutritionDefaultAmountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setNutritionDefaultAmount>>, SetNutritionDefaultAmountMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setNutritionDefaultAmount(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetNutritionDefaultAmountMutationResult = NonNullable<Awaited<ReturnType<typeof setNutritionDefaultAmount>>>
+    export type SetNutritionDefaultAmountMutationBody = BodyType<SetNutritionDefaultAmountRequest>
+    export type SetNutritionDefaultAmountMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetNutritionDefaultAmountMutationVariables = {id: string;data: BodyType<SetNutritionDefaultAmountRequest>}
+
+    /**
+ * @summary Set, confirm or remove a product's default amount per line without an amount (Admin)
+ */
+export const useSetNutritionDefaultAmount = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionDefaultAmount>>, TError,SetNutritionDefaultAmountMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setNutritionDefaultAmount>>,
+        TError,
+        SetNutritionDefaultAmountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetNutritionDefaultAmountMutationOptions(options), queryClient);
     }
     export const getSaveNutritionUnitWeightUrl = (id: string,
     unit: Unit,) => {
@@ -8108,7 +8201,7 @@ export const useConfirmNutritionMatchesAll = <TError = ErrorType<HttpValidationP
 }
 
 /**
- * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. Not behind the feature switch. 404 unknown recipe.
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Not behind the feature switch. 404 unknown recipe.
  * @summary A recipe's stored nutrition, hidden values included (Admin)
  */
 export const getAdminRecipeNutrition = async (id: string,

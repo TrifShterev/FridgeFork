@@ -53,7 +53,8 @@ public interface INutritionReviewStore
     /// One product (any <c>ProductStatus</c>) with its profile (null when there is no row), its mapped food in full
     /// (values, names, every portion; null when the profile has no food) and every unit-weight row (any status, ordered by
     /// <c>Unit</c>), or null when the product does not exist. <c>ReviewedTypicalPack</c> = <c>Product.TypicalPack</c>
-    /// only when <c>TypicalPackStatus == Reviewed</c>.
+    /// only when <c>TypicalPackStatus == Reviewed</c>. Every <see cref="NutritionProfileRecord"/> this port returns (here
+    /// and in <see cref="ListAsync"/>) carries <see cref="NutritionProfileRecord.DefaultAmountGrams"/>.
     /// </summary>
     Task<NutritionReviewProduct?> GetAsync(Guid productId, CancellationToken cancellationToken);
 
@@ -87,7 +88,8 @@ public interface INutritionReviewStore
     /// primary-key violation on the insert (a concurrent insert) throws <see cref="ConcurrencyConflictException"/>;
     /// nothing is written.</item>
     /// <item>Copy every column of <see cref="NutritionReviewWrite.Profile"/> onto the row verbatim (the Application
-    /// computed them), and set <c>UpdatedAt</c> = <see cref="NutritionReviewWrite.NowUtc"/>. The row is <b>always</b>
+    /// computed them; <see cref="NutritionProfileState.DefaultAmountGrams"/> included), and set <c>UpdatedAt</c> =
+    /// <see cref="NutritionReviewWrite.NowUtc"/>. The row is <b>always</b>
     /// written, also when nothing changed, so its <c>RowVersion</c> changes with every review action: it is the
     /// product's concurrency token for the unit weights too.</item>
     /// <item>When <see cref="NutritionReviewWrite.UnitWeights"/> is not null it is the product's <b>complete</b> new set of
@@ -105,8 +107,9 @@ public interface INutritionReviewStore
     /// <summary>
     /// The N2 gate snapshot: the <paramref name="top"/> products by usage (usage &gt; 0 only; ties by <c>ProductId</c>),
     /// each with its calculator input (built exactly like <see cref="INutritionInputReader"/> builds a
-    /// <see cref="NutritionProductInput"/>: profile, food with source code and every portion, every unit weight, the
-    /// reviewed pack; <see cref="NutritionProductInput.Unprofiled"/> plus the pack without a profile row), its usage, its
+    /// <see cref="NutritionProductInput"/>: profile (default amount per line included), food with source code and every
+    /// portion, every unit weight, the reviewed pack; <see cref="NutritionProductInput.Unprofiled"/> plus the pack
+    /// without a profile row), its usage, its
     /// done flag inputs (<see cref="NutritionCoverageProduct.IsReviewed"/>) and its lines grouped like
     /// <see cref="NutritionProductUsage.Units"/>. Also the totals over <b>all</b> products: how many have usage &gt; 0 and
     /// the total usage. Read-only; a fixed small number of set-based queries (no per-product round trip; id lists
@@ -248,7 +251,12 @@ public sealed record NutritionReviewListItem(
     int UnitWeightsConfirmed,
     bool NeedsUnitWeight);
 
-/// <summary>A <c>ProductNutritionProfiles</c> row as stored.</summary>
+/// <summary>
+/// A <c>ProductNutritionProfiles</c> row as stored. <c>DefaultAmountGrams</c> = <c>ProductNutritionProfile.DefaultAmountGrams</c>:
+/// grams assumed for one recipe line of the product that has no amount (see
+/// <see cref="NutritionProductInput.DefaultAmountGrams"/>), or null; it is last and defaulted only for source
+/// compatibility; the store must fill it.
+/// </summary>
 public sealed record NutritionProfileRecord(
     Guid? FoodNutritionId,
     NutritionMatchStatus MatchStatus,
@@ -262,7 +270,8 @@ public sealed record NutritionProfileRecord(
     Guid? ReviewedBy,
     DateTime? ReviewedAt,
     DateTime UpdatedAt,
-    byte[] RowVersion);
+    byte[] RowVersion,
+    decimal? DefaultAmountGrams = null);
 
 /// <summary>
 /// A reference food in short: identity, flags, the primary (non-alias) name per language and the values per 100 g.
@@ -361,7 +370,8 @@ public sealed record NutritionReviewProduct(
             Food?.ToInput(),
             [.. UnitWeights.Select(w => new NutritionUnitWeightInput(w.Unit, w.GramsPerUnit, w.Source, w.Status))],
             ReviewedTypicalPack,
-            Profile.UpdatedAt);
+            Profile.UpdatedAt,
+            Profile.DefaultAmountGrams);
 }
 
 /// <summary>How a product is used in recipes (see <see cref="INutritionReviewStore.GetUsageAsync"/>).</summary>
@@ -400,7 +410,11 @@ public sealed record NutritionReviewWrite(
     DateTime NowUtc,
     AuditEntry Audit);
 
-/// <summary>The columns of a <c>ProductNutritionProfiles</c> row (except <c>ProductId</c>, <c>UpdatedAt</c> and <c>RowVersion</c>).</summary>
+/// <summary>
+/// The columns of a <c>ProductNutritionProfiles</c> row (except <c>ProductId</c>, <c>UpdatedAt</c> and <c>RowVersion</c>).
+/// <c>DefaultAmountGrams</c> (grams per recipe line without an amount, or null) is a column like the others:
+/// <see cref="INutritionReviewStore.SaveAsync"/> copies it verbatim; it is last and defaulted only for source compatibility.
+/// </summary>
 public sealed record NutritionProfileState(
     Guid? FoodNutritionId,
     NutritionMatchStatus MatchStatus,
@@ -412,11 +426,12 @@ public sealed record NutritionProfileState(
     decimal? DensityGPerMl,
     DensitySource? DensitySource,
     Guid? ReviewedBy,
-    DateTime? ReviewedAt)
+    DateTime? ReviewedAt,
+    decimal? DefaultAmountGrams = null)
 {
     /// <summary>A fresh profile: Unmatched, nothing set.</summary>
     public static NutritionProfileState Empty { get; } =
-        new(null, NutritionMatchStatus.Unmatched, null, null, null, null, false, null, null, null, null);
+        new(null, NutritionMatchStatus.Unmatched, null, null, null, null, false, null, null, null, null, null);
 
     /// <summary>The state of a stored row, or <see cref="Empty"/> when there is none.</summary>
     public static NutritionProfileState From(NutritionProfileRecord? record) => record is null
@@ -432,7 +447,8 @@ public sealed record NutritionProfileState(
             record.DensityGPerMl,
             record.DensitySource,
             record.ReviewedBy,
-            record.ReviewedAt);
+            record.ReviewedAt,
+            record.DefaultAmountGrams);
 }
 
 /// <summary>The columns of a <c>ProductUnitWeights</c> row (except <c>ProductId</c>).</summary>

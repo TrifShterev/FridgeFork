@@ -148,6 +148,15 @@ internal static class NutritionReviewChanges
         null);
 
     /// <summary>
+    /// Set (or confirm) the default amount per recipe line without an amount; null removes it. The match and its review
+    /// stamp are untouched; a product without a profile gets one (Unmatched).
+    /// </summary>
+    public static NutritionChange DefaultAmount(NutritionReviewProduct product, decimal? defaultAmountGrams) => new(
+        "default-amount",
+        NutritionProfileState.From(product.Profile) with { DefaultAmountGrams = defaultAmountGrams },
+        null);
+
+    /// <summary>
     /// Add or edit a unit weight (Admin, Confirmed, no portion), or, with <paramref name="gramsPerUnit"/> null, confirm the
     /// stored one as it is (404 when the unit has none). The profile is rewritten unchanged (its version moves).
     /// </summary>
@@ -186,7 +195,7 @@ internal static class NutritionReviewChanges
 
     /// <summary>
     /// Back to Unmatched: no food, method, score or AI note, and no review stamp, so <c>match-nutrition</c> may suggest
-    /// again. Negligible, density and unit weights are kept.
+    /// again. Negligible, density, default amount and unit weights are kept.
     /// </summary>
     public static NutritionChange Reset(NutritionReviewProduct product) => new(
         "reset",

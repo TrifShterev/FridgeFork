@@ -18,4 +18,5 @@ export const ConversionPath = {
   piecePortion: 'piecePortion',
   typicalPack: 'typicalPack',
   fixedPinch: 'fixedPinch',
+  defaultAmount: 'defaultAmount',
 } as const;

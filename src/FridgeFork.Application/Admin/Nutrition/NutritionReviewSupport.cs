@@ -134,7 +134,7 @@ internal static class NutritionReviewSupport
     };
 
     public static NutritionProfileDto Profile(NutritionProfileRecord? profile) => profile is null
-        ? new NutritionProfileDto(NutritionMatchStatus.Unmatched, null, null, null, null, false, null, null, false, null, null)
+        ? new NutritionProfileDto(NutritionMatchStatus.Unmatched, null, null, null, null, false, null, null, null, false, null, null)
         : new NutritionProfileDto(
             profile.MatchStatus,
             profile.MatchMethod,
@@ -144,6 +144,7 @@ internal static class NutritionReviewSupport
             profile.IsNegligible,
             profile.DensityGPerMl,
             profile.DensitySource,
+            profile.DefaultAmountGrams,
             profile.ReviewedAt is not null,
             Utc.From(profile.ReviewedAt),
             Utc.From(profile.UpdatedAt));
@@ -206,7 +207,7 @@ internal static class NutritionReviewSupport
 }
 
 /// <summary>What one review action changes: the complete new profile and, when they change, the complete new unit weights.</summary>
-/// <param name="Kind">The action (<c>confirm</c>, <c>change-food</c>, <c>no-match</c>, <c>negligible</c>, <c>density</c>, <c>unit-weight</c>, <c>unit-weight-delete</c>, <c>reset</c>).</param>
+/// <param name="Kind">The action (<c>confirm</c>, <c>change-food</c>, <c>no-match</c>, <c>negligible</c>, <c>density</c>, <c>default-amount</c>, <c>unit-weight</c>, <c>unit-weight-delete</c>, <c>reset</c>).</param>
 /// <param name="Profile">The new profile columns.</param>
 /// <param name="UnitWeights">The new full set of unit weights, or null when unchanged.</param>
 /// <param name="Details">Action-specific audit details (merged into the audit payload).</param>
@@ -389,7 +390,7 @@ public sealed partial class NutritionReviewWriter(
 
     /// <summary>
     /// The <c>nutrition.product-reviewed</c> audit row: target Product/id, the actor and ip, and details
-    /// <c>{ change, before: {status, method, foodId, negligible, density, densitySource}, after: {...}[, bulk: true], ...}</c>.
+    /// <c>{ change, before: {status, method, foodId, negligible, density, densitySource, defaultAmountGrams, reviewed}, after: {...}[, bulk: true], ...}</c>.
     /// </summary>
     internal static AuditEntry BuildAuditEntry(ActorContext actor, NutritionReviewProduct product, NutritionChange change, bool bulk)
     {
@@ -440,6 +441,7 @@ public sealed partial class NutritionReviewWriter(
         ["negligible"] = state.IsNegligible,
         ["density"] = state.DensityGPerMl,
         ["densitySource"] = state.DensitySource?.ToString(),
+        ["defaultAmountGrams"] = state.DefaultAmountGrams,
         ["reviewed"] = state.ReviewedAt is not null,
     };
 

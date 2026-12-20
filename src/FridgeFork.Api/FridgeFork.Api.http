@@ -1291,6 +1291,20 @@ Content-Type: application/json
 
 { "rowVersion": "{{nutritionRowVersion}}", "densityGPerMl": 0.53 }
 
+### Default amount per line without an amount, e.g. sunflower oil "to taste" = 25 g (null removes it)
+PUT {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/default-amount
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "rowVersion": "{{nutritionRowVersion}}", "defaultAmountGrams": 25 }
+
+### Preview a default amount per line (read-only)
+POST {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/preview?lang=en
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "defaultAmountGrams": 25 }
+
 ### Unit weight (gramsPerUnit null confirms the stored one)
 PUT {{baseUrl}}/api/v1/admin/nutrition/products/{{nutritionProductId}}/unit-weights/piece
 Authorization: Bearer {{adminToken}}

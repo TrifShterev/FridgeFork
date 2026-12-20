@@ -28,7 +28,7 @@ export interface NutritionProfileDto {
      * @nullable
      */
   aiReason: string | null;
-  /** Salt, pepper, dried spices...: a line without an amount costs nothing. */
+  /** Salt, pepper, dried spices...: a line without an amount (and no `defaultAmountGrams`) costs nothing. */
   isNegligible: boolean;
   /**
      * Grams per millilitre for volume units, or null (the food's own volume portions are used then).
@@ -36,6 +36,13 @@ export interface NutritionProfileDto {
      */
   densityGPerMl: number | null;
   densitySource: null | DensitySource;
+  /**
+     * Grams assumed for one recipe line without an amount ("to taste", unspecified), for the whole recipe at its base
+     * servings, or null. Such lines are then calculated with quality `assumed` (at most status Medium) instead of being
+     * left out; a line with an amount never uses it.
+     * @nullable
+     */
+  defaultAmountGrams: number | null;
   /** An admin decided the match (confirmed, chose a food or marked no match). */
   isReviewed: boolean;
   /**

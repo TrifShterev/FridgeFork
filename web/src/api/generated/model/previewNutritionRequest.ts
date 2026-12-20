@@ -42,4 +42,9 @@ export interface PreviewNutritionRequest {
      * @nullable
      */
   unitWeights: PreviewUnitWeightDto[] | null;
+  /**
+     * Try this default amount per recipe line without an amount (0.1–1,000 g, at most 2 decimals); null leaves it.
+     * @nullable
+     */
+  defaultAmountGrams?: number | null;
 }

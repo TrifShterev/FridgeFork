@@ -5,6 +5,7 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.
  * OpenAPI spec version: v1
  */
+import type { AdminNutritionAssumedLineDto } from './adminNutritionAssumedLineDto';
 import type { NutritionStatus } from './nutritionStatus';
 import type { RecipeNutritionDto } from './recipeNutritionDto';
 
@@ -54,4 +55,10 @@ export interface AdminRecipeNutritionResponse {
   /** Required lines calculated or negligible, or 0. */
   linesCalculated: number;
   nutrition: null | RecipeNutritionDto;
+  /**
+     * Required lines without an amount ("to taste") that use their product's default amount per line: label them "assumed
+     * amount". Worked out from the current inputs (while `isStale` is true they may not match the
+     * stored values yet); empty when there are none or the inputs cannot be read.
+     */
+  assumedLines: AdminNutritionAssumedLineDto[];
 }

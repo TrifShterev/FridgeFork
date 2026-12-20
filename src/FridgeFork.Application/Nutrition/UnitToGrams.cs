@@ -23,8 +23,12 @@ namespace FridgeFork.Application.Nutrition;
 /// packet/can/jar/bottle only, the Reviewed <c>TypicalPack</c> when it is a mass. Otherwise
 /// <see cref="ConversionFailure.NoUnitWeight"/>. Handful, bunch and sprig are per product only.</item>
 /// <item><b>Pinch:</b> the product's unit weight when there is one, else a fixed <see cref="PinchGrams"/> g.</item>
-/// <item><b>Ranges</b> use the midpoint. <b>No amount</b> (<see cref="Unit.Unspecified"/>, <see cref="Unit.ToTaste"/>
-/// or a null amount) → <see cref="ConversionFailure.NoAmount"/>; the calculator decides what that costs.</item>
+/// <item><b>Ranges</b> use the midpoint.</item>
+/// <item><b>No amount</b> (<see cref="Unit.Unspecified"/>, <see cref="Unit.ToTaste"/> or a null amount): the product's
+/// <see cref="NutritionProductInput.DefaultAmountGrams"/> when it has one (grams for the whole line,
+/// <see cref="ConversionPath.DefaultAmount"/>, <see cref="ConversionQuality.Assumed"/>); otherwise
+/// <see cref="ConversionFailure.NoAmount"/> and the calculator decides what that costs. A line with an amount never uses
+/// the default, also when its own conversion fails.</item>
 /// </list>
 /// A failure never returns 0 grams: <see cref="GramsConversion.Grams"/> is null and the reason is set.
 /// </summary>
@@ -78,7 +82,8 @@ public static class UnitToGrams
 
     /// <summary>
     /// Converts <paramref name="quantity"/> of <paramref name="product"/> to grams. <paramref name="product"/> may be
-    /// null (no profile): mass units still convert, everything else fails with a reason.
+    /// null (no profile): mass units still convert, everything else fails with a reason. A line without an amount uses
+    /// the product's <see cref="NutritionProductInput.DefaultAmountGrams"/> (the whole line's grams) when it has one.
     /// </summary>
     public static GramsConversion Convert(Quantity quantity, NutritionProductInput? product)
     {
@@ -86,7 +91,9 @@ public static class UnitToGrams
         var family = FamilyOf(quantity.Unit);
         if (family == UnitFamily.NoAmount || Midpoint(quantity) is not { } amount)
         {
-            return GramsConversion.Fail(ConversionFailure.NoAmount);
+            return product?.DefaultAmountGrams is { } assumed && assumed > 0m
+                ? GramsConversion.Ok(assumed, ConversionPath.DefaultAmount, ConversionQuality.Assumed)
+                : GramsConversion.Fail(ConversionFailure.NoAmount);
         }
 
         return family switch
@@ -258,9 +265,15 @@ public enum ConversionPath
 
     /// <summary>The fixed pinch weight.</summary>
     FixedPinch = 7,
+
+    /// <summary>A line without an amount: the product's default amount per line (<see cref="NutritionProductInput.DefaultAmountGrams"/>).</summary>
+    DefaultAmount = 8,
 }
 
-/// <summary>How trustworthy a conversion is. <see cref="Exact"/>, <see cref="Source"/> and <see cref="Admin"/> allow status High.</summary>
+/// <summary>
+/// How trustworthy a conversion is. <see cref="Exact"/>, <see cref="Source"/> and <see cref="Admin"/> allow status High;
+/// <see cref="Suggested"/>, <see cref="Default"/> and <see cref="Assumed"/> cap it at Medium.
+/// </summary>
 public enum ConversionQuality
 {
     /// <summary>A fixed factor in code (g, kg, the pinch).</summary>
@@ -277,12 +290,18 @@ public enum ConversionQuality
 
     /// <summary>A default (for example 1 g/ml for water-like products).</summary>
     Default = 4,
+
+    /// <summary>
+    /// An assumed amount: the line has no amount ("to taste"), and the product's default amount per line was used
+    /// (<see cref="ConversionPath.DefaultAmount"/>). Never High.
+    /// </summary>
+    Assumed = 5,
 }
 
 /// <summary>Why a line could not be converted to grams.</summary>
 public enum ConversionFailure
 {
-    /// <summary>No amount: unspecified, to taste, or a null amount.</summary>
+    /// <summary>No amount (unspecified, to taste, or a null amount), and the product has no default amount per line.</summary>
     NoAmount = 0,
 
     /// <summary>A volume unit, and the product has no density or matching portion.</summary>

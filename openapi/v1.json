@@ -16384,7 +16384,7 @@
           "Admin"
         ],
         "summary": "Preview a nutrition change on recipes (Admin, read-only)",
-        "description": "Runs the nutrition calculator on up to 5 recipes that use the product (covering its most frequent units), with the stored data (`before`) and with the change applied to this product (`after`): status, plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional `isNegligible`, `densityGPerMl` (0.05–3) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.",
+        "description": "Runs the nutrition calculator on up to 5 recipes that use the product (covering its most frequent units), with the stored data (`before`) and with the change applied to this product (`after`): status, plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional `isNegligible`, `densityGPerMl` (0.05–3), `defaultAmountGrams` (0.1–1,000 g per line without an amount) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). A line that used the default amount shows path `defaultAmount` and quality `assumed`. Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.",
         "operationId": "PreviewNutritionChange",
         "parameters": [
           {
@@ -16843,7 +16843,7 @@
           "Admin"
         ],
         "summary": "Mark or unmark a product as negligible (Admin)",
-        "description": "`isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count as 0 and cost nothing (salt, pepper, dried spices, water...). The match is untouched. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "description": "`isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count as 0 and cost nothing (salt, pepper, dried spices, water...); a default amount per line, when set, is used first. The match is untouched. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
         "operationId": "SetNutritionNegligible",
         "parameters": [
           {
@@ -16979,6 +16979,124 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SetNutritionDensityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/default-amount": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set, confirm or remove a product's default amount per line without an amount (Admin)",
+        "description": "`defaultAmountGrams` 0.1–1,000 (at most 2 decimals): the grams assumed for one recipe line of the product that has no amount (\"to taste\", unspecified), for the whole recipe at its base servings, not per serving (for example 25 for sunflower oil, 15 for butter). Such lines are then calculated with quality `assumed` (path `defaultAmount`; the recipe is at most `medium`) instead of being left out; the default applies before the negligible rule, and a line with an amount never uses it. Send the current value to confirm it; null removes it. The match is untouched; a product without a profile gets one. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "SetNutritionDefaultAmount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNutritionDefaultAmountRequest"
               }
             }
           },
@@ -17598,7 +17716,7 @@
           "Admin"
         ],
         "summary": "A recipe's stored nutrition, hidden values included (Admin)",
-        "description": "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. Not behind the feature switch. 404 unknown recipe.",
+        "description": "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them \"assumed amount\"), worked out from the current inputs. Not behind the feature switch. 404 unknown recipe.",
         "operationId": "GetAdminRecipeNutrition",
         "parameters": [
           {
@@ -21222,6 +21340,56 @@
         },
         "description": "An ingredient line."
       },
+      "AdminNutritionAssumedLineDto": {
+        "required": [
+          "position",
+          "productId",
+          "name",
+          "grams",
+          "quality",
+          "outcome",
+          "energyKcal"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "Line position.",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product's name in the requested language."
+          },
+          "grams": {
+            "type": "number",
+            "description": "The assumed grams for the whole line at base servings (1 decimal).",
+            "format": "double"
+          },
+          "quality": {
+            "description": "Always `assumed`: show \"assumed amount\".",
+            "$ref": "#/components/schemas/ConversionQuality"
+          },
+          "outcome": {
+            "description": "`calculated`; `negligible` or `excluded` when the product's mapping cannot be used (the grams then do not count).",
+            "$ref": "#/components/schemas/NutritionLineOutcome"
+          },
+          "energyKcal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The line's energy when calculated (1 decimal), or null.",
+            "format": "double"
+          }
+        },
+        "description": "A recipe line without an amount that the calculator counts with its product's default amount per line."
+      },
       "AdminPaymentDto": {
         "required": [
           "payment",
@@ -21340,7 +21508,8 @@
           "currentVersion",
           "linesTotal",
           "linesCalculated",
-          "nutrition"
+          "nutrition",
+          "assumedLines"
         ],
         "type": "object",
         "properties": {
@@ -21437,6 +21606,13 @@
                 "$ref": "#/components/schemas/RecipeNutritionDto"
               }
             ]
+          },
+          "assumedLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNutritionAssumedLineDto"
+            },
+            "description": "Required lines without an amount (\"to taste\") that use their product's default amount per line: label them \"assumed\namount\". Worked out from the current inputs (while `isStale` is true they may not match the\nstored values yet); empty when there are none or the inputs cannot be read."
           }
         },
         "description": "A recipe's stored nutrition as an Admin sees it."
@@ -26788,7 +26964,8 @@
           "portionDensity",
           "piecePortion",
           "typicalPack",
-          "fixedPinch"
+          "fixedPinch",
+          "defaultAmount"
         ],
         "type": "string"
       },
@@ -26798,7 +26975,8 @@
           "source",
           "admin",
           "suggested",
-          "default"
+          "default",
+          "assumed"
         ],
         "type": "string"
       },
@@ -31823,7 +32001,7 @@
               "null",
               "number"
             ],
-            "description": "Grams for one unit when it converts, or null.",
+            "description": "Grams for one unit when it converts, or null. For lines without an amount: the grams of one whole line (the product's\ndefault amount per line).",
             "format": "double"
           },
           "path": {
@@ -31832,7 +32010,7 @@
                 "type": "null"
               },
               {
-                "description": "The rule used (`mass`, `unitWeight`, `spoonPortion`, `profileDensity`, ...), or null.",
+                "description": "The rule used (`mass`, `unitWeight`, `spoonPortion`, `profileDensity`, ..., `defaultAmount`), or null.",
                 "$ref": "#/components/schemas/ConversionPath"
               }
             ]
@@ -31843,7 +32021,7 @@
                 "type": "null"
               },
               {
-                "description": "How trustworthy the conversion is (`exact`, `source`, `admin` allow status High; `suggested`, `default` don't), or null.",
+                "description": "How trustworthy the conversion is (`exact`, `source`, `admin` allow status High; `suggested`,\n`default` and `assumed` = \"assumed amount\" from the default amount per line don't), or null.",
                 "$ref": "#/components/schemas/ConversionQuality"
               }
             ]
@@ -32403,7 +32581,7 @@
                 "type": "null"
               },
               {
-                "description": "The conversion rule, or null.",
+                "description": "The conversion rule (`defaultAmount` for a line without an amount that used the default amount per line), or null.",
                 "$ref": "#/components/schemas/ConversionPath"
               }
             ]
@@ -32414,7 +32592,7 @@
                 "type": "null"
               },
               {
-                "description": "The conversion quality, or null.",
+                "description": "The conversion quality (`assumed`: an assumed amount, from the default amount per line), or null.",
                 "$ref": "#/components/schemas/ConversionQuality"
               }
             ]
@@ -32665,6 +32843,7 @@
           "isNegligible",
           "densityGPerMl",
           "densitySource",
+          "defaultAmountGrams",
           "isReviewed",
           "reviewedAt",
           "updatedAt"
@@ -32714,7 +32893,7 @@
           },
           "isNegligible": {
             "type": "boolean",
-            "description": "Salt, pepper, dried spices...: a line without an amount costs nothing."
+            "description": "Salt, pepper, dried spices...: a line without an amount (and no `defaultAmountGrams`) costs nothing."
           },
           "densityGPerMl": {
             "type": [
@@ -32734,6 +32913,14 @@
                 "$ref": "#/components/schemas/DensitySource"
               }
             ]
+          },
+          "defaultAmountGrams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams assumed for one recipe line without an amount (\"to taste\", unspecified), for the whole recipe at its base\nservings, or null. Such lines are then calculated with quality `assumed` (at most status Medium) instead of being\nleft out; a line with an amount never uses it.",
+            "format": "double"
           },
           "isReviewed": {
             "type": "boolean",
@@ -33090,7 +33277,7 @@
           },
           "convertibleLines": {
             "type": "integer",
-            "description": "Of those, lines that convert to grams with the stored data, or cost nothing (negligible product).",
+            "description": "Of those, lines that convert to grams with the stored data (lines without an amount through the product's default\namount per line included), or cost nothing (negligible product).",
             "format": "int32"
           },
           "convertibleShare": {
@@ -33100,7 +33287,7 @@
           },
           "noAmountLines": {
             "type": "integer",
-            "description": "Required lines without an amount on a product that is not negligible.",
+            "description": "Required lines without an amount on a product that is neither negligible nor has a default amount per line.",
             "format": "int32"
           },
           "noDensityLines": {
@@ -34109,6 +34296,14 @@
               "$ref": "#/components/schemas/PreviewUnitWeightDto"
             },
             "description": "Try these unit weights (admin, confirmed), at most 20, each unit once."
+          },
+          "defaultAmountGrams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Try this default amount per recipe line without an amount (0.1–1,000 g, at most 2 decimals); null leaves it.",
+            "format": "double"
           }
         },
         "description": "A change to try on the product (nothing is stored). Every field is optional; at most one of `foodId`,\n`noMatch` and `confirm`."
@@ -36366,6 +36561,31 @@
           }
         },
         "description": "The body of `PUT /api/v1/admin/features/{key}`: the global switch."
+      },
+      "SetNutritionDefaultAmountRequest": {
+        "required": [
+          "rowVersion",
+          "defaultAmountGrams"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `rowVersion` as last read; null when the product had no profile."
+          },
+          "defaultAmountGrams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams (0.1–1,000, at most 2 decimals) assumed for one recipe line of the product that has no amount (\"to taste\",\nunspecified), for the whole recipe at its base servings (not per serving): for example 25 for sunflower oil, 15 for\nbutter. Send the current value to confirm it. Null removes it (such lines are then left out again, unless the product\nis negligible).",
+            "format": "double"
+          }
+        },
+        "description": "Set, confirm or remove the product's default amount per recipe line without an amount."
       },
       "SetNutritionDensityRequest": {
         "required": [
