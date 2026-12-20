@@ -36,7 +36,8 @@ internal sealed record NutritionMappingProduct(
     bool? IsNegligible,
     NutritionDensity? Density,
     List<NutritionUnitWeight>? UnitWeights,
-    DateTime? ReviewedAt);
+    DateTime? ReviewedAt,
+    decimal? DefaultAmountGrams = null);
 
 internal sealed class NutritionMappingImportSummary
 {
@@ -121,7 +122,8 @@ internal static class NutritionMappingTransfer
             var densityKept = profile is { DensityGPerMl: not null } && (profile.DensitySource == DensitySource.Admin || profile.MatchStatus == NutritionMatchStatus.Confirmed);
             var weights = (weightsByProduct.GetValueOrDefault(productId) ?? []).Where(w => w.Status == UnitWeightStatus.Confirmed || w.Source == UnitWeightSource.Admin).OrderBy(w => w.Unit).ToList();
             var negligibleKept = profile is { IsNegligible: true };
-            if (!matchReviewed && !densityKept && !negligibleKept && weights.Count == 0)
+            var amountKept = profile is { DefaultAmountGrams: not null };
+            if (!matchReviewed && !densityKept && !negligibleKept && !amountKept && weights.Count == 0)
             {
                 continue;
             }
@@ -149,7 +151,8 @@ internal static class NutritionMappingTransfer
                 matchReviewed || densityKept || negligibleKept ? profile!.IsNegligible : null,
                 densityKept ? new NutritionDensity(profile!.DensityGPerMl!.Value, (profile.DensitySource ?? DensitySource.Portion).ToString()) : null,
                 weights.Count == 0 ? null : weights.Select(w => new NutritionUnitWeight(w.Unit.ToString(), w.GramsPerUnit, w.Source.ToString(), w.Status.ToString(), w.FoodPortionId is { } pid ? portions.GetValueOrDefault(pid) : null)).ToList(),
-                matchReviewed || densityKept || negligibleKept ? profile!.ReviewedAt : null));
+                matchReviewed || densityKept || negligibleKept ? profile!.ReviewedAt : null,
+                profile?.DefaultAmountGrams));
         }
 
         entries = [.. entries.OrderBy(e => e.ExternalId, StringComparer.Ordinal)];
@@ -237,6 +240,22 @@ internal static class NutritionMappingTransfer
                         profile ??= Add(db, profiles, productId, nowUtc);
                         profile.DensityGPerMl = density.GPerMl;
                         profile.DensitySource = densitySource;
+                        profile.UpdatedAt = nowUtc;
+                        changed = true;
+                    }
+                }
+
+                if (entry.DefaultAmountGrams is { } amount && (profile is null || profile.DefaultAmountGrams != amount))
+                {
+                    var amountProtected = profile is { DefaultAmountGrams: not null } && (profile.MatchStatus == NutritionMatchStatus.Confirmed || profile.MatchMethod == NutritionMatchMethod.Admin || profile.ReviewedBy != null);
+                    if (amountProtected)
+                    {
+                        summary.Conflicts.Add($"{entry.ExternalId}: reviewed default amount {profile!.DefaultAmountGrams} vs file {amount}");
+                    }
+                    else
+                    {
+                        profile ??= Add(db, profiles, productId, nowUtc);
+                        profile.DefaultAmountGrams = amount;
                         profile.UpdatedAt = nowUtc;
                         changed = true;
                     }

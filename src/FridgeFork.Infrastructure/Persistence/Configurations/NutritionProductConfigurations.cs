@@ -15,6 +15,7 @@ internal sealed class ProductNutritionProfileConfiguration : IEntityTypeConfigur
         builder.Property(p => p.AiConfidence).HasMaxLength(8);
         builder.Property(p => p.AiReason).HasMaxLength(200);
         builder.Property(p => p.DensityGPerMl).HasPrecision(9, 4);
+        builder.Property(p => p.DefaultAmountGrams).HasPrecision(9, 2);
         builder.Property(p => p.RowVersion).IsRowVersion();
         // ReviewedBy has no FK (like Product.AllergensReviewedBy); UserContentEraser clears it.
 

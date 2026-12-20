@@ -78,7 +78,7 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
 
             var profiles = await db.ProductNutritionProfiles.AsNoTracking()
                 .Where(p => chunk.Contains(p.ProductId))
-                .Select(p => new { p.ProductId, p.MatchStatus, p.IsNegligible, p.DensityGPerMl, p.DensitySource, p.FoodNutritionId, p.UpdatedAt })
+                .Select(p => new { p.ProductId, p.MatchStatus, p.IsNegligible, p.DensityGPerMl, p.DensitySource, p.DefaultAmountGrams, p.FoodNutritionId, p.UpdatedAt })
                 .ToListAsync(ct);
 
             var weights = (await db.ProductUnitWeights.AsNoTracking()
@@ -117,7 +117,8 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
                     food,
                     unitWeights ?? [],
                     pack,
-                    profile.UpdatedAt);
+                    profile.UpdatedAt,
+                    profile.DefaultAmountGrams);
             }
         }
 

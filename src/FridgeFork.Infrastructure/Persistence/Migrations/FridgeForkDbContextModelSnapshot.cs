@@ -1741,6 +1741,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<decimal?>("DefaultAmountGrams")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)");
+
                     b.Property<decimal?>("DensityGPerMl")
                         .HasPrecision(9, 4)
                         .HasColumnType("decimal(9,4)");

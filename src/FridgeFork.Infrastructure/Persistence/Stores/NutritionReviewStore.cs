@@ -329,6 +329,7 @@ public sealed class NutritionReviewStore(FridgeForkDbContext db) : INutritionRev
         row.IsNegligible = state.IsNegligible;
         row.DensityGPerMl = state.DensityGPerMl;
         row.DensitySource = state.DensitySource;
+        row.DefaultAmountGrams = state.DefaultAmountGrams;
         row.ReviewedBy = state.ReviewedBy;
         row.ReviewedAt = state.ReviewedAt;
         row.UpdatedAt = write.NowUtc;
@@ -469,5 +470,6 @@ public sealed class NutritionReviewStore(FridgeForkDbContext db) : INutritionRev
             p.ReviewedBy,
             p.ReviewedAt,
             p.UpdatedAt,
-            (byte[])p.RowVersion.Clone());
+            (byte[])p.RowVersion.Clone(),
+            p.DefaultAmountGrams);
 }

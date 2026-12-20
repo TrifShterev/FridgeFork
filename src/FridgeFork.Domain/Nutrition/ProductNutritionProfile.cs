@@ -29,6 +29,9 @@ public class ProductNutritionProfile
 
     public DensitySource? DensitySource { get; set; }
 
+    /// <summary>Grams assumed for one recipe line of this product that has no amount (to taste, unspecified).</summary>
+    public decimal? DefaultAmountGrams { get; set; }
+
     /// <summary>Reviewing admin. No FK; cleared when that account is erased.</summary>
     public Guid? ReviewedBy { get; set; }
 
