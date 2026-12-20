@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T18:59:45.889221Z",
+    "exportedAtUtc": "2026-12-20T19:36:49.8951167Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 2788
   },
@@ -18499,6 +18499,14 @@
         "gPerMl": 0.1600,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:10.0834576Z"
     },
     {
@@ -20008,12 +20016,18 @@
     },
     {
       "externalId": "en:whole milk",
-      "status": "NoMatch",
+      "status": "Confirmed",
       "method": "Admin",
-      "aiConfidence": "low",
-      "aiReason": "No candidate describes plain cow's whole milk.",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "398"
+      },
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:24:29.8698253Z"
+      "density": {
+        "gPerMl": 1.0200,
+        "source": "Admin"
+      },
+      "reviewedAt": "2026-12-20T19:35:48.2746539Z"
     },
     {
       "externalId": "en:whole peeled tomato",
@@ -32687,6 +32701,14 @@
         "gPerMl": 0.1600,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:26:08.3593632Z"
     },
     {
