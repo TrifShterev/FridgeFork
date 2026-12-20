@@ -2381,13 +2381,14 @@
         "weights": "Yksikköpainot",
         "weightsConfirmed": "Vahvistettu: {{count}}",
         "weightsSuggested": "Ehdotettu: {{count}}",
-        "needsWeight": "Tarvitsee painon"
+        "needsWeight": "Tarvitsee painon",
+        "selectPage": "Valitse kaikki tältä sivulta"
       },
       "bulk": {
         "selectSuggested": "Valitse tämän sivun ehdotetut",
         "button": "Vahvista valitut ({{count}} enintään {{max}})",
         "confirmTitle": "Vahvistetaanko valitut yhdistykset?",
-        "confirmBody": "Ehdotetut yhdistykset ({{count}}) vahvistetaan sellaisinaan. Niitä käyttävät reseptit lasketaan uudelleen.",
+        "confirmBody": "{{count}} yhdistystä vahvistetaan sellaisinaan (tekoälyn \"ei vastaavuutta\" -rivit muuttuvat tarkistetuiksi ei-vastaavuuksiksi). Niitä käyttävät reseptit lasketaan uudelleen.",
         "confirmYes": "Vahvista {{count}}",
         "confirmed": "Vahvistettu: {{count}}.",
         "skipped": "Ohitettu: {{count}} ({{reasons}}).",
@@ -2527,6 +2528,26 @@
         "nothingToConfirm": "Ei vahvistettavaa: tälle tuotteelle ei ole ehdotettu elintarviketta.",
         "foodUnusable": "Tätä elintarviketta ei voi käyttää ravintoarvoihin (poistettu, merkitty tai ilman energiaa).",
         "unavailable": "Ravintoarvojen tarkistus ei ole nyt käytettävissä. Yritä myöhemmin uudelleen."
+      },
+      "bulkAll": {
+        "suggestedButton": "Vahvista kaikki ehdotetut",
+        "allButton": "Vahvista kaikki",
+        "checking": "Lasketaan nykyisiin suodattimiin sopivat…",
+        "title": {
+          "suggested": "Vahvistetaanko kaikki ehdotetut yhdistykset?",
+          "all": "Vahvistetaanko kaikki?"
+        },
+        "body": {
+          "suggested": "{{count}} nykyisiin suodattimiin sopivaa ehdotettua yhdistystä kaikilta sivuilta vahvistetaan sellaisinaan.",
+          "all": "{{count}} nykyisiin suodattimiin sopivaa tuotetta kaikilta sivuilta vahvistetaan: ehdotetut yhdistykset sellaisinaan ja tekoälyn \"ei vastaavuutta\" -rivit tarkistettuina ei-vastaavuuksina."
+        },
+        "lowConfidence": "{{count}} niistä on tekoälyn epävarmoja valintoja ja ne voivat olla vääriä. Aseta ensin luotettavuudeksi Korkea.",
+        "unusable": "{{count}} tuotetta, joiden elintarvike ei kelpaa, jätetään koskematta.",
+        "nothing": "Nykyisillä suodattimilla ei ole mitään vahvistettavaa.",
+        "progress": "Vahvistettu",
+        "stop": "Pysäytä",
+        "confirmYes": "Vahvista {{count}}",
+        "recipesStale": "Uudelleenlaskentaan merkittyjä reseptejä: {{count}}."
       }
     }
   },

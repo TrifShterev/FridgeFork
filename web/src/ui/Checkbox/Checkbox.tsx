@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { cx } from '../cx';
 import { CheckIcon } from '../Icon/icons';
 import styles from './Checkbox.module.css';
@@ -16,6 +16,8 @@ export interface CheckboxProps {
   description?: ReactNode;
   /** Error text under the box; also sets aria-invalid. */
   error?: string;
+  /** Mixed state (some of a group are ticked): shown as a dash; the next click calls onChange(true). */
+  indeterminate?: boolean;
   disabled?: boolean;
   id?: string;
   /** Extra ids to describe the checkbox; the description id is added to them. */
@@ -32,6 +34,7 @@ export function Checkbox({
   label,
   description,
   error,
+  indeterminate = false,
   disabled = false,
   id,
   'aria-describedby': ariaDescribedBy,
@@ -39,6 +42,10 @@ export function Checkbox({
   'data-cy': dataCy,
 }: CheckboxProps) {
   const autoId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (inputRef.current) inputRef.current.indeterminate = indeterminate && !checked;
+  }, [indeterminate, checked]);
   const inputId = id ?? autoId;
   const descriptionId = description ? `${inputId}-description` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
@@ -49,6 +56,7 @@ export function Checkbox({
       <label className={cx(styles.row, disabled && styles.disabled)} data-cy={dataCy ? `${dataCy}-label` : undefined}>
         {/* The native input sits over the box: it stays clickable, focusable and Space-operable. */}
         <input
+          ref={inputRef}
           type="checkbox"
           id={inputId}
           className={styles.input}

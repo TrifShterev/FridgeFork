@@ -2381,13 +2381,14 @@
         "weights": "Unit weights",
         "weightsConfirmed": "Confirmed: {{count}}",
         "weightsSuggested": "Suggested: {{count}}",
-        "needsWeight": "Needs weight"
+        "needsWeight": "Needs weight",
+        "selectPage": "Select all on this page"
       },
       "bulk": {
         "selectSuggested": "Select suggested on this page",
         "button": "Confirm selected ({{count}} of max {{max}})",
         "confirmTitle": "Confirm the selected matches?",
-        "confirmBody": "{{count}} suggested matches will be confirmed as they are. Recipes that use them are recalculated.",
+        "confirmBody": "{{count}} matches will be confirmed as they are (AI \"no match\" ones become reviewed no-match). Recipes that use them are recalculated.",
         "confirmYes": "Confirm {{count}}",
         "confirmed": "Confirmed: {{count}}.",
         "skipped": "Skipped: {{count}} ({{reasons}}).",
@@ -2527,6 +2528,26 @@
         "nothingToConfirm": "There is nothing to confirm: no food is suggested for this product.",
         "foodUnusable": "This food cannot be used for nutrition values (retired, flagged or without energy).",
         "unavailable": "Nutrition review is not available right now. Try again later."
+      },
+      "bulkAll": {
+        "suggestedButton": "Confirm all suggested",
+        "allButton": "Confirm all",
+        "checking": "Counting what matches the current filters…",
+        "title": {
+          "suggested": "Confirm all suggested matches?",
+          "all": "Confirm all?"
+        },
+        "body": {
+          "suggested": "{{count}} suggested matches that fit the current filters, on all pages, will be confirmed as they are.",
+          "all": "{{count}} products that fit the current filters, on all pages, will be confirmed: suggested matches as they are, and AI \"no match\" rows as reviewed no-match."
+        },
+        "lowConfidence": "{{count}} of them are low-confidence AI picks and may be wrong. Consider setting Confidence to High first.",
+        "unusable": "{{count}} with an unusable food are left alone.",
+        "nothing": "Nothing to confirm with the current filters.",
+        "progress": "Confirmed",
+        "stop": "Stop",
+        "confirmYes": "Confirm {{count}}",
+        "recipesStale": "Recipes marked for recalculation: {{count}}."
       }
     }
   },

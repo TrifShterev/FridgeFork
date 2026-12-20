@@ -250,3 +250,25 @@
 .dishTag {
   white-space: nowrap;
 }
+
+.confirmAllBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.confirmAllBody p {
+  margin: 0;
+}
+
+.warning {
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border: var(--ff-border-width-strong) solid var(--ff-color-danger);
+  border-radius: var(--ff-radius-lg);
+  color: var(--ff-color-danger);
+  font-weight: var(--ff-weight-semibold);
+}
+
+.selectAllCell {
+  width: var(--ff-control-md);
+}

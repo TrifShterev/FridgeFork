@@ -30,7 +30,9 @@ import { VisuallyHidden } from '../../../ui/VisuallyHidden/VisuallyHidden';
 import styles from '../Admin.module.css';
 import { AdminPager, ResultCount } from '../AdminListControls';
 import userStyles from '../AdminUsers.module.css';
+import { ConfirmAllDialog } from './ConfirmAllDialog';
 import { NutritionDetail } from './NutritionDetail';
+import { useConfirmAll } from './useConfirmAll';
 import { describeNutritionError, formatNumber, MAX_BULK, otherNames, pickName, skipReasonKey, valuesLine } from './nutritionHelpers';
 import local from './Nutrition.module.css';
 
@@ -172,7 +174,33 @@ export function NutritionPage() {
   const [bulkError, setBulkError] = useState<string | null>(null);
   const bulk = useConfirmNutritionMatchesBulk();
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const selectableOf = (row: NutritionReviewRowDto) => row.profile.status === 'suggested';
+  // Suggested rows, and AI "no match" rows nobody reviewed yet (confirming turns them into a reviewed no-match).
+  const selectableOf = (row: NutritionReviewRowDto) => row.profile.status === 'suggested' || (row.profile.status === 'noMatch' && !row.isDone);
+  const confirmAll = useConfirmAll({
+    filters: {
+      status,
+      method,
+      confidence,
+      ...(source === '' ? {} : { source }),
+      ...(hasDensity === undefined ? {} : { hasDensity }),
+      ...(needsUnitWeight === undefined ? {} : { needsUnitWeight }),
+      ...(q === '' ? {} : { q }),
+    },
+    onFinished: ({ result, error }) => {
+      setSelected(new Set());
+      setBulkResult(result);
+      setBulkError(error);
+    },
+  });
+  // Ticks never carry over to rows that are no longer shown.
+  const viewKey = `${status}|${method}|${confidence}|${source}|${density}|${unitWeight}|${q}|${String(page)}`;
+  const [selectionView, setSelectionView] = useState(viewKey);
+  if (selectionView !== viewKey) {
+    setSelectionView(viewKey);
+    setSelected(new Set());
+  }
+  const selectableOnPage = items.filter(selectableOf);
+  const tickedOnPage = selectableOnPage.filter((row) => selected.has(row.productId)).length;
   const chosen = items.filter((row) => selected.has(row.productId) && selectableOf(row));
   const toggle = (id: string, on: boolean) => {
     setSelected((previous) => {
@@ -184,6 +212,10 @@ export function NutritionPage() {
   };
   const selectAll = () => {
     setSelected(new Set(items.filter(selectableOf).slice(0, MAX_BULK).map((row) => row.productId)));
+  };
+
+  const selectPage = (on: boolean) => {
+    setSelected(on ? new Set(selectableOnPage.slice(0, MAX_BULK).map((row) => row.productId)) : new Set());
   };
 
   const runBulk = () => {
@@ -344,12 +376,45 @@ export function NutritionPage() {
           >
             {t('admin.nutrition.bulk.button', { count: chosen.length, max: MAX_BULK })}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            loading={confirmAll.phase === 'checking' && confirmAll.scope === 'suggested'}
+            disabled={confirmAll.phase !== 'idle' || bulk.isPending}
+            onClick={() => {
+              void confirmAll.check('suggested');
+            }}
+            data-cy="nutrition-confirm-all-suggested"
+          >
+            {t('admin.nutrition.bulkAll.suggestedButton')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            loading={confirmAll.phase === 'checking' && confirmAll.scope === 'all'}
+            disabled={confirmAll.phase !== 'idle' || bulk.isPending}
+            onClick={() => {
+              void confirmAll.check('all');
+            }}
+            data-cy="nutrition-confirm-all"
+          >
+            {t('admin.nutrition.bulkAll.allButton')}
+          </Button>
         </div>
         <div className={local.scroll}>
           <table className={local.table} data-cy="nutrition-table">
             <thead>
               <tr>
-                <th scope="col"><VisuallyHidden>{t('admin.nutrition.table.selectColumn')}</VisuallyHidden></th>
+                <th scope="col" className={local.selectAllCell}>
+                  <Checkbox
+                    checked={selectableOnPage.length > 0 && tickedOnPage === selectableOnPage.length}
+                    indeterminate={tickedOnPage > 0 && tickedOnPage < selectableOnPage.length}
+                    disabled={selectableOnPage.length === 0}
+                    onChange={selectPage}
+                    label={<VisuallyHidden>{t('admin.nutrition.table.selectPage')}</VisuallyHidden>}
+                    data-cy="nutrition-select-page"
+                  />
+                </th>
                 <th scope="col">{t('admin.nutrition.table.product')}</th>
                 <th scope="col" className={local.num}>
                   {t('admin.nutrition.table.lines')}
@@ -489,6 +554,7 @@ export function NutritionPage() {
           </div>
         )}
       </div>
+      <ConfirmAllDialog state={confirmAll} />
       <Modal
         open={confirming}
         onClose={() => {
