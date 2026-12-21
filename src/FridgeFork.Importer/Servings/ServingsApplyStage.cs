@@ -17,10 +17,16 @@ internal sealed class ServingsApplySummary
     public int SkippedProtected;
     public int SkippedMissing;
     public int ChangedByAnswer;
+    public int SkippedLowConfidence;
+    public int SkippedLowConfidenceDiffer;
+    public bool HighOnly;
     public bool Refused;
     public bool Written;
 
-    public double ChangedShare => Answers == 0 ? 0 : (double)ChangedByAnswer / Answers;
+    /// <summary>The answers that would actually be applied (all, or without the low-confidence model answers).</summary>
+    public int Eligible => Answers - SkippedLowConfidence;
+
+    public double ChangedShare => Eligible == 0 ? 0 : (double)ChangedByAnswer / Eligible;
 }
 
 /// <summary>
@@ -36,13 +42,16 @@ internal static class ServingsApplyStage
 
     private sealed record Plan(string Key, Guid RecipeId, int Servings, ServingsSource Source, bool ChangesServings);
 
-    public static async Task<ServingsApplySummary> RunAsync(FridgeForkDbContext db, ServingsStaging staging, bool dryRun, TextWriter log, CancellationToken ct)
+    public static async Task<ServingsApplySummary> RunAsync(FridgeForkDbContext db, ServingsStaging staging, bool dryRun, TextWriter log, CancellationToken ct, bool highConfidenceOnly = false)
     {
-        var summary = new ServingsApplySummary();
+        var summary = new ServingsApplySummary { HighOnly = highConfidenceOnly };
         var answers = staging.Answers.LoadAll();
         summary.Answers = answers.Count;
-        summary.ChangedByAnswer = answers.Values.Count(a => a.Servings != a.Current);
-        await WriteReportAsync(staging, answers.Values, ct);
+        var skippedLow = highConfidenceOnly ? answers.Values.Where(IsLowConfidenceModel).ToList() : [];
+        summary.SkippedLowConfidence = skippedLow.Count;
+        summary.SkippedLowConfidenceDiffer = skippedLow.Count(a => a.Servings != a.Current);
+        summary.ChangedByAnswer = answers.Values.Count(a => a.Servings != a.Current) - summary.SkippedLowConfidenceDiffer;
+        await WriteReportAsync(staging, answers.Values, ct, highConfidenceOnly);
 
         if (answers.Count == 0)
         {
@@ -50,11 +59,17 @@ internal static class ServingsApplyStage
             return summary;
         }
 
+        if (summary.Eligible == 0)
+        {
+            await log.WriteLineAsync("No answers to apply at this confidence.");
+            return summary;
+        }
+
         if (summary.ChangedShare > MaxChangedShare)
         {
             summary.Refused = true;
             await log.WriteLineAsync(string.Create(CultureInfo.InvariantCulture,
-                $"REFUSED: {summary.ChangedByAnswer:N0} of {summary.Answers:N0} answers ({summary.ChangedShare:P1}) differ from the stored servings; the limit is {MaxChangedShare:P0}. That rate points to a prompt or parsing bug, not bad data. Nothing was written. Read {staging.ReportPath}."));
+                $"REFUSED: {summary.ChangedByAnswer:N0} of {summary.Eligible:N0} answers ({summary.ChangedShare:P1}) differ from the stored servings; the limit is {MaxChangedShare:P0}. That rate points to a prompt or parsing bug, not bad data. Nothing was written. Read {staging.ReportPath}."));
             return summary;
         }
 
@@ -81,6 +96,11 @@ internal static class ServingsApplyStage
                 }
 
                 var answer = answers[key];
+                if (highConfidenceOnly && IsLowConfidenceModel(answer))
+                {
+                    continue; // skipped entirely: counted above, stays staged, recipe untouched
+                }
+
                 if (answer.FromText)
                 {
                     plans.Add(new Plan(key, recipe.Id, answer.Servings, ServingsSource.SourceText, answer.Servings != recipe.BaseServings));
@@ -137,10 +157,13 @@ internal static class ServingsApplyStage
         return summary;
     }
 
+    private static bool IsLowConfidenceModel(ServingsAnswer a) =>
+        !a.FromText && !string.Equals(a.Confidence, "high", StringComparison.OrdinalIgnoreCase);
+
     public static void Print(ServingsApplySummary s, bool dryRun, string reportPath, TextWriter w)
     {
         w.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"apply-servings{(dryRun ? " (dry run: nothing written)" : string.Empty)}: {s.Answers:N0} answers; SourceText {s.SourceText:N0}, AiVerified {s.Verified:N0}, AiCorrected {s.Corrected:N0}; skipped {s.SkippedProtected:N0} already applied or admin-protected, {s.SkippedMissing:N0} missing or deleted. Differ from the stored value: {s.ChangedByAnswer:N0} ({s.ChangedShare:P1})."));
+            $"apply-servings{(dryRun ? " (dry run: nothing written)" : string.Empty)}: {s.Answers:N0} answers; SourceText {s.SourceText:N0}, AiVerified {s.Verified:N0}, AiCorrected {s.Corrected:N0}; skipped {s.SkippedProtected:N0} already applied or admin-protected, {s.SkippedMissing:N0} missing or deleted{(s.HighOnly ? $"; skipped low confidence {s.SkippedLowConfidence:N0}, of which {s.SkippedLowConfidenceDiffer:N0} differ" : string.Empty)}. Differ from the stored value (of {s.Eligible:N0} to apply): {s.ChangedByAnswer:N0} ({s.ChangedShare:P1})."));
         if (s.Written)
         {
             w.WriteLine("Done. Run 'calc-nutrition --stale' next (the affected nutrition rows are marked stale).");
@@ -151,7 +174,7 @@ internal static class ServingsApplyStage
 
     // ------------------------------------------------------------------ report
 
-    public static async Task WriteReportAsync(ServingsStaging staging, IEnumerable<ServingsAnswer> answers, CancellationToken ct)
+    public static async Task WriteReportAsync(ServingsStaging staging, IEnumerable<ServingsAnswer> answers, CancellationToken ct, bool highConfidenceOnly = false)
     {
         var all = answers.OrderBy(a => a.Key, StringComparer.Ordinal).ToList();
         var inv = CultureInfo.InvariantCulture;
@@ -174,6 +197,12 @@ internal static class ServingsApplyStage
         foreach (var group in ai.GroupBy(a => a.Confidence).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             csv.AppendLine(Row("summary", "confidence_" + group.Key, string.Empty, $"{group.Count()} answers, {group.Count(a => a.Servings != a.Current)} differ", null, null));
+        }
+
+        if (highConfidenceOnly)
+        {
+            var low = ai.Where(IsLowConfidenceModel).ToList();
+            csv.AppendLine(Row("summary", "skipped_low_confidence", string.Empty, $"{low.Count} answers, {low.Count(a => a.Servings != a.Current)} differ (not applied, kept in staging)", null, null));
         }
 
         foreach (var group in ai.GroupBy(a => a.Evidence).OrderBy(g => g.Key, StringComparer.Ordinal))

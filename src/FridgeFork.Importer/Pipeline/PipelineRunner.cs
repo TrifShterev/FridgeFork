@@ -357,7 +357,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return summary.Stopped ? 1 : 0;
     }
 
-    public async Task<int> ApplyServingsAsync(string? target, bool dryRun, CancellationToken ct)
+    public async Task<int> ApplyServingsAsync(string? target, bool dryRun, CancellationToken ct, bool highConfidenceOnly = false)
     {
         await using var db = OpenTarget(target);
         if (await PendingMigrationsAsync(db, ct) is { } pendingError)
@@ -367,7 +367,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         }
 
         var staging = new Servings.ServingsStaging(_staging);
-        var summary = await Servings.ServingsApplyStage.RunAsync(db, staging, dryRun, Console.Out, ct);
+        var summary = await Servings.ServingsApplyStage.RunAsync(db, staging, dryRun, Console.Out, ct, highConfidenceOnly);
         Servings.ServingsApplyStage.Print(summary, dryRun, staging.ReportPath, Console.Out);
         return summary.Refused ? 1 : 0;
     }

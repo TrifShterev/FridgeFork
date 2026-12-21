@@ -449,11 +449,14 @@ verifyServings.SetAction(async (parse, ct) =>
 root.Subcommands.Add(verifyServings);
 
 var asDry = new Option<bool>("--dry-run") { Description = "Print what would change and write servings-report.csv; write nothing to the database." };
+var asMinConfidence = new Option<string>("--min-confidence") { Description = "Lowest model confidence to apply: 'low' (default) applies every staged answer; 'high' applies only high-confidence model answers (explicit yields from the recipe text always apply). Skipped answers are not written, change nothing on the recipe and stay staged.", DefaultValueFactory = _ => "low" };
+asMinConfidence.AcceptOnlyFromAmong("low", "high");
 var applyServings = new Command("apply-servings", "Apply the staged servings answers: explicit -> SourceText; equal -> AiVerified; different -> BaseServings changed, AiCorrected. Refuses (no writes) when more than 50 % would change. Never touches admin-edited recipes or Admin servings. Marks the affected nutrition rows stale.");
 applyServings.Options.Add(vsTarget);
 applyServings.Options.Add(asDry);
+applyServings.Options.Add(asMinConfidence);
 applyServings.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).ApplyServingsAsync(parse.GetValue(vsTarget), parse.GetValue(asDry), ct));
+    await new PipelineRunner(ImporterSettings.Load()).ApplyServingsAsync(parse.GetValue(vsTarget), parse.GetValue(asDry), ct, string.Equals(parse.GetValue(asMinConfidence), "high", StringComparison.OrdinalIgnoreCase)));
 root.Subcommands.Add(applyServings);
 
 var esOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/servings.json under the repository root." };
