@@ -184,6 +184,81 @@ public sealed class ShopHintTransferRunnerTests(ImporterDatabaseFixture database
         p.TypicalPackStatus.ShouldBe(ShopHintStatus.Draft);
     }
 
+    private static ShopHintProduct SynEntry(string id, params (string Lang, string[] List)[] syn) =>
+        new(id, null, null, null, new SortedDictionary<string, string[]>(syn.ToDictionary(s => s.Lang, s => s.List)));
+
+    [Fact]
+    public async Task Import_Synonyms_SetExactList_CountThem_AndSecondImportChangesNothing()
+    {
+        await AddAsync(1, "en:a", [Tr(Language.En, "milk", TranslationStatus.Reviewed), Tr(Language.Bg, "мляко", TranslationStatus.Source)]);
+        var file = FileOf(SynEntry("en:a", ("en", [" dairy ", "Dairy", "", "white"])));
+
+        var first = await ImportAsync(file);
+        var second = await ImportAsync(file);
+
+        first.SynonymsChanged.ShouldBe(1);
+        second.SynonymsChanged.ShouldBe(0);
+        second.Unchanged.ShouldBe(1);
+        await using var db = database.CreateDbContext();
+        var p = await db.Products.Include(x => x.Translations).SingleAsync(Token);
+        p.Translations.Single(t => t.Lang == Language.En).Synonyms.ShouldBe(["dairy", "white"]);
+        p.Translations.Single(t => t.Lang == Language.Bg).Synonyms.ShouldBe(["syn"]);
+    }
+
+    [Fact]
+    public async Task Import_Synonyms_DryRun_WritesNothing()
+    {
+        await AddAsync(1, "en:a", [Tr(Language.En, "milk", TranslationStatus.Reviewed)]);
+
+        var s = await ImportAsync(FileOf(SynEntry("en:a", ("en", ["new"]))), dryRun: true);
+
+        s.SynonymsChanged.ShouldBe(1);
+        await using var db = database.CreateDbContext();
+        (await db.ProductTranslations.SingleAsync(Token)).Synonyms.ShouldBe(["syn"]);
+    }
+
+    [Fact]
+    public async Task Import_Synonyms_MissingRow_SkippedWithoutName_CreatedWithName()
+    {
+        await AddAsync(1, "en:a", [Tr(Language.En, "milk", TranslationStatus.Reviewed)]);
+        await AddAsync(2, "en:b", [Tr(Language.En, "bread", TranslationStatus.Reviewed)]);
+        var withName = SynEntry("en:b", ("fi", ["leipä"])) with { Names = new SortedDictionary<string, string> { ["fi"] = "leipa" } };
+
+        await ImportAsync(FileOf(SynEntry("en:a", ("fi", ["maitotuote"])), withName));
+
+        await using var db = database.CreateDbContext();
+        var products = await db.Products.Include(x => x.Translations).ToListAsync(Token);
+        products.Single(p => p.ExternalId == "en:a").Translations.Count.ShouldBe(1);
+        var fi = products.Single(p => p.ExternalId == "en:b").Translations.Single(t => t.Lang == Language.Fi);
+        fi.Name.ShouldBe("leipa");
+        fi.Synonyms.ShouldBe(["leipä"]);
+    }
+
+    [Fact]
+    public async Task Export_IncludesSynonymsOfEveryStatus_ThenImportIntoCleanDatabaseRestoresThem()
+    {
+        await AddAsync(1, "en:a", [Tr(Language.En, "milk", TranslationStatus.Draft, "t", ShopHintStatus.Reviewed), Tr(Language.Bg, "мляко", TranslationStatus.Source)]);
+        var exported = await ExportAsync();
+        exported.Products.Single().Synonyms!.Keys.ShouldBe(["bg", "en"]);
+
+        await database.ResetAsync();
+        await AddAsync(1, "en:a", [Tr(Language.En, "milk", TranslationStatus.Draft), Tr(Language.Bg, "мляко", TranslationStatus.Source)]);
+        await using (var edit = database.CreateDbContext())
+        {
+            foreach (var t in await edit.ProductTranslations.ToListAsync(Token))
+            {
+                t.Synonyms = [];
+            }
+
+            await edit.SaveChangesAsync(Token);
+        }
+
+        await ImportAsync(ShopHintTransfer.Deserialize(ShopHintTransfer.Serialize(exported)));
+
+        await using var db = database.CreateDbContext();
+        (await db.ProductTranslations.ToListAsync(Token)).ShouldAllBe(t => t.Synonyms.Count == 1 && t.Synonyms[0] == "syn");
+    }
+
     [Fact]
     public async Task ExportImportIntoCleanDatabase_ThenExport_GivesSameContent()
     {

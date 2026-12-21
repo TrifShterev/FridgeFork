@@ -38,7 +38,7 @@ internal static class ShopHintTransferRunner
                 p.ExternalId,
                 p.TypicalPack,
                 p.TypicalPackStatus,
-                Translations = p.Translations.Select(t => new ShopHintSourceTranslation(t.Lang, t.Name, t.Status, t.ShopSearchTerm, t.ShopSearchTermStatus)).ToList(),
+                Translations = p.Translations.Select(t => new ShopHintSourceTranslation(t.Lang, t.Name, t.Status, t.ShopSearchTerm, t.ShopSearchTermStatus, t.Synonyms)).ToList(),
             })
             .ToListAsync(ct);
 
@@ -74,6 +74,7 @@ internal static class ShopHintTransferRunner
                 summary.NamesChanged += result.Names;
                 summary.TermsSet += result.Terms;
                 summary.PacksSet += result.Packs;
+                summary.SynonymsChanged += result.Synonyms;
                 if (!result.Changed)
                 {
                     summary.Unchanged++;

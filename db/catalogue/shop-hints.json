@@ -1,12 +1,12 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T18:45:02.0408804Z",
-    "note": "Reviewed shop hints. A product is included when it has a Reviewed term or Reviewed pack, or an admin edited its names (audit action products.names-updated). For included products every name with status Reviewed or Source is exported; terms and packs only when Reviewed (Draft is never exported). Keyed by Product.ExternalId.",
+    "exportedAtUtc": "2026-12-21T20:31:43.8769497Z",
+    "note": "Reviewed shop hints. A product is included when it has a Reviewed term or Reviewed pack, or an admin edited its names (audit action products.names-updated). For included products every name with status Reviewed or Source is exported; terms and packs only when Reviewed (Draft is never exported). Synonyms are exported per language when non-empty and imported as the exact list. Keyed by Product.ExternalId.",
     "counts": {
-      "products": 515,
-      "names": 1545,
-      "terms": 1516,
+      "products": 606,
+      "names": 1818,
+      "terms": 1712,
       "packs": 412
     }
   },
@@ -43,6 +43,14 @@
       "pack": {
         "amount": 1000,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "пшенично брашно"
+        ],
+        "fi": [
+          "puolikarkeat vehnäjauhot"
+        ]
       }
     },
     {
@@ -63,6 +71,66 @@
       }
     },
     {
+      "externalId": "en:apple juice concentrate",
+      "names": {
+        "bg": "концентрат от ябълков сок",
+        "en": "apple juice concentrate",
+        "fi": "omenamehukonsentraatti"
+      },
+      "terms": {
+        "bg": "концентрат от ябълков сок",
+        "en": "apple juice concentrate",
+        "fi": "omenamehukonsentraatti"
+      }
+    },
+    {
+      "externalId": "en:apple juice or apple cider",
+      "names": {
+        "bg": "ябълков сок или ябълков сайдер",
+        "en": "apple juice or apple cider",
+        "fi": "omenamehu tai omenasiideri"
+      },
+      "terms": {
+        "bg": "ябълков сок",
+        "en": "apple juice",
+        "fi": "omenamehu"
+      }
+    },
+    {
+      "externalId": "en:arugula, lemon zest, lemon juice, and black pepper",
+      "names": {
+        "bg": "рукола, лимонова кора, лимонов сок и черен пипер",
+        "en": "arugula, lemon zest, lemon juice, and black pepper",
+        "fi": "rucola, sitruunankuori, sitruunamehu ja mustapippuri"
+      },
+      "terms": {
+        "bg": "рукола",
+        "en": "arugul",
+        "fi": "rucola"
+      }
+    },
+    {
+      "externalId": "en:avo smash",
+      "names": {
+        "bg": "смачано авокадо",
+        "en": "avocado smashed",
+        "fi": "avokadotahna"
+      }
+    },
+    {
+      "externalId": "en:barberry",
+      "names": {
+        "bg": "берберис(кисел трън)",
+        "en": "barberry",
+        "fi": "happomarja"
+      },
+      "terms": {
+        "bg": "берберис(кисел трън)",
+        "en": "barberry",
+        "fi": "happomarja"
+      }
+    },
+    {
       "externalId": "en:beet",
       "names": {
         "bg": "червено цвекло",
@@ -73,6 +141,11 @@
         "bg": "червено цвекло",
         "en": "beetroot",
         "fi": "punajuuri"
+      },
+      "synonyms": {
+        "bg": [
+          "цвекло"
+        ]
       }
     },
     {
@@ -90,6 +163,11 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "шоколад"
+        ]
       }
     },
     {
@@ -107,6 +185,42 @@
       "pack": {
         "amount": 50,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "черен пипер"
+        ]
+      }
+    },
+    {
+      "externalId": "en:bocconcini",
+      "names": {
+        "bg": "бокончини - мини моцарела",
+        "en": "bocconcini - Minimozzarella",
+        "fi": "bocconcini- Minimozzarella"
+      },
+      "terms": {
+        "bg": "мини моцарела",
+        "en": "Mini mozzarella",
+        "fi": "Minimozzarella"
+      },
+      "synonyms": {
+        "bg": [
+          "моцарела бокончини"
+        ]
+      }
+    },
+    {
+      "externalId": "en:boquerones",
+      "names": {
+        "bg": "Бокеронес (маринована в оцет и зехтин прясна хамсия / аншоа)",
+        "en": "Boquerones (Spanish white anchovies marinated in vinegar and olive oil)",
+        "fi": "Boquerones / Etikkamarinoidut sardellit (tai marinoidut anjovikset)"
+      },
+      "synonyms": {
+        "bg": [
+          "анчови"
+        ]
       }
     },
     {
@@ -124,6 +238,32 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:bugles",
+      "names": {
+        "bg": "Бюгълс / Царевични фунийки",
+        "en": "Bugles (cone-shaped corn snacks)",
+        "fi": "Bugles / Maissitorvet / Maissisnacksit"
+      },
+      "terms": {
+        "bg": "Bugles",
+        "en": "Bugles",
+        "fi": "Bugles"
+      },
+      "synonyms": {
+        "bg": [
+          "bugles"
+        ]
+      }
+    },
+    {
+      "externalId": "en:bulb baster",
+      "names": {
+        "bg": "Кухненска пипета (за поливане на печено месо със сос / мазнина)",
+        "en": "bulb baster",
+        "fi": "Paistopipetti"
       }
     },
     {
@@ -154,6 +294,11 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "bg": [
+          "канола олио"
+        ]
       }
     },
     {
@@ -205,6 +350,11 @@
       "pack": {
         "amount": 700,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "пилешко бедро"
+        ]
       }
     },
     {
@@ -218,6 +368,11 @@
         "bg": "чили",
         "en": "chile",
         "fi": "chili"
+      },
+      "synonyms": {
+        "bg": [
+          "люта чушка"
+        ]
       }
     },
     {
@@ -299,6 +454,27 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "bg": [
+          "содова вода"
+        ],
+        "fi": [
+          "club soda"
+        ]
+      }
+    },
+    {
+      "externalId": "en:coarse white sanding sugar and edible glitter",
+      "names": {
+        "bg": "едра бяла захар и ядлив брокат",
+        "en": "coarse white sanding sugar and edible glitter",
+        "fi": "valkoinen koristesokeri ja syötävä kimalle"
+      },
+      "terms": {
+        "bg": "ядлив брокат",
+        "en": "edible glitte",
+        "fi": "syötävä kimalle"
       }
     },
     {
@@ -440,6 +616,11 @@
       "pack": {
         "amount": 50,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "винна мая"
+        ]
       }
     },
     {
@@ -537,6 +718,37 @@
       }
     },
     {
+      "externalId": "en:edible glitter",
+      "names": {
+        "bg": "ядлив брокат",
+        "en": "edible glitter",
+        "fi": "syötävä kimalle"
+      },
+      "terms": {
+        "bg": "ядлив брокат",
+        "en": "edible glitte",
+        "fi": "syötävä kimalle"
+      },
+      "synonyms": {
+        "bg": [
+          "ядлива бляскар"
+        ]
+      }
+    },
+    {
+      "externalId": "en:edible glitter and nonpareils",
+      "names": {
+        "bg": "ядлив брокат и захарни перлички / шарени пръчици",
+        "en": "edible glitter and nonpareils",
+        "fi": "syötävä glitter (syötävä kimalle) ja nonparellit"
+      },
+      "terms": {
+        "bg": "ядлив брокат",
+        "en": "edible glitte",
+        "fi": "syötävä kimalle"
+      }
+    },
+    {
       "externalId": "en:eggplant",
       "names": {
         "bg": "патладжан",
@@ -580,6 +792,30 @@
       }
     },
     {
+      "externalId": "en:fiddlehead fern stems",
+      "names": {
+        "bg": "папратови филизи (завити връхчета на папрат)",
+        "en": "fiddlehead fern stems",
+        "fi": "Saniaisen nuoret versot (kotkansiiven versot)"
+      }
+    },
+    {
+      "externalId": "en:fingerroot",
+      "names": {
+        "bg": "китайски джинджифил",
+        "en": "fingerroot",
+        "fi": "sormijuuri"
+      },
+      "synonyms": {
+        "bg": [
+          "пръстовиден корен"
+        ],
+        "fi": [
+          "fingerroot"
+        ]
+      }
+    },
+    {
       "externalId": "en:flat-leaf parsley",
       "names": {
         "bg": "магданоз с плоски листа",
@@ -611,6 +847,19 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "сирене фонтина"
+        ]
+      }
+    },
+    {
+      "externalId": "en:french buttercream",
+      "names": {
+        "bg": "френски маслен крем",
+        "en": "french buttercream",
+        "fi": "ranskalainen voikreemi"
       }
     },
     {
@@ -641,6 +890,19 @@
       "pack": {
         "amount": 500,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "fi": [
+          "viinirypäleen siemenöljy"
+        ]
+      }
+    },
+    {
+      "externalId": "en:grater",
+      "names": {
+        "bg": "ренде",
+        "en": "grater",
+        "fi": "raastin"
       }
     },
     {
@@ -675,6 +937,11 @@
       "pack": {
         "amount": 40,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "kanelijauhe"
+        ]
       }
     },
     {
@@ -695,6 +962,24 @@
       }
     },
     {
+      "externalId": "en:ham hock",
+      "names": {
+        "bg": "свински джолан",
+        "en": "ham hock",
+        "fi": "porsaan potka"
+      },
+      "terms": {
+        "bg": "свински джолан",
+        "en": "ham hock",
+        "fi": "porsaan potka"
+      },
+      "synonyms": {
+        "fi": [
+          "kinkkonippa"
+        ]
+      }
+    },
+    {
       "externalId": "en:heavy cream",
       "names": {
         "bg": "гъста сметана",
@@ -709,6 +994,11 @@
       "pack": {
         "amount": 200,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "fi": [
+          "paksu kerma"
+        ]
       }
     },
     {
@@ -726,6 +1016,19 @@
       "pack": {
         "amount": 250,
         "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:honey and lemon juice",
+      "names": {
+        "bg": "мед и лимонов сок",
+        "en": "honey and lemon juice",
+        "fi": "hunaja ja sitruunamehu"
+      },
+      "terms": {
+        "bg": "мед и лимонов сок",
+        "en": "honey and lemon juice",
+        "fi": "hunaja ja sitruunamehu"
       }
     },
     {
@@ -793,6 +1096,106 @@
       }
     },
     {
+      "externalId": "en:key lime or lemon juice",
+      "names": {
+        "bg": "сок от кей лайм или лимон",
+        "en": "key lime or lemon juice",
+        "fi": "key lime- tai sitruunamehu"
+      },
+      "terms": {
+        "bg": "лимон",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      }
+    },
+    {
+      "externalId": "en:kitchen torch",
+      "names": {
+        "bg": "кухненски горелка",
+        "en": "Culinary torch",
+        "fi": "Kaasupoltin"
+      }
+    },
+    {
+      "externalId": "en:kümmel",
+      "names": {
+        "bg": "Ким",
+        "en": "Caraway",
+        "fi": "kummina"
+      }
+    },
+    {
+      "externalId": "en:lemon balm",
+      "names": {
+        "bg": "Маточина",
+        "en": "lemon balm",
+        "fi": "sitruunamelissa"
+      },
+      "terms": {
+        "bg": "Маточина",
+        "en": "lemon balm",
+        "fi": "sitruunamelissa"
+      }
+    },
+    {
+      "externalId": "en:lemon juice or white wine vinegar",
+      "names": {
+        "bg": "лимонов сок или бял винен оцет",
+        "en": "lemon juice or white wine vinegar",
+        "fi": "sitruunamehu tai valkoviinietikka"
+      },
+      "terms": {
+        "bg": "лимонов сок",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      }
+    },
+    {
+      "externalId": "en:lemon juice, lime juice, or white wine vinegar",
+      "names": {
+        "bg": "лимонов сок, сок от лайм или бял винен оцет",
+        "en": "lemon juice, lime juice, or white wine vinegar",
+        "fi": "sitruunamehu, limen mehu tai valkoviinietikka"
+      },
+      "terms": {
+        "bg": "лимонов сок",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      }
+    },
+    {
+      "externalId": "en:lemon verbena",
+      "names": {
+        "bg": "Лимонова върбинка (Алойзия)",
+        "en": "lemon verbena",
+        "fi": "Sitruunaverbena (Sitruuna-aloisia)"
+      },
+      "terms": {
+        "bg": "Лимонова върбинка",
+        "en": "lemon verbena",
+        "fi": "Sitruunaverbena"
+      }
+    },
+    {
+      "externalId": "en:lemon verbena leaf",
+      "names": {
+        "bg": "лист от лимонова върбинка",
+        "en": "lemon verbena leaf",
+        "fi": "Sitruunaverbena  lehti"
+      },
+      "terms": {
+        "fi": "Sitruunaverbena"
+      }
+    },
+    {
+      "externalId": "en:lemon verbena syrup",
+      "names": {
+        "bg": "сироп от лимонова върбинка",
+        "en": "lemon verbena syrup",
+        "fi": "Sitruunaverbena siirappi"
+      }
+    },
+    {
       "externalId": "en:light brown sugar",
       "names": {
         "bg": "светлокафява захар",
@@ -807,6 +1210,61 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:lime or lemon juice",
+      "names": {
+        "bg": "сок от лайм или лимон",
+        "en": "lime or lemon juice",
+        "fi": "lime- tai sitruunamehu"
+      },
+      "terms": {
+        "bg": "сок от лайм",
+        "en": "lemon juice",
+        "fi": "sitruunamehu"
+      }
+    },
+    {
+      "externalId": "en:lovage leaf",
+      "names": {
+        "bg": "лист от дивесил",
+        "en": "lovage leaf",
+        "fi": "Lipstikka lehti"
+      },
+      "terms": {
+        "bg": "дивесил",
+        "en": "lovage leaf",
+        "fi": "Lipstikka lehti"
+      }
+    },
+    {
+      "externalId": "en:lye",
+      "names": {
+        "bg": "хранителна луга",
+        "en": "lye",
+        "fi": "lipeä"
+      }
+    },
+    {
+      "externalId": "en:meyer lemon juice",
+      "names": {
+        "bg": "сок от мейер лимон",
+        "en": "meyer lemon juice",
+        "fi": "meyer-sitruunamehu"
+      },
+      "terms": {
+        "bg": "сок от мейер лимон",
+        "en": "meyer lemon juice",
+        "fi": "meyer-sitruunamehu"
+      }
+    },
+    {
+      "externalId": "en:mixed hardy greens",
+      "names": {
+        "bg": "микс от издръжливи листни зеленчуци",
+        "en": "mixed hardy greens",
+        "fi": "vahvat lehtivihannekset"
       }
     },
     {
@@ -875,6 +1333,11 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "bg": [
+          "олио"
+        ]
       }
     },
     {
@@ -891,6 +1354,45 @@
         "bg": "маслина, кисела краставица, люти чушки или мариновано сърце от артишок",
         "en": "olive, pickle, peperoncini, or marinated artichoke heart",
         "fi": "oliivi, suolakurkku, peperoncini tai marinoitu artisokkien sydän"
+      }
+    },
+    {
+      "externalId": "en:orecchiette",
+      "names": {
+        "bg": "орекиете",
+        "en": "orecchiette",
+        "fi": "orecchiette-pasta"
+      },
+      "terms": {
+        "bg": "орекиете",
+        "en": "orecchiette",
+        "fi": "orecchiette"
+      }
+    },
+    {
+      "externalId": "en:orecchiette or short pasta",
+      "names": {
+        "bg": "орекиете или кратка паста",
+        "en": "orecchiette or short pasta",
+        "fi": "orecchiette tai lyhyt pasta"
+      },
+      "terms": {
+        "bg": "орекиете",
+        "en": "orecchiette",
+        "fi": "orecchiette"
+      }
+    },
+    {
+      "externalId": "en:orecchiette pasta",
+      "names": {
+        "bg": "паста орекиете",
+        "en": "orecchiette pasta",
+        "fi": "orecchiette-pasta"
+      },
+      "terms": {
+        "bg": "орекиете",
+        "en": "orecchiette",
+        "fi": "orecchiette"
       }
     },
     {
@@ -953,6 +1455,58 @@
       }
     },
     {
+      "externalId": "en:passionfruit curd",
+      "names": {
+        "bg": "крем от маракуя",
+        "en": "passionfruit curd",
+        "fi": "passionhedelmäcurd"
+      },
+      "terms": {
+        "bg": "маракуя",
+        "en": "passionfruit",
+        "fi": "passionhedelmän"
+      }
+    },
+    {
+      "externalId": "en:passionfruit nectar",
+      "names": {
+        "bg": "нектар от маракуя",
+        "en": "passionfruit nectar",
+        "fi": "passionhedelmänektari"
+      },
+      "terms": {
+        "bg": "маракуя",
+        "en": "passionfruit",
+        "fi": "passionhedelmä"
+      }
+    },
+    {
+      "externalId": "en:passionfruit pulp",
+      "names": {
+        "bg": "маракуя",
+        "en": "passionfruit pulp",
+        "fi": "passionhedelmän hedelmäliha"
+      },
+      "terms": {
+        "bg": "маракуя",
+        "en": "passionfruit",
+        "fi": "passionhedelmä"
+      }
+    },
+    {
+      "externalId": "en:pastourma",
+      "names": {
+        "bg": "пастърма",
+        "en": "Pastirma / Basturma / Pastourma (air-dried, spiced cured beef)",
+        "fi": "Pastourma / Basturma (maustettu ja ilmakuivattu naudanliha)"
+      },
+      "terms": {
+        "bg": "пастърма",
+        "en": "Pastourma",
+        "fi": "Pastourma"
+      }
+    },
+    {
       "externalId": "en:peanut oil",
       "names": {
         "bg": "фъстъчено масло",
@@ -967,6 +1521,19 @@
       "pack": {
         "amount": 350,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "en:pear juice",
+      "names": {
+        "bg": "крушов сок",
+        "en": "pear juice",
+        "fi": "päärynämehu"
+      },
+      "terms": {
+        "bg": "крушов сок",
+        "en": "pear juice",
+        "fi": "päärynämehu"
       }
     },
     {
@@ -1003,6 +1570,32 @@
       }
     },
     {
+      "externalId": "en:plum and pluot",
+      "names": {
+        "bg": "слива и плъмкот",
+        "en": "plum and pluot",
+        "fi": "luumu ja pluotti(luumuaprikoosi)"
+      },
+      "terms": {
+        "bg": "слива",
+        "en": "plum",
+        "fi": "luumu"
+      }
+    },
+    {
+      "externalId": "en:plum or pluot",
+      "names": {
+        "bg": "слива или плъмкот",
+        "en": "plum or pluot",
+        "fi": "luumu tai pluotti(luumuaprikoosi)"
+      },
+      "terms": {
+        "bg": "слива",
+        "en": "plum",
+        "fi": "luumu"
+      }
+    },
+    {
       "externalId": "en:plum tomato",
       "names": {
         "bg": "яйцевиден домат",
@@ -1013,6 +1606,24 @@
         "bg": "яйцевиден домат",
         "en": "plum tomato",
         "fi": "luumutomaatti"
+      },
+      "synonyms": {
+        "bg": [
+          "домат тип рома"
+        ]
+      }
+    },
+    {
+      "externalId": "en:pluot",
+      "names": {
+        "bg": "плъмкот",
+        "en": "pluot",
+        "fi": "pluotti(luumuaprikoosi)"
+      },
+      "terms": {
+        "bg": "плъмкот",
+        "en": "pluot",
+        "fi": "luumuaprikoosi"
       }
     },
     {
@@ -1029,6 +1640,42 @@
       }
     },
     {
+      "externalId": "en:pomegranate aril",
+      "names": {
+        "bg": "зърна от нар",
+        "en": "pomegranate aril",
+        "fi": "granaattiomenan siemen"
+      },
+      "terms": {
+        "bg": "нар",
+        "en": "pomegranate",
+        "fi": "granaattiomena"
+      },
+      "synonyms": {
+        "bg": [
+          "семе от гранат"
+        ]
+      }
+    },
+    {
+      "externalId": "en:pomegranate arils",
+      "names": {
+        "bg": "зърна от нар",
+        "en": "pomegranate arils",
+        "fi": "granaattiomenan siemenet"
+      },
+      "terms": {
+        "bg": "нар",
+        "en": "pomegranate",
+        "fi": "granaattiomena"
+      },
+      "synonyms": {
+        "bg": [
+          "семена от гранат"
+        ]
+      }
+    },
+    {
       "externalId": "en:pomegranate-cumin dressing",
       "names": {
         "bg": "дресинг от нар и кимион",
@@ -1037,11 +1684,50 @@
       }
     },
     {
+      "externalId": "en:puff pastry sheet",
+      "names": {
+        "bg": "лист бутер тесто",
+        "en": "puff pastry sheet",
+        "fi": "lehtitaikinalevy"
+      },
+      "terms": {
+        "bg": "бутер тесто",
+        "en": "puff pastry sheet",
+        "fi": "lehtitaikinalevy"
+      }
+    },
+    {
+      "externalId": "en:puff pastry sheets",
+      "names": {
+        "bg": "листове бутер тесто",
+        "en": "puff pastry sheets",
+        "fi": "lehtitaikinalevy"
+      },
+      "terms": {
+        "bg": "бутер тесто",
+        "en": "puff pastry sheets",
+        "fi": "lehtitaikinalevy"
+      }
+    },
+    {
       "externalId": "en:radish, peperoncini, and lemon",
       "names": {
         "bg": "репички, люти чушки и лимон",
         "en": "radish, peperoncini, and lemon",
         "fi": "retiisi, peperoncini ja sitruuna"
+      }
+    },
+    {
+      "externalId": "en:raspberry-and-apple juice",
+      "names": {
+        "bg": "сок от малини и ябълки",
+        "en": "raspberry-and-apple juice",
+        "fi": "vadelma-omenamehu"
+      },
+      "terms": {
+        "bg": "сок от малини и ябълки",
+        "en": "raspberry-and-apple juice",
+        "fi": "vadelma-omenamehu"
       }
     },
     {
@@ -1055,6 +1741,11 @@
         "bg": "червено чили",
         "en": "red chile",
         "fi": "punainen chili"
+      },
+      "synonyms": {
+        "bg": [
+          "червена люта чушка"
+        ]
       }
     },
     {
@@ -1072,6 +1763,15 @@
       "pack": {
         "amount": 15,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "сушен лют пипер"
+        ],
+        "fi": [
+          "chilirouhe",
+          "punainen chilipaperi"
+        ]
       }
     },
     {
@@ -1123,6 +1823,11 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "рикота"
+        ]
       }
     },
     {
@@ -1196,6 +1901,14 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      },
+      "synonyms": {
+        "bg": [
+          "празел"
+        ],
+        "fi": [
+          "scallion"
+        ]
       }
     },
     {
@@ -1209,6 +1922,11 @@
         "bg": "ципура",
         "en": "gilthead bream",
         "fi": "kultabassi"
+      },
+      "synonyms": {
+        "fi": [
+          "meribream"
+        ]
       }
     },
     {
@@ -1242,6 +1960,27 @@
       }
     },
     {
+      "externalId": "en:shot glass",
+      "names": {
+        "bg": "шот чаша",
+        "en": "shot glass",
+        "fi": "shot-lasi"
+      }
+    },
+    {
+      "externalId": "en:smoked ham hock",
+      "names": {
+        "bg": "пушен свински джолан",
+        "en": "smoked ham hock",
+        "fi": "savustettu porsaan potka"
+      },
+      "terms": {
+        "bg": "джолан",
+        "en": "hock",
+        "fi": "potka"
+      }
+    },
+    {
       "externalId": "en:sweetened condensed milk",
       "names": {
         "bg": "Кондензирано мляко",
@@ -1256,6 +1995,11 @@
       "pack": {
         "amount": 397,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "сгъстено мляко"
+        ]
       }
     },
     {
@@ -1302,6 +2046,43 @@
       }
     },
     {
+      "externalId": "en:toothpick",
+      "names": {
+        "bg": "клечка за зъби",
+        "en": "toothpick",
+        "fi": "hammastikku"
+      },
+      "terms": {
+        "bg": "клечка за зъби",
+        "en": "toothpicks",
+        "fi": "hammastikku"
+      }
+    },
+    {
+      "externalId": "en:toothpick and straw",
+      "names": {
+        "bg": "клечка за зъби и сламка",
+        "en": "toothpick and straw",
+        "fi": "hammastikku ja pilli"
+      },
+      "terms": {
+        "en": "toothpicks"
+      }
+    },
+    {
+      "externalId": "en:toothpicks",
+      "names": {
+        "bg": "клечки за зъби",
+        "en": "toothpicks",
+        "fi": "hammastikkut"
+      },
+      "terms": {
+        "bg": "клечки за зъби",
+        "en": "toothpicks",
+        "fi": "hammastikkut"
+      }
+    },
+    {
       "externalId": "en:turbot",
       "names": {
         "bg": "ципура",
@@ -1329,6 +2110,27 @@
       "pack": {
         "amount": 500,
         "unit": "Millilitre"
+      }
+    },
+    {
+      "externalId": "en:veal rack",
+      "names": {
+        "bg": "телешки котлети на кокал",
+        "en": "veal rack",
+        "fi": "vasikan kyljys"
+      },
+      "synonyms": {
+        "bg": [
+          "телешки ребра"
+        ]
+      }
+    },
+    {
+      "externalId": "en:vegetable crudité",
+      "names": {
+        "bg": "пръчици от пресни зеленчуци",
+        "en": "vegetable crudité",
+        "fi": "Vihannestikut / Crudité-kasvikset (dipattavat raa'at kasvikset)"
       }
     },
     {
@@ -1362,6 +2164,41 @@
       }
     },
     {
+      "externalId": "en:vietnamese mint",
+      "names": {
+        "bg": "виетнамска мента",
+        "en": "vietnamese mint",
+        "fi": "vietnamilainen minttu"
+      },
+      "terms": {
+        "bg": "виетнамска мента",
+        "en": "vietnamese mint",
+        "fi": "vietnamilainen minttu"
+      }
+    },
+    {
+      "externalId": "en:whitefish",
+      "names": {
+        "bg": "бяла риба",
+        "en": "whitefish",
+        "fi": "valkoinen kala(kuha)"
+      },
+      "terms": {
+        "fi": "kuha"
+      }
+    },
+    {
+      "externalId": "en:whitefish fillet",
+      "names": {
+        "bg": "филе от бяла риба",
+        "en": "whitefish fillet",
+        "fi": "valkoisen kalan(kuha) filee"
+      },
+      "terms": {
+        "fi": "kuha"
+      }
+    },
+    {
       "externalId": "en:whole milk",
       "names": {
         "bg": "прясно мляко",
@@ -1376,6 +2213,27 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "bg": [
+          "цяло мляко"
+        ],
+        "fi": [
+          "maito"
+        ]
+      }
+    },
+    {
+      "externalId": "en:whole-wheat orecchiette",
+      "names": {
+        "bg": "пълнозърнести орекиете",
+        "en": "whole-wheat orecchiette",
+        "fi": "täysjyvä-orecchiette"
+      },
+      "terms": {
+        "bg": "орекиете",
+        "en": "orecchiette",
+        "fi": "orecchiette"
       }
     },
     {
@@ -1426,6 +2284,32 @@
       }
     },
     {
+      "externalId": "en:zhoug",
+      "names": {
+        "bg": "жуг (пикантен близкоизточен зелен сос от кориандър, люти чушки, чесън, кардамон и кимион)",
+        "en": "zhoug(spicy Middle Eastern/Yemeni green herb and chili sauce)",
+        "fi": "zhoug(tulinen lähi-idän yrtti-chilikastike)"
+      },
+      "terms": {
+        "bg": "жуг",
+        "en": "zhoug",
+        "fi": "zhoug"
+      }
+    },
+    {
+      "externalId": "en:ñame",
+      "names": {
+        "bg": "Ямс(тропически грудков зеленчук, подобен на сладък картоф)",
+        "en": "Yam",
+        "fi": "Jamssi"
+      },
+      "terms": {
+        "bg": "Ямс",
+        "en": "Yam",
+        "fi": "Jamssi"
+      }
+    },
+    {
       "externalId": "авокадо",
       "names": {
         "bg": "авокадо",
@@ -1466,6 +2350,14 @@
         "bg": "агнешко месо",
         "en": "Lamb meat",
         "fi": "lampaanliha"
+      },
+      "synonyms": {
+        "bg": [
+          "агнешко"
+        ],
+        "en": [
+          "lamb meat"
+        ]
       }
     },
     {
@@ -1500,6 +2392,14 @@
       "pack": {
         "amount": 50,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "апетитка",
+      "names": {
+        "bg": "апетитка",
+        "en": "appetizer",
+        "fi": "kotitekoinen alkupala"
       }
     },
     {
@@ -1615,6 +2515,11 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "ground almonds"
+        ]
       }
     },
     {
@@ -1773,6 +2678,11 @@
       "pack": {
         "amount": 65,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "baby-pinaatti"
+        ]
       }
     },
     {
@@ -1807,6 +2717,11 @@
       "pack": {
         "amount": 100,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "fi": [
+          "valkuainen"
+        ]
       }
     },
     {
@@ -1824,6 +2739,16 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "bg": [
+          "белтък",
+          "яйчен белтък"
+        ],
+        "fi": [
+          "valkuainen",
+          "kananmunan valkuainen"
+        ]
       }
     },
     {
@@ -1841,6 +2766,19 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "бинани",
+      "names": {
+        "bg": "банани",
+        "en": "bananas",
+        "fi": "banaani"
+      },
+      "terms": {
+        "bg": "банани",
+        "en": "bananas",
+        "fi": "banaani"
       }
     },
     {
@@ -1875,6 +2813,14 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "biscuits"
+        ],
+        "fi": [
+          "biscuits"
+        ]
       }
     },
     {
@@ -1994,6 +2940,19 @@
       "pack": {
         "amount": 2000,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "бяло брашно",
+          "пшеничено брашно"
+        ],
+        "en": [
+          "plain flour",
+          "wheat flour"
+        ],
+        "fi": [
+          "valkoinen jauho"
+        ]
       }
     },
     {
@@ -2011,6 +2970,11 @@
       "pack": {
         "amount": 1000,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "whole wheat flour"
+        ]
       }
     },
     {
@@ -2113,6 +3077,20 @@
       "pack": {
         "amount": 100,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "bg": [
+          "зеленчуков бульон",
+          "пилешки бульон"
+        ],
+        "en": [
+          "vegetable broth",
+          "chicken broth"
+        ],
+        "fi": [
+          "kasvisliemi",
+          "kanaliemi"
+        ]
       }
     },
     {
@@ -2394,6 +3372,21 @@
       "pack": {
         "amount": 5,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "vanilla",
+          "ванилин",
+          "ванилова захар"
+        ],
+        "en": [
+          "vanillin",
+          "vanilla sugar"
+        ],
+        "fi": [
+          "vanilliini",
+          "vaniljasokeri"
+        ]
       }
     },
     {
@@ -2411,6 +3404,11 @@
       "pack": {
         "amount": 10,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "fi": [
+          "vaniljauutos"
+        ]
       }
     },
     {
@@ -2560,6 +3558,11 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "ground beef"
+        ]
       }
     },
     {
@@ -2577,6 +3580,19 @@
       "pack": {
         "amount": 1,
         "unit": "Packet"
+      },
+      "synonyms": {
+        "en": [
+          "beef stock"
+        ]
+      }
+    },
+    {
+      "externalId": "горелка",
+      "names": {
+        "bg": "горелка",
+        "en": "Blowtorch",
+        "fi": "Kaasupoltin"
       }
     },
     {
@@ -2675,6 +3691,14 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "пресни гъби"
+        ],
+        "fi": [
+          "tuoreet sienet"
+        ]
       }
     },
     {
@@ -2709,6 +3733,19 @@
       "pack": {
         "amount": 5,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "девисил",
+      "names": {
+        "bg": "девисил",
+        "en": "lovage",
+        "fi": "Lipstikka"
+      },
+      "terms": {
+        "bg": "девисил",
+        "en": "lovage",
+        "fi": "Lipstikka"
       }
     },
     {
@@ -2756,6 +3793,19 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      }
+    },
+    {
+      "externalId": "дивесил",
+      "names": {
+        "bg": "дивесил",
+        "en": "lovage",
+        "fi": "Lipstikka"
+      },
+      "terms": {
+        "bg": "дивесил",
+        "en": "lovage",
+        "fi": "Lipstikka"
       }
     },
     {
@@ -2888,6 +3938,19 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "bg": [
+          "домат"
+        ]
+      }
+    },
+    {
+      "externalId": "домашна апетитка",
+      "names": {
+        "bg": "домашна апетитка",
+        "en": "Homemade appetizer",
+        "fi": "kotitekoinen alkupala"
       }
     },
     {
@@ -2905,6 +3968,11 @@
       "pack": {
         "amount": 10,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "katroska"
+        ]
       }
     },
     {
@@ -2922,6 +3990,11 @@
       "pack": {
         "amount": 20,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "gelatin"
+        ]
       }
     },
     {
@@ -2939,6 +4012,11 @@
       "pack": {
         "amount": 15,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "active dry yeast"
+        ]
       }
     },
     {
@@ -2952,6 +4030,11 @@
         "bg": "жълтък от яйца",
         "en": "egg yolk",
         "fi": "keltuainen"
+      },
+      "synonyms": {
+        "fi": [
+          "keltuainen"
+        ]
       }
     },
     {
@@ -2965,6 +4048,12 @@
         "bg": "жълтъци",
         "en": "egg yolk",
         "fi": "keltuainen"
+      },
+      "synonyms": {
+        "bg": [
+          "жълтък",
+          "яйчен жълтък"
+        ]
       }
     },
     {
@@ -2999,6 +4088,14 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "french bean"
+        ],
+        "fi": [
+          "vihreät pavut"
+        ]
       }
     },
     {
@@ -3033,6 +4130,19 @@
       "pack": {
         "amount": 1000,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "бяла захар",
+          "кристална захар"
+        ],
+        "en": [
+          "white sugar",
+          "caster sugar"
+        ],
+        "fi": [
+          "valkoinen sokeri"
+        ]
       }
     },
     {
@@ -3050,6 +4160,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "ruskea sokeri"
+        ]
       }
     },
     {
@@ -3084,6 +4199,11 @@
       "pack": {
         "amount": 500,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "en": [
+          "simple syrup"
+        ]
       }
     },
     {
@@ -3131,6 +4251,17 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      },
+      "synonyms": {
+        "bg": [
+          "пресен лук"
+        ],
+        "en": [
+          "green onion"
+        ],
+        "fi": [
+          "prees-sipuli"
+        ]
       }
     },
     {
@@ -3144,6 +4275,11 @@
         "bg": "зелен фасул",
         "en": "green bean",
         "fi": "vihreät pavut"
+      },
+      "synonyms": {
+        "fi": [
+          "kesäpapu"
+        ]
       }
     },
     {
@@ -3157,6 +4293,11 @@
         "bg": "зелен чушка",
         "en": "green bell pepper",
         "fi": "vihreä paprika"
+      },
+      "synonyms": {
+        "fi": [
+          "paprika"
+        ]
       }
     },
     {
@@ -3174,6 +4315,11 @@
       "pack": {
         "amount": 1,
         "unit": "Head"
+      },
+      "synonyms": {
+        "en": [
+          "lettuce"
+        ]
       }
     },
     {
@@ -3204,6 +4350,14 @@
         "bg": "зелени чушки",
         "en": "green peppers",
         "fi": "vihreä paprika"
+      },
+      "synonyms": {
+        "bg": [
+          "зелена чушка"
+        ],
+        "fi": [
+          "vihreä paprika"
+        ]
       }
     },
     {
@@ -3238,6 +4392,11 @@
       "pack": {
         "amount": 500,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "bg": [
+          "маслиново масло"
+        ]
       }
     },
     {
@@ -3255,6 +4414,11 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "vaaleat rusinat"
+        ]
       }
     },
     {
@@ -3302,6 +4466,14 @@
       "pack": {
         "amount": 25,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "индрише",
+      "names": {
+        "bg": "индрише",
+        "en": "geranium",
+        "fi": "ruusupelargoni"
       }
     },
     {
@@ -3400,6 +4572,11 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "kaakaojauhe"
+        ]
       }
     },
     {
@@ -3417,6 +4594,25 @@
       "pack": {
         "amount": 100,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "cocoa",
+          "какао на прах"
+        ]
+      }
+    },
+    {
+      "externalId": "калоферче",
+      "names": {
+        "bg": "калоферче",
+        "en": "Costmary",
+        "fi": "Palsamipietaryrtti"
+      },
+      "terms": {
+        "bg": "калоферче",
+        "en": "Costmary",
+        "fi": "Palsamipietaryrtti"
       }
     },
     {
@@ -3522,6 +4718,14 @@
       }
     },
     {
+      "externalId": "картофени ноазети",
+      "names": {
+        "bg": "Картофени ноазети / Картофени топчета",
+        "en": "potato noisettes",
+        "fi": "Perunapallot (Perunakroketit)"
+      }
+    },
+    {
       "externalId": "картофи",
       "names": {
         "bg": "картофи",
@@ -3532,6 +4736,11 @@
         "bg": "картофи",
         "en": "potato",
         "fi": "peruna"
+      },
+      "synonyms": {
+        "bg": [
+          "картоф"
+        ]
       }
     },
     {
@@ -3583,6 +4792,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "ruskea sokeri"
+        ]
       }
     },
     {
@@ -3600,6 +4814,17 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "настърган кашкавал"
+        ],
+        "en": [
+          "grated kashkaval"
+        ],
+        "fi": [
+          "raastettu kashkaval-juusto"
+        ]
       }
     },
     {
@@ -3617,6 +4842,22 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "квас",
+      "names": {
+        "bg": "квас",
+        "en": "Sourdough starter",
+        "fi": "hapanjuuri"
+      }
+    },
+    {
+      "externalId": "квас от лимец",
+      "names": {
+        "bg": "квас от лимец",
+        "en": "spelt sourdough starter",
+        "fi": "emmer-hapanjuuri"
       }
     },
     {
@@ -3651,6 +4892,11 @@
       "pack": {
         "amount": 100,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "kale"
+        ]
       }
     },
     {
@@ -3762,6 +5008,11 @@
       "pack": {
         "amount": 720,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "gherkins"
+        ]
       }
     },
     {
@@ -3796,6 +5047,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "Bulgarian yoghurt"
+        ]
       }
     },
     {
@@ -3813,6 +5069,11 @@
       "pack": {
         "amount": 1,
         "unit": "Head"
+      },
+      "synonyms": {
+        "en": [
+          "Napa cabbage"
+        ]
       }
     },
     {
@@ -3911,6 +5172,11 @@
       "pack": {
         "amount": 100,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "coconut shreds"
+        ]
       }
     },
     {
@@ -3928,6 +5194,11 @@
       "pack": {
         "amount": 500,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "fi": [
+          "kookosvoi"
+        ]
       }
     },
     {
@@ -3945,6 +5216,11 @@
       "pack": {
         "amount": 300,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "sausage"
+        ]
       }
     },
     {
@@ -4022,6 +5298,17 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      },
+      "synonyms": {
+        "bg": [
+          "пресен копър"
+        ],
+        "en": [
+          "fresh dill"
+        ],
+        "fi": [
+          "tuore tilli"
+        ]
       }
     },
     {
@@ -4039,6 +5326,11 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "en": [
+          "lemon peel"
+        ]
       }
     },
     {
@@ -4052,6 +5344,11 @@
         "bg": "кора от лайм",
         "en": "lime zest",
         "fi": "lime"
+      },
+      "synonyms": {
+        "en": [
+          "lime peel"
+        ]
       }
     },
     {
@@ -4069,6 +5366,11 @@
       "pack": {
         "amount": 1,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "en": [
+          "orange peel"
+        ]
       }
     },
     {
@@ -4085,6 +5387,14 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "dough sheets"
+        ],
+        "fi": [
+          "kuoret"
+        ]
       }
     },
     {
@@ -4102,6 +5412,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "phyllo dough"
+        ]
       }
     },
     {
@@ -4119,6 +5434,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "lasagna pasta"
+        ]
       }
     },
     {
@@ -4153,6 +5473,11 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      },
+      "synonyms": {
+        "en": [
+          "cilantro"
+        ]
       }
     },
     {
@@ -4170,6 +5495,11 @@
       "pack": {
         "amount": 1,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "bg": [
+          "краставица"
+        ]
       }
     },
     {
@@ -4254,6 +5584,11 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "frankfurters"
+        ]
       }
     },
     {
@@ -4442,6 +5777,11 @@
       "pack": {
         "amount": 50,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "levurda"
+        ]
       }
     },
     {
@@ -4476,6 +5816,11 @@
       "pack": {
         "amount": 300,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "linseed"
+        ]
       }
     },
     {
@@ -4561,6 +5906,11 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "bg": [
+          "лимон"
+        ]
       }
     },
     {
@@ -4578,6 +5928,14 @@
       "pack": {
         "amount": 200,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "bg": [
+          "сок от лимон"
+        ],
+        "fi": [
+          "sitruunan mehu"
+        ]
       }
     },
     {
@@ -4595,6 +5953,11 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "en": [
+          "lemon peel"
+        ]
       }
     },
     {
@@ -4642,6 +6005,15 @@
         "bg": "лук",
         "en": "onion",
         "fi": "sipuli"
+      },
+      "synonyms": {
+        "bg": [
+          "глава лук",
+          "глави лук",
+          "кромид",
+          "кромид лук",
+          "стар лук"
+        ]
       }
     },
     {
@@ -4705,6 +6077,11 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      },
+      "synonyms": {
+        "en": [
+          "onion grass"
+        ]
       }
     },
     {
@@ -4722,6 +6099,11 @@
       "pack": {
         "amount": 150,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "fi": [
+          "chilikastike"
+        ]
       }
     },
     {
@@ -4756,6 +6138,11 @@
       "pack": {
         "amount": 300,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "pepper paste"
+        ]
       }
     },
     {
@@ -4773,6 +6160,11 @@
       "pack": {
         "amount": 1,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "en": [
+          "chillies"
+        ]
       }
     },
     {
@@ -4807,6 +6199,17 @@
       "pack": {
         "amount": 1,
         "unit": "Bunch"
+      },
+      "synonyms": {
+        "bg": [
+          "пресен магданоз"
+        ],
+        "en": [
+          "fresh parsley"
+        ],
+        "fi": [
+          "tuore persilja"
+        ]
       }
     },
     {
@@ -4824,6 +6227,11 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "lard"
+        ]
       }
     },
     {
@@ -4878,6 +6286,19 @@
       }
     },
     {
+      "externalId": "мака",
+      "names": {
+        "bg": "мака",
+        "en": "Maca",
+        "fi": "maca-juuri"
+      },
+      "terms": {
+        "bg": "maka",
+        "en": "maca",
+        "fi": "maca"
+      }
+    },
+    {
       "externalId": "макарони",
       "names": {
         "bg": "макарони",
@@ -4922,6 +6343,11 @@
         "bg": "манатарки",
         "en": "Cep mushroom",
         "fi": "herkkutatti"
+      },
+      "synonyms": {
+        "en": [
+          "porcini"
+        ]
       }
     },
     {
@@ -4955,6 +6381,19 @@
       }
     },
     {
+      "externalId": "маркови",
+      "names": {
+        "bg": "мoркови",
+        "en": "Carrots",
+        "fi": "porkanat"
+      },
+      "terms": {
+        "bg": "мoркови",
+        "en": "Carrots",
+        "fi": "porkanat"
+      }
+    },
+    {
       "externalId": "марули",
       "names": {
         "bg": "марули",
@@ -4969,6 +6408,11 @@
       "pack": {
         "amount": 1,
         "unit": "Head"
+      },
+      "synonyms": {
+        "en": [
+          "salad leaves"
+        ]
       }
     },
     {
@@ -5084,6 +6528,13 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "butter",
+          "краве масло",
+          "масло краве"
+        ]
       }
     },
     {
@@ -5101,6 +6552,19 @@
       "pack": {
         "amount": 125,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "машерка",
+      "names": {
+        "bg": "мащерка",
+        "en": "Thyme",
+        "fi": "Timjam"
+      },
+      "terms": {
+        "bg": "мащерка",
+        "en": "Thyme",
+        "fi": "Timjam"
       }
     },
     {
@@ -5135,6 +6599,18 @@
       "pack": {
         "amount": 11,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "мая за хляб",
+          "прясна мая",
+          "суха мая"
+        ],
+        "en": [
+          "bread yeast",
+          "fresh yeast",
+          "dry yeast"
+        ]
       }
     },
     {
@@ -5152,6 +6628,14 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "пчелен мед"
+        ],
+        "en": [
+          "bee honey"
+        ]
       }
     },
     {
@@ -5203,6 +6687,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "chicken meat"
+        ]
       }
     },
     {
@@ -5301,6 +6790,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "морков"
+        ]
       }
     },
     {
@@ -5352,6 +6846,11 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "natural chocolate"
+        ]
       }
     },
     {
@@ -5369,6 +6868,11 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "natural starch"
+        ]
       }
     },
     {
@@ -5433,6 +6937,11 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "en": [
+          "rolled oats"
+        ]
       }
     },
     {
@@ -5450,6 +6959,28 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "bg": [
+          "растително масло",
+          "слънчогледово олио"
+        ],
+        "en": [
+          "vegetable oil"
+        ]
+      }
+    },
+    {
+      "externalId": "орекиете",
+      "names": {
+        "bg": "орекиете",
+        "en": "orecchiette",
+        "fi": "orecchiette"
+      },
+      "terms": {
+        "bg": "орекиете",
+        "en": "orecchiette",
+        "fi": "orecchiette"
       }
     },
     {
@@ -5467,6 +6998,30 @@
       "pack": {
         "amount": 100,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "натрошени орехи",
+          "орехови ядки",
+          "смлени орехи"
+        ],
+        "en": [
+          "crushed walnuts",
+          "ground walnuts"
+        ]
+      }
+    },
+    {
+      "externalId": "ореховки",
+      "names": {
+        "bg": "ореховки",
+        "en": "walnut cookies",
+        "fi": "saksanpähkinäpikkuleivät"
+      },
+      "terms": {
+        "bg": "ореховки",
+        "en": "Walnut cookies",
+        "fi": "Saksanpähkinäpikkuleivät"
       }
     },
     {
@@ -5501,6 +7056,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "fi": [
+          "arborio-riisi"
+        ]
       }
     },
     {
@@ -5538,6 +7098,19 @@
       }
     },
     {
+      "externalId": "орикиете",
+      "names": {
+        "bg": "орикиете",
+        "en": "orecchiette",
+        "fi": "orecchiette"
+      },
+      "terms": {
+        "bg": "орикиете",
+        "en": "Orecchiette",
+        "fi": "Orecchiette"
+      }
+    },
+    {
       "externalId": "оцен",
       "names": {
         "bg": "оцет",
@@ -5569,6 +7142,16 @@
       "pack": {
         "amount": 500,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "bg": [
+          "винен оцет",
+          "ябълков оцет"
+        ],
+        "en": [
+          "wine vinegar",
+          "apple cider vinegar"
+        ]
       }
     },
     {
@@ -5586,6 +7169,11 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "bread crumbs"
+        ]
       }
     },
     {
@@ -5653,6 +7241,19 @@
       }
     },
     {
+      "externalId": "патешко магре",
+      "names": {
+        "bg": "Патешки гърди",
+        "en": "Duck breast / Magret de canard",
+        "fi": "Ankan rintafilee"
+      },
+      "terms": {
+        "bg": "Патешки гърди",
+        "en": "Duck breast",
+        "fi": "Ankan rintafilee"
+      }
+    },
+    {
       "externalId": "патладжани",
       "names": {
         "bg": "патладжани",
@@ -5667,6 +7268,11 @@
       "pack": {
         "amount": 1,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "bg": [
+          "патладжан"
+        ]
       }
     },
     {
@@ -5850,6 +7456,17 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "пилешко"
+        ],
+        "en": [
+          "chicken meat"
+        ],
+        "fi": [
+          "kana-liha"
+        ]
       }
     },
     {
@@ -5867,6 +7484,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "chicken breast"
+        ]
       }
     },
     {
@@ -5914,6 +7536,11 @@
       "pack": {
         "amount": 1,
         "unit": "Packet"
+      },
+      "synonyms": {
+        "en": [
+          "pita"
+        ]
       }
     },
     {
@@ -5931,6 +7558,11 @@
       "pack": {
         "amount": 6,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "en": [
+          "pita"
+        ]
       }
     },
     {
@@ -5957,6 +7589,11 @@
         "bg": "подправки",
         "en": "Seasonings",
         "fi": "mausteet"
+      },
+      "synonyms": {
+        "en": [
+          "spices"
+        ]
       }
     },
     {
@@ -5991,6 +7628,17 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "bg": [
+          "портокал"
+        ],
+        "en": [
+          "oranges"
+        ],
+        "fi": [
+          "appelsiini"
+        ]
       }
     },
     {
@@ -6038,6 +7686,11 @@
         "bg": "портокалова кора",
         "en": "Orange zest",
         "fi": "appelsiininkuori"
+      },
+      "synonyms": {
+        "en": [
+          "orange peel"
+        ]
       }
     },
     {
@@ -6055,6 +7708,11 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "en": [
+          "orange zest"
+        ]
       }
     },
     {
@@ -6072,6 +7730,11 @@
       "pack": {
         "amount": 1,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "bg": [
+          "праз"
+        ]
       }
     },
     {
@@ -6170,6 +7833,11 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "en": [
+          "fresh milk"
+        ]
       }
     },
     {
@@ -6187,6 +7855,12 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "bg": [
+          "fresh milk",
+          "мляко"
+        ]
       }
     },
     {
@@ -6204,6 +7878,11 @@
       "pack": {
         "amount": 1,
         "unit": "Packet"
+      },
+      "synonyms": {
+        "fi": [
+          "pudding"
+        ]
       }
     },
     {
@@ -6221,6 +7900,12 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "powdered sugar",
+          "захар пудра"
+        ]
       }
     },
     {
@@ -6268,6 +7953,11 @@
       "pack": {
         "amount": 1000,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "wholemeal flour"
+        ]
       }
     },
     {
@@ -6460,6 +8150,11 @@
       "pack": {
         "amount": 65,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "rocket"
+        ]
       }
     },
     {
@@ -6493,6 +8188,24 @@
       }
     },
     {
+      "externalId": "свинска осмянка",
+      "names": {
+        "bg": "свински джолан",
+        "en": "pork hock",
+        "fi": "porsaan potka"
+      },
+      "terms": {
+        "bg": "свински джолан",
+        "en": "ham hock",
+        "fi": "porsaan potka"
+      },
+      "synonyms": {
+        "en": [
+          "pork knuckle"
+        ]
+      }
+    },
+    {
       "externalId": "свинска плешка",
       "names": {
         "bg": "свинска плешка",
@@ -6503,6 +8216,19 @@
         "bg": "свинска плешка",
         "en": "pork shoulder",
         "fi": "porsaan lapa"
+      }
+    },
+    {
+      "externalId": "свинска рибица",
+      "names": {
+        "bg": "свинска рибица(филе)",
+        "en": "Pork tenderloin",
+        "fi": "Porsaan sisäfilee"
+      },
+      "terms": {
+        "bg": "свинско филе",
+        "en": "Pork tenderloin",
+        "fi": "Porsaan sisäfilee"
       }
     },
     {
@@ -6537,6 +8263,19 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "pork bon fillet"
+        ]
+      }
+    },
+    {
+      "externalId": "свинско було",
+      "names": {
+        "bg": "свинско було",
+        "en": "Pork caul fat",
+        "fi": "Porsaan vatsapaita"
       }
     },
     {
@@ -6554,6 +8293,15 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "свински месо",
+          "свинско"
+        ],
+        "en": [
+          "pork meat"
+        ]
       }
     },
     {
@@ -6605,6 +8353,11 @@
       "pack": {
         "amount": 30,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "mustard seed"
+        ]
       }
     },
     {
@@ -6652,6 +8405,11 @@
       "pack": {
         "amount": 455,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "en": [
+          "sriracha"
+        ]
       }
     },
     {
@@ -6682,6 +8440,16 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "бяло сирене",
+          "краве сирене",
+          "сирене краве"
+        ],
+        "en": [
+          "sirene"
+        ]
       }
     },
     {
@@ -6767,6 +8535,11 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "prawns"
+        ]
       }
     },
     {
@@ -6829,6 +8602,11 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "preserve"
+        ]
       }
     },
     {
@@ -6859,6 +8637,11 @@
         "bg": "сланина",
         "en": "fatback",
         "fi": "silava"
+      },
+      "synonyms": {
+        "en": [
+          "pork fat"
+        ]
       }
     },
     {
@@ -6876,6 +8659,16 @@
       "pack": {
         "amount": 200,
         "unit": "Millilitre"
+      },
+      "synonyms": {
+        "bg": [
+          "готварска сметана",
+          "сметана за готвене",
+          "течна сметана"
+        ],
+        "en": [
+          "cooking cream"
+        ]
       }
     },
     {
@@ -6906,6 +8699,12 @@
       "pack": {
         "amount": 50,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "сода",
+          "сода за хляб"
+        ]
       }
     },
     {
@@ -6940,6 +8739,14 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "soy cheese"
+        ],
+        "fi": [
+          "soijajuusto"
+        ]
       }
     },
     {
@@ -6977,6 +8784,19 @@
       }
     },
     {
+      "externalId": "сок от моркови",
+      "names": {
+        "bg": "сок от моркови",
+        "en": "carrot juice",
+        "fi": "porkkanamehu"
+      },
+      "terms": {
+        "bg": "сок от моркови",
+        "en": "carrot juice",
+        "fi": "porkkanamehu"
+      }
+    },
+    {
       "externalId": "сок от нар",
       "names": {
         "bg": "сок от нар",
@@ -7008,6 +8828,16 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "готварска сол",
+          "морска сол"
+        ],
+        "en": [
+          "table salt",
+          "sea salt"
+        ]
       }
     },
     {
@@ -7127,6 +8957,14 @@
       "pack": {
         "amount": 300,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "sesame paste"
+        ],
+        "fi": [
+          "seesamitaahini"
+        ]
       }
     },
     {
@@ -7161,6 +8999,19 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      }
+    },
+    {
+      "externalId": "сух девесил",
+      "names": {
+        "bg": "сух девесил",
+        "en": "dried lovage",
+        "fi": "kuivattu Lipstikka"
+      },
+      "terms": {
+        "bg": "девесил",
+        "en": "dried lovage",
+        "fi": "kuivattu Lipstikka"
       }
     },
     {
@@ -7229,6 +9080,11 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "beef mince"
+        ]
       }
     },
     {
@@ -7246,6 +9102,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "телешко"
+        ]
       }
     },
     {
@@ -7280,6 +9141,11 @@
       "pack": {
         "amount": 100,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "liquid chocolate"
+        ]
       }
     },
     {
@@ -7331,6 +9197,12 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "bg": [
+          "тиквичи",
+          "тиквичка"
+        ]
       }
     },
     {
@@ -7348,6 +9220,11 @@
       "pack": {
         "amount": 200,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "melted cheese"
+        ]
       }
     },
     {
@@ -7416,6 +9293,11 @@
       "pack": {
         "amount": 250,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "fide"
+        ]
       }
     },
     {
@@ -7569,6 +9451,11 @@
       "pack": {
         "amount": 50,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "bicarbonate of soda"
+        ]
       }
     },
     {
@@ -7616,6 +9503,11 @@
       "pack": {
         "amount": 340,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "corn"
+        ]
       }
     },
     {
@@ -7633,6 +9525,11 @@
       "pack": {
         "amount": 500,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "polenta"
+        ]
       }
     },
     {
@@ -7667,6 +9564,11 @@
       "pack": {
         "amount": 400,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "cornflour"
+        ]
       }
     },
     {
@@ -7693,6 +9595,24 @@
         "bg": "ципура",
         "en": "gilthead bream",
         "fi": "kultabassi"
+      },
+      "synonyms": {
+        "en": [
+          "dorade"
+        ]
+      }
+    },
+    {
+      "externalId": "ципури",
+      "names": {
+        "bg": "ципура",
+        "en": "Sea bream",
+        "fi": "Kultaotsa-ahven/dorada"
+      },
+      "terms": {
+        "bg": "ципура",
+        "en": "Sea bream",
+        "fi": "dorada"
       }
     },
     {
@@ -7757,6 +9677,11 @@
       "pack": {
         "amount": 25,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "bg": [
+          "сладък червен пипер"
+        ]
       }
     },
     {
@@ -7770,6 +9695,11 @@
         "bg": "червена капия",
         "en": "red pepper",
         "fi": "suippopaprika"
+      },
+      "synonyms": {
+        "en": [
+          "kapia pepper"
+        ]
       }
     },
     {
@@ -7834,6 +9764,14 @@
       "pack": {
         "amount": 1,
         "unit": "Kilogram"
+      },
+      "synonyms": {
+        "bg": [
+          "червена чушка"
+        ],
+        "fi": [
+          "punainen paprika"
+        ]
       }
     },
     {
@@ -7903,6 +9841,15 @@
         "bg": "черен пипер",
         "en": "black pepper",
         "fi": "mustapippuri"
+      },
+      "synonyms": {
+        "bg": [
+          "млян черен пипер",
+          "смлян черен пипер"
+        ],
+        "en": [
+          "ground black pepper"
+        ]
       }
     },
     {
@@ -7984,6 +9931,11 @@
       "pack": {
         "amount": 1,
         "unit": "Head"
+      },
+      "synonyms": {
+        "bg": [
+          "скилидки чесън"
+        ]
       }
     },
     {
@@ -8031,6 +9983,11 @@
       "pack": {
         "amount": 300,
         "unit": "Gram"
+      },
+      "synonyms": {
+        "en": [
+          "chia seeds"
+        ]
       }
     },
     {
@@ -8082,6 +10039,11 @@
       "pack": {
         "amount": 1,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "bg": [
+          "чушка"
+        ]
       }
     },
     {
@@ -8124,6 +10086,14 @@
         "bg": "шамфъстъци",
         "en": "pistachios",
         "fi": "pistaasit"
+      },
+      "synonyms": {
+        "en": [
+          "button mushrooms"
+        ],
+        "fi": [
+          "kastanjat"
+        ]
       }
     },
     {
@@ -8141,6 +10111,11 @@
       "pack": {
         "amount": 1,
         "unit": "Litre"
+      },
+      "synonyms": {
+        "en": [
+          "unrefined sunflower oil"
+        ]
       }
     },
     {
@@ -8256,6 +10231,42 @@
         "bg": "ябълки",
         "en": "apple",
         "fi": "omena"
+      },
+      "synonyms": {
+        "bg": [
+          "ябълка"
+        ]
+      }
+    },
+    {
+      "externalId": "ябълков пестил",
+      "names": {
+        "bg": "ябълков пестил",
+        "en": "apple fruit leather",
+        "fi": "omenanauha"
+      },
+      "terms": {
+        "bg": "ябълков пестил",
+        "en": "apple fruit leather",
+        "fi": "omenanauha"
+      },
+      "synonyms": {
+        "en": [
+          "apple fruit leather"
+        ]
+      }
+    },
+    {
+      "externalId": "ябълков сок",
+      "names": {
+        "bg": "ябълков сок",
+        "en": "apple juice",
+        "fi": "omenamehu"
+      },
+      "terms": {
+        "bg": "ябълков сок",
+        "en": "apple juice",
+        "fi": "omenamehu"
       }
     },
     {
@@ -8307,6 +10318,64 @@
       "pack": {
         "amount": 10,
         "unit": "Piece"
+      },
+      "synonyms": {
+        "bg": [
+          "eggs",
+          "яйце"
+        ]
+      }
+    },
+    {
+      "externalId": "яре",
+      "names": {
+        "bg": "яре",
+        "en": "Kid (young goat)",
+        "fi": "Kili / Vuohi (nuori vuohi)"
+      },
+      "terms": {
+        "bg": "яре",
+        "en": "Kid (young goat)",
+        "fi": "Kili / Vuohi (nuori vuohi)"
+      }
+    },
+    {
+      "externalId": "яребица",
+      "names": {
+        "bg": "яребица или фазан",
+        "en": "partridge or pheasant",
+        "fi": "peltopyy tai fasaani"
+      },
+      "terms": {
+        "bg": "фазан",
+        "en": "pheasant",
+        "fi": "Fasaani"
+      }
+    },
+    {
+      "externalId": "яребици",
+      "names": {
+        "bg": "яребици или фазани",
+        "en": "partridge or pheasant",
+        "fi": "peltopyy tai fasaani"
+      },
+      "terms": {
+        "bg": "яребици",
+        "en": "partridge",
+        "fi": "peltopyy"
+      }
+    },
+    {
+      "externalId": "ярешко месо",
+      "names": {
+        "bg": "ярешко месо",
+        "en": "Kid meat (cabrito)",
+        "fi": "kilinliha"
+      },
+      "terms": {
+        "bg": "ярешко месо",
+        "en": "Kid meat (cabrito)",
+        "fi": "kilinliha"
       }
     }
   ]
