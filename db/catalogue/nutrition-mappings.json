@@ -1,11 +1,22 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-20T20:57:14.7136918Z",
+    "exportedAtUtc": "2026-12-21T10:01:30.27904Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
-    "products": 2788
+    "products": 3246
   },
   "products": [
+    {
+      "externalId": "en:absinthe",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
     {
       "externalId": "en:achiote paste",
       "status": "NoMatch",
@@ -75,6 +86,13 @@
       "aiReason": "None of the candidates describes an ahi tuna steak.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:40.6097949Z"
+    },
+    {
+      "externalId": "en:ajowan",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:aleppo pepper",
@@ -186,6 +204,13 @@
       "reviewedAt": "2026-12-20T11:25:55.7790315Z"
     },
     {
+      "externalId": "en:almond elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:almond meal",
       "status": "NoMatch",
       "method": "Admin",
@@ -275,6 +300,50 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:31:36.1485194Z"
+    },
+    {
+      "externalId": "en:amaretto zabaglione",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:amaro",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:amaro montenegro",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:amontillado sherry",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:anaheim chile",
@@ -395,8 +464,18 @@
       "reviewedAt": "2026-12-20T11:32:44.6497052Z"
     },
     {
+      "externalId": "en:anise seed or star anise",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:aniseed",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:anjou pear",
@@ -424,6 +503,13 @@
       "aiReason": "The listed candidates are unrelated edible seeds and do not describe annatto seed.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:34.9470261Z"
+    },
+    {
+      "externalId": "en:aonori",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:aperitif wine",
@@ -502,6 +588,17 @@
       "reviewedAt": "2026-12-20T11:25:49.1569607Z"
     },
     {
+      "externalId": "en:apple cider vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:apple jelly",
       "status": "Confirmed",
       "method": "Ai",
@@ -548,6 +645,17 @@
       "reviewedAt": "2026-12-20T11:30:20.1391736Z"
     },
     {
+      "externalId": "en:applejack",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:applesauce",
       "status": "Confirmed",
       "method": "Ai",
@@ -584,6 +692,17 @@
       "reviewedAt": "2026-12-20T11:22:04.225858Z"
     },
     {
+      "externalId": "en:apricot glaze",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169641"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:apricot nectar",
       "status": "Confirmed",
       "method": "Exact",
@@ -598,6 +717,35 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:26:19.2022445Z"
+    },
+    {
+      "externalId": "en:aquavit",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:arame",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:arctic char",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175154"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:arctic char fillet",
@@ -621,6 +769,17 @@
       "aiReason": "Arepa flour is typically corn-based, and none of the candidates describes corn flour.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:40.820802Z"
+    },
+    {
+      "externalId": "en:armagnac",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:arrowroot",
@@ -666,6 +825,20 @@
       "reviewedAt": "2026-12-20T12:48:56.304159Z"
     },
     {
+      "externalId": "en:asafetida",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:asafoetida",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:asiago cheese",
       "status": "Confirmed",
       "method": "Ai",
@@ -678,6 +851,17 @@
       "aiReason": "Grated Parmesan is the closest available candidate for a hard aged cheese like Asiago.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:47:55.7222714Z"
+    },
+    {
+      "externalId": "en:asiago-pepper frico",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170848"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:asian pear",
@@ -698,6 +882,20 @@
       "reviewedAt": "2026-12-20T12:48:10.7436465Z"
     },
     {
+      "externalId": "en:assorted accompaniments",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:assorted garnishes",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:assorted toppings",
       "status": "NoMatch",
       "method": "Admin",
@@ -705,6 +903,17 @@
       "aiReason": "The candidates are individual dessert toppings, not an assorted topping product.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:34.9981114Z"
+    },
+    {
+      "externalId": "en:averna amaro",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:avocado leaf",
@@ -747,6 +956,13 @@
       "aiReason": "This candidate specifically describes raw baby arugula.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:21.0609398Z"
+    },
+    {
+      "externalId": "en:baby arugula or microgreens",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:baby back ribs",
@@ -905,6 +1121,13 @@
       "reviewedAt": "2026-12-20T11:26:22.1484198Z"
     },
     {
+      "externalId": "en:baharat",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:baking potato",
       "status": "Confirmed",
       "method": "Ai",
@@ -937,6 +1160,17 @@
       "reviewedAt": "2026-12-20T11:44:35.0505931Z"
     },
     {
+      "externalId": "en:balsamic vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:bamboo skewer",
       "status": "NoMatch",
       "method": "Admin",
@@ -944,6 +1178,17 @@
       "aiReason": "A bamboo skewer is equipment, not the minced meat dish listed.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:51:00.3811827Z"
+    },
+    {
+      "externalId": "en:banana and cocoa nib",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170272"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:banana leaf",
@@ -999,6 +1244,13 @@
       "aiReason": "Cane syrup is the closest general syrup option, though it is not barley malt syrup.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:42:15.0792759Z"
+    },
+    {
+      "externalId": "en:basil and lemon zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:basil leaf",
@@ -1111,6 +1363,24 @@
       "reviewedAt": "2026-12-20T12:48:09.4265737Z"
     },
     {
+      "externalId": "en:bee pollen",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:beef cheek",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169493"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:beef chuck",
       "status": "Confirmed",
       "method": "Ai",
@@ -1159,6 +1429,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:55.8415782Z"
+    },
+    {
+      "externalId": "en:beef demiglace",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171564"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:beef eye round",
@@ -1480,6 +1761,17 @@
       "reviewedAt": "2026-12-20T11:26:19.4609479Z"
     },
     {
+      "externalId": "en:bitter aperitif",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:bitters",
       "status": "Confirmed",
       "method": "Ai",
@@ -1583,6 +1875,13 @@
       "reviewedAt": "2026-12-20T11:29:04.9206563Z"
     },
     {
+      "externalId": "en:black cardamom",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:black cardamom pod",
       "status": "NoMatch",
       "method": "Admin",
@@ -1604,6 +1903,20 @@
       "aiReason": "Black cod is not true cod, but this plain fish candidate is the closest available option.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:48:22.5099658Z"
+    },
+    {
+      "externalId": "en:black food coloring",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:black licorice lace",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:black mustard seed",
@@ -1688,6 +2001,13 @@
       "aiReason": "None of the candidates describes black sesame seeds; tahini is sesame paste, not seeds.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:32.7220614Z"
+    },
+    {
+      "externalId": "en:black tea bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:black truffle butter",
@@ -1848,6 +2168,24 @@
       "reviewedAt": "2026-12-20T11:21:40.5907722Z"
     },
     {
+      "externalId": "en:blue curaçao",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:blue food coloring",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:bluefish",
       "status": "Confirmed",
       "method": "Ai",
@@ -1924,6 +2262,17 @@
       "aiReason": "The candidates are prepared burrito or ramen meals, not a bowl as a cooking ingredient.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:42.217928Z"
+    },
+    {
+      "externalId": "en:brandy or bourbon",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:branzino",
@@ -2016,6 +2365,17 @@
       "reviewedAt": "2026-12-20T12:47:53.9780484Z"
     },
     {
+      "externalId": "en:bresaola",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2705879"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:brick",
       "status": "Confirmed",
       "method": "Ai",
@@ -2096,6 +2456,17 @@
       "reviewedAt": "2026-12-20T11:44:37.4634698Z"
     },
     {
+      "externalId": "en:broccoli floret",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170379"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:broccoli rabe",
       "status": "Confirmed",
       "method": "Admin",
@@ -2123,6 +2494,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:56.0841446Z"
+    },
+    {
+      "externalId": "en:broccoli stem",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170379"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:broccolini",
@@ -2264,6 +2646,13 @@
       "reviewedAt": "2026-12-20T12:49:11.9098237Z"
     },
     {
+      "externalId": "en:butcher's twine",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:butter bean",
       "status": "Confirmed",
       "method": "Ai",
@@ -2373,6 +2762,28 @@
       "reviewedAt": "2026-12-20T11:21:56.2401557Z"
     },
     {
+      "externalId": "en:cacao nib",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170272"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:cacao nibs",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170272"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:cacao powder",
       "status": "Confirmed",
       "method": "Ai",
@@ -2389,6 +2800,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:40.8052482Z"
+    },
+    {
+      "externalId": "en:cachaca",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:cachaça",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:cajun seasoning",
@@ -2469,12 +2902,30 @@
       "reviewedAt": "2026-12-20T11:21:53.8366731Z"
     },
     {
+      "externalId": "en:callaloo",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169256"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:calvados",
-      "isNegligible": true,
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
       "density": {
         "gPerMl": 1.0000,
         "source": "Admin"
-      }
+      },
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:campanelle",
@@ -2525,6 +2976,13 @@
       "aiReason": "This candidate specifically describes unprepared Canadian bacon.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:35.9441396Z"
+    },
+    {
+      "externalId": "en:candied carrot curl",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:candied citrus peel",
@@ -2696,6 +3154,13 @@
       "reviewedAt": "2026-12-20T15:30:37.920467Z"
     },
     {
+      "externalId": "en:caramel chocolate ganache",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:caramel popcorn",
       "status": "Confirmed",
       "method": "Ai",
@@ -2766,6 +3231,13 @@
       "reviewedAt": "2026-12-20T11:21:08.3858463Z"
     },
     {
+      "externalId": "en:cardamom elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:cardamom pod",
       "status": "NoMatch",
       "method": "Admin",
@@ -2791,6 +3263,13 @@
       "aiReason": "None of the candidates is cardamom.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:40:49.7577298Z"
+    },
+    {
+      "externalId": "en:cardboard",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:carrot top",
@@ -2834,6 +3313,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:30:21.3967355Z"
+    },
+    {
+      "externalId": "en:cast-iron skillet",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:castelvetrano olive",
@@ -2903,6 +3389,13 @@
       "aiReason": "Ground dry red pepper is the closest match for cayenne.",
       "isNegligible": true,
       "reviewedAt": "2026-12-20T11:21:02.5493761Z"
+    },
+    {
+      "externalId": "en:cedar plank",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:celeriac",
@@ -3034,6 +3527,13 @@
       "reviewedAt": "2026-12-20T11:44:39.2936848Z"
     },
     {
+      "externalId": "en:chai tea bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:challah",
       "status": "Confirmed",
       "method": "Ai",
@@ -3046,6 +3546,17 @@
       "aiReason": "The candidate directly describes challah bread.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:34.2647517Z"
+    },
+    {
+      "externalId": "en:chambord",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chamomile tea",
@@ -3064,6 +3575,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:34.3555195Z"
+    },
+    {
+      "externalId": "en:champagne vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:champagne vinegar",
@@ -3100,6 +3622,31 @@
       "reviewedAt": "2026-12-20T11:26:01.1553405Z"
     },
     {
+      "externalId": "en:charcoal",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:charcoal chimney",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:chard stems",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169991"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:chardonnay",
       "status": "Confirmed",
       "method": "Ai",
@@ -3116,6 +3663,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:22:03.1090918Z"
+    },
+    {
+      "externalId": "en:chartreuse",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chartreuse liqueur",
@@ -3166,6 +3724,13 @@
       "aiReason": "Chayote is a fresh summer squash, making this the closest available squash candidate.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:49:18.5795313Z"
+    },
+    {
+      "externalId": "en:cheesecloth",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chermoula sauce",
@@ -3237,7 +3802,17 @@
     },
     {
       "externalId": "en:chervil",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:chervil sprig",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chex cereal",
@@ -3288,6 +3863,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:30:16.3627316Z"
+    },
+    {
+      "externalId": "en:chicken carcass",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chicken fat",
@@ -3505,6 +4087,13 @@
       "reviewedAt": "2026-12-20T11:58:17.2268221Z"
     },
     {
+      "externalId": "en:chile elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:chile flake",
       "status": "NoMatch",
       "method": "Admin",
@@ -3577,6 +4166,13 @@
       "reviewedAt": "2026-12-20T11:30:11.8089134Z"
     },
     {
+      "externalId": "en:chiles de árbol",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:chili",
       "status": "Confirmed",
       "method": "Ai",
@@ -3611,6 +4207,13 @@
       "aiReason": "The candidates are unrelated oils and do not describe chili oil well.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:32:44.0101243Z"
+    },
+    {
+      "externalId": "en:chili oil, sesame oil, and shichimi togarashi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chili paste",
@@ -3674,6 +4277,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:31:33.8001483Z"
+    },
+    {
+      "externalId": "en:chili sesame oil and pecorino",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171249"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chili-garlic sauce",
@@ -3746,6 +4360,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:40.9194689Z"
+    },
+    {
+      "externalId": "en:chinese rice wine or medium-dry sherry",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chinese sausage",
@@ -3938,6 +4563,20 @@
       "reviewedAt": "2026-12-20T11:42:33.7019021Z"
     },
     {
+      "externalId": "en:chives and lemon zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:chives, parmesan, and lemon zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:chocolate cake batter",
       "status": "Confirmed",
       "method": "Ai",
@@ -3995,6 +4634,17 @@
       "reviewedAt": "2026-12-20T11:44:43.1850601Z"
     },
     {
+      "externalId": "en:chocolate morsels",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170272"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:chocolate sandwich cookie",
       "status": "Confirmed",
       "method": "Ai",
@@ -4016,6 +4666,28 @@
       "aiReason": "None of the candidates describes chocolate sauce.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:38.690806Z"
+    },
+    {
+      "externalId": "en:chocolate sprinkles",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710334"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:chocolate stout",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:chocolate syrup",
@@ -4221,6 +4893,27 @@
       "reviewedAt": "2026-12-20T15:30:38.4214838Z"
     },
     {
+      "externalId": "en:cilantro stem",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:cilantro, basil, parsley and tarragon",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:cinnamon elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:cinnamon stick",
       "status": "Confirmed",
       "method": "Ai",
@@ -4233,6 +4926,13 @@
       "aiReason": "The candidate is cinnamon, the spice used in a cinnamon stick.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T10:01:05.7115593Z"
+    },
+    {
+      "externalId": "en:cinnamon stick and lime zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:cipolline onion",
@@ -4362,6 +5062,13 @@
       "reviewedAt": "2026-12-20T11:21:57.4734994Z"
     },
     {
+      "externalId": "en:clementine zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:club soda",
       "status": "NoMatch",
       "method": "Admin",
@@ -4387,6 +5094,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:31:37.7248142Z"
+    },
+    {
+      "externalId": "en:cocchi americano bianco",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:cocchi americano rosa",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:cockle",
@@ -4439,6 +5168,35 @@
       "reviewedAt": "2026-12-20T11:32:44.7793525Z"
     },
     {
+      "externalId": "en:cocoa nibs",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170272"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:coconut aminos",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174278"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:coconut and lime zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:coconut butter",
       "status": "Confirmed",
       "method": "Exact",
@@ -4453,6 +5211,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:26:12.7690775Z"
+    },
+    {
+      "externalId": "en:coconut crystals",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "168833"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:coconut extract",
@@ -4494,6 +5263,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:25:56.7120088Z"
+    },
+    {
+      "externalId": "en:coconut flavoring",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:coconut ice cream",
@@ -4629,6 +5405,13 @@
       "aiReason": "None of the candidates describes plain coffee beans.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:47:55.7780037Z"
+    },
+    {
+      "externalId": "en:coffee essence",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:coffee granules",
@@ -4964,6 +5747,13 @@
       "reviewedAt": "2026-12-20T11:21:03.7211429Z"
     },
     {
+      "externalId": "en:cooling rack",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:coppa",
       "status": "Confirmed",
       "method": "Ai",
@@ -5202,6 +5992,13 @@
       "reviewedAt": "2026-12-20T11:21:30.1756171Z"
     },
     {
+      "externalId": "en:corrugated cardboard",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:cotija cheese",
       "status": "Confirmed",
       "method": "Ai",
@@ -5234,6 +6031,17 @@
       "reviewedAt": "2026-12-20T11:21:23.7130046Z"
     },
     {
+      "externalId": "en:country ham or prosciutto",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2705879"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:country white bread",
       "status": "Confirmed",
       "method": "Ai",
@@ -5260,6 +6068,13 @@
       "aiReason": "This is a plain commercial bread entry, a reasonable match for country-style bread.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:21:52.7771035Z"
+    },
+    {
+      "externalId": "en:crab boil",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:crab paste",
@@ -5370,6 +6185,13 @@
       "reviewedAt": "2026-12-20T11:22:03.1980384Z"
     },
     {
+      "externalId": "en:crawfish shrimp and crab boil",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:crawfish tail",
       "status": "NoMatch",
       "method": "Admin",
@@ -5420,6 +6242,17 @@
       "reviewedAt": "2026-12-20T11:32:29.2498983Z"
     },
     {
+      "externalId": "en:cream sherry",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173176"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:creamed corn",
       "status": "Confirmed",
       "method": "Ai",
@@ -5436,6 +6269,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:45.5516826Z"
+    },
+    {
+      "externalId": "en:creamy polenta",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "168867"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:crema",
@@ -5532,6 +6376,17 @@
       "aiReason": "This candidate specifically describes raw brown or crimini mushrooms.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:11.0464864Z"
+    },
+    {
+      "externalId": "en:crostini",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "761"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:crushed red pepper",
@@ -5648,6 +6503,17 @@
       "reviewedAt": "2026-12-20T11:21:36.0186538Z"
     },
     {
+      "externalId": "en:crème de violette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:crème fraiche",
       "status": "Confirmed",
       "method": "Ai",
@@ -5664,6 +6530,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:30:20.4832685Z"
+    },
+    {
+      "externalId": "en:crème fraîche and fennel frond",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:crème fraîche or sour cream",
@@ -5726,6 +6599,20 @@
       "reviewedAt": "2026-12-20T11:30:19.7656064Z"
     },
     {
+      "externalId": "en:culantro",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:cumin crust rub",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:cumin seed or ground cumin",
       "status": "NoMatch",
       "method": "Admin",
@@ -5733,6 +6620,24 @@
       "aiReason": "None of the candidates describes cumin seed or ground cumin.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:43.2379417Z"
+    },
+    {
+      "externalId": "en:cupcake liner",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:curaçao",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:currant",
@@ -5828,6 +6733,13 @@
       "reviewedAt": "2026-12-20T11:21:01.4443093Z"
     },
     {
+      "externalId": "en:custard cup",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:custard powder",
       "status": "NoMatch",
       "method": "Admin",
@@ -5835,6 +6747,28 @@
       "aiReason": "None of the candidates describes custard powder.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:39.7356896Z"
+    },
+    {
+      "externalId": "en:cynar",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:cynar amaro",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:daikon",
@@ -5949,6 +6883,20 @@
       "reviewedAt": "2026-12-20T11:21:48.0196378Z"
     },
     {
+      "externalId": "en:dashi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:dashi kombu",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:dashi powder",
       "status": "NoMatch",
       "method": "Admin",
@@ -5956,6 +6904,13 @@
       "aiReason": "None of the candidates describes dashi powder.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:41.204676Z"
+    },
+    {
+      "externalId": "en:decorating icing and food coloring",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:decorating sugar",
@@ -5994,6 +6949,13 @@
       "reviewedAt": "2026-12-20T11:43:00.8097312Z"
     },
     {
+      "externalId": "en:deep-fat thermometer",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:delicata squash",
       "status": "Confirmed",
       "method": "Ai",
@@ -6024,6 +6986,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:33:11.0451418Z"
+    },
+    {
+      "externalId": "en:demi-glace",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171564"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:diced tomato",
@@ -6074,6 +7047,13 @@
       "aiReason": "The candidates describe parsley alone, not a dill-and-parsley combination.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:46.1387961Z"
+    },
+    {
+      "externalId": "en:dill or tarragon",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:dill pickle",
@@ -6144,6 +7124,17 @@
       "reviewedAt": "2026-12-20T11:22:04.9585255Z"
     },
     {
+      "externalId": "en:drambuie",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:dried ancho chile",
       "status": "NoMatch",
       "method": "Admin",
@@ -6196,6 +7187,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:18.3631603Z"
+    },
+    {
+      "externalId": "en:dried chile de árbol",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:dried chile flake",
@@ -6277,6 +7275,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:22:03.3435111Z"
+    },
+    {
+      "externalId": "en:dried lavender",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:dried mint",
@@ -6434,8 +7439,22 @@
       "reviewedAt": "2026-12-20T11:21:30.2570655Z"
     },
     {
+      "externalId": "en:dry rub",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:dry sherry",
-      "isNegligible": true
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:dry vermouth",
@@ -6466,6 +7485,24 @@
       "reviewedAt": "2026-12-20T11:58:14.8413785Z"
     },
     {
+      "externalId": "en:dubonnet rouge",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:dukkah",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:dulce de leche ice cream",
       "status": "NoMatch",
       "method": "Admin",
@@ -6487,6 +7524,17 @@
       "aiReason": "Wonton wrappers are the closest direct match for dumpling wrappers.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:32.0678647Z"
+    },
+    {
+      "externalId": "en:dungeness crabmeat",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171968"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:dutch-process cocoa powder",
@@ -6514,6 +7562,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:07.7319964Z"
+    },
+    {
+      "externalId": "en:earl grey tea bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:edam cheese",
@@ -6552,6 +7607,13 @@
       "reviewedAt": "2026-12-20T11:21:10.6997946Z"
     },
     {
+      "externalId": "en:edible-ink pen",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:egg bread",
       "status": "Confirmed",
       "method": "Ai",
@@ -6564,6 +7626,17 @@
       "aiReason": "This is egg bread; the listed Challah entry is an equally close alternative.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:49:10.2272717Z"
+    },
+    {
+      "externalId": "en:egg fettuccine",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:egg noodle",
@@ -6620,6 +7693,17 @@
       "reviewedAt": "2026-12-20T12:49:11.9841138Z"
     },
     {
+      "externalId": "en:egg replacer",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173429"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:egg roll wrapper",
       "status": "Confirmed",
       "method": "Ai",
@@ -6632,6 +7716,13 @@
       "aiReason": "This candidate explicitly includes egg roll wrappers.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:22:05.1548012Z"
+    },
+    {
+      "externalId": "en:egg wash",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:eggplant",
@@ -6864,6 +7955,17 @@
       "reviewedAt": "2026-12-20T11:21:11.2832475Z"
     },
     {
+      "externalId": "en:falernum",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:farfalle pasta",
       "status": "Confirmed",
       "method": "Ai",
@@ -6928,6 +8030,17 @@
       "reviewedAt": "2026-12-20T11:21:10.3473196Z"
     },
     {
+      "externalId": "en:farro, barley, or freekeh",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170688"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:fennel bulb",
       "status": "Confirmed",
       "method": "Ai",
@@ -6947,7 +8060,10 @@
     },
     {
       "externalId": "en:fennel frond",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:fennel pollen",
@@ -7037,6 +8153,17 @@
       "matchScore": 100,
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:26:22.3076237Z"
+    },
+    {
+      "externalId": "en:filet mignon",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169542"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:fine sea salt",
@@ -7218,6 +8345,13 @@
       "reviewedAt": "2026-12-20T11:21:25.2699228Z"
     },
     {
+      "externalId": "en:florist foam",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:flounder",
       "status": "Confirmed",
       "method": "Exact",
@@ -7331,6 +8465,20 @@
       "reviewedAt": "2026-12-20T11:21:04.963389Z"
     },
     {
+      "externalId": "en:food color",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:food coloring, candy, and sugar crystals",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:food-coloring powder",
       "status": "NoMatch",
       "method": "Admin",
@@ -7338,6 +8486,61 @@
       "aiReason": "None of the candidates is food-coloring powder.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:36.9502675Z"
+    },
+    {
+      "externalId": "en:fougasse or baguette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "761"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:framboise",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:freekeh",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170688"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:fregola",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:french baguette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "761"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:french bread",
@@ -7422,6 +8625,13 @@
       "reviewedAt": "2026-12-20T11:33:10.3526842Z"
     },
     {
+      "externalId": "en:fresh tarragon",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:fresno chile",
       "status": "Confirmed",
       "method": "Ai",
@@ -7480,6 +8690,17 @@
       "aiReason": "Frisée is a type of lettuce, and this is the general lettuce candidate.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:22:05.261737Z"
+    },
+    {
+      "externalId": "en:fromage blanc",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170851"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:frosting",
@@ -7542,6 +8763,24 @@
       "reviewedAt": "2026-12-20T12:49:07.8101082Z"
     },
     {
+      "externalId": "en:furikake",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:fusilli giganti",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:gaeta olive",
       "status": "Confirmed",
       "method": "Ai",
@@ -7572,6 +8811,24 @@
       "aiReason": "This candidate specifically describes raw Gala apples; an equivalent entry appears second.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:49:08.3305875Z"
+    },
+    {
+      "externalId": "en:galangal",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:galliano",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:garbanzo beans",
@@ -7615,6 +8872,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:18.8780653Z"
+    },
+    {
+      "externalId": "en:garlic granules",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:garlic oil",
@@ -7667,6 +8931,17 @@
       "reviewedAt": "2026-12-20T11:42:30.3144342Z"
     },
     {
+      "externalId": "en:garlic scape",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169230"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:genoa salami",
       "status": "Confirmed",
       "method": "Ai",
@@ -7713,6 +8988,17 @@
       "reviewedAt": "2026-12-20T11:42:32.9403091Z"
     },
     {
+      "externalId": "en:gianduja",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174603"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:gigante bean",
       "status": "Confirmed",
       "method": "Ai",
@@ -7729,6 +9015,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:30:16.5233608Z"
+    },
+    {
+      "externalId": "en:gin or aquavit",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:ginger ale",
@@ -7785,6 +9082,17 @@
       "reviewedAt": "2026-12-20T11:31:36.2975747Z"
     },
     {
+      "externalId": "en:gingerroot",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169231"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:gingersnap",
       "status": "Confirmed",
       "method": "Ai",
@@ -7822,6 +9130,20 @@
       "reviewedAt": "2026-12-20T11:44:46.298293Z"
     },
     {
+      "externalId": "en:glass jar",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:glass vase",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:gluten-free all-purpose flour",
       "status": "NoMatch",
       "method": "Admin",
@@ -7856,6 +9178,13 @@
       "reviewedAt": "2026-12-20T11:44:43.2914527Z"
     },
     {
+      "externalId": "en:gochu garu",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:gochugaru",
       "status": "Confirmed",
       "method": "Ai",
@@ -7877,6 +9206,17 @@
       "aiReason": "None of the candidates describes fermented Korean chili paste.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:32:42.7395438Z"
+    },
+    {
+      "externalId": "en:gochujang or sriracha",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171186"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:goji berry",
@@ -7984,6 +9324,13 @@
       "reviewedAt": "2026-12-20T11:33:11.4633451Z"
     },
     {
+      "externalId": "en:golpar",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:gomashio",
       "status": "NoMatch",
       "method": "Admin",
@@ -8000,6 +9347,17 @@
       "aiReason": "None of the candidates describes blue cheese such as Gorgonzola.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:32:58.5270989Z"
+    },
+    {
+      "externalId": "en:gorgonzola dolce",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172175"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:gouda cheese",
@@ -8078,6 +9436,17 @@
       "aiReason": "This candidate specifically describes raw Granny Smith apples with skin.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:11.8873365Z"
+    },
+    {
+      "externalId": "en:granny smith apple cider vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:granulated garlic",
@@ -8182,6 +9551,24 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:42:15.3227518Z"
+    },
+    {
+      "externalId": "en:grappa",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:gravlax cure",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:gravy",
@@ -8292,6 +9679,13 @@
       "reviewedAt": "2026-12-20T12:21:51.4190468Z"
     },
     {
+      "externalId": "en:green cardamom",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:green cardamom pod",
       "status": "NoMatch",
       "method": "Admin",
@@ -8299,6 +9693,17 @@
       "aiReason": "The candidates are drumstick pods, not cardamom.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:40.3401278Z"
+    },
+    {
+      "externalId": "en:green chartreuse",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:green chile",
@@ -8403,6 +9808,13 @@
       "reviewedAt": "2026-12-20T11:30:14.095419Z"
     },
     {
+      "externalId": "en:green food coloring",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:green grape",
       "status": "Confirmed",
       "method": "Ai",
@@ -8477,6 +9889,53 @@
       "reviewedAt": "2026-12-20T11:44:46.3525701Z"
     },
     {
+      "externalId": "en:green sprinkles",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710334"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:green tea bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:green yuzu kosho",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:gribenes",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173564"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:grissini",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174913"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:grits",
       "status": "Confirmed",
       "method": "Ai",
@@ -8519,7 +9978,10 @@
     },
     {
       "externalId": "en:ground cardamom",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:ground chuck",
@@ -8555,7 +10017,17 @@
     },
     {
       "externalId": "en:ground clove",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:ground cloves",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:ground coriander",
@@ -8838,6 +10310,39 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:26:19.9751375Z"
+    },
+    {
+      "externalId": "en:guinness draught",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:guinness extra stout",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:guinness stout",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:habanero chile",
@@ -9257,6 +10762,13 @@
       "reviewedAt": "2026-12-20T12:22:03.5706728Z"
     },
     {
+      "externalId": "en:heirloom tomato and microgreens",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:hemp seed",
       "status": "Confirmed",
       "method": "Exact",
@@ -9287,6 +10799,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:26:15.4446573Z"
+    },
+    {
+      "externalId": "en:herb brush",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:herb leaves",
@@ -9326,6 +10845,24 @@
       "reviewedAt": "2026-12-20T12:49:19.1073124Z"
     },
     {
+      "externalId": "en:herb sprigs",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:herbed balsamic vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:herbed olive oil",
       "status": "Confirmed",
       "method": "Ai",
@@ -9342,6 +10879,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:43:00.9642344Z"
+    },
+    {
+      "externalId": "en:herbsaint",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:herbsaint or pernod",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:hibiscus flower",
@@ -9362,6 +10921,20 @@
       "reviewedAt": "2026-12-20T15:30:40.398273Z"
     },
     {
+      "externalId": "en:hijiki",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:hog casing",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:hominy",
       "status": "Confirmed",
       "method": "Ai",
@@ -9378,6 +10951,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:08.4097809Z"
+    },
+    {
+      "externalId": "en:hon-dashi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:honey or maple syrup",
@@ -9553,6 +11133,13 @@
       "reviewedAt": "2026-12-20T11:22:05.6608669Z"
     },
     {
+      "externalId": "en:ice block",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:ice cream maker",
       "status": "NoMatch",
       "method": "Admin",
@@ -9571,6 +11158,13 @@
       "reviewedAt": "2026-12-20T11:58:14.6870557Z"
     },
     {
+      "externalId": "en:ice pop mold",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:ice-pop mold",
       "status": "NoMatch",
       "method": "Admin",
@@ -9578,6 +11172,34 @@
       "aiReason": "An ice-pop mold is equipment, not any of these ice creams.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:37.8134067Z"
+    },
+    {
+      "externalId": "en:ichimi togarashi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:instant coffee crystals",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:instant coffee granules",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:instant dashi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:instant espresso",
@@ -9598,6 +11220,17 @@
       "reviewedAt": "2026-12-20T11:32:58.2908139Z"
     },
     {
+      "externalId": "en:instant polenta",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "168867"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:instant-espresso powder",
       "status": "NoMatch",
       "method": "Admin",
@@ -9605,6 +11238,17 @@
       "aiReason": "None of the candidates describes instant espresso powder.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:41.4872355Z"
+    },
+    {
+      "externalId": "en:irish stout",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:irish whiskey",
@@ -9623,6 +11267,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:27.9614753Z"
+    },
+    {
+      "externalId": "en:iron skillet",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:israeli couscous",
@@ -9687,6 +11338,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:21:49.9264641Z"
+    },
+    {
+      "externalId": "en:jaggery",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "168833"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:jalapeno",
@@ -9803,6 +11465,13 @@
       "reviewedAt": "2026-12-20T12:49:06.6943553Z"
     },
     {
+      "externalId": "en:jasmine elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:jicama",
       "status": "Confirmed",
       "method": "Exact",
@@ -9817,6 +11486,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:25:55.2888141Z"
+    },
+    {
+      "externalId": "en:jägermeister",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:kabocha squash",
@@ -9842,6 +11522,13 @@
       "reviewedAt": "2026-12-20T12:22:02.9678267Z"
     },
     {
+      "externalId": "en:kaffir lime leaf or lime zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:kaffir lime leaves",
       "status": "NoMatch",
       "method": "Admin",
@@ -9849,6 +11536,35 @@
       "aiReason": "None of the candidates describes kaffir lime leaves.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:38.0269887Z"
+    },
+    {
+      "externalId": "en:kaffir lime zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:kahlua",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175097"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:kahlúa",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175097"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:kaiser roll",
@@ -9897,6 +11613,35 @@
       "reviewedAt": "2026-12-20T11:42:33.8515331Z"
     },
     {
+      "externalId": "en:katsuobushi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:kecap manis",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174278"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:kefir labneh",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171304"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:key lime juice",
       "status": "Confirmed",
       "method": "Ai",
@@ -9913,6 +11658,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:42:13.5373208Z"
+    },
+    {
+      "externalId": "en:key lime zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:kielbasa",
@@ -9959,6 +11711,13 @@
       "reviewedAt": "2026-12-20T11:25:54.7967303Z"
     },
     {
+      "externalId": "en:kimchi brine",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:kimchi juice",
       "status": "NoMatch",
       "method": "Admin",
@@ -9982,6 +11741,28 @@
       "reviewedAt": "2026-12-20T12:49:19.2046993Z"
     },
     {
+      "externalId": "en:kirsch",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:kirschwasser",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:kitchen string",
       "status": "NoMatch",
       "method": "Admin",
@@ -9989,6 +11770,20 @@
       "aiReason": "The candidate is cooked string beans, not kitchen string.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:38.8533898Z"
+    },
+    {
+      "externalId": "en:kitchen torch",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:kitchen twine",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:kiwifruit",
@@ -10005,6 +11800,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:26:15.5555206Z"
+    },
+    {
+      "externalId": "en:knife",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:kombu",
@@ -10166,6 +11968,17 @@
       "reviewedAt": "2026-12-20T11:44:35.4168297Z"
     },
     {
+      "externalId": "en:lambrusco",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173185"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:lard or vegetable oil",
       "status": "Confirmed",
       "method": "Ai",
@@ -10184,6 +11997,17 @@
       "reviewedAt": "2026-12-20T11:21:34.7720169Z"
     },
     {
+      "externalId": "en:lardo",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:lasagna noodles",
       "status": "Confirmed",
       "method": "Ai",
@@ -10198,6 +12022,24 @@
       "reviewedAt": "2026-12-20T12:22:15.7654586Z"
     },
     {
+      "externalId": "en:late-harvest riesling",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173202"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:lavender",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:lavender blossoms",
       "status": "NoMatch",
       "method": "Admin",
@@ -10205,6 +12047,13 @@
       "aiReason": "The candidates describe orange blossoms or different cooked flowers, not lavender blossoms.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:35.7696398Z"
+    },
+    {
+      "externalId": "en:lavender crystals",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:leg of lamb",
@@ -10219,6 +12068,13 @@
       "aiReason": "This describes a whole lamb leg, although it specifies a particular trim and origin.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:48:11.0080757Z"
+    },
+    {
+      "externalId": "en:lemon balm",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:lemon curd",
@@ -10248,6 +12104,17 @@
       "reviewedAt": "2026-12-20T11:42:33.0168205Z"
     },
     {
+      "externalId": "en:lemon pepper garlic vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:lemon rind",
       "status": "NoMatch",
       "method": "Admin",
@@ -10266,6 +12133,13 @@
       "reviewedAt": "2026-12-20T11:44:40.0304048Z"
     },
     {
+      "externalId": "en:lemon verbena",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:lemon verbena leaf",
       "status": "NoMatch",
       "method": "Admin",
@@ -10273,6 +12147,17 @@
       "aiReason": "Neither a generic dark-green leaf vegetable nor blackcurrant extract describes lemon verbena leaves.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:42.5500808Z"
+    },
+    {
+      "externalId": "en:lemon vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:lemon wedge",
@@ -10287,6 +12172,13 @@
       "aiReason": "A lemon wedge is a portion of a fresh lemon.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:22.0349178Z"
+    },
+    {
+      "externalId": "en:lemongrass stalk",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:licor 43",
@@ -10342,6 +12234,17 @@
       "reviewedAt": "2026-12-20T11:21:06.2289828Z"
     },
     {
+      "externalId": "en:light lager",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:light rum",
       "status": "Confirmed",
       "method": "Ai",
@@ -10375,6 +12278,28 @@
         }
       ],
       "reviewedAt": "2026-12-20T11:40:49.0255531Z"
+    },
+    {
+      "externalId": "en:lillet",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:lillet blanc",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:lima bean",
@@ -10413,6 +12338,17 @@
       "reviewedAt": "2026-12-20T11:21:27.0232453Z"
     },
     {
+      "externalId": "en:lime vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:lime wedge",
       "status": "NoMatch",
       "method": "Admin",
@@ -10438,6 +12374,17 @@
       "aiReason": "Lingonberry sauce is not described by the unrelated sauce or blueberry candidates.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:46.4108556Z"
+    },
+    {
+      "externalId": "en:liquid aminos",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174278"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:little gem lettuce",
@@ -10583,6 +12530,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:40:49.9097688Z"
+    },
+    {
+      "externalId": "en:lump crabmeat",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171968"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:luster dust",
@@ -10840,6 +12798,13 @@
       "reviewedAt": "2026-12-20T11:21:22.1084538Z"
     },
     {
+      "externalId": "en:mango elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:mango powder",
       "status": "NoMatch",
       "method": "Admin",
@@ -10910,6 +12875,17 @@
       "aiReason": "The candidates are other flours and do not describe manioc flour well.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:46.5290004Z"
+    },
+    {
+      "externalId": "en:manzanilla sherry",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:maple extract",
@@ -10983,6 +12959,17 @@
       "aiReason": "This is a general liqueur entry, and the product is a specific liqueur.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:47:54.2978857Z"
+    },
+    {
+      "externalId": "en:maraschino liqueur or kirsch",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:marcona almond",
@@ -11153,6 +13140,20 @@
       "reviewedAt": "2026-12-20T11:44:41.5992442Z"
     },
     {
+      "externalId": "en:measuring cup",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:measuring cup or fat separator",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:medjool date",
       "status": "Confirmed",
       "method": "Ai",
@@ -11277,6 +13278,17 @@
       "reviewedAt": "2026-12-20T11:21:29.5966467Z"
     },
     {
+      "externalId": "en:mexican lager",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:meyer lemon",
       "status": "Confirmed",
       "method": "Ai",
@@ -11323,7 +13335,14 @@
     },
     {
       "externalId": "en:mezcal",
-      "isNegligible": true
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:micro greens",
@@ -11333,6 +13352,13 @@
       "aiReason": "The candidates are mature greens, not microgreens.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:41.7109508Z"
+    },
+    {
+      "externalId": "en:microgreens",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:milk chocolate chips",
@@ -11644,6 +13670,24 @@
       "reviewedAt": "2026-12-20T15:30:39.0332565Z"
     },
     {
+      "externalId": "en:mograbiah",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:mold",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:monkfish fillet",
       "status": "NoMatch",
       "method": "Admin",
@@ -11726,6 +13770,24 @@
       "reviewedAt": "2026-12-20T15:14:13.3069151Z"
     },
     {
+      "externalId": "en:mortadella or prosciutto",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2705879"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:mortar and pestle",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:mozzarella cheese",
       "status": "Confirmed",
       "method": "Exact",
@@ -11758,6 +13820,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:21.0527374Z"
+    },
+    {
+      "externalId": "en:muffin liner",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:muffin pan",
@@ -11970,6 +14039,17 @@
       "reviewedAt": "2026-12-20T11:21:22.6551919Z"
     },
     {
+      "externalId": "en:nduja",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174603"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:neutral oil",
       "status": "NoMatch",
       "method": "Admin",
@@ -12139,6 +14219,17 @@
       "reviewedAt": "2026-12-20T11:26:16.2661803Z"
     },
     {
+      "externalId": "en:oatmeal stout",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:oats",
       "status": "Confirmed",
       "method": "Exact",
@@ -12167,6 +14258,20 @@
       "aiReason": "The candidate specifically identifies solid Oaxaca cheese.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:22:03.8324036Z"
+    },
+    {
+      "externalId": "en:offset metal spatula",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:offset spatula",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:oil",
@@ -12263,6 +14368,13 @@
       "reviewedAt": "2026-12-20T11:42:15.8137121Z"
     },
     {
+      "externalId": "en:olive oil, sesame seed, and fennel frond",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:onion and garlic mix",
       "status": "NoMatch",
       "method": "Admin",
@@ -12299,6 +14411,13 @@
       "reviewedAt": "2026-12-20T11:44:46.6362825Z"
     },
     {
+      "externalId": "en:oolong tea bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:orange bell pepper",
       "status": "Confirmed",
       "method": "Ai",
@@ -12320,6 +14439,17 @@
       "aiReason": "The candidates describe bitter gourd, not orange bitters.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:32:43.7287839Z"
+    },
+    {
+      "externalId": "en:orange curaçao",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:orange flower water",
@@ -12394,6 +14524,13 @@
       "reviewedAt": "2026-12-20T11:21:17.5543777Z"
     },
     {
+      "externalId": "en:oregano or marjoram",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:orgeat syrup",
       "status": "NoMatch",
       "method": "Admin",
@@ -12433,6 +14570,17 @@
       "aiReason": "This candidate specifically describes oyster crackers.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:54.4185958Z"
+    },
+    {
+      "externalId": "en:pale lager",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:palm sugar",
@@ -12567,6 +14715,13 @@
       "reviewedAt": "2026-12-20T11:21:22.180439Z"
     },
     {
+      "externalId": "en:paper straw",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:parchment paper",
       "status": "NoMatch",
       "method": "Admin",
@@ -12574,6 +14729,35 @@
       "aiReason": "None of the candidates is parchment paper, a nonfood item.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:22:03.6741371Z"
+    },
+    {
+      "externalId": "en:parmesan and lemon zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:parmesan or pecorino",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171249"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:parmesan polenta",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "168867"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:parmesan rind",
@@ -12635,6 +14819,24 @@
       "aiReason": "The only candidate is pork skin, not a cheese rind.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:42.7659204Z"
+    },
+    {
+      "externalId": "en:parsley and tarragon",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:parsley, parmesan, or jarred pepperoncini",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170106"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:pasilla chile",
@@ -12733,6 +14935,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:31:35.4615316Z"
+    },
+    {
+      "externalId": "en:pastry bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:pastry dough",
@@ -13187,6 +15396,28 @@
       "reviewedAt": "2026-12-20T12:21:51.6478223Z"
     },
     {
+      "externalId": "en:pecorino sardo",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171249"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pecorino toscano",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171249"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:peperoncini",
       "status": "Confirmed",
       "method": "Admin",
@@ -13301,6 +15532,72 @@
       "reviewedAt": "2026-12-20T11:32:31.7193115Z"
     },
     {
+      "externalId": "en:peppermint schnapps",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pepperoncini",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170106"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pepperoni or soppressata",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174603"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:perciatelli",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pernod",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pernod or ouzo",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:persian cucumber",
       "status": "Confirmed",
       "method": "Ai",
@@ -13345,6 +15642,42 @@
       "aiReason": "Peychaud's bitters are a beverage seasoning, and none of the candidates describe bitters.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:35.6113141Z"
+    },
+    {
+      "externalId": "en:phyllo sheet",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172791"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:phyllo sheets",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172791"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pickle brine",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pickle brine spice rub",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:pickle juice",
@@ -13519,6 +15852,13 @@
       "reviewedAt": "2026-12-20T15:30:39.0826695Z"
     },
     {
+      "externalId": "en:pie plate",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:pie shell",
       "status": "Confirmed",
       "method": "Exact",
@@ -13529,6 +15869,53 @@
       "matchScore": 100,
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:26:16.3768817Z"
+    },
+    {
+      "externalId": "en:pie weight",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pie weights",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pig foot",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167859"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pig's foot",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167859"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:piloncillo",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "168833"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:pilsner",
@@ -13547,6 +15934,20 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:20.2806728Z"
+    },
+    {
+      "externalId": "en:piment d'espelette",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:pimenton",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:pimientos",
@@ -13687,6 +16088,13 @@
       "reviewedAt": "2026-12-20T12:49:09.9913823Z"
     },
     {
+      "externalId": "en:piping gel",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:piquillo pepper",
       "status": "Confirmed",
       "method": "Ai",
@@ -13699,6 +16107,17 @@
       "aiReason": "Piquillo is a red sweet pepper, though this candidate describes it raw.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:48:11.1977296Z"
+    },
+    {
+      "externalId": "en:pisco",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:pistachio ice cream",
@@ -13783,6 +16202,13 @@
       "reviewedAt": "2026-12-20T11:25:58.8224395Z"
     },
     {
+      "externalId": "en:pliers",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:plum sauce",
       "status": "Confirmed",
       "method": "Ai",
@@ -13843,6 +16269,17 @@
       "reviewedAt": "2026-12-20T11:21:20.838215Z"
     },
     {
+      "externalId": "en:pomegranate arils",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169134"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:pomegranate seed",
       "status": "NoMatch",
       "method": "Admin",
@@ -13859,6 +16296,17 @@
       "aiReason": "The candidates are unrelated seeds and seed products, not pomegranate arils.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:22:01.8364747Z"
+    },
+    {
+      "externalId": "en:ponzu",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174278"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:ponzu sauce",
@@ -13956,6 +16404,17 @@
       "reviewedAt": "2026-12-20T12:48:56.8578732Z"
     },
     {
+      "externalId": "en:pork rack",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167853"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:pork rib chop",
       "status": "Confirmed",
       "method": "Ai",
@@ -13968,6 +16427,17 @@
       "aiReason": "A bone-in pork loin rib chop with lean and fat is the closest match.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:17.6312533Z"
+    },
+    {
+      "externalId": "en:pork rib rack",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167853"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:pork rib roast",
@@ -14262,6 +16732,17 @@
       "reviewedAt": "2026-12-20T15:30:41.9231553Z"
     },
     {
+      "externalId": "en:prosciutto cotto",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2705879"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:prosecco",
       "status": "Confirmed",
       "method": "Admin",
@@ -14334,6 +16815,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:13.92671Z"
+    },
+    {
+      "externalId": "en:punt e mes",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:purple cabbage",
@@ -14462,6 +16954,20 @@
       "reviewedAt": "2026-12-20T11:21:32.5520413Z"
     },
     {
+      "externalId": "en:ramekin",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:ramekins",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:ramen noodle",
       "status": "Confirmed",
       "method": "Ai",
@@ -14530,6 +17036,13 @@
       "aiReason": "This is a general ranch dressing, with no reduced-fat style specified.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:42:31.4806079Z"
+    },
+    {
+      "externalId": "en:ras-el-hanout",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:raspberry liqueur",
@@ -14945,6 +17458,17 @@
       "reviewedAt": "2026-12-20T09:58:10.8120266Z"
     },
     {
+      "externalId": "en:red wine vinegar and pecorino",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171249"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:red-currant jelly",
       "status": "Confirmed",
       "method": "Ai",
@@ -15036,6 +17560,13 @@
       "reviewedAt": "2026-12-20T11:31:37.3414175Z"
     },
     {
+      "externalId": "en:rennet",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:reposado tequila",
       "status": "Confirmed",
       "method": "Ai",
@@ -15052,6 +17583,50 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:39.6424492Z"
+    },
+    {
+      "externalId": "en:rhubarb stalk",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167758"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:rhum agricole",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:rhum agricole blanc",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:rhum agricole vieux",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:rib eye",
@@ -15308,6 +17883,17 @@
       "reviewedAt": "2026-12-20T12:49:21.9915074Z"
     },
     {
+      "externalId": "en:roasted garlic vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:roasted red bell pepper",
       "status": "Confirmed",
       "method": "Ai",
@@ -15320,6 +17906,17 @@
       "aiReason": "This is the matching red sweet pepper, although the candidate is raw rather than roasted.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:49:07.0723356Z"
+    },
+    {
+      "externalId": "en:roasted root vegetable vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:roasting pan",
@@ -15498,6 +18095,13 @@
       "reviewedAt": "2026-12-20T12:49:15.0378479Z"
     },
     {
+      "externalId": "en:rose elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:rose syrup",
       "status": "Confirmed",
       "method": "Ai",
@@ -15528,6 +18132,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:31:37.0310759Z"
+    },
+    {
+      "externalId": "en:rosemary or tarragon",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:rosewater",
@@ -15587,6 +18198,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:31:35.6846078Z"
+    },
+    {
+      "externalId": "en:ruby port",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173176"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:russet potato",
@@ -15655,6 +18277,34 @@
       "reviewedAt": "2026-12-20T11:32:57.1940645Z"
     },
     {
+      "externalId": "en:saffron alioli",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:saffron rouille",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:saffron thread",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:saffron threads",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:sage leaf",
       "status": "NoMatch",
       "method": "Admin",
@@ -15703,6 +18353,17 @@
       "aiReason": "Fresh salmon is the closest match, although the candidate does not specify a steak cut.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:49:11.7623175Z"
+    },
+    {
+      "externalId": "en:salsa picante",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174524"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:salsa verde",
@@ -15805,6 +18466,61 @@
       "reviewedAt": "2026-12-20T12:49:15.1953497Z"
     },
     {
+      "externalId": "en:sambal",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171186"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:sambal badjak",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171186"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:sambal oelek",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171186"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:sambal ulek",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171186"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:sambuca",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:sanding sugar",
       "status": "Confirmed",
       "method": "Ai",
@@ -15846,6 +18562,13 @@
       "reviewedAt": "2026-12-20T11:44:46.7467308Z"
     },
     {
+      "externalId": "en:sassafras bark",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:scallion",
       "status": "Confirmed",
       "method": "Ai",
@@ -15880,6 +18603,24 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:25.5141865Z"
+    },
+    {
+      "externalId": "en:schmaltz",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173564"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:scissors",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:scotch",
@@ -15960,6 +18701,13 @@
       "aiReason": "None of the candidates describes a sea bass fillet.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:40.8276839Z"
+    },
+    {
+      "externalId": "en:sea salt and bee pollen",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:sea salt and black pepper",
@@ -16190,6 +18938,17 @@
       "reviewedAt": "2026-12-20T11:22:07.0731534Z"
     },
     {
+      "externalId": "en:serrano ham or prosciutto",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2705879"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:serrano pepper",
       "status": "Confirmed",
       "method": "Ai",
@@ -16226,6 +18985,17 @@
       "reviewedAt": "2026-12-20T12:49:14.3177832Z"
     },
     {
+      "externalId": "en:sesame-lime vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:shallot or onion",
       "status": "Confirmed",
       "method": "Ai",
@@ -16242,6 +19012,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:18.2740541Z"
+    },
+    {
+      "externalId": "en:shallot vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:shao hsing rice wine or dry sherry",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:shaohsing rice wine",
@@ -16278,6 +19070,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:11.5538295Z"
+    },
+    {
+      "externalId": "en:shaoxing wine or dry sherry",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:sharp cheddar",
@@ -16340,6 +19143,17 @@
       "reviewedAt": "2026-12-20T11:22:03.921358Z"
     },
     {
+      "externalId": "en:sherry or port",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175112"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:sherry vinegar",
       "status": "Confirmed",
       "method": "Ai",
@@ -16394,6 +19208,13 @@
       "reviewedAt": "2026-12-20T11:21:07.0855304Z"
     },
     {
+      "externalId": "en:shichimi togarashi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:shishito pepper",
       "status": "Confirmed",
       "method": "Ai",
@@ -16406,6 +19227,20 @@
       "aiReason": "Shishito is a sweet pepper, and this is the closest general sweet-pepper candidate.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:30:15.3282753Z"
+    },
+    {
+      "externalId": "en:shiso",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:shiso gravlax",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:shiso leaf",
@@ -16552,6 +19387,13 @@
       "aiReason": "Sichuan peppercorns are distinct from black peppercorns and ground red pepper.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:33.5730928Z"
+    },
+    {
+      "externalId": "en:sifter",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:silken tofu",
@@ -16745,6 +19587,13 @@
       "reviewedAt": "2026-12-20T11:31:37.4213687Z"
     },
     {
+      "externalId": "en:slow cooker",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:smoked almond",
       "status": "Confirmed",
       "method": "Ai",
@@ -16793,6 +19642,17 @@
       "aiReason": "Gouda cheese is the same cheese type; smoking does not change the basic match.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:22:03.9975177Z"
+    },
+    {
+      "externalId": "en:smoked ham shank",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167875"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:smoked mozzarella",
@@ -16928,6 +19788,28 @@
       "reviewedAt": "2026-12-20T12:22:03.7705225Z"
     },
     {
+      "externalId": "en:soft polenta",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "168867"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:soju",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:sole fillet",
       "status": "NoMatch",
       "method": "Admin",
@@ -16935,6 +19817,17 @@
       "aiReason": "None of the candidates describes sole or another suitable plain white-fish fillet.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:14:13.37164Z"
+    },
+    {
+      "externalId": "en:soppressata",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174603"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:sorbet",
@@ -17016,6 +19909,28 @@
       "reviewedAt": "2026-12-20T15:30:42.872Z"
     },
     {
+      "externalId": "en:sour cream or labneh",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171304"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:sourdough baguette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "761"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:sourdough bread",
       "status": "Confirmed",
       "method": "Ai",
@@ -17046,6 +19961,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:22:07.3705277Z"
+    },
+    {
+      "externalId": "en:sourdough demi-baguette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "761"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:sourdough roll",
@@ -17130,6 +20056,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:29.8232147Z"
+    },
+    {
+      "externalId": "en:spaghettini",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:spanish chorizo",
@@ -17230,6 +20167,24 @@
       "reviewedAt": "2026-12-20T11:21:13.2389587Z"
     },
     {
+      "externalId": "en:spatula",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:speck or prosciutto",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2705879"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:spice mill",
       "status": "NoMatch",
       "method": "Admin",
@@ -17237,6 +20192,13 @@
       "aiReason": "A spice mill is equipment, and none of the candidates is a food.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:38.5819526Z"
+    },
+    {
+      "externalId": "en:spice rub",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:spiced rum",
@@ -17404,6 +20366,24 @@
       "reviewedAt": "2026-12-20T11:22:04.0709185Z"
     },
     {
+      "externalId": "en:sriracha, mayonnaise, bonito flakes, and furikake",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:st. germain",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:star anise pod",
       "status": "NoMatch",
       "method": "Admin",
@@ -17497,6 +20477,17 @@
       "reviewedAt": "2026-12-20T11:44:40.4987022Z"
     },
     {
+      "externalId": "en:stone crab claw",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171968"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:stone fruit",
       "status": "Confirmed",
       "method": "Ai",
@@ -17549,6 +20540,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:19.8218244Z"
+    },
+    {
+      "externalId": "en:stout or porter",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:strawberries in sambuca",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:strawberry ice cream",
@@ -17628,6 +20641,17 @@
       "reviewedAt": "2026-12-20T15:30:39.1336896Z"
     },
     {
+      "externalId": "en:strozzapreti",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:stuffing",
       "status": "Confirmed",
       "method": "Ai",
@@ -17681,6 +20705,17 @@
       "aiReason": "This is the baked sugar-cookie candidate, matching ready-to-eat sugar cookies.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:22:00.1321924Z"
+    },
+    {
+      "externalId": "en:sugar crystal sprinkles",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710334"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:sugar cube",
@@ -17770,6 +20805,17 @@
       "reviewedAt": "2026-12-20T11:42:33.3705022Z"
     },
     {
+      "externalId": "en:sunchoke",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169236"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:superfine sugar",
       "status": "Confirmed",
       "method": "Ai",
@@ -17786,6 +20832,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:32:44.161667Z"
+    },
+    {
+      "externalId": "en:suze",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:sweet cherry",
@@ -17977,6 +21034,17 @@
       "reviewedAt": "2026-12-20T11:21:36.2636285Z"
     },
     {
+      "externalId": "en:swiss chard stem",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169991"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:swiss cheese",
       "status": "Confirmed",
       "method": "Ai",
@@ -18075,6 +21143,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:46.9422675Z"
+    },
+    {
+      "externalId": "en:tajin clasico",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:taleggio cheese",
@@ -18327,6 +21402,35 @@
       "reviewedAt": "2026-12-20T12:48:22.4276022Z"
     },
     {
+      "externalId": "en:tatsoi",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170390"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:tawny port",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173176"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:tea bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:tempeh",
       "status": "Confirmed",
       "method": "Exact",
@@ -18375,6 +21479,24 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:25:51.9236404Z"
+    },
+    {
+      "externalId": "en:tequila blanco",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "174815"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:terrine",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:thai basil",
@@ -18483,7 +21605,10 @@
     },
     {
       "externalId": "en:thermometer",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:thyme",
@@ -18536,6 +21661,17 @@
       "reviewedAt": "2026-12-20T11:21:55.3307803Z"
     },
     {
+      "externalId": "en:toast point",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "761"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:toasted sesame oil",
       "status": "Confirmed",
       "method": "Ai",
@@ -18552,6 +21688,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:42:15.5719328Z"
+    },
+    {
+      "externalId": "en:tobanjan",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171186"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:toffee bits",
@@ -18575,6 +21722,20 @@
       "aiReason": "This candidate is specifically a toffee candy bar.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:22:00.3706477Z"
+    },
+    {
+      "externalId": "en:togarashi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:togarashi shichimi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:tomatillo",
@@ -18651,6 +21812,17 @@
       "reviewedAt": "2026-12-20T11:26:07.1034245Z"
     },
     {
+      "externalId": "en:tomato vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:tonic water",
       "status": "Confirmed",
       "method": "Exact",
@@ -18665,6 +21837,27 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:26:07.2181539Z"
+    },
+    {
+      "externalId": "en:toothpick",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:toothpick and straw",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:toothpicks",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:top sirloin steak",
@@ -18721,6 +21914,17 @@
       "reviewedAt": "2026-12-20T11:26:22.6472679Z"
     },
     {
+      "externalId": "en:treviso",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170404"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:tri-tip beef roast",
       "status": "Confirmed",
       "method": "Ai",
@@ -18733,6 +21937,17 @@
       "aiReason": "This candidate is raw tri-tip roast across grades.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:22:00.4642783Z"
+    },
+    {
+      "externalId": "en:triple sec",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:tropical fruit",
@@ -18858,6 +22073,13 @@
       "reviewedAt": "2026-12-20T11:44:46.8553913Z"
     },
     {
+      "externalId": "en:turkey carcass",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:turkey giblets",
       "status": "Confirmed",
       "method": "Exact",
@@ -18880,6 +22102,20 @@
       "matchScore": 100,
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:26:13.2253179Z"
+    },
+    {
+      "externalId": "en:turkey roaster or roasting pan and foil",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:turkey roasting bag",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:turkey sausage",
@@ -19008,6 +22244,13 @@
       "reviewedAt": "2026-12-20T12:23:32.259928Z"
     },
     {
+      "externalId": "en:twine",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:udon noodle",
       "status": "Confirmed",
       "method": "Ai",
@@ -19034,6 +22277,13 @@
       "aiReason": "Udon are wheat noodles, though this candidate is not udon-specific.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:49:08.0525963Z"
+    },
+    {
+      "externalId": "en:umeboshi",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:unflavored gelatin",
@@ -19113,6 +22363,20 @@
       "reviewedAt": "2026-12-20T11:44:40.606155Z"
     },
     {
+      "externalId": "en:vadouvan",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:vanilla bean or lemon zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:vanilla bean paste",
       "status": "Confirmed",
       "method": "Ai",
@@ -19125,6 +22389,13 @@
       "aiReason": "Vanilla is the closest flavor match, but this candidate is not specifically vanilla bean paste.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:33:10.6723781Z"
+    },
+    {
+      "externalId": "en:vanilla elixir",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:vanilla frosting",
@@ -19253,6 +22524,17 @@
       "reviewedAt": "2026-12-20T11:22:00.6154465Z"
     },
     {
+      "externalId": "en:veal demi-glace",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171564"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:veal rib chop",
       "status": "NoMatch",
       "method": "Admin",
@@ -19347,6 +22629,17 @@
       "aiReason": "Neither candidate describes vegetable oil cooking spray.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:32:58.0041678Z"
+    },
+    {
+      "externalId": "en:vegetable oil or chicken schmaltz",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173564"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:vegetable oil or olive oil",
@@ -19449,6 +22742,28 @@
       "reviewedAt": "2026-12-20T11:21:49.5898028Z"
     },
     {
+      "externalId": "en:vin santo",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173176"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:vin santo vinaigrette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171019"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:vinegar powder",
       "status": "NoMatch",
       "method": "Admin",
@@ -19456,6 +22771,13 @@
       "aiReason": "None of the candidates describes vinegar powder.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:40.6601459Z"
+    },
+    {
+      "externalId": "en:vitamin c tablet",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:wakame seaweed",
@@ -19864,6 +23186,17 @@
       "reviewedAt": "2026-12-20T12:48:11.2587551Z"
     },
     {
+      "externalId": "en:white port",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173176"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:white rum",
       "status": "Confirmed",
       "method": "Ai",
@@ -19976,6 +23309,13 @@
       "aiReason": "Turbot is a white fish, making it the closest available fish match.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:49:18.3576966Z"
+    },
+    {
+      "externalId": "en:whole clove",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:whole grain",
@@ -20125,6 +23465,17 @@
       "reviewedAt": "2026-12-20T12:49:07.1460709Z"
     },
     {
+      "externalId": "en:whole-grain fettuccine",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-foundation",
+        "sourceFoodId": "2759000"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:whole-grain mustard",
       "status": "Confirmed",
       "method": "Ai",
@@ -20137,6 +23488,28 @@
       "aiReason": "This general mustard entry is the closest match for whole-grain mustard.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:32:57.2673938Z"
+    },
+    {
+      "externalId": "en:whole-wheat baguette",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "761"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:whole-wheat fettuccine",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-foundation",
+        "sourceFoodId": "2759000"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:whole-wheat flour",
@@ -20164,6 +23537,17 @@
       "aiReason": "The candidates are unrelated dough types and none describes whole-wheat pizza dough.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:43.0844539Z"
+    },
+    {
+      "externalId": "en:whole-wheat rigatoni",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-foundation",
+        "sourceFoodId": "2759000"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:wild blueberry",
@@ -20260,6 +23644,13 @@
       "reviewedAt": "2026-12-20T11:44:37.337456Z"
     },
     {
+      "externalId": "en:wooden pick",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:wooden skewer",
       "status": "NoMatch",
       "method": "Admin",
@@ -20292,6 +23683,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:25:59.1947092Z"
+    },
+    {
+      "externalId": "en:yau choy",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170390"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:yellow chartreuse",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:yellow cornmeal",
@@ -20430,6 +23843,17 @@
       "reviewedAt": "2026-12-20T11:44:40.7668805Z"
     },
     {
+      "externalId": "en:yu choy",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170390"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:yuca",
       "status": "NoMatch",
       "method": "Admin",
@@ -20453,6 +23877,17 @@
       "reviewedAt": "2026-12-20T11:21:04.1301214Z"
     },
     {
+      "externalId": "en:yuzu",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167746"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "en:yuzu juice",
       "status": "Confirmed",
       "method": "Ai",
@@ -20469,6 +23904,34 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:42.4816534Z"
+    },
+    {
+      "externalId": "en:yuzu kosho",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:za'atar",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:za’atar",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "en:zest",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "en:ziti",
@@ -20644,6 +24107,17 @@
       "reviewedAt": "2026-12-20T12:47:56.4199342Z"
     },
     {
+      "externalId": "агнешки дреболии",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172531"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "агнешки дроб",
       "status": "Confirmed",
       "method": "Ai",
@@ -20725,6 +24199,17 @@
       "reviewedAt": "2026-12-20T11:26:16.8372974Z"
     },
     {
+      "externalId": "агнешко було",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169493"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "агнешко бутче",
       "status": "Confirmed",
       "method": "Ai",
@@ -20749,6 +24234,21 @@
       "matchScore": 100,
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:24:32.6474626Z"
+    },
+    {
+      "externalId": "айоли",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710204"
+      },
+      "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9170,
+        "source": "Portion"
+      },
+      "reviewedAt": "2026-12-21T08:18:38.1741968Z"
     },
     {
       "externalId": "айран",
@@ -20788,6 +24288,24 @@
       "reviewedAt": "2026-12-20T11:25:52.9497542Z"
     },
     {
+      "externalId": "аквафаба",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "активен квас",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169721"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "алабаш",
       "status": "Confirmed",
       "method": "Ai",
@@ -20825,7 +24343,14 @@
     },
     {
       "externalId": "амарето",
-      "isNegligible": true
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "американско сирене",
@@ -20847,7 +24372,10 @@
     },
     {
       "externalId": "амонячна сода",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "ананас",
@@ -20864,6 +24392,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T10:00:05.1406564Z"
+    },
+    {
+      "externalId": "анасон",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "анасонов ликьор",
@@ -20954,6 +24489,17 @@
       "reviewedAt": "2026-12-20T11:25:50.9900161Z"
     },
     {
+      "externalId": "асиаго",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170848"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "аспержи",
       "status": "Confirmed",
       "method": "Exact",
@@ -20968,6 +24514,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T10:00:03.9557284Z"
+    },
+    {
+      "externalId": "аспирин",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "багета",
@@ -21018,6 +24571,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T09:58:12.3954953Z"
+    },
+    {
+      "externalId": "бадемов аперитив",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "бадемов екстракт",
@@ -21336,6 +24900,17 @@
       "reviewedAt": "2026-12-20T11:25:52.7223816Z"
     },
     {
+      "externalId": "барбун",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175123"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "батат",
       "status": "Confirmed",
       "method": "Ai",
@@ -21480,6 +25055,17 @@
       "reviewedAt": "2026-12-20T11:21:04.6418736Z"
     },
     {
+      "externalId": "бейлис",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710624"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "бекон",
       "status": "Confirmed",
       "method": "Exact",
@@ -21526,6 +25112,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T09:59:48.7264866Z"
+    },
+    {
+      "externalId": "бербере",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "бешамел",
@@ -21895,6 +25488,13 @@
       "reviewedAt": "2026-12-20T12:48:09.7963363Z"
     },
     {
+      "externalId": "боя",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "брашно",
       "status": "Confirmed",
       "method": "Ai",
@@ -22162,6 +25762,24 @@
       "reviewedAt": "2026-12-20T11:25:48.9190737Z"
     },
     {
+      "externalId": "букатини",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "букет гарни",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "булгур",
       "status": "Confirmed",
       "method": "Ai",
@@ -22229,6 +25847,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:46:22.5139009Z"
+    },
+    {
+      "externalId": "буркани",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "бутер тесто",
@@ -22321,6 +25946,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T09:58:10.0697222Z"
+    },
+    {
+      "externalId": "бял амур",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171952"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "бял боб",
@@ -22709,6 +26345,13 @@
       "reviewedAt": "2026-12-20T10:01:07.1715009Z"
     },
     {
+      "externalId": "ванилова есенция",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "ванилова паста",
       "status": "NoMatch",
       "method": "Admin",
@@ -22786,6 +26429,17 @@
       "reviewedAt": "2026-12-20T11:33:10.7829444Z"
     },
     {
+      "externalId": "вейлис",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710624"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "вермичели",
       "status": "NoMatch",
       "method": "Admin",
@@ -22816,6 +26470,13 @@
       "aiReason": "The only candidate is a prepared tortellini dish, not vinaigrette dressing.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:40:50.017538Z"
+    },
+    {
+      "externalId": "винена киселина",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "вино",
@@ -23096,6 +26757,13 @@
       "reviewedAt": "2026-12-20T12:22:02.1244267Z"
     },
     {
+      "externalId": "гел боя",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "глазура",
       "status": "Confirmed",
       "method": "Ai",
@@ -23112,6 +26780,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:48:21.865111Z"
+    },
+    {
+      "externalId": "глутамат",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "глухарчета",
@@ -23315,6 +26990,13 @@
       "reviewedAt": "2026-12-20T09:58:11.0641811Z"
     },
     {
+      "externalId": "готварска боя",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "готови кори",
       "status": "Confirmed",
       "method": "Ai",
@@ -23370,8 +27052,30 @@
       "reviewedAt": "2026-12-20T09:58:12.0778039Z"
     },
     {
+      "externalId": "грана падано",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2705730"
+      },
+      "isNegligible": false,
+      "density": {
+        "gPerMl": 0.3330,
+        "source": "Portion"
+      },
+      "reviewedAt": "2026-12-21T08:19:07.4263832Z"
+    },
+    {
       "externalId": "гранд марниър",
-      "isNegligible": true
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "гранола",
@@ -23754,6 +27458,13 @@
       "matchScore": 100,
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:25:54.8705738Z"
+    },
+    {
+      "externalId": "декорация",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "джанки",
@@ -24146,6 +27857,17 @@
       "reviewedAt": "2026-12-20T11:43:00.1835735Z"
     },
     {
+      "externalId": "домашен квас",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169721"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "домашен кетчуп",
       "status": "Confirmed",
       "method": "Ai",
@@ -24176,6 +27898,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:09.0903402Z"
+    },
+    {
+      "externalId": "дреболии",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "дроб",
@@ -24378,6 +28107,13 @@
       "reviewedAt": "2026-12-20T12:21:52.610838Z"
     },
     {
+      "externalId": "есенция за козунаци",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "есенция портокал",
       "status": "NoMatch",
       "method": "Admin",
@@ -24438,7 +28174,10 @@
     },
     {
       "externalId": "естрагон",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "ечемик",
@@ -24655,6 +28394,13 @@
       "aiReason": "The topping is unspecified, and none of these candidates clearly matches a generic glaze.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:32.9394401Z"
+    },
+    {
+      "externalId": "заготовка за супи",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "заек",
@@ -24887,6 +28633,24 @@
       "reviewedAt": "2026-12-20T11:42:16.6413354Z"
     },
     {
+      "externalId": "захарна декорация",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "захарни конфети",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710334"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "захарни перли",
       "status": "NoMatch",
       "method": "Admin",
@@ -24912,6 +28676,13 @@
       "aiReason": "Sugar hearts are candy, and none of the candidates is a candy.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:42.8691044Z"
+    },
+    {
+      "externalId": "захарни фигурки",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "захарно тесто",
@@ -24947,7 +28718,10 @@
     },
     {
       "externalId": "звездовиден анасон",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "зеле",
@@ -25432,6 +29206,13 @@
       "defaultAmountGrams": 22.50
     },
     {
+      "externalId": "златна боя",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "златни стафиди",
       "status": "Confirmed",
       "method": "Ai",
@@ -25448,6 +29229,20 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:02.7328621Z"
+    },
+    {
+      "externalId": "змиорка",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "змиорки",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "зрял боб",
@@ -26053,6 +29848,35 @@
       "reviewedAt": "2026-12-20T12:22:03.8375087Z"
     },
     {
+      "externalId": "кантарион",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "капелете",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "капелети",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "капелини",
       "status": "Confirmed",
       "method": "Ai",
@@ -26132,8 +29956,25 @@
       "reviewedAt": "2026-12-20T11:59:36.8384535Z"
     },
     {
+      "externalId": "карамфилче",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "карамфилчета",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "карантия",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "кардамон",
@@ -26609,6 +30450,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:49:15.519062Z"
+    },
+    {
+      "externalId": "кефалотири",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171249"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "кефир",
@@ -27706,6 +31558,17 @@
       "reviewedAt": "2026-12-20T11:21:43.2858966Z"
     },
     {
+      "externalId": "кралски скариди",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "175179"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "краставици",
       "status": "Confirmed",
       "method": "Exact",
@@ -27920,6 +31783,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:25:47.312559Z"
+    },
+    {
+      "externalId": "критараки",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "критираки",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "кроасани",
@@ -28475,7 +32360,10 @@
     },
     {
       "externalId": "лимонена киселина",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "лимонена кора",
@@ -28678,6 +32566,13 @@
       "reviewedAt": "2026-12-20T11:29:04.5070647Z"
     },
     {
+      "externalId": "лимонтозу",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "лимонтузу",
       "status": "NoMatch",
       "method": "Admin",
@@ -28685,6 +32580,17 @@
       "aiReason": "Limoncello is a liqueur, not the generic syrup candidate.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T12:22:03.1721125Z"
+    },
+    {
+      "externalId": "лимончело",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "лингуини",
@@ -29840,6 +33746,20 @@
       "reviewedAt": "2026-12-20T11:31:35.759Z"
     },
     {
+      "externalId": "мастикс",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "мастило от сепия",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "матча",
       "status": "NoMatch",
       "method": "Admin",
@@ -30226,7 +34146,14 @@
     },
     {
       "externalId": "мирин",
-      "isNegligible": true
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "173176"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "миск от подправки",
@@ -30510,6 +34437,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:25:48.1560693Z"
+    },
+    {
+      "externalId": "невен",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "нектарина",
@@ -31196,6 +35130,17 @@
       "reviewedAt": "2026-12-20T11:21:43.4428174Z"
     },
     {
+      "externalId": "пандишпанени блатове",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172706"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "панировка",
       "status": "Confirmed",
       "method": "Ai",
@@ -31226,6 +35171,17 @@
       "aiReason": "Breadcrumbs are the closest plain match for panko.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:21:13.5022932Z"
+    },
+    {
+      "externalId": "панчета",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "папарделе",
@@ -31673,6 +35629,17 @@
       "reviewedAt": "2026-12-20T11:31:33.2357646Z"
     },
     {
+      "externalId": "песто дженовезе",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "171579"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "песто от тиквички",
       "status": "Confirmed",
       "method": "Ai",
@@ -31689,6 +35656,28 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:22:02.6019224Z"
+    },
+    {
+      "externalId": "петел",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172400"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "петле",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172400"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "петмез",
@@ -32273,6 +36262,17 @@
       "reviewedAt": "2026-12-20T11:58:16.2543029Z"
     },
     {
+      "externalId": "помело",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "167754"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "поркотали",
       "status": "Confirmed",
       "method": "Exact",
@@ -32344,6 +36344,13 @@
       "aiReason": "None of the candidates describes orange blossom water.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:40:49.3774816Z"
+    },
+    {
+      "externalId": "портокалова есенция",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "портокалова кора",
@@ -33657,6 +37664,20 @@
       "reviewedAt": "2026-12-20T11:44:38.2683965Z"
     },
     {
+      "externalId": "рас ел ханут",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "расел ел ханут",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "растителна мазнина",
       "status": "Confirmed",
       "method": "Ai",
@@ -34009,6 +38030,13 @@
       "reviewedAt": "2026-12-20T11:44:42.7619809Z"
     },
     {
+      "externalId": "розава есенция",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "розмарин",
       "status": "Confirmed",
       "method": "Exact",
@@ -34106,6 +38134,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T09:59:47.345542Z"
+    },
+    {
+      "externalId": "ромова есенция",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "ронена чубрица",
@@ -34829,6 +38864,13 @@
       "reviewedAt": "2026-12-20T11:42:14.8397129Z"
     },
     {
+      "externalId": "свински черва",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "свински черен дроб",
       "status": "Confirmed",
       "method": "Exact",
@@ -35429,6 +39471,17 @@
       "reviewedAt": "2026-12-20T11:21:24.7375324Z"
     },
     {
+      "externalId": "скаморца",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "170850"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "скариди",
       "status": "Confirmed",
       "method": "Exact",
@@ -35443,6 +39496,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T09:58:08.6777479Z"
+    },
+    {
+      "externalId": "скилидки",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "скир",
@@ -35512,7 +39572,10 @@
     },
     {
       "externalId": "сладкарска боя",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "сладкарска сметана",
@@ -36555,6 +40618,13 @@
       "reviewedAt": "2026-12-20T11:30:18.9065686Z"
     },
     {
+      "externalId": "спирулина",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "спрайт",
       "status": "Confirmed",
       "method": "Ai",
@@ -36639,6 +40709,17 @@
       "reviewedAt": "2026-12-20T11:21:50.8564494Z"
     },
     {
+      "externalId": "стилтън",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172175"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "стриди",
       "status": "Confirmed",
       "method": "Exact",
@@ -36688,7 +40769,10 @@
     },
     {
       "externalId": "сумак",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "сурови ядки",
@@ -37278,6 +41362,28 @@
       "reviewedAt": "2026-12-20T12:48:56.1935281Z"
     },
     {
+      "externalId": "таледжио",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172177"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "таледжо",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "172177"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "талиатели",
       "status": "Confirmed",
       "method": "Admin",
@@ -37296,6 +41402,13 @@
       "aiReason": "Tarama is a fish roe spread, and none of the candidates describes it.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T15:30:43.3752745Z"
+    },
+    {
+      "externalId": "тарос",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "тахан",
@@ -37592,6 +41705,13 @@
       "reviewedAt": "2026-12-20T11:30:15.108124Z"
     },
     {
+      "externalId": "течен пушек",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "течен шоколад",
       "status": "Confirmed",
       "method": "Ai",
@@ -37608,6 +41728,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:02.8130409Z"
+    },
+    {
+      "externalId": "течна есенция",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "тиква",
@@ -38138,6 +42265,17 @@
       "reviewedAt": "2026-12-20T11:26:09.6099894Z"
     },
     {
+      "externalId": "узо",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710623"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "уиски",
       "status": "Confirmed",
       "method": "Synonym",
@@ -38152,6 +42290,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T12:21:51.4946902Z"
+    },
+    {
+      "externalId": "украса",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "уни сос",
@@ -38223,6 +42368,17 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:14.7583645Z"
+    },
+    {
+      "externalId": "фарфалини",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "фасул",
@@ -38542,6 +42698,17 @@
       "reviewedAt": "2026-12-20T12:49:11.0649923Z"
     },
     {
+      "externalId": "фузили",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-sr",
+        "sourceFoodId": "169736"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "фурми",
       "status": "Confirmed",
       "method": "Exact",
@@ -38817,6 +42984,13 @@
       "aiReason": "This plain-style bread is the closest fit, though it is a specific bread type.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T09:56:58.8480717Z"
+    },
+    {
+      "externalId": "хранителна боя",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "хрян",
@@ -39148,6 +43322,13 @@
       "reviewedAt": "2026-12-20T11:31:35.8361626Z"
     },
     {
+      "externalId": "цитрусова есенция",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "цитрусови корички",
       "status": "Confirmed",
       "method": "Ai",
@@ -39372,6 +43553,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:51.3204542Z"
+    },
+    {
+      "externalId": "червена боя",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "червена капия",
@@ -39642,6 +43830,13 @@
         "source": "Portion"
       },
       "reviewedAt": "2026-12-20T11:21:43.0609006Z"
+    },
+    {
+      "externalId": "черен трюфел",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "черен хайвер",
@@ -40194,7 +44389,17 @@
     },
     {
       "externalId": "шафран",
-      "isNegligible": true
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "швепс",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "шери",
@@ -40412,6 +44617,17 @@
       "reviewedAt": "2026-12-20T12:47:54.9006703Z"
     },
     {
+      "externalId": "шоколадови перли",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "usda-fndds",
+        "sourceFoodId": "2710334"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
       "externalId": "шоколадови пръчици",
       "status": "Confirmed",
       "method": "Exact",
@@ -40431,6 +44647,24 @@
       "aiReason": "The candidate is coconut shavings, not chocolate shavings.",
       "isNegligible": false,
       "reviewedAt": "2026-12-20T11:44:34.106765Z"
+    },
+    {
+      "externalId": "шоколадови трюфели",
+      "status": "NoMatch",
+      "method": "Admin",
+      "isNegligible": true,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+    },
+    {
+      "externalId": "шпек",
+      "status": "Confirmed",
+      "method": "Admin",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "616"
+      },
+      "isNegligible": false,
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
     },
     {
       "externalId": "шпек салам",
