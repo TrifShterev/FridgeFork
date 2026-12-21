@@ -8,6 +8,8 @@ using FridgeFork.Importer.Mapping;
 using FridgeFork.Importer.Nutrition;
 using FridgeFork.Importer.Pipeline;
 using FridgeFork.Importer.Seeding;
+using FridgeFork.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 // FridgeFork.Importer: one-time import of the Bulgarian source catalogue into a curated launch set.
 //   inventory       describe the restored MoiteRecepti database          -> db/inventory/report.md
@@ -19,6 +21,7 @@ using FridgeFork.Importer.Seeding;
 //   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
 //   import-ids      targeted import of named source recipe ids (classify, optional --cuisine override, translate, load)
 //   import-csv      English recipe CSV (Kaggle "Food Ingredients and Recipe Dataset with Images", CC BY-SA 3.0) + photos: structure, products, BG/FI drafts, load (EN = Source), photos; resumable in .local/importer/csv/
+//   rematch-csv-lines  re-resolve Kaggle (epi:*) ingredient lines against current EN product names; moves stale ones with --apply (dry run by default)
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
 //   draft-shop-hints  AI Draft shop search terms + typical packs for top products [--lang fi] [--top 500] [--only-missing]
@@ -214,6 +217,34 @@ importCsv.SetAction(async (parse, ct) =>
     return await new CsvImportRunner(settings).RunAsync(csvOptions, ct);
 });
 root.Subcommands.Add(importCsv);
+
+// rematch-csv-lines
+var rmTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var rmApply = new Option<bool>("--apply") { Description = "Move the stale lines (and bump Recipes.UpdatedAt). Without it the verb is a dry run." };
+var rmOnly = new Option<string>("--only") { Description = "Comma-separated product ExternalIds (the line's current product): only their lines are moved, other groups are just reported." };
+var rmDry = new Option<bool>("--dry-run") { Description = "Report only, write nothing (the default; wins over --apply)." };
+var rematchCsvLines = new Command("rematch-csv-lines", "Re-resolve the ingredient lines of Kaggle (epi:*) recipes against the current catalogue EN names/synonyms (same rules as import-csv) and move lines still attached to a product that no longer matches their source name. Dry run unless --apply; skips admin-edited recipes and unresolved names; writes .local/importer/rematch-csv-lines-report.csv. No AI. Run calc-nutrition --all afterwards.");
+rematchCsvLines.Options.Add(rmTarget);
+rematchCsvLines.Options.Add(rmApply);
+rematchCsvLines.Options.Add(rmOnly);
+rematchCsvLines.Options.Add(rmDry);
+rematchCsvLines.SetAction(async (parse, ct) =>
+{
+    var settings = ImporterSettings.Load();
+    var builder = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<FridgeFork.Infrastructure.Persistence.FridgeForkDbContext>();
+    builder.UseFridgeForkSqlServer(parse.GetValue(rmTarget) ?? settings.TargetConnectionString);
+    await using var db = new FridgeFork.Infrastructure.Persistence.FridgeForkDbContext(builder.Options);
+    db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
+    if ((await db.Database.GetPendingMigrationsAsync(ct)).Any())
+    {
+        Console.Error.WriteLine("The target database has pending migrations. Run 'dotnet ef database update' first.");
+        return 2;
+    }
+
+    var apply = parse.GetValue(rmApply) && !parse.GetValue(rmDry);
+    return await RematchCsvLinesCommand.RunAsync(db, Path.Combine(settings.StagingDirectory, "csv"), settings.StagingDirectory, apply, (parse.GetValue(rmOnly) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal), Console.Out, ct);
+});
+root.Subcommands.Add(rematchCsvLines);
 
 // classify-diets
 var dietsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
