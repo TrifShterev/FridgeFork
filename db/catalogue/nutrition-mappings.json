@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-21T19:04:55.074721Z",
+    "exportedAtUtc": "2026-12-21T19:15:42.9549454Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 8214
   },
@@ -6507,6 +6507,10 @@
       },
       "matchScore": 95,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.5500,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T10:00:05.7427196Z"
     },
     {
@@ -6535,6 +6539,10 @@
       },
       "matchScore": 95,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.5500,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T12:21:51.0198032Z"
     },
     {
@@ -9691,6 +9699,14 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 1000.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:14.7653414Z"
     },
     {
@@ -13340,6 +13356,14 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw chicken leg with skin, and the first two candidates describe it equally well.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 200.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T12:21:52.1712849Z"
     },
     {
@@ -13609,6 +13633,14 @@
       "aiConfidence": "low",
       "aiReason": "Raw thigh meat with skin is a close general match, though the product does not specify skin or bone.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 120.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:04.1837013Z"
     },
     {
@@ -13835,6 +13867,14 @@
       "aiConfidence": "low",
       "aiReason": "This is a general hot pepper entry, matching chili better than sauces or dried peppers.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 45.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:16.1096206Z"
     },
     {
@@ -16650,6 +16690,14 @@
       "aiConfidence": "high",
       "aiReason": "The candidate is cinnamon, the spice used in a cinnamon stick.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 3.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:01:05.7115593Z"
     },
     {
@@ -16857,6 +16905,14 @@
         "gPerMl": 0.9380,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:51.8475595Z"
     },
     {
@@ -22060,6 +22116,10 @@
       "aiConfidence": "high",
       "aiReason": "This is brown sugar, matching dark brown sugar best among the options.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:03.3846866Z"
     },
     {
@@ -22599,6 +22659,14 @@
         "gPerMl": 1.0210,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Can",
+          "gramsPerUnit": 400.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:09.834648Z"
     },
     {
@@ -24097,6 +24165,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is dry vermouth.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 1.0000,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:06.936864Z"
     },
     {
@@ -24129,6 +24201,10 @@
       "aiConfidence": "low",
       "aiReason": "This candidate is explicitly dry white wine.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9900,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:58:14.8413785Z"
     },
     {
@@ -25465,6 +25541,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw pearled farro.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.8500,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:10.3473196Z"
     },
     {
@@ -29618,6 +29698,10 @@
       "aiConfidence": "high",
       "aiReason": "Brown sugar is the closest match for golden brown sugar.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:08.8259862Z"
     },
     {
@@ -29888,6 +29972,10 @@
       "aiConfidence": "low",
       "aiReason": "Plain biscuits are the closest available match for graham cracker crumbs.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.3600,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:32:31.8702196Z"
     },
     {
@@ -32865,6 +32953,14 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly identifies a white hamburger bun.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 50.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:07.8065928Z"
     },
     {
@@ -39049,6 +39145,10 @@
       "aiConfidence": "high",
       "aiReason": "This is brown sugar, the closest match for light brown sugar.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.9300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:02.035282Z"
     },
     {
@@ -43911,6 +44011,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes Monterey Jack cheese.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4800,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:04.719971Z"
     },
     {
@@ -49104,6 +49208,10 @@
       "aiConfidence": "low",
       "aiReason": "Grated Parmesan is the closest available hard aged cheese, though it is not Pecorino Romano.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4200,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T12:21:51.6478223Z"
     },
     {
@@ -49601,6 +49709,14 @@
       "aiConfidence": "low",
       "aiReason": "This is raw cucumber with peel, a close match for Persian cucumber.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 100.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T12:21:52.9142285Z"
     },
     {
@@ -50248,6 +50364,14 @@
       "aiConfidence": "high",
       "aiReason": "This is regular refrigerated pie crust in its unbaked form.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 215.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:05.5442877Z"
     },
     {
@@ -51544,6 +51668,14 @@
       "aiConfidence": "high",
       "aiReason": "Roma tomato is the plum tomato variety.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 62.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:01.7126724Z"
     },
     {
@@ -54702,6 +54834,14 @@
       "aiConfidence": "low",
       "aiReason": "This describes hot peppers generally, without specifying a color.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 45.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:16.0312164Z"
     },
     {
@@ -56133,6 +56273,14 @@
       "aiConfidence": "low",
       "aiReason": "This is rib-eye steak, though bone and trimming details are unspecified.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 340.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T12:22:02.0488452Z"
     },
     {
@@ -57822,6 +57970,14 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw russet potatoes.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 213.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:04.4765839Z"
     },
     {
@@ -59071,6 +59227,14 @@
         "gPerMl": 0.4170,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 100.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:57.2922573Z"
     },
     {
@@ -67992,6 +68156,12 @@
       },
       "unitWeights": [
         {
+          "unit": "Bunch",
+          "gramsPerUnit": 15.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
           "unit": "Sprig",
           "gramsPerUnit": 1.000,
           "source": "Admin",
@@ -73938,6 +74108,14 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes ordinary commercial white bread.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Slice",
+          "gramsPerUnit": 27.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:11.6525967Z"
     },
     {
@@ -77306,6 +77484,14 @@
         "gPerMl": 0.5580,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 350.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:03.9557284Z"
     },
     {
@@ -77484,6 +77670,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes almond flour.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4100,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:04.7968053Z"
     },
     {
@@ -77889,6 +78079,18 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.3800,
+        "source": "Admin"
+      },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 0.100,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:12.5283733Z"
     },
     {
@@ -78087,6 +78289,14 @@
         "gPerMl": 0.6000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 28.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:57.5888059Z"
     },
     {
@@ -78282,6 +78492,14 @@
       "aiConfidence": "high",
       "aiReason": "Plain biscuits best match the unspecified biscuit product.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 7.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:59:46.7088978Z"
     },
     {
@@ -78368,6 +78586,14 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 11.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:46.6281312Z"
     },
     {
@@ -78718,6 +78944,14 @@
         "gPerMl": 0.1300,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 2.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:57.6970391Z"
     },
     {
@@ -78734,6 +78968,20 @@
         "gPerMl": 0.1300,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 2.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:58.0717588Z"
     },
     {
@@ -78874,6 +79122,10 @@
       "aiConfidence": "high",
       "aiReason": "This is specifically enriched white cake flour.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.5800,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:02.4468914Z"
     },
     {
@@ -79348,6 +79600,20 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Cube",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:09.151257Z"
     },
     {
@@ -79444,6 +79710,14 @@
       "aiConfidence": "low",
       "aiReason": "This is plain puff pastry; the ready-to-bake option is similarly suitable.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 245.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:04.767086Z"
     },
     {
@@ -79647,6 +79921,18 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw white onion.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6800,
+        "source": "Admin"
+      },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 110.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:01:05.2329269Z"
     },
     {
@@ -81257,6 +81543,20 @@
         "gPerMl": 0.1400,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Leaf",
+          "gramsPerUnit": 0.500,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:12.0778039Z"
     },
     {
@@ -82443,6 +82743,10 @@
       "aiConfidence": "low",
       "aiReason": "Canned tomato paste is the matching kind of product; the similar candidate differs only by source.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 1.0700,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:59:47.5698983Z"
     },
     {
@@ -83200,6 +83504,10 @@
       "aiConfidence": "high",
       "aiReason": "Jasmine rice is a white long-grain rice, matching this raw rice entry.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.7800,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:06.8628462Z"
     },
     {
@@ -83216,6 +83524,14 @@
         "gPerMl": 0.6000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:10.4223336Z"
     },
     {
@@ -83547,6 +83863,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 900.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:53.4829837Z"
     },
     {
@@ -83638,6 +83962,14 @@
         "gPerMl": 0.9580,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 400.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:56.8804352Z"
     },
     {
@@ -84063,6 +84395,14 @@
         "gPerMl": 0.3710,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 900.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:04.8601361Z"
     },
     {
@@ -84193,6 +84533,12 @@
           "status": "Confirmed"
         },
         {
+          "unit": "Bunch",
+          "gramsPerUnit": 100.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
           "unit": "Sprig",
           "gramsPerUnit": 15.000,
           "source": "Admin",
@@ -84279,6 +84625,10 @@
       "aiConfidence": "low",
       "aiReason": "This describes raw green sweet pepper, though another candidate matches it equally well.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:30:09.4888515Z"
     },
     {
@@ -85334,6 +85684,14 @@
         "gPerMl": 0.6880,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 35.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:49.5778357Z"
     },
     {
@@ -85350,6 +85708,14 @@
         "gPerMl": 0.6880,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 35.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:48.8450588Z"
     },
     {
@@ -85590,6 +85956,14 @@
         "gPerMl": 0.5200,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 3.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:08.8609103Z"
     },
     {
@@ -85696,6 +86070,10 @@
       "aiConfidence": "high",
       "aiReason": "Canned capers are the direct match for capers used in recipes.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.5800,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:58:13.0469522Z"
     },
     {
@@ -85825,6 +86203,18 @@
         "sourceFoodId": "167"
       },
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4200,
+        "source": "Admin"
+      },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 0.100,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:59:36.8384535Z"
     },
     {
@@ -85864,6 +86254,14 @@
         "gPerMl": 0.4000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 0.200,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:02.4045143Z"
     },
     {
@@ -86257,6 +86655,10 @@
       "aiConfidence": "low",
       "aiReason": "Cow-milk Vitosha kashkaval is a close match, but the product's milk type is unspecified.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4500,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:54:09.2489789Z"
     },
     {
@@ -86375,6 +86777,14 @@
         "gPerMl": 0.5000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 200.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:01:04.1044238Z"
     },
     {
@@ -86558,6 +86968,14 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 75.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:54.2402789Z"
     },
     {
@@ -86569,6 +86987,10 @@
         "sourceFoodId": "215"
       },
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4200,
+        "source": "Admin"
+      },
       "unitWeights": [
         {
           "unit": "Teaspoon",
@@ -86589,6 +87011,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4200,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:58:11.4635265Z"
     },
     {
@@ -86728,6 +87154,14 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 900.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:48.3256482Z"
     },
     {
@@ -86764,6 +87198,14 @@
         "gPerMl": 1.0210,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 400.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:08.3464024Z"
     },
     {
@@ -87142,6 +87584,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.3900,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T10:00:03.8537158Z"
     },
     {
@@ -87391,6 +87837,10 @@
       "aiConfidence": "low",
       "aiReason": "This is sweetened condensed milk; the other entries describe the same product in comparable forms.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 1.2900,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:58:15.5533305Z"
     },
     {
@@ -87763,6 +88213,14 @@
         "gPerMl": 0.1670,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:56.697054Z"
     },
     {
@@ -87779,6 +88237,14 @@
         "gPerMl": 0.4000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 5.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:55.3765741Z"
     },
     {
@@ -87932,6 +88398,14 @@
       },
       "matchScore": 95,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 20.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:11.1575331Z"
     },
     {
@@ -87974,6 +88448,14 @@
         "gPerMl": 0.6000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 20.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:15.7625987Z"
     },
     {
@@ -88040,6 +88522,14 @@
         "gPerMl": 0.1300,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:10.1809882Z"
     },
     {
@@ -88633,6 +89123,14 @@
       "aiConfidence": "high",
       "aiReason": "This is a general meat frankfurter, matching wieners.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 45.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:03.1451502Z"
     },
     {
@@ -88649,6 +89147,14 @@
         "gPerMl": 0.1420,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 100.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:47.312559Z"
     },
     {
@@ -89397,6 +89903,14 @@
         "gPerMl": 1.0310,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 48.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:08.0459322Z"
     },
     {
@@ -89632,6 +90146,14 @@
         "gPerMl": 1.0310,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 48.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:57.1973928Z"
     },
     {
@@ -89715,6 +90237,14 @@
         "gPerMl": 0.4000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 5.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:59:48.9207809Z"
     },
     {
@@ -90082,6 +90612,18 @@
           "gramsPerUnit": 110.000,
           "source": "Admin",
           "status": "Confirmed"
+        },
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 100.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 15.000,
+          "source": "Admin",
+          "status": "Confirmed"
         }
       ],
       "reviewedAt": "2026-12-20T09:54:06.8069085Z"
@@ -90329,6 +90871,10 @@
       "aiConfidence": "high",
       "aiReason": "This is ground dry red pepper, matching hot paprika.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.3600,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:03.8884876Z"
     },
     {
@@ -90379,6 +90925,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is lyutenitsa, the tomato and pepper spread.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 1.0500,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T10:01:06.7749056Z"
     },
     {
@@ -90519,6 +91069,12 @@
         {
           "unit": "Bunch",
           "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Handful",
+          "gramsPerUnit": 15.000,
           "source": "Admin",
           "status": "Confirmed"
         }
@@ -91692,6 +92248,14 @@
         "gPerMl": 0.9460,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 113.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:06.4565639Z",
       "defaultAmountGrams": 15.00
     },
@@ -91828,6 +92392,14 @@
         "gPerMl": 0.1200,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:11.9350766Z"
     },
     {
@@ -92507,6 +93079,10 @@
       "aiConfidence": "high",
       "aiReason": "This is the available cumin entry, matching ground cumin.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4200,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:02.6398017Z"
     },
     {
@@ -92664,6 +93240,14 @@
         "gPerMl": 0.4710,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 125.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:12.2585491Z"
     },
     {
@@ -92752,6 +93336,14 @@
       "aiConfidence": "high",
       "aiReason": "This is a boiled nadенitsa sausage, matching the product name.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 100.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:02.3618471Z"
     },
     {
@@ -92806,6 +93398,14 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 282.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:53.7254708Z"
     },
     {
@@ -93266,6 +93866,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4000,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T10:01:06.1961874Z"
     },
     {
@@ -93612,6 +94216,14 @@
         "gPerMl": 0.4880,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Handful",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:09.4544605Z"
     },
     {
@@ -93760,6 +94372,10 @@
       "aiConfidence": "high",
       "aiReason": "Basmati is a white long-grain rice, matching this raw rice entry.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.7800,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:05.4614843Z"
     },
     {
@@ -94212,6 +94828,10 @@
       "aiConfidence": "low",
       "aiReason": "Average sweet pepper fits the bell-pepper meaning clarified by the product names.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.4600,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:58:10.966601Z"
     },
     {
@@ -95092,6 +95712,10 @@
       "aiConfidence": "low",
       "aiReason": "This describes red sweet pepper, the closest match despite being listed raw.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:30:10.3098491Z"
     },
     {
@@ -95134,6 +95758,14 @@
       "aiConfidence": "low",
       "aiReason": "Raw red bell pepper is the closest match, though the candidate does not reflect roasting.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 80.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T12:21:51.8000351Z"
     },
     {
@@ -95164,6 +95796,14 @@
       "aiConfidence": "high",
       "aiReason": "White button mushrooms directly match button mushrooms.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 18.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:59:48.1729057Z"
     },
     {
@@ -96174,6 +96814,10 @@
       "aiConfidence": "low",
       "aiReason": "This general liqueur entry is the closest match for orange liqueur.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 1.0500,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:32:29.6736823Z"
     },
     {
@@ -96341,6 +96985,14 @@
         "gPerMl": 0.7080,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 120.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:57.7911709Z"
     },
     {
@@ -96568,6 +97220,14 @@
       "aiConfidence": "high",
       "aiReason": "Raw garlic is the closest plain-form match for spring garlic.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 15.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:04.3074879Z"
     },
     {
@@ -98520,6 +99180,14 @@
         "gPerMl": 0.4790,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Bunch",
+          "gramsPerUnit": 120.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:03.5752641Z"
     },
     {
@@ -98604,6 +99272,14 @@
         "gPerMl": 0.8540,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Can",
+          "gramsPerUnit": 140.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:14.5573675Z"
     },
     {
@@ -98732,6 +99408,14 @@
         "gPerMl": 0.3600,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 1.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:55.4950578Z"
     },
     {
@@ -99005,6 +99689,14 @@
         "gPerMl": 0.9470,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 2.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:59:47.345542Z"
     },
     {
@@ -100070,6 +100762,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 200.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:58:16.6531973Z"
     },
     {
@@ -100104,6 +100804,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 200.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:06.0818046Z"
     },
     {
@@ -100229,6 +100937,14 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 450.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:50.611877Z"
     },
     {
@@ -100671,6 +101387,10 @@
         "sourceFoodId": "643"
       },
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T18:09:01.2499639Z"
     },
     {
@@ -101864,6 +102584,14 @@
         "gPerMl": 1.0140,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 200.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:54:09.6555966Z"
     },
     {
@@ -102352,6 +103080,14 @@
         "gPerMl": 1.0410,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 44.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:55.257511Z"
     },
     {
@@ -102890,6 +103626,14 @@
         "gPerMl": 0.5000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Handful",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:56:58.5581993Z"
     },
     {
@@ -103029,6 +103773,14 @@
         "gPerMl": 0.6000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Handful",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:09.1925497Z"
     },
     {
@@ -103137,6 +103889,14 @@
         "gPerMl": 0.9380,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 15.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:54.572697Z"
     },
     {
@@ -103616,6 +104376,10 @@
       "aiConfidence": "low",
       "aiReason": "This entry describes dried plums, though several dried-plum candidates fit.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.7400,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T12:21:51.2604906Z"
     },
     {
@@ -105206,6 +105970,14 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 17.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:59:47.1387314Z"
     },
     {
@@ -106117,6 +106889,14 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Handful",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:48.081573Z"
     },
     {
@@ -106242,6 +107022,14 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 170.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:25:47.1628923Z"
     },
     {
@@ -106460,6 +107248,14 @@
       "aiConfidence": "high",
       "aiReason": "This candidate explicitly identifies French bread as a baguette.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 250.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:05.7821794Z"
     },
     {
@@ -106594,6 +107390,14 @@
         "gPerMl": 0.6670,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 15.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:01:06.5894591Z"
     },
     {
@@ -106626,6 +107430,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6200,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T10:00:03.0646706Z"
     },
     {
@@ -106964,6 +107772,10 @@
       "aiConfidence": "low",
       "aiReason": "This plain-style bread is the closest fit, though it is a specific bread type.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.1300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:56:58.8480717Z"
     },
     {
@@ -107091,6 +107903,10 @@
       "aiConfidence": "low",
       "aiReason": "This is a general sweet corn candidate; canned and dried forms are more specific alternatives.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6900,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:59:48.6295882Z"
     },
     {
@@ -107175,6 +107991,10 @@
       "aiConfidence": "high",
       "aiReason": "This is a plain corn starch entry.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.5300,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T11:21:02.115893Z"
     },
     {
@@ -107389,6 +108209,14 @@
         "gPerMl": 0.5000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 40.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T09:58:11.3588289Z"
     },
     {
@@ -107716,6 +108544,10 @@
       "aiConfidence": "low",
       "aiReason": "Raw red onions match the product; another red-onion candidate is also listed.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6800,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T09:56:57.3925983Z"
     },
     {
@@ -107987,6 +108819,14 @@
         "gPerMl": 0.6000,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Packet",
+          "gramsPerUnit": 340.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T10:00:05.4311046Z"
     },
     {
@@ -108101,6 +108941,10 @@
       "aiConfidence": "low",
       "aiReason": "Raw red bell pepper matches the product; an equivalent red sweet-pepper candidate is also listed.",
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6300,
+        "source": "Admin"
+      },
       "unitWeights": [
         {
           "unit": "Piece",
@@ -108361,6 +109205,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "density": {
+        "gPerMl": 0.6400,
+        "source": "Admin"
+      },
       "reviewedAt": "2026-12-20T10:00:03.1600834Z"
     },
     {
@@ -108670,6 +109518,12 @@
         {
           "unit": "Head",
           "gramsPerUnit": 40.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        },
+        {
+          "unit": "Sprig",
+          "gramsPerUnit": 15.000,
           "source": "Admin",
           "status": "Confirmed"
         }
