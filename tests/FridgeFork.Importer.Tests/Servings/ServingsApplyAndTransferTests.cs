@@ -92,11 +92,14 @@ public sealed class ServingsApplyAndTransferTests(ImporterDatabaseFixture databa
         return (r.BaseServings, r.ServingsSource, r.UpdatedAt, n?.IsStale ?? false, n?.StaleSince);
     }
 
-    private async Task<ServingsApplySummary> ApplyAsync(ServingsStaging staging, bool dryRun = false)
+    private async Task<ServingsApplySummary> ApplyAsync(ServingsStaging staging, bool dryRun = false, bool highOnly = false)
     {
         await using var db = database.CreateDbContext();
-        return await ServingsApplyStage.RunAsync(db, staging, dryRun, TextWriter.Null, Token);
+        return await ServingsApplyStage.RunAsync(db, staging, dryRun, TextWriter.Null, Token, highOnly);
     }
+
+    private static ServingsAnswer WithConfidence(string key, int servings, int current, string confidence) =>
+        new(key, servings, "estimated", confidence, "r", ServingsAnswer.OriginAi, ServingsScope.Kaggle, current, "T " + key);
 
     // ---------------------------------------------------------------- apply-servings
 
@@ -222,6 +225,86 @@ public sealed class ServingsApplyAndTransferTests(ImporterDatabaseFixture databa
         staging.Answers.Append([Ai("epi:1", 8, 4), Ai("epi:2", 4, 4)]);
 
         (await ApplyAsync(staging)).Refused.ShouldBeFalse();
+    }
+
+    // ---------------------------------------------------------------- --min-confidence high
+
+    [Fact]
+    public async Task ApplyHigh_SkipsLowConfidence_AppliesTheRest_ReportsIt_AndALaterDefaultRunAppliesTheSkipped()
+    {
+        var ids = new Dictionary<string, Guid>();
+        await using (var db = database.CreateDbContext())
+        {
+            foreach (var k in new[] { "epi:1", "epi:2", "epi:3", "epi:4", "epi:5", "epi:6", "epi:7" })
+            {
+                ids[k] = await AddRecipeAsync(db, k, 4);
+            }
+        }
+
+        var staging = Staging();
+        staging.Answers.Append(
+        [
+            WithConfidence("epi:1", 8, 4, "low"),     // low, differs: skipped
+            WithConfidence("epi:2", 4, 4, "medium"),  // not high, equal: skipped
+            FromText("epi:3", 6, 4),                  // explicit: still applies
+            WithConfidence("epi:4", 4, 4, "high"),    // AiVerified
+            WithConfidence("epi:5", 8, 4, "high"),    // AiCorrected
+            WithConfidence("epi:6", 4, 4, "high"),
+            WithConfidence("epi:7", 4, 4, "high"),
+        ]);
+
+        var summary = await ApplyAsync(staging, highOnly: true);
+
+        summary.Refused.ShouldBeFalse();
+        (summary.SkippedLowConfidence, summary.SkippedLowConfidenceDiffer).ShouldBe((2, 1));
+        (summary.SourceText, summary.Verified, summary.Corrected).ShouldBe((1, 3, 1));
+        foreach (var k in new[] { "epi:1", "epi:2" })
+        {
+            (await StateAsync(ids[k])).ShouldSatisfyAllConditions(s => s.Servings.ShouldBe(4), s => s.Source.ShouldBe(ServingsSource.AiEstimated), s => s.UpdatedAt.ShouldBe(Old), s => s.Stale.ShouldBeFalse());
+        }
+
+        (await StateAsync(ids["epi:3"])).Source.ShouldBe(ServingsSource.SourceText);
+        (await StateAsync(ids["epi:4"])).Source.ShouldBe(ServingsSource.AiVerified);
+        (await StateAsync(ids["epi:5"])).ShouldSatisfyAllConditions(s => s.Servings.ShouldBe(8), s => s.Source.ShouldBe(ServingsSource.AiCorrected));
+        File.ReadAllText(staging.ReportPath).ShouldContain("skipped_low_confidence");
+
+        var second = await ApplyAsync(staging);
+
+        second.Refused.ShouldBeFalse();
+        (await StateAsync(ids["epi:1"])).ShouldSatisfyAllConditions(s => s.Servings.ShouldBe(8), s => s.Source.ShouldBe(ServingsSource.AiCorrected));
+        (await StateAsync(ids["epi:2"])).Source.ShouldBe(ServingsSource.AiVerified);
+        File.ReadAllText(staging.ReportPath).ShouldNotContain("skipped_low_confidence");
+    }
+
+    [Fact]
+    public async Task ApplyHigh_TheRefusalCountsOnlyEligibleAnswers()
+    {
+        var ids = new List<Guid>();
+        await using (var db = database.CreateDbContext())
+        {
+            for (var i = 1; i <= 6; i++)
+            {
+                ids.Add(await AddRecipeAsync(db, "epi:" + i, 4));
+            }
+        }
+
+        var staging = Staging();
+        staging.Answers.Append(
+        [
+            WithConfidence("epi:1", 8, 4, "low"), WithConfidence("epi:2", 8, 4, "low"),
+            WithConfidence("epi:3", 8, 4, "low"), WithConfidence("epi:4", 8, 4, "low"), // 4 of 6 differ: refused by default
+            WithConfidence("epi:5", 4, 4, "high"), WithConfidence("epi:6", 4, 4, "high"),
+        ]);
+
+        (await ApplyAsync(staging, dryRun: true)).Refused.ShouldBeTrue();
+
+        var high = await ApplyAsync(staging, highOnly: true);
+
+        high.Refused.ShouldBeFalse();
+        high.Written.ShouldBeTrue();
+        high.Verified.ShouldBe(2);
+        (await StateAsync(ids[0])).Source.ShouldBe(ServingsSource.AiEstimated);
+        (await StateAsync(ids[4])).Source.ShouldBe(ServingsSource.AiVerified);
     }
 
     [Fact]
