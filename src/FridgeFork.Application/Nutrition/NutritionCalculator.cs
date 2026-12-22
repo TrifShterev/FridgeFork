@@ -55,7 +55,8 @@ namespace FridgeFork.Application.Nutrition;
 /// (<see cref="Per100GSource.Entered"/>, no estimate is made). Otherwise the <b>estimated final weight</b> is used when
 /// there is one (<see cref="Per100GSource.Estimated"/>, <see cref="NutritionResult.EstimatedFinalWeightGrams"/>).
 /// "Counted" lines below are the <see cref="NutritionLineOutcome.Calculated"/> ones, at the grams this calculation gives
-/// them (frying fat at its per-serving grams).</para>
+/// them (frying fat at its per-serving grams). When there is no estimate, <see cref="NutritionResult.EstimateSkipReason"/>
+/// says why (the first check that applies; an entered weight is <see cref="EstimateSkipReason.EnteredWeight"/>).</para>
 /// <list type="bullet">
 /// <item><b>No estimate</b> when: no <see cref="CookingYieldTable"/> or no <see cref="NutritionRecipeInput.DishType"/>
 /// (so without them the result is exactly as before); the status is not High or Medium; the dish type is
@@ -273,6 +274,16 @@ public static class NutritionCalculator
         NutrientValues? total = null, perServing = null, per100G = null;
         decimal? estimatedFinalWeight = null;
         Per100GSource? per100GSource = null;
+        EstimateSkipReason? skipReason;
+        if (recipe.FinalWeightGrams is > 0)
+        {
+            skipReason = EstimateSkipReason.EnteredWeight;
+        }
+        else
+        {
+            (estimatedFinalWeight, skipReason) = EstimateFinalWeight(recipe.DishType, yields, status, work, totalEnergy);
+        }
+
         if (status != NutritionStatus.Unavailable)
         {
             total = Round(rawTotal);
@@ -282,9 +293,8 @@ public static class NutritionCalculator
                 per100G = Round(Divide(rawTotal, recipe.FinalWeightGrams.Value / 100m));
                 per100GSource = Per100GSource.Entered;
             }
-            else if (EstimateFinalWeight(recipe.DishType, yields, status, work, totalEnergy) is { } estimate)
+            else if (estimatedFinalWeight is { } estimate)
             {
-                estimatedFinalWeight = estimate;
                 per100G = Round(Divide(rawTotal, estimate / 100m));
                 per100GSource = Per100GSource.Estimated;
             }
@@ -329,38 +339,52 @@ public static class NutritionCalculator
             optional,
             sources,
             estimatedFinalWeight,
-            per100GSource);
+            per100GSource,
+            skipReason);
     }
 
     /// <summary>
-    /// The estimated final weight in grams (rounded to 3 decimals), or null when the rules give none. See the class
-    /// summary, "Per 100 g".
+    /// The estimated final weight in grams (rounded to 3 decimals), or null with the reason when the rules give none. See
+    /// the class summary, "Per 100 g", and <see cref="EstimateSkipReason"/> for the order of the checks. Exactly one of
+    /// the two is null.
     /// </summary>
-    private static decimal? EstimateFinalWeight(
+    private static (decimal? Estimate, EstimateSkipReason? Reason) EstimateFinalWeight(
         DishType? dishType,
         CookingYieldTable? yields,
         NutritionStatus status,
         List<LineWork> work,
         decimal totalEnergy)
     {
-        if (yields is null
-            || dishType is not { } type
-            || status is not (NutritionStatus.High or NutritionStatus.Medium)
-            || CookingYieldTable.IsLiquidDish(type))
+        if (yields is null)
         {
-            return null;
+            return Skip(EstimateSkipReason.NoTable);
+        }
+
+        if (dishType is not { } type)
+        {
+            return Skip(EstimateSkipReason.NoDishType);
+        }
+
+        if (CookingYieldTable.IsLiquidDish(type))
+        {
+            return Skip(EstimateSkipReason.LiquidDish);
+        }
+
+        if (status is not (NutritionStatus.High or NutritionStatus.Medium))
+        {
+            return Skip(EstimateSkipReason.StatusTooLow);
         }
 
         if (work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && w.Product.YieldGroup is null))
         {
-            return null;
+            return Skip(EstimateSkipReason.MissingYieldGroup);
         }
 
         // A no-cook salad with rice, bulgur or lentils: the dry starch is boiled or soaked first, so ×1.00 is wrong.
         if (type == DishType.NoCook
             && work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && CookingYieldTable.IsDryStarch(w.Product.YieldGroup!.Value)))
         {
-            return null;
+            return Skip(EstimateSkipReason.NoCookDryStarch);
         }
 
         decimal raw = 0m, estimate = 0m;
@@ -377,7 +401,7 @@ public static class NutritionCalculator
 
                 if (!yields.TryGetIngredientFactor(group, method, out var factor))
                 {
-                    return null;
+                    return Skip(EstimateSkipReason.MissingFactor);
                 }
 
                 var grams = w.Conversion!.Grams!.Value;
@@ -394,7 +418,7 @@ public static class NutritionCalculator
                 {
                     if (isLiquid && !HasOwnAmount(w.Line.Quantity))
                     {
-                        return null;
+                        return Skip(EstimateSkipReason.LiquidWithoutAmount);
                     }
 
                     raw += w.Conversion!.Grams!.Value;
@@ -402,9 +426,14 @@ public static class NutritionCalculator
                 else if (w.Outcome == NutritionLineOutcome.Negligible && isLiquid)
                 {
                     // Negligible lines keep their conversion; only the dish method reads its grams (nutrients stay 0).
-                    if (!HasOwnAmount(w.Line.Quantity) || w.Conversion?.Grams is not { } liquidGrams)
+                    if (!HasOwnAmount(w.Line.Quantity))
                     {
-                        return null;
+                        return Skip(EstimateSkipReason.LiquidWithoutAmount);
+                    }
+
+                    if (w.Conversion?.Grams is not { } liquidGrams)
+                    {
+                        return Skip(EstimateSkipReason.NotConvertible);
                     }
 
                     raw += liquidGrams;
@@ -415,22 +444,27 @@ public static class NutritionCalculator
         }
         else
         {
-            return null;
+            // A dish-method type without a dish factor in the table (or a type that fits neither method).
+            return Skip(EstimateSkipReason.MissingFactor);
         }
 
         estimate = Math.Round(estimate, 3, MidpointRounding.AwayFromZero);
         if (estimate <= 0m || raw <= 0m)
         {
-            return null;
+            return Skip(EstimateSkipReason.NonPositive);
         }
 
         var ratio = estimate / raw;
         if (ratio is < MinEstimatedYieldRatio or > MaxEstimatedYieldRatio)
         {
-            return null;
+            return Skip(EstimateSkipReason.RatioOutOfRange);
         }
 
-        return totalEnergy * 100m / estimate > MaxKcalPer100GEstimated ? null : estimate;
+        return totalEnergy * 100m / estimate > MaxKcalPer100GEstimated
+            ? Skip(EstimateSkipReason.KcalTooHigh)
+            : (estimate, null);
+
+        static (decimal?, EstimateSkipReason?) Skip(EstimateSkipReason reason) => (null, reason);
     }
 
     /// <summary>True when the line states an amount of its own (not "to taste", unspecified or a null amount).</summary>

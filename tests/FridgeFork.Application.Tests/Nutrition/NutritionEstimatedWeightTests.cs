@@ -1,3 +1,4 @@
+using FridgeFork.Application.Abstractions.Nutrition;
 using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
@@ -72,6 +73,7 @@ public sealed class NutritionEstimatedWeightTests
         result.EstimatedFinalWeightGrams.ShouldBeNull();
         result.Per100G.ShouldBeNull();
         result.Per100GSource.ShouldBeNull();
+        result.EstimateSkipReason.ShouldNotBeNull();
     }
 
     private static void ShouldBeEstimated(NutritionResult result, decimal grams)
@@ -79,6 +81,7 @@ public sealed class NutritionEstimatedWeightTests
         result.EstimatedFinalWeightGrams.ShouldBe(grams);
         result.Per100G.ShouldNotBeNull();
         result.Per100GSource.ShouldBe(Per100GSource.Estimated);
+        result.EstimateSkipReason.ShouldBeNull();
     }
 
     /// <summary>A valid Oven recipe: 500 g red meat and 200 g vegetables, estimate 360 + 166 = 526 g.</summary>
@@ -144,6 +147,7 @@ public sealed class NutritionEstimatedWeightTests
             result.InputHash.SequenceEqual(plain.InputHash).ShouldBe(!ReferenceEquals(result, noTable));
             result.EstimatedFinalWeightGrams.ShouldBeNull();
             result.Per100GSource.ShouldBe(recipe.FinalWeightGrams > 0 ? Per100GSource.Entered : null);
+            result.EstimateSkipReason.ShouldNotBeNull();
         }
     }
 
@@ -511,6 +515,134 @@ public sealed class NutritionEstimatedWeightTests
 
         result.Total!.EnergyKcal.ShouldBe(3027.77m);
         ShouldBeEstimated(result, 1175.150m); // 1073.75 + 101.4
+    }
+
+    // ---------------------------------------------------------------- skip reasons (one per value, and their order)
+
+    private static void ShouldSkip(NutritionResult result, EstimateSkipReason reason)
+    {
+        result.EstimateSkipReason.ShouldBe(reason);
+        result.EstimatedFinalWeightGrams.ShouldBeNull();
+    }
+
+    private static NutritionProductInput Unmapped() => Product(9, null, NutritionMatchStatus.Unmatched);
+
+    [Fact]
+    public void Skip_EnteredWeight_BeatsEveryOtherReason_AndAnUnavailableStatus()
+    {
+        var (recipe, products) = Build(null, (Unmapped(), G(10m)));
+        var entered = recipe with { FinalWeightGrams = 400 };
+
+        var result = NutritionCalculator.Calculate(entered, ProductMap(products), null);
+
+        result.Status.ShouldBe(NutritionStatus.Unavailable);
+        ShouldSkip(result, EstimateSkipReason.EnteredWeight);
+    }
+
+    [Fact]
+    public void Skip_AZeroEnteredWeight_IsNotAnEnteredWeight()
+    {
+        var (recipe, products) = Build(DishType.Oven, Roast());
+
+        var result = NutritionCalculator.Calculate(recipe with { FinalWeightGrams = 0 }, ProductMap(products), Table);
+
+        ShouldBeEstimated(result, 526m);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(DishType.Oven)]
+    [InlineData(DishType.Soup)]
+    public void Skip_NoTable_ComesBeforeTheDishType(DishType? dishType) =>
+        ShouldSkip(RunWith(null, dishType, Roast()), EstimateSkipReason.NoTable);
+
+    [Fact]
+    public void Skip_NoDishType_ComesBeforeTheStatus() =>
+        ShouldSkip(Run(null, (Unmapped(), G(10m))), EstimateSkipReason.NoDishType);
+
+    [Theory]
+    [InlineData(DishType.Soup)]
+    [InlineData(DishType.Stew)]
+    [InlineData(DishType.Sauce)]
+    public void Skip_LiquidDish_ComesBeforeTheStatus(DishType dishType) =>
+        ShouldSkip(Run(dishType, (Unmapped(), G(10m))), EstimateSkipReason.LiquidDish);
+
+    [Fact]
+    public void Skip_StatusTooLow_ComesBeforeTheYieldGroups()
+    {
+        var result = Run(DishType.Oven, (Item(1, null), G(10m)), (Unmapped(), G(10m)));
+
+        result.Status.ShouldBeOneOf(NutritionStatus.Low, NutritionStatus.Unavailable);
+        ShouldSkip(result, EstimateSkipReason.StatusTooLow);
+    }
+
+    [Fact]
+    public void Skip_MissingYieldGroup_ComesBeforeTheNoCookStarch() =>
+        ShouldSkip(
+            Run(DishType.NoCook, (Item(1, YieldGroup.Rice), G(100m)), (Item(2, null), G(10m))),
+            EstimateSkipReason.MissingYieldGroup);
+
+    [Fact]
+    public void Skip_NoCookDryStarch() =>
+        ShouldSkip(Run(DishType.NoCook, [.. Roast(), (Item(3, YieldGroup.Rice), G(100m))]), EstimateSkipReason.NoCookDryStarch);
+
+    [Theory]
+    [InlineData(DishType.Grill)] // cooking method without a factor for the group
+    [InlineData(DishType.Cake)] // whole dish without a dish factor
+    [InlineData((DishType)99)]
+    public void Skip_MissingFactor(DishType dishType) =>
+        ShouldSkip(Run(dishType, (Item(1, YieldGroup.Eggs), G(100m))), EstimateSkipReason.MissingFactor);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Skip_LiquidWithoutAmount(bool negligible)
+    {
+        var liquid = negligible ? Water(3) : Item(3, YieldGroup.CookingLiquid, 40m);
+
+        ShouldSkip(
+            Run(DishType.Bread, (Flr(), G(500m)), (liquid with { DefaultAmountGrams = 200m }, Quantity.ToTaste)),
+            EstimateSkipReason.LiquidWithoutAmount);
+    }
+
+    [Fact]
+    public void Skip_NotConvertible() =>
+        ShouldSkip(
+            Run(DishType.Bread, (Flr(), G(500m)), (Water(4), Quantity.Of(300m, Unit.Millilitre))),
+            EstimateSkipReason.NotConvertible);
+
+    [Fact]
+    public void Skip_NonPositive_WhenOnlyTheCookingLiquidIsCounted() =>
+        ShouldSkip(Run(DishType.Oven, (Item(1, YieldGroup.CookingLiquid, 40m), G(500m))), EstimateSkipReason.NonPositive);
+
+    [Theory]
+    [InlineData(0.3999)]
+    [InlineData(3.0001)]
+    public void Skip_RatioOutOfRange(double factor) =>
+        ShouldSkip(WithYield((decimal)factor), EstimateSkipReason.RatioOutOfRange);
+
+    [Fact]
+    public void Skip_KcalTooHigh() =>
+        ShouldSkip(Run(DishType.NoCook, (Item(1, YieldGroup.NoChange, 900.001m), G(100m))), EstimateSkipReason.KcalTooHigh);
+
+    // ---------------------------------------------------------------- the stored write
+
+    private static RecipeNutritionWrite WriteOf(decimal? estimate) => RecipeNutritionWrite.From(
+        Run(DishType.Oven, Roast()) with { EstimatedFinalWeightGrams = estimate }, NutritionTrigger.Import, Stamp);
+
+    [Fact]
+    public void TheWrite_CopiesTheEstimateOfTheResult()
+    {
+        RecipeNutritionWrite.From(Run(DishType.Oven, Roast()), NutritionTrigger.Import, Stamp)
+            .EstimatedFinalWeightGrams.ShouldBe(526m);
+        WriteOf(null).EstimatedFinalWeightGrams.ShouldBeNull();
+    }
+
+    [Fact]
+    public void TheWrite_DropsAnEstimateThatDoesNotFitTheColumn()
+    {
+        WriteOf(999_999m).EstimatedFinalWeightGrams.ShouldBe(999_999m);
+        WriteOf(999_999.001m).EstimatedFinalWeightGrams.ShouldBeNull();
     }
 
     // ---------------------------------------------------------------- rounding

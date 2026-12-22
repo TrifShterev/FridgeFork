@@ -17191,6 +17191,114 @@
         ]
       }
     },
+    "/api/v1/admin/nutrition/products/{id}/yield-group": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set or clear a product's yield group for the estimated final weight (Admin)",
+        "description": "`yieldGroup`: the product's food group for its cooking yield factor (`noChange`, `cookingLiquid`, `redMeat`, `poultry`, `mincedMeat`, ... `fruit`), stored with source `admin` and confidence `high`. Null (or absent) clears the label, so the rules may fill it again later. No `rowVersion` (a label is last-writer-wins); the answer carries the product's new `rowVersion`, so use it for the next review action. Audited (`nutrition.yield-group-updated`, old and new values, also when nothing changed). When the group changed, only the recipes using the product that have a dish type are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards. 404 unknown product; 409 `nutrition-no-profile` when the product has no nutrition profile yet.",
+        "operationId": "SetNutritionYieldGroup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNutritionYieldGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/nutrition/products/{id}/unit-weights/{unit}": {
       "put": {
         "tags": [
@@ -17716,7 +17824,7 @@
           "Admin"
         ],
         "summary": "A recipe's stored nutrition, hidden values included (Admin)",
-        "description": "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them \"assumed amount\"), worked out from the current inputs. Not behind the feature switch. 404 unknown recipe.",
+        "description": "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them \"assumed amount\"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.",
         "operationId": "GetAdminRecipeNutrition",
         "parameters": [
           {
@@ -17904,6 +18012,111 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/recipes/{id}/dish-type": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set or clear a recipe's dish type for the estimated final weight (Admin)",
+        "description": "`dishType`: a cooking method for the ingredient method (`boil`, `steam`, `braise`, `panFry`, `oven`, `grill`, `deepFry`), a whole-dish type (`bread` ... `noCook`) or a liquid dish that gets no estimate (`soup`, `stew`, `sauce`); stored with source `admin` and confidence `high`. Null (or absent) clears the label (source and confidence too), so the rules may fill it again later. Audited (`recipes.dish-type-updated`, old and new values, also when nothing changed). When the label changed, the recipe's stored nutrition is marked stale and recalculated shortly. Returns the recipe's nutrition afterwards: `estimatedFinalWeightGrams`, `estimateSkipReason` and `per100GSource` are worked out live with the new dish type; `nutrition` stays the stored values until the recalculation. 404 unknown recipe.",
+        "operationId": "SetRecipeDishType",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRecipeDishTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeNutritionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -21514,7 +21727,14 @@
           "linesTotal",
           "linesCalculated",
           "nutrition",
-          "assumedLines"
+          "assumedLines",
+          "dishType",
+          "dishTypeSource",
+          "dishTypeConfidence",
+          "effectiveDishType",
+          "estimatedFinalWeightGrams",
+          "estimateSkipReason",
+          "per100GSource"
         ],
         "type": "object",
         "properties": {
@@ -21618,6 +21838,80 @@
               "$ref": "#/components/schemas/AdminNutritionAssumedLineDto"
             },
             "description": "Required lines without an amount (\"to taste\") that use their product's default amount per line: label them \"assumed\namount\". Worked out from the current inputs (while `isStale` is true they may not match the\nstored values yet); empty when there are none or the inputs cannot be read."
+          },
+          "dishType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The recipe's dish type label as stored (how the estimated final weight is computed), or null when unresolved. Editable\nwith `PUT /api/v1/admin/nutrition/recipes/{id}/dish-type`.",
+                "$ref": "#/components/schemas/DishType"
+              }
+            ]
+          },
+          "dishTypeSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who set the label: `rule`, `ai` or `admin`; null without a label.",
+                "$ref": "#/components/schemas/LabelSource"
+              }
+            ]
+          },
+          "dishTypeConfidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The label's confidence: `low` or `high`; null without a label.",
+                "$ref": "#/components/schemas/LabelConfidence"
+              }
+            ]
+          },
+          "effectiveDishType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The dish type the calculator uses: DishType, or null when it is an AI label with `low`\nconfidence (it then counts as unresolved).",
+                "$ref": "#/components/schemas/DishType"
+              }
+            ]
+          },
+          "estimatedFinalWeightGrams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The estimated weight of the finished dish in grams (1 decimal), worked out live from the current inputs (while\n`isStale` is true it may differ from what the stored values use), or null when there is no estimate (see\nEstimateSkipReason) or the inputs cannot be read.",
+            "format": "double"
+          },
+          "estimateSkipReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why there is no estimate (live): `enteredWeight` (an entered final weight wins), `noTable`,\n`noDishType`, `lowConfidenceDishType`, `liquidDish` (soup, stew, sauce), `statusTooLow` (Low or\nUnavailable), `missingYieldGroup`, `noCookDryStarch`, `missingFactor`, `liquidWithoutAmount`,\n`notConvertible`, `nonPositive`, `ratioOutOfRange` or `kcalTooHigh`. Null when there is an\nestimate or the inputs cannot be read.",
+                "$ref": "#/components/schemas/EstimateSkipReason"
+              }
+            ]
+          },
+          "per100GSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Which weight per 100 g would use after a recalculation (live): `entered`, `estimated`, or null when per\n100 g would be off. The stored values' own source is `nutrition.per100GSource`.",
+                "$ref": "#/components/schemas/Per100GSource"
+              }
+            ]
           }
         },
         "description": "A recipe's stored nutrition as an Admin sees it."
@@ -27733,6 +28027,40 @@
         },
         "description": "Turn 2FA off (`POST /api/v1/me/2fa/disable`): exactly one of `code` and `password`."
       },
+      "DishType": {
+        "enum": [
+          "boil",
+          "steam",
+          "braise",
+          "panFry",
+          "oven",
+          "grill",
+          "deepFry",
+          "bread",
+          "cake",
+          "yeastCake",
+          "biscuits",
+          "flakyPastry",
+          "filledPastry",
+          "tart",
+          "cheesecake",
+          "pizza",
+          "pancakes",
+          "waffles",
+          "doughnuts",
+          "stuffedVegetables",
+          "stuffedLeaves",
+          "milkPudding",
+          "ricePudding",
+          "semolinaPudding",
+          "jam",
+          "noCook",
+          "soup",
+          "stew",
+          "sauce"
+        ],
+        "type": "string"
+      },
       "DowngradePlan": {
         "enum": [
           "free",
@@ -27783,6 +28111,25 @@
           }
         },
         "description": "What the enrolment screen shows."
+      },
+      "EstimateSkipReason": {
+        "enum": [
+          "noTable",
+          "noDishType",
+          "lowConfidenceDishType",
+          "liquidDish",
+          "statusTooLow",
+          "missingYieldGroup",
+          "missingFactor",
+          "noCookDryStarch",
+          "liquidWithoutAmount",
+          "notConvertible",
+          "nonPositive",
+          "ratioOutOfRange",
+          "kcalTooHigh",
+          "enteredWeight"
+        ],
+        "type": "string"
       },
       "ExportBilling": {
         "required": [
@@ -30986,6 +31333,21 @@
         },
         "description": "What an entry points at, in a request."
       },
+      "LabelConfidence": {
+        "enum": [
+          "low",
+          "high"
+        ],
+        "type": "string"
+      },
+      "LabelSource": {
+        "enum": [
+          "rule",
+          "ai",
+          "admin"
+        ],
+        "type": "string"
+      },
       "Language": {
         "enum": [
           "bg",
@@ -32853,7 +33215,10 @@
           "defaultAmountGrams",
           "isReviewed",
           "reviewedAt",
-          "updatedAt"
+          "updatedAt",
+          "yieldGroup",
+          "yieldGroupSource",
+          "yieldGroupConfidence"
         ],
         "type": "object",
         "properties": {
@@ -32948,6 +33313,39 @@
             ],
             "description": "Last change of the profile (UTC), or null when there is no stored profile.",
             "format": "date-time"
+          },
+          "yieldGroup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The product's food group for the estimated final weight (its cooking yield factor), as stored, or null. Editable with\n`PUT /api/v1/admin/nutrition/products/{id}/yield-group` (needs a stored profile). A counted line without an\neffective group keeps its recipe from getting an estimate.",
+                "$ref": "#/components/schemas/YieldGroup"
+              }
+            ]
+          },
+          "yieldGroupSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who set the group: `rule`, `ai` or `admin`; null without a group.",
+                "$ref": "#/components/schemas/LabelSource"
+              }
+            ]
+          },
+          "yieldGroupConfidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The group's confidence: `low` or `high`; null without a group. An `ai` group with `low` confidence\ncounts as none.",
+                "$ref": "#/components/schemas/LabelConfidence"
+              }
+            ]
           }
         },
         "description": "A product's nutrition profile. A product without a stored profile shows the empty one (`unmatched`)."
@@ -33939,6 +34337,13 @@
           }
         },
         "description": "Legal documents the signed-in user must accept before changing anything (`POST /me/legal-acceptance`)."
+      },
+      "Per100GSource": {
+        "enum": [
+          "entered",
+          "estimated"
+        ],
+        "type": "string"
       },
       "PlanChoice": {
         "enum": [
@@ -35131,6 +35536,7 @@
           "wholeRecipe",
           "wholeRecipeServings",
           "per100G",
+          "per100GSource",
           "baseServings",
           "excludedCount",
           "excluded",
@@ -35167,8 +35573,19 @@
                 "type": "null"
               },
               {
-                "description": "Per 100 g of the finished dish, or null when the recipe has no measured final weight (disable the \"Per 100 g\" scope with a hint).",
+                "description": "Per 100 g of the finished dish, or null when the recipe has neither an entered final weight nor an estimated one\n(disable the \"Per 100 g\" scope with a hint).",
                 "$ref": "#/components/schemas/NutritionDisplayValuesDto"
+              }
+            ]
+          },
+          "per100GSource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Which weight Per100G is based on: `entered` (weighed by an admin or the recipe's author; show\nthe values as they are) or `estimated` (the estimated weight of the cooked dish; show \"≈\" and the \"estimated\"\nhint). Null exactly when Per100G is null. An entered weight always wins.",
+                "$ref": "#/components/schemas/Per100GSource"
               }
             ]
           },
@@ -36640,6 +37057,26 @@
         },
         "description": "Mark or unmark the product as negligible."
       },
+      "SetNutritionYieldGroupRequest": {
+        "required": [
+          "yieldGroup"
+        ],
+        "type": "object",
+        "properties": {
+          "yieldGroup": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The product's food group for the cooking yield factor (`noChange`, `cookingLiquid`, `redMeat`,\n`poultry`, ... `fruit`), stored as an Admin label with high confidence. Null (or absent) clears the label, so\nthe rules may fill it again later. No `rowVersion`: a label is last-writer-wins, and the answer carries the\nproduct's new `rowVersion` for the next review action.",
+                "$ref": "#/components/schemas/YieldGroup"
+              }
+            ]
+          }
+        },
+        "description": "Set or clear the product's yield group (final-weight plan section 2.6)."
+      },
       "SetOrganizationFeatureRequest": {
         "required": [
           "mode"
@@ -36652,6 +37089,26 @@
           }
         },
         "description": "The body of `PUT /api/v1/admin/features/{key}/organizations/{organizationId}`."
+      },
+      "SetRecipeDishTypeRequest": {
+        "required": [
+          "dishType"
+        ],
+        "type": "object",
+        "properties": {
+          "dishType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The recipe's dish type (how its estimated final weight is computed): a cooking method for the ingredient method\n(`boil`, `steam`, `braise`, `panFry`, `oven`, `grill`, `deepFry`), a whole-dish type\n(`bread` ... `noCook`) or a liquid dish that gets no estimate (`soup`, `stew`, `sauce`). Stored\nas an Admin label with high confidence. Null (or absent) clears the label, so the rules may fill it again later.",
+                "$ref": "#/components/schemas/DishType"
+              }
+            ]
+          }
+        },
+        "description": "The body of `PUT /api/v1/admin/nutrition/recipes/{id}/dish-type`."
       },
       "SetRecipeNutritionHiddenRequest": {
         "required": [
@@ -39602,6 +40059,37 @@
           }
         },
         "description": "Step 2 of the dialog (`POST /api/v1/me/subscription/withdraw`)."
+      },
+      "YieldGroup": {
+        "enum": [
+          "noChange",
+          "cookingLiquid",
+          "redMeat",
+          "poultry",
+          "mincedMeat",
+          "processedMeat",
+          "offal",
+          "fish",
+          "eggs",
+          "vegetables",
+          "fruitVegetables",
+          "potatoes",
+          "mushrooms",
+          "dryBeans",
+          "dryLentils",
+          "dryPeas",
+          "rice",
+          "pasta",
+          "eggPasta",
+          "barley",
+          "buckwheat",
+          "millet",
+          "quinoa",
+          "oats",
+          "wheatGrain",
+          "fruit"
+        ],
+        "type": "string"
       }
     },
     "securitySchemes": {

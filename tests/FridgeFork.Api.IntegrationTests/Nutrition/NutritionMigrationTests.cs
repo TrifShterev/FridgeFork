@@ -84,6 +84,46 @@ public sealed class NutritionMigrationTests(SqlServerFixture database)
         }
     }
 
+    [Fact]
+    public async Task TheEstimatedFinalWeightMigration_AddsANullableDecimal93Column()
+    {
+        const string estimate = "20261222172443_20261222_Nutrition_EstimatedFinalWeight";
+        var databaseName = "FridgeFork_Tests_NUT_" + Guid.NewGuid().ToString("N")[..8];
+        var master = new SqlConnectionStringBuilder(database.ConnectionString) { InitialCatalog = "master" }.ConnectionString;
+        var scratch = new SqlConnectionStringBuilder(database.ConnectionString) { InitialCatalog = databaseName }.ConnectionString;
+        await ExecuteAsync(master, $"CREATE DATABASE [{databaseName}] COLLATE {SqlServerFixture.Collation};");
+
+        try
+        {
+            var builder = new DbContextOptionsBuilder<FridgeForkDbContext>();
+            builder.UseFridgeForkSqlServer(scratch, enableRetryOnFailure: false);
+            await using var db = new FridgeForkDbContext(builder.Options);
+            var all = db.Database.GetMigrations().ToList();
+            await ((IInfrastructure<IServiceProvider>)db.Database).GetService<IMigrator>().MigrateAsync(all[all.IndexOf(estimate) - 1], Token);
+            (await EstimateColumnAsync(scratch)).ShouldBeNull();
+
+            await db.Database.MigrateAsync(Token);
+
+            (await EstimateColumnAsync(scratch)).ShouldBe("decimal(9,3) YES");
+        }
+        finally
+        {
+            SqlConnection.ClearAllPools();
+            await ExecuteAsync(master, $"ALTER DATABASE [{databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{databaseName}];");
+        }
+    }
+
+    private static async Task<string?> EstimateColumnAsync(string connectionString)
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync(Token);
+        await using var command = new SqlCommand(
+            "SELECT CONCAT(DATA_TYPE, '(', NUMERIC_PRECISION, ',', NUMERIC_SCALE, ') ', IS_NULLABLE) FROM INFORMATION_SCHEMA.COLUMNS " +
+            "WHERE TABLE_NAME = 'RecipeNutrition' AND COLUMN_NAME = 'EstimatedFinalWeightGrams'",
+            connection);
+        return (string?)await command.ExecuteScalarAsync(Token);
+    }
+
     private static async Task InsertRecipeAsync(SqlConnection connection, string slug, string contentSource)
     {
         var columns = new List<(string Name, string Type, bool Nullable)>();

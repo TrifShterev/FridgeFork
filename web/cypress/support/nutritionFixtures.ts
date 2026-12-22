@@ -42,6 +42,7 @@ export const HIGH: RecipeNutritionDto = {
   perServing: values(420, 18, 52, 14, 6, 8),
   wholeRecipe: values(1680, 72, 208, 56, 24, 32),
   per100G: values(140, 6, 17, 5, 2, 3),
+  per100GSource: 'entered',
   excludedCount: 0,
   excluded: [],
   optionalExcluded: [],
@@ -55,6 +56,7 @@ export const MEDIUM: RecipeNutritionDto = {
   perServing: values(310, 12, 40, 9, 4, 6),
   wholeRecipe: values(1240, 48, 160, 36, 16, 24),
   per100G: values(120, 5, 15, 4, 1.5, 2),
+  per100GSource: 'entered',
   excludedCount: 0,
   excluded: [],
   optionalExcluded: [excludedLine(7, 'Parsley', 'optional')],
@@ -71,6 +73,7 @@ export const LOW: RecipeNutritionDto = {
   perServing: { ...values(180, 7, 22, 0, null, 3), fatG: grams(0, true) },
   wholeRecipe: { ...values(720, 28, 88, 0, null, 12), fatG: grams(0, true) },
   per100G: null,
+  per100GSource: null,
   excludedCount: 6,
   excluded: [
     excludedLine(1, 'Flour', 'noMatch'),
@@ -82,6 +85,13 @@ export const LOW: RecipeNutritionDto = {
   ],
   optionalExcluded: [],
   sources: ['usda-fndds', 'admin'],
+};
+
+/** HIGH with per 100 g worked out from an estimated finished weight; its fat per 100 g is below half a gram. */
+export const ESTIMATED: RecipeNutritionDto = {
+  ...HIGH,
+  per100G: { ...values(140, 6, 17, 0, 2, 3), fatG: grams(0, true) },
+  per100GSource: 'estimated',
 };
 
 export function adminNutrition(patch: Partial<AdminRecipeNutritionResponse> = {}): AdminRecipeNutritionResponse {
@@ -103,6 +113,13 @@ export function adminNutrition(patch: Partial<AdminRecipeNutritionResponse> = {}
     linesCalculated: 6,
     nutrition: HIGH,
     assumedLines: [],
+    dishType: null,
+    dishTypeSource: null,
+    dishTypeConfidence: null,
+    effectiveDishType: null,
+    estimatedFinalWeightGrams: null,
+    estimateSkipReason: 'noDishType',
+    per100GSource: null,
     ...patch,
   };
 }

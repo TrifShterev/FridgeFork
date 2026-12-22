@@ -1,6 +1,7 @@
 using FridgeFork.Application.Abstractions.Nutrition;
 using FridgeFork.Application.Admin.Nutrition;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Nutrition;
 
 namespace FridgeFork.Application.Tests.Nutrition.Review;
 
@@ -345,6 +346,45 @@ public sealed class NutritionReviewValidatorTests
         if (ok)
         {
             NutritionRowVersion.Encode(bytes).ShouldBe(value);
+        }
+    }
+    // ---- dish type and yield group ----
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(DishType.Oven, true)]
+    [InlineData(DishType.Soup, true)]
+    [InlineData((DishType)0, false)]
+    [InlineData((DishType)99, false)]
+    public void DishType_NullOrAKnownValue(DishType? value, bool ok)
+    {
+        var request = new SetRecipeDishTypeRequest(value);
+
+        new SetRecipeDishTypeRequestValidator().Validate(request).IsValid.ShouldBe(ok);
+        new SetRecipeDishTypeCommandValidator().Validate(new SetRecipeDishTypeCommand(Id, Language.En, request)).IsValid.ShouldBe(ok);
+    }
+
+    [Fact]
+    public void DishTypeCommand_NeedsARecipeId() =>
+        new SetRecipeDishTypeCommandValidator()
+            .Validate(new SetRecipeDishTypeCommand(Guid.Empty, Language.En, new SetRecipeDishTypeRequest(null)))
+            .IsValid.ShouldBeFalse();
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(YieldGroup.NoChange, true)]
+    [InlineData(YieldGroup.RedMeat, true)]
+    [InlineData((YieldGroup)999, false)]
+    [InlineData((YieldGroup)(-1), false)]
+    public void YieldGroup_NullOrAKnownValue(YieldGroup? value, bool ok)
+    {
+        var result = new SetNutritionYieldGroupCommandValidator()
+            .Validate(new SetNutritionYieldGroupCommand(Id, new SetNutritionYieldGroupRequest(value)));
+
+        result.IsValid.ShouldBe(ok);
+        if (!ok)
+        {
+            result.Errors.Single().PropertyName.ShouldBe("yieldGroup");
         }
     }
 }

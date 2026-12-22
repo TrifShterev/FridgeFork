@@ -1871,6 +1871,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasPrecision(9, 3)
                         .HasColumnType("decimal(9,3)");
 
+                    b.Property<decimal?>("EstimatedFinalWeightGrams")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
                     b.Property<string>("ExcludedJson")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");

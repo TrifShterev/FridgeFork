@@ -394,6 +394,53 @@ public sealed class NutritionReviewStore(FridgeForkDbContext db) : INutritionRev
         return new NutritionReviewSaveResult(NutritionReviewSaveOutcome.Saved, (byte[])row.RowVersion.Clone());
     }
 
+    public async Task<NutritionYieldGroupOutcome> SetYieldGroupAsync(NutritionYieldGroupChange change, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        if (!await db.Products.AnyAsync(p => p.Id == change.ProductId, cancellationToken))
+        {
+            return NutritionYieldGroupOutcome.NotFound;
+        }
+
+        var row = await db.ProductNutritionProfiles.FirstOrDefaultAsync(p => p.ProductId == change.ProductId, cancellationToken);
+        if (row is null)
+        {
+            return NutritionYieldGroupOutcome.NoProfile;
+        }
+
+        var changed = row.YieldGroup != change.YieldGroup
+            || row.YieldGroupSource != change.Source
+            || row.YieldGroupConfidence != change.Confidence;
+
+        // Only these three columns: UpdatedAt is part of the input hash of every recipe using the product.
+        row.YieldGroup = change.YieldGroup;
+        row.YieldGroupSource = change.Source;
+        row.YieldGroupConfidence = change.Confidence;
+
+        var audit = change.Audit;
+        db.AuditLogs.Add(new AuditLog
+        {
+            ActorId = audit.ActorId,
+            Action = audit.Action,
+            TargetType = audit.TargetType,
+            TargetId = audit.TargetId,
+            Ip = audit.Ip,
+            DetailsJson = audit.DetailsJson,
+            At = change.At,
+        });
+
+        try
+        {
+            await db.SaveChangesLastWriterWinsAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException("The product's nutrition was changed by someone else.", ex);
+        }
+
+        return changed ? NutritionYieldGroupOutcome.Changed : NutritionYieldGroupOutcome.Unchanged;
+    }
+
     // ------------------------------------------------------------------ N2 gate
 
     public async Task<NutritionCoverageSnapshot> ReadCoverageAsync(int top, CancellationToken cancellationToken)

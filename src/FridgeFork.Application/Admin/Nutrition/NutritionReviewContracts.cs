@@ -103,6 +103,16 @@ public enum NutritionAiConfidence
 /// <param name="IsReviewed">An admin decided the match (confirmed, chose a food or marked no match).</param>
 /// <param name="ReviewedAt">When the match was last decided by an admin (UTC), or null.</param>
 /// <param name="UpdatedAt">Last change of the profile (UTC), or null when there is no stored profile.</param>
+/// <param name="YieldGroup">
+/// The product's food group for the estimated final weight (its cooking yield factor), as stored, or null. Editable with
+/// <c>PUT /api/v1/admin/nutrition/products/{id}/yield-group</c> (needs a stored profile). A counted line without an
+/// effective group keeps its recipe from getting an estimate.
+/// </param>
+/// <param name="YieldGroupSource">Who set the group: <c>rule</c>, <c>ai</c> or <c>admin</c>; null without a group.</param>
+/// <param name="YieldGroupConfidence">
+/// The group's confidence: <c>low</c> or <c>high</c>; null without a group. An <c>ai</c> group with <c>low</c> confidence
+/// counts as none.
+/// </param>
 public sealed record NutritionProfileDto(
     NutritionMatchStatus Status,
     NutritionMatchMethod? Method,
@@ -115,7 +125,10 @@ public sealed record NutritionProfileDto(
     decimal? DefaultAmountGrams,
     bool IsReviewed,
     DateTimeOffset? ReviewedAt,
-    DateTimeOffset? UpdatedAt);
+    DateTimeOffset? UpdatedAt,
+    YieldGroup? YieldGroup,
+    LabelSource? YieldGroupSource,
+    LabelConfidence? YieldGroupConfidence);
 
 /// <summary>How many unit weights a product has, by status.</summary>
 public sealed record UnitWeightCountsDto(int Suggested, int Confirmed);
@@ -554,6 +567,32 @@ public sealed class SetNutritionDefaultAmountCommandValidator : AbstractValidato
             .DefaultAmountGrams()
             .OverridePropertyName("defaultAmountGrams")
             .When(c => c.Body?.DefaultAmountGrams is not null);
+    }
+}
+
+/// <summary>Set or clear the product's yield group (final-weight plan section 2.6).</summary>
+/// <param name="YieldGroup">
+/// The product's food group for the cooking yield factor (<c>noChange</c>, <c>cookingLiquid</c>, <c>redMeat</c>,
+/// <c>poultry</c>, ... <c>fruit</c>), stored as an Admin label with high confidence. Null (or absent) clears the label, so
+/// the rules may fill it again later. No <c>rowVersion</c>: a label is last-writer-wins, and the answer carries the
+/// product's new <c>rowVersion</c> for the next review action.
+/// </param>
+public sealed record SetNutritionYieldGroupRequest(YieldGroup? YieldGroup);
+
+/// <summary>The route's product and the body.</summary>
+public sealed record SetNutritionYieldGroupCommand(Guid ProductId, SetNutritionYieldGroupRequest Body);
+
+/// <summary>Rules for <see cref="SetNutritionYieldGroupCommand"/>.</summary>
+public sealed class SetNutritionYieldGroupCommandValidator : AbstractValidator<SetNutritionYieldGroupCommand>
+{
+    public SetNutritionYieldGroupCommandValidator()
+    {
+        RuleFor(c => c.ProductId).NotEmpty();
+        RuleFor(c => c.Body).NotNull();
+        RuleFor(c => c.Body.YieldGroup)
+            .IsInEnum()
+            .OverridePropertyName("yieldGroup")
+            .When(c => c.Body?.YieldGroup is not null);
     }
 }
 

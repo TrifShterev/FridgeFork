@@ -254,3 +254,128 @@ describe('RecipeNutritionSection: assumed amounts', () => {
     dc('admin-recipe-nutrition-assumed').should('not.exist');
   });
 });
+
+describe('RecipeNutritionSection: dish type and estimated weight', () => {
+  const DISH_TYPE = `${NUTRITION}/dish-type`;
+  const labelled = (type: 'oven' | 'bread', source: 'admin' | 'rule' | 'ai', confidence: 'low' | 'high') =>
+    [
+      t('en', `admin.dishType.${type}`),
+      t('en', `admin.labelSource.${source}`),
+      t('en', `admin.labelConfidence.${confidence}`),
+    ].join(' \u00b7 ');
+  const OVEN = {
+    dishType: 'oven',
+    dishTypeSource: 'admin',
+    dishTypeConfidence: 'high',
+    effectiveDishType: 'oven',
+    estimatedFinalWeightGrams: 1074.4,
+    estimateSkipReason: null,
+    per100GSource: 'estimated',
+  } as const;
+
+  it('shows the label with its source and confidence, and the estimate in grams', () => {
+    mountSection(adminNutrition(OVEN));
+
+    dc('admin-nutrition-dish-type-current').should('have.text', labelled('oven', 'admin', 'high'));
+    dc('admin-nutrition-estimate').should('have.text', t('en', 'admin.dishTypeBlock.estimate', { grams: '1,074' }));
+    dc('admin-nutrition-skip-reason').should('not.exist');
+    dc('admin-nutrition-dish-type-ignored').should('not.exist');
+    dc('admin-nutrition-dish-type-select').should('have.value', 'oven');
+  });
+
+  it('"Not set" without a label, with the reason; also on a recipe that is not calculated yet', () => {
+    mountSection(adminNutrition({ isCalculated: false, status: null, nutrition: null }));
+
+    dc('admin-nutrition-dish-type-current').should('have.text', t('en', 'admin.dishTypeBlock.none'));
+    dc('admin-nutrition-skip-reason').should('have.text', t('en', 'admin.estimateSkip.noDishType'));
+    dc('admin-nutrition-dish-type-select').should('have.value', '');
+    dc('admin-nutrition-dish-type-save').should('be.disabled');
+  });
+
+  it('says that a low-confidence AI label is ignored', () => {
+    mountSection(
+      adminNutrition({ dishType: 'oven', dishTypeSource: 'ai', dishTypeConfidence: 'low', estimateSkipReason: 'lowConfidenceDishType' }),
+    );
+
+    dc('admin-nutrition-dish-type-current').should('have.text', labelled('oven', 'ai', 'low'));
+    dc('admin-nutrition-dish-type-ignored').should('have.text', t('en', 'admin.dishTypeBlock.ignored'));
+    dc('admin-nutrition-skip-reason').should('have.text', t('en', 'admin.estimateSkip.lowConfidenceDishType'));
+  });
+
+  (['liquidDish', 'statusTooLow', 'missingYieldGroup', 'enteredWeight'] as const).forEach((reason) => {
+    it(`explains the skip reason ${reason}`, () => {
+      mountSection(adminNutrition({ estimateSkipReason: reason }));
+
+      dc('admin-nutrition-skip-reason').should('have.text', t('en', `admin.estimateSkip.${reason}`));
+    });
+  });
+
+  it('offers "Not set" and three groups of dish types', () => {
+    mountSection(adminNutrition());
+
+    dc('admin-nutrition-dish-type-select').find('> option').should('have.length', 1).and('have.value', '');
+    dc('admin-nutrition-dish-type-select')
+      .find('optgroup')
+      .should(($groups) => {
+        expect([...$groups].map((g) => g.getAttribute('label'))).to.deep.equal(
+          (['method', 'dish', 'liquid'] as const).map((key) => t('en', `admin.dishTypeBlock.group.${key}`)),
+        );
+        expect([...$groups].map((g) => g.children.length)).to.deep.equal([7, 19, 3]);
+      });
+  });
+
+  it('save is off for an unchanged admin label and on for an unchanged rule label (to confirm it)', () => {
+    mountSection(adminNutrition(OVEN));
+    dc('admin-nutrition-dish-type-save').should('be.disabled');
+    dc('admin-nutrition-dish-type-select').select('bread');
+    dc('admin-nutrition-dish-type-save').should('be.enabled');
+    dc('admin-nutrition-dish-type-select').select('oven');
+    dc('admin-nutrition-dish-type-save').should('be.disabled');
+
+    mountSection(adminNutrition({ ...OVEN, dishTypeSource: 'rule' }));
+    dc('admin-nutrition-dish-type-save').should('be.enabled');
+  });
+
+  it('saving sends PUT { dishType } and the block follows the response, also for "Not set"', () => {
+    stubSection(adminNutrition(OVEN));
+    cy.intercept({ method: 'PUT', pathname: DISH_TYPE }, (req) => {
+      const body = req.body as { dishType: string | null };
+      req.reply({
+        body: adminNutrition(body.dishType === null ? {} : { ...OVEN, dishType: 'bread', effectiveDishType: 'bread', estimatedFinalWeightGrams: 810 }),
+      });
+    }).as('putDishType');
+    mountConnected('en', createElement(RecipeNutritionSection, { recipeId: ADMIN_RECIPE_ID }), { user: adminUser(true), route: ROUTE });
+
+    dc('admin-nutrition-dish-type-select').select('bread');
+    dc('admin-nutrition-dish-type-save').click();
+
+    cy.wait('@putDishType').its('request.body').should('deep.equal', { dishType: 'bread' });
+    dc('admin-nutrition-dish-type-current').should('have.text', labelled('bread', 'admin', 'high'));
+    dc('admin-nutrition-estimate').should('have.text', t('en', 'admin.dishTypeBlock.estimate', { grams: '810' }));
+    dc('admin-nutrition-dish-type-saved').should('have.text', t('en', 'admin.dishTypeBlock.saved'));
+    dc('admin-nutrition-dish-type-save').should('be.disabled');
+
+    dc('admin-nutrition-dish-type-select').select('');
+    dc('admin-nutrition-dish-type-saved').should('not.exist');
+    dc('admin-nutrition-dish-type-save').click();
+
+    cy.wait('@putDishType').its('request.body').should('deep.equal', { dishType: null });
+    dc('admin-nutrition-dish-type-current').should('have.text', t('en', 'admin.dishTypeBlock.none'));
+    dc('admin-nutrition-skip-reason').should('have.text', t('en', 'admin.estimateSkip.noDishType'));
+  });
+
+  it('a failed save shows the error and keeps the choice', () => {
+    stubSection(adminNutrition(OVEN));
+    cy.intercept({ method: 'PUT', pathname: DISH_TYPE }, problemResponse(500, 'server-error')).as('putDishType');
+    mountConnected('en', createElement(RecipeNutritionSection, { recipeId: ADMIN_RECIPE_ID }), { user: adminUser(true), route: ROUTE });
+
+    dc('admin-nutrition-dish-type-select').select('bread');
+    dc('admin-nutrition-dish-type-save').click();
+
+    cy.wait('@putDishType');
+    dc('admin-nutrition-dish-type-error').should('be.visible').and('have.attr', 'role', 'alert');
+    dc('admin-nutrition-dish-type-saved').should('not.exist');
+    dc('admin-nutrition-dish-type-select').should('have.value', 'bread');
+    dc('admin-nutrition-dish-type-current').should('have.text', labelled('oven', 'admin', 'high'));
+  });
+});

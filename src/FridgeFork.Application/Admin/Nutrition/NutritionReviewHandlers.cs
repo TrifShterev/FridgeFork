@@ -485,6 +485,29 @@ public sealed class SetNutritionDefaultAmountHandler(ICurrentUser caller, Nutrit
     }
 }
 
+/// <summary>
+/// Use case: set or clear the product's yield group for the estimated final weight (final-weight plan section 2.6). A value
+/// is stored as Source Admin, Confidence High; null clears the label. Audited (<c>nutrition.yield-group-updated</c>, also
+/// when nothing changed). When it changed, only the recipes using the product that have an effective dish type are marked
+/// stale (only their input hash covers yield groups). No rowVersion check; the answer carries the new one. 404 unknown
+/// product; 409 <c>nutrition-no-profile</c>.
+/// </summary>
+public sealed class SetNutritionYieldGroupHandler(ICurrentUser caller, NutritionReviewWriter writer)
+{
+    public Task<NutritionProductStateResponse> HandleAsync(SetNutritionYieldGroupCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireAdmin();
+        var yieldGroup = command.Body.YieldGroup;
+        if (yieldGroup is { } value && !Enum.IsDefined(value))
+        {
+            throw new ArgumentException("Unknown yield group.", nameof(command));
+        }
+
+        return writer.SetYieldGroupAsync(actor, command.ProductId, yieldGroup, cancellationToken);
+    }
+}
+
 /// <summary>Use case: add, edit or confirm the product's weight for one unit. 404 unknown product, or no weight to confirm; 412.</summary>
 public sealed class SaveNutritionUnitWeightHandler(ICurrentUser caller, NutritionReviewWriter writer)
 {

@@ -16,6 +16,7 @@ import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { formatNumber } from './nutrition/nutritionHelpers';
 import { describeAdminError } from './adminErrors';
+import { RecipeDishType } from './RecipeDishType';
 import styles from './Admin.module.css';
 import recipeStyles from './AdminRecipes.module.css';
 import sectionStyles from './RecipeNutritionSection.module.css';
@@ -78,6 +79,8 @@ export function RecipeNutritionSection({ recipeId }: RecipeNutritionSectionProps
           {t('admin.form.nutrition.notCalculated')}
         </p>
       ) : null}
+
+      {data ? <RecipeDishType recipeId={recipeId} data={data} /> : null}
 
       {data?.isCalculated ? (
         <>

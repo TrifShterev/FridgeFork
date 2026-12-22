@@ -85,6 +85,8 @@ internal sealed class FakeNutritionStore : IRecipeNutritionStore
 
     public Task<int> MarkStaleByProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) => Task.FromResult(0);
 
+    public Task<int> MarkStaleByProductsWithDishTypeAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) => Task.FromResult(0);
+
     public Task<IReadOnlyList<Guid>> ReadRecalculationQueueAsync(int currentVersion, int take, CancellationToken cancellationToken)
     {
         QueueTakes.Add(take);

@@ -87,6 +87,9 @@ public static class NutritionReviewProblemCodes
 
     /// <summary>Confirm / change food: the food is retired, energy-flagged or has no energy.</summary>
     public const string FoodUnusable = "nutrition-food-unusable";
+
+    /// <summary>Yield group: the product has no nutrition profile yet (it is unmatched, so its lines never count).</summary>
+    public const string NoProfile = "nutrition-no-profile";
 }
 
 /// <summary>Shared mappings and rules of the nutrition review handlers.</summary>
@@ -134,7 +137,7 @@ internal static class NutritionReviewSupport
     };
 
     public static NutritionProfileDto Profile(NutritionProfileRecord? profile) => profile is null
-        ? new NutritionProfileDto(NutritionMatchStatus.Unmatched, null, null, null, null, false, null, null, null, false, null, null)
+        ? new NutritionProfileDto(NutritionMatchStatus.Unmatched, null, null, null, null, false, null, null, null, false, null, null, null, null, null)
         : new NutritionProfileDto(
             profile.MatchStatus,
             profile.MatchMethod,
@@ -147,7 +150,10 @@ internal static class NutritionReviewSupport
             profile.DefaultAmountGrams,
             profile.ReviewedAt is not null,
             Utc.From(profile.ReviewedAt),
-            Utc.From(profile.UpdatedAt));
+            Utc.From(profile.UpdatedAt),
+            profile.YieldGroup,
+            profile.YieldGroupSource,
+            profile.YieldGroupConfidence);
 
     public static bool IsDone(NutritionProfileRecord? profile) =>
         profile is not null && NutritionReviewRules.IsDone(profile.MatchStatus, profile.ReviewedAt, profile.IsNegligible);
@@ -363,8 +369,77 @@ public sealed partial class NutritionReviewWriter(
                 false);
     }
 
+    /// <summary>
+    /// Sets or clears one product's yield group (Source Admin, Confidence High; null clears all three columns) with its
+    /// <c>nutrition.yield-group-updated</c> audit row in one commit, then marks stale only the recipes using the product
+    /// that have an effective dish type (best effort), and returns the product afterwards with its new <c>rowVersion</c>.
+    /// 404 unknown product; 409 <c>nutrition-no-profile</c> without a profile row.
+    /// </summary>
+    internal async Task<NutritionProductStateResponse> SetYieldGroupAsync(
+        ActorContext actor,
+        Guid productId,
+        YieldGroup? yieldGroup,
+        CancellationToken cancellationToken)
+    {
+        var reviews = Store;
+        var product = await reviews.GetAsync(productId, cancellationToken)
+            ?? throw new EntityNotFoundException("Product", productId.ToString());
+        if (product.Profile is not { } profile)
+        {
+            throw new StateConflictException(NutritionReviewProblemCodes.NoProfile, "The product has no nutrition profile yet.");
+        }
+
+        LabelSource? source = yieldGroup is null ? null : LabelSource.Admin;
+        LabelConfidence? confidence = yieldGroup is null ? null : LabelConfidence.High;
+        var details = JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["yieldGroup"] = yieldGroup?.ToString(),
+            ["source"] = source?.ToString(),
+            ["confidence"] = confidence?.ToString(),
+            ["yieldGroupBefore"] = profile.YieldGroup?.ToString(),
+            ["sourceBefore"] = profile.YieldGroupSource?.ToString(),
+            ["confidenceBefore"] = profile.YieldGroupConfidence?.ToString(),
+        });
+        var now = NowUtc();
+        var audit = new AuditEntry(actor.ActorId, AuditActions.NutritionYieldGroupUpdated, "Product", productId.ToString(), actor.Ip, details);
+        var outcome = await reviews.SetYieldGroupAsync(
+            new NutritionYieldGroupChange(productId, yieldGroup, source, confidence, now, audit),
+            cancellationToken);
+        switch (outcome)
+        {
+            case NutritionYieldGroupOutcome.NotFound:
+                throw new EntityNotFoundException("Product", productId.ToString());
+            case NutritionYieldGroupOutcome.NoProfile:
+                throw new StateConflictException(NutritionReviewProblemCodes.NoProfile, "The product has no nutrition profile yet.");
+        }
+
+        int? stale = 0;
+        if (outcome == NutritionYieldGroupOutcome.Changed)
+        {
+            stale = await MarkStaleAsync(
+                [productId],
+                (ids, ct) => recipeNutrition.MarkStaleByProductsWithDishTypeAsync(ids, ct),
+                cancellationToken);
+        }
+
+        var after = await reviews.GetAsync(productId, cancellationToken)
+            ?? throw new EntityNotFoundException("Product", productId.ToString());
+        var usage = await reviews.GetUsageAsync(productId, Language.Bg, 0, cancellationToken);
+        return new NutritionProductStateResponse(
+            NutritionReviewSupport.Row(after, usage.Units),
+            [.. after.UnitWeights.Select(NutritionUnitWeightDto.From)],
+            stale);
+    }
+
     /// <summary>Marks the stored nutrition of every recipe using the products stale. Best effort: null when it failed.</summary>
-    internal async Task<int?> MarkStaleAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    internal Task<int?> MarkStaleAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
+        MarkStaleAsync(productIds, recipeNutrition.MarkStaleByProductsAsync, cancellationToken);
+
+    /// <summary>Runs <paramref name="mark"/> for the products. Best effort: null when it failed.</summary>
+    private async Task<int?> MarkStaleAsync(
+        IReadOnlyCollection<Guid> productIds,
+        Func<IReadOnlyCollection<Guid>, CancellationToken, Task<int>> mark,
+        CancellationToken cancellationToken)
     {
         if (productIds.Count == 0)
         {
@@ -373,7 +448,7 @@ public sealed partial class NutritionReviewWriter(
 
         try
         {
-            return await recipeNutrition.MarkStaleByProductsAsync(productIds, cancellationToken);
+            return await mark(productIds, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

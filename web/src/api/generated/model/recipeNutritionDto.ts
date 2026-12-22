@@ -9,6 +9,7 @@ import type { NutritionDisplayValuesDto } from './nutritionDisplayValuesDto';
 import type { NutritionExcludedLineDto } from './nutritionExcludedLineDto';
 import type { NutritionJsonLdDto } from './nutritionJsonLdDto';
 import type { NutritionStatus } from './nutritionStatus';
+import type { Per100GSource } from './per100GSource';
 
 /**
  * A recipe's nutrition on the recipe page (nutrition plan sections 5.4, 7.1 and 9). Every value is rounded for display
@@ -32,6 +33,7 @@ export interface RecipeNutritionDto {
   /** The servings WholeRecipe is for. */
   wholeRecipeServings: number;
   per100G: null | NutritionDisplayValuesDto;
+  per100GSource: null | Per100GSource;
   /** The servings the calculation is for (the recipe's own when it was calculated). */
   baseServings: number;
   /** Required lines left out of the totals (can exceed the Excluded list, which is capped). */

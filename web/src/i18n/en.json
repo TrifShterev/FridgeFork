@@ -2535,7 +2535,8 @@
         "stale": "Someone else changed this product. The current state is shown now: check it and try again.",
         "nothingToConfirm": "There is nothing to confirm: no food is suggested for this product.",
         "foodUnusable": "This food cannot be used for nutrition values (retired, flagged or without energy).",
-        "unavailable": "Nutrition review is not available right now. Try again later."
+        "unavailable": "Nutrition review is not available right now. Try again later.",
+        "noProfile": "This product has no nutrition profile yet. Map a food or mark it as “no match” first, then set the yield group."
       },
       "bulkAll": {
         "suggestedButton": "Confirm all suggested",
@@ -2563,7 +2564,125 @@
         "hint": "Used for lines like \"to taste\" or \"for frying\". Such recipes are at most Medium.",
         "invalid": "Enter a number from 0.1 to 1000.",
         "clear": "Clear"
+      },
+      "yieldGroup": {
+        "title": "Yield group",
+        "none": "Not set",
+        "row": "Yield group: {{label}}",
+        "select": "Change the yield group",
+        "hint": "Decides how the weight of this product changes in cooking.",
+        "notSet": "Not set",
+        "group": {
+          "meatFish": "Meat and fish",
+          "eggs": "Eggs",
+          "vegetables": "Vegetables",
+          "dryStarches": "Dry starches",
+          "fruit": "Fruit",
+          "other": "Other"
+        },
+        "save": "Save yield group"
       }
+    },
+    "dishType": {
+      "boil": "Boiled (drained)",
+      "steam": "Steamed",
+      "braise": "Braised (without sauce)",
+      "panFry": "Pan-fried",
+      "oven": "Oven",
+      "grill": "Grilled",
+      "deepFry": "Deep-fried",
+      "bread": "Bread",
+      "cake": "Cake, muffins, sponge",
+      "yeastCake": "Yeast cake, kozunak",
+      "biscuits": "Biscuits, cookies",
+      "flakyPastry": "Flaky pastry",
+      "filledPastry": "Filled pastry, banitsa",
+      "tart": "Tart, pie",
+      "cheesecake": "Baked cheesecake",
+      "pizza": "Pizza",
+      "pancakes": "Pancakes, crêpes",
+      "waffles": "Waffles",
+      "doughnuts": "Doughnuts",
+      "stuffedVegetables": "Stuffed vegetables",
+      "stuffedLeaves": "Stuffed leaves, sarma",
+      "milkPudding": "Milk pudding, custard",
+      "ricePudding": "Rice pudding",
+      "semolinaPudding": "Semolina pudding",
+      "jam": "Jam",
+      "noCook": "No cooking (salad, dip, drink, chilled dessert)",
+      "soup": "Soup",
+      "stew": "Stew",
+      "sauce": "Sauce"
+    },
+    "yieldGroup": {
+      "noChange": "No weight change",
+      "cookingLiquid": "Cooking liquid",
+      "redMeat": "Red meat",
+      "poultry": "Poultry",
+      "mincedMeat": "Minced meat",
+      "processedMeat": "Processed meat",
+      "offal": "Offal",
+      "fish": "Fish and seafood",
+      "eggs": "Eggs",
+      "vegetables": "Vegetables (root, leafy, onion, cabbage)",
+      "fruitVegetables": "Fruit vegetables (pepper, tomato, aubergine, courgette)",
+      "potatoes": "Potatoes",
+      "mushrooms": "Mushrooms",
+      "dryBeans": "Dry beans",
+      "dryLentils": "Dry lentils",
+      "dryPeas": "Dry peas",
+      "rice": "Rice",
+      "pasta": "Pasta (egg-free)",
+      "eggPasta": "Egg pasta",
+      "barley": "Barley",
+      "buckwheat": "Buckwheat",
+      "millet": "Millet",
+      "quinoa": "Quinoa",
+      "oats": "Oats",
+      "wheatGrain": "Bulgur and couscous",
+      "fruit": "Fruit"
+    },
+    "estimateSkip": {
+      "noTable": "The table of cooking yields is not available.",
+      "noDishType": "The recipe has no dish type yet.",
+      "lowConfidenceDishType": "The dish type is a low-confidence AI label, so it is not used.",
+      "liquidDish": "In soups, stews and sauces the cooking liquid stays in the dish, so the weight is not estimated.",
+      "statusTooLow": "Not every ingredient is counted, so the raw weight is incomplete.",
+      "missingYieldGroup": "A counted product has no yield group.",
+      "missingFactor": "There is no yield factor for one of the food groups with this cooking method.",
+      "noCookDryStarch": "The dish is not cooked but contains dry grains, pasta or pulses, which must be boiled or soaked first.",
+      "liquidWithoutAmount": "A liquid ingredient has no amount.",
+      "notConvertible": "An ingredient amount cannot be converted to grams.",
+      "nonPositive": "The estimated weight came out as zero or less.",
+      "ratioOutOfRange": "The estimated weight is implausible compared with the raw ingredients.",
+      "kcalTooHigh": "The estimate gives more than 900 kcal per 100 g, which is implausible.",
+      "enteredWeight": "An entered final weight is used instead of an estimate."
+    },
+    "labelSource": {
+      "rule": "rule",
+      "ai": "AI",
+      "admin": "admin"
+    },
+    "labelConfidence": {
+      "low": "low",
+      "high": "high"
+    },
+    "dishTypeBlock": {
+      "title": "Dish type",
+      "none": "Not set",
+      "ignored": "This AI label has low confidence, so it is ignored.",
+      "estimate": "Estimated finished weight: {{grams}} g",
+      "noEstimate": "No estimate is available.",
+      "select": "Change the dish type",
+      "notSet": "Not set (let the rules decide)",
+      "group": {
+        "method": "Cooking method (ingredient factors)",
+        "dish": "Baked goods and dishes (dish factor)",
+        "liquid": "Liquid dishes (no estimate)"
+      },
+      "save": "Save dish type",
+      "saved": "Dish type saved.",
+      "help": "“Boiled” means drained, as with pasta or potatoes. A dish that keeps its cooking liquid is a stew or a soup."
     }
   },
   "placeholder": {
@@ -5245,7 +5364,8 @@
       "perServing": "per serving",
       "wholeRecipe_one": "for the whole recipe ({{count}} serving)",
       "wholeRecipe_other": "for the whole recipe ({{count}} servings)",
-      "per100g": "per 100 g"
+      "per100g": "per 100 g",
+      "per100gEstimated": "per 100 g (estimated)"
     },
     "notAvailable": "not available",
     "belowHalf": "< {{value}} g",
@@ -5271,7 +5391,7 @@
     "macroShare": "Share of energy from protein, carbohydrate and fat",
     "macroSummary": "Share of energy: protein {{protein}}, carbohydrate {{carbohydrate}}, fat {{fat}}",
     "methodTitle": "How we calculate",
-    "methodBody": "We add up the energy and nutrients of every ingredient, using the amount in the recipe and food composition tables, and divide by the number of servings. Cooking losses, frying fat that is not listed and optional ingredients are not counted.",
+    "methodBody": "We add up the energy and nutrients of every raw ingredient, using the amount in the recipe and food composition tables; per serving divides this by the number of servings. Cooking losses, frying fat that is not listed and optional ingredients are not counted. Per 100 g uses the cooked weight entered by the author or, without one, an estimate from typical weight changes in cooking (Bognár, 2002), marked ≈. Soups, stews and sauces get no estimate.",
     "disclaimer": "These are estimates for general information, not medical or dietary advice. Brands, portion sizes and cooking change the real values.",
     "sourcesTitle": "Food composition data",
     "sources": {
@@ -5280,6 +5400,8 @@
       "ncpha": "НЦОЗА, Българска база данни за състав на храните (09.2021)",
       "admin": "Values checked by FridgeFork editors from a cited source"
     },
-    "menuPerPerson": "{{value}} kcal per person"
+    "menuPerPerson": "{{value}} kcal per person",
+    "per100gEstimated": "estimated",
+    "per100gEstimatedHint": "Estimated from typical weight changes in cooking (Bognár, 2002). Per serving is unchanged."
   }
 }

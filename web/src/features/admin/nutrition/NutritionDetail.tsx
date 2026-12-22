@@ -17,6 +17,7 @@ import {
   useSetNutritionDefaultAmount,
   useSetNutritionDensity,
   useSetNutritionNegligible,
+  useSetNutritionYieldGroup,
 } from '../../../api/generated/endpoints/admin/admin';
 import type { NutritionFoodSummaryDto } from '../../../api/generated/model/nutritionFoodSummaryDto';
 import type { NutritionPreviewResponse } from '../../../api/generated/model/nutritionPreviewResponse';
@@ -24,6 +25,7 @@ import type { NutritionProductDetailResponse } from '../../../api/generated/mode
 import type { NutritionProductStateResponse } from '../../../api/generated/model/nutritionProductStateResponse';
 import type { PreviewNutritionRequest } from '../../../api/generated/model/previewNutritionRequest';
 import type { Unit } from '../../../api/generated/model/unit';
+import type { YieldGroup } from '../../../api/generated/model/yieldGroup';
 import { QueryErrorView } from '../../../app/QueryErrorView';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { Button } from '../../../ui/Button/Button';
@@ -36,6 +38,7 @@ import userStyles from '../AdminUsers.module.css';
 import { FoodSummaryLine, NutritionFoodSearch } from './NutritionFoodSearch';
 import { NutritionPreview } from './NutritionPreview';
 import { NutritionUnitWeights } from './NutritionUnitWeights';
+import { NutritionYieldGroup } from './NutritionYieldGroup';
 import { describeNutritionError, formatNumber, isStale, otherNames, parseDecimal, pickName, valuesLine } from './nutritionHelpers';
 import styles from './Nutrition.module.css';
 
@@ -109,6 +112,7 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
   const saveWeight = useSaveNutritionUnitWeight();
   const deleteWeight = useDeleteNutritionUnitWeight();
   const reset = useResetNutritionMatch();
+  const yieldGroup = useSetNutritionYieldGroup();
 
   const [pending, setPending] = useState<{ change: Change; summary: string } | null>(null);
   const [previewData, setPreviewData] = useState<NutritionPreviewResponse | null>(null);
@@ -119,7 +123,7 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
   const data = detail.data;
   const rowVersion = data?.product.rowVersion ?? null;
   const busy =
-    confirmMatch.isPending || changeFood.isPending || noMatch.isPending || negligible.isPending || density.isPending || defaultAmount.isPending || saveWeight.isPending || deleteWeight.isPending || reset.isPending;
+    confirmMatch.isPending || changeFood.isPending || noMatch.isPending || negligible.isPending || density.isPending || defaultAmount.isPending || saveWeight.isPending || deleteWeight.isPending || reset.isPending || yieldGroup.isPending;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -142,6 +146,33 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
     void queryClient.invalidateQueries({ queryKey: getGetNutritionProductQueryKey(productId) });
   };
 
+  const savedToast = (result: NutritionProductStateResponse | undefined) => {
+    const stale = result?.recipesMarkedStale ?? 0;
+    toast.show({
+      tone: 'success',
+      message: stale > 0 ? t('admin.nutrition.saved', { count: stale }) : t('admin.nutrition.savedPlain'),
+      'data-cy': 'nutrition-toast-saved',
+    });
+  };
+
+  // A label has no preview and no row version of its own, but it changes the product's: take the new one at once.
+  const saveYieldGroup = (value: YieldGroup | null, onSaved: () => void) => {
+    setError(null);
+    yieldGroup.mutate(
+      { id: productId, data: { yieldGroup: value } },
+      {
+        onSuccess: (result) => {
+          queryClient.setQueriesData<NutritionProductDetailResponse>({ queryKey: getGetNutritionProductQueryKey(productId) }, (old) =>
+            old ? { ...old, product: result.product } : old,
+          );
+          onSaved();
+          refresh();
+          savedToast(result);
+        },
+      },
+    );
+  };
+
   const done = (result: NutritionProductStateResponse | undefined) => {
     setPending(null);
     setPreviewData(null);
@@ -151,12 +182,7 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
     setDensityDraft(null);
     setAmountDraft(null);
     refresh();
-    const stale = result?.recipesMarkedStale ?? 0;
-    toast.show({
-      tone: 'success',
-      message: stale > 0 ? t('admin.nutrition.saved', { count: stale }) : t('admin.nutrition.savedPlain'),
-      'data-cy': 'nutrition-toast-saved',
-    });
+    savedToast(result);
   };
 
   const failed = (failure: unknown) => {
@@ -358,6 +384,14 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
             {error}
           </p>
         ) : null}
+
+        <NutritionYieldGroup
+          profile={profile}
+          busy={busy}
+          saving={yieldGroup.isPending}
+          error={yieldGroup.error ? describeNutritionError(t, yieldGroup.error) : null}
+          onSave={saveYieldGroup}
+        />
 
         <section className={styles.section} aria-labelledby="nutrition-candidates-title" data-cy="nutrition-candidates">
           <h3 id="nutrition-candidates-title">{t('admin.nutrition.detail.candidates')}</h3>

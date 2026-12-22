@@ -31,6 +31,7 @@ import styles from '../Admin.module.css';
 import { AdminPager, ResultCount } from '../AdminListControls';
 import userStyles from '../AdminUsers.module.css';
 import { ConfirmAllDialog } from './ConfirmAllDialog';
+import { labelLine } from '../labelLine';
 import { NutritionDetail } from './NutritionDetail';
 import { useConfirmAll } from './useConfirmAll';
 import { describeNutritionError, formatNumber, MAX_BULK, otherNames, pickName, skipReasonKey, valuesLine } from './nutritionHelpers';
@@ -292,6 +293,11 @@ export function NutritionPage() {
               {other.text}
             </p>
           ))}
+          {profile.yieldGroup === null ? null : (
+            <p className={local.meta} data-cy="nutrition-row-yield-group">
+              {t('admin.nutrition.yieldGroup.row', { label: labelLine(t, `admin.yieldGroup.${profile.yieldGroup}`, profile.yieldGroupSource, profile.yieldGroupConfidence) })}
+            </p>
+          )}
         </td>
         <td className={local.num}>{formatNumber(lang, row.usageCount, 0)}</td>
         <td>

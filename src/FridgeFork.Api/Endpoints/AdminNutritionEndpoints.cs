@@ -14,8 +14,11 @@ namespace FridgeFork.Api.Endpoints;
 /// unit weights, reset, bulk confirm), a read-only preview and the gate progress. Admin and above: the <c>admin</c> policy (Admin signed
 /// in with TOTP) guards the group and every handler checks again. Every write is audited
 /// (<c>nutrition.product-reviewed</c>), uses the profile's <c>rowVersion</c> for optimistic concurrency (412 when stale)
-/// and marks the recipes using the product for recalculation. Responses are <c>no-store</c>. Not behind the launch
-/// switch nor the public nutrition switch.
+/// and marks the recipes using the product for recalculation. The estimated-final-weight labels are the exception: the
+/// product's yield group (<c>nutrition.yield-group-updated</c>) and the recipe's dish type
+/// (<c>recipes.dish-type-updated</c>) are last-writer-wins labels without a <c>rowVersion</c>, and mark only the recipes
+/// whose input hash they change. Responses are <c>no-store</c>. Not behind the launch switch nor the public nutrition
+/// switch.
 /// </summary>
 internal static class AdminNutritionEndpoints
 {
@@ -77,7 +80,11 @@ internal static class AdminNutritionEndpoints
                 "result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the " +
                 "values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their " +
                 "product's default amount per line (quality `assumed`: label them \"assumed amount\"), worked out from the " +
-                "current inputs. Not behind the feature switch. 404 unknown recipe.");
+                "current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, " +
+                "`effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, " +
+                "`estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or " +
+                "`estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 " +
+                "unknown recipe.");
 
         nutrition.MapPut("/recipes/{id:guid}/hidden", async Task<Results<Ok<AdminRecipeNutritionResponse>, ValidationProblem>> (
                 Guid id,
@@ -112,6 +119,42 @@ internal static class AdminNutritionEndpoints
                 "hidden until a recalculation clears it). Recalculations never change the flag. Audited " +
                 "(`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's " +
                 "nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.");
+
+        nutrition.MapPut("/recipes/{id:guid}/dish-type", async Task<Results<Ok<AdminRecipeNutritionResponse>, ValidationProblem>> (
+                Guid id,
+                [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
+                SetRecipeDishTypeRequest body,
+                SetRecipeDishTypeHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var language = EnumParameter.Parse<Language>(lang, "lang", errors);
+                if (EnumParameter.Problem(context, errors, ("lang", typeof(Language))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                var command = new SetRecipeDishTypeCommand(id, language ?? context.GetRequestLanguage(), body);
+                if (await ValidationFilter<SetRecipeDishTypeCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("SetRecipeDishType")
+            .WithSummary("Set or clear a recipe's dish type for the estimated final weight (Admin)")
+            .WithDescription(
+                "`dishType`: a cooking method for the ingredient method (`boil`, `steam`, `braise`, `panFry`, `oven`, " +
+                "`grill`, `deepFry`), a whole-dish type (`bread` ... `noCook`) or a liquid dish that gets no estimate " +
+                "(`soup`, `stew`, `sauce`); stored with source `admin` and confidence `high`. Null (or absent) clears the " +
+                "label (source and confidence too), so the rules may fill it again later. Audited " +
+                "(`recipes.dish-type-updated`, old and new values, also when nothing changed). When the label changed, the " +
+                "recipe's stored nutrition is marked stale and recalculated shortly. Returns the recipe's nutrition " +
+                "afterwards: `estimatedFinalWeightGrams`, `estimateSkipReason` and `per100GSource` are worked out live with " +
+                "the new dish type; `nutrition` stays the stored values until the recalculation. 404 unknown recipe.");
     }
 
     private static void MapReads(RouteGroupBuilder nutrition)
@@ -456,6 +499,35 @@ internal static class AdminNutritionEndpoints
                 "(path `defaultAmount`; the recipe is at most `medium`) instead of being left out; the default applies before " +
                 "the negligible rule, and a line with an amount never uses it. Send the current value to confirm it; null " +
                 "removes it. The match is untouched; a product without a profile gets one. " + ConcurrencyNote);
+
+        nutrition.MapPut("/products/{id:guid}/yield-group", async Task<Results<Ok<NutritionProductStateResponse>, ValidationProblem>> (
+                Guid id,
+                SetNutritionYieldGroupRequest body,
+                SetNutritionYieldGroupHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var command = new SetNutritionYieldGroupCommand(id, body);
+                if (await ValidationFilter<SetNutritionYieldGroupCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SetNutritionYieldGroup")
+            .WithSummary("Set or clear a product's yield group for the estimated final weight (Admin)")
+            .WithDescription(
+                "`yieldGroup`: the product's food group for its cooking yield factor (`noChange`, `cookingLiquid`, " +
+                "`redMeat`, `poultry`, `mincedMeat`, ... `fruit`), stored with source `admin` and confidence `high`. Null " +
+                "(or absent) clears the label, so the rules may fill it again later. No `rowVersion` (a label is " +
+                "last-writer-wins); the answer carries the product's new `rowVersion`, so use it for the next review " +
+                "action. Audited (`nutrition.yield-group-updated`, old and new values, also when nothing changed). When the " +
+                "group changed, only the recipes using the product that have a dish type are marked for recalculation " +
+                "(`recipesMarkedStale`, null when that failed). Returns the product afterwards. 404 unknown product; 409 " +
+                "`nutrition-no-profile` when the product has no nutrition profile yet.");
 
         nutrition.MapPut("/products/{id:guid}/unit-weights/{unit}", async Task<Results<Ok<NutritionProductStateResponse>, ValidationProblem>> (
                 Guid id,

@@ -75,6 +75,7 @@ export function describeNutritionError(t: TFunction, error: unknown): string {
   if (isApiError(error)) {
     if (error.status === 412 || error.kind === 'precondition-failed') return t('admin.nutrition.errors.stale');
     if (error.status === 409 && error.problem.code === 'nutrition-nothing-to-confirm') return t('admin.nutrition.errors.nothingToConfirm');
+    if (error.status === 409 && error.problem.code === 'nutrition-no-profile') return t('admin.nutrition.errors.noProfile');
     if (error.status === 409 && error.problem.code === 'nutrition-food-unusable') return t('admin.nutrition.errors.foodUnusable');
     if (error.status === 503 && error.problem.code === 'nutrition-review-unavailable') return t('admin.nutrition.errors.unavailable');
   }

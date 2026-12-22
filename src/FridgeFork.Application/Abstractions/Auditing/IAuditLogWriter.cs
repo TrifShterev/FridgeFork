@@ -316,6 +316,21 @@ public static class AuditActions
     /// </summary>
     public const string NutritionRecipeHidden = "nutrition.recipe-hidden";
 
+    /// <summary>
+    /// An admin set or cleared a product's yield group for the estimated final weight in Admin → Nutrition (target:
+    /// Product / id; details: <c>yieldGroup</c>, <c>source</c> and <c>confidence</c> after (null when cleared), and the
+    /// same three before). Written also when nothing changed.
+    /// </summary>
+    public const string NutritionYieldGroupUpdated = "nutrition.yield-group-updated";
+
+    /// <summary>
+    /// An admin set or cleared a recipe's dish type for the estimated final weight (target: Recipe / id; details:
+    /// <c>dishType</c>, <c>source</c> and <c>confidence</c> after (null when cleared), <c>dishTypeBefore</c>,
+    /// <c>sourceBefore</c>, <c>confidenceBefore</c> and <c>effectiveBefore</c>). Written also when nothing changed. Family
+    /// "recipes".
+    /// </summary>
+    public const string RecipeDishTypeUpdated = "recipes.dish-type-updated";
+
     // ---------------------------------------------------------------- Feature switches (Admin). The family filters as "features".
 
     /// <summary>An admin saved a feature's global switch (target: FeatureSwitch / key; details: key, enabled and enabledBefore, sourceBefore).</summary>
