@@ -448,6 +448,41 @@ importNutritionMappings.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ImportNutritionMappingsAsync(parse.GetValue(mnTarget), parse.GetValue(nmIn), parse.GetValue(mnDry), ct));
 root.Subcommands.Add(importNutritionMappings);
 
+// ------------------------------------------------------------------ final-weight labels (nutrition round E)
+var lbAi = new Option<bool>("--ai") { Description = "Send what the rules cannot settle to the AI (paid unless Ai:Provider is Fake)." };
+var lbDry = new Option<bool>("--dry-run") { Description = "Write the CSV report under .local/importer/ and the counts; change nothing and call no AI." };
+var classifyYieldGroups = new Command("classify-yield-groups", "Set each product profile's yield group by rules, then with --ai for the rest. Admin labels are never touched. Idempotent.");
+var classifyDishTypes = new Command("classify-dish-types", "Set each recipe's dish type by rules, then with --ai for the rest. Admin labels are never touched. Idempotent.");
+foreach (var command in new[] { classifyYieldGroups, classifyDishTypes })
+{
+    command.Options.Add(mnTarget);
+    command.Options.Add(lbAi);
+    command.Options.Add(lbDry);
+    root.Subcommands.Add(command);
+}
+
+classifyYieldGroups.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ClassifyYieldGroupsAsync(parse.GetValue(mnTarget), parse.GetValue(lbAi), parse.GetValue(lbDry), ct));
+classifyDishTypes.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ClassifyDishTypesAsync(parse.GetValue(mnTarget), parse.GetValue(lbAi), parse.GetValue(lbDry), ct));
+
+var dtOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/dish-types.json under the repository root." };
+var exportDishTypes = new Command("export-dish-types", "Write the AI and admin recipe dish types to a deterministic JSON file keyed by Recipe.ExternalId (Rule labels are re-derivable and left out).");
+exportDishTypes.Options.Add(mnTarget);
+exportDishTypes.Options.Add(dtOut);
+exportDishTypes.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportDishTypesAsync(parse.GetValue(mnTarget), parse.GetValue(dtOut), ct));
+root.Subcommands.Add(exportDishTypes);
+
+var dtIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/dish-types.json under the repository root." };
+var importDishTypes = new Command("import-dish-types", "Apply a dish types file (idempotent). Recipes match by ExternalId (unknown ones are reported); an Admin label is never overwritten. Writes no AuditLog rows.");
+importDishTypes.Options.Add(mnTarget);
+importDishTypes.Options.Add(dtIn);
+importDishTypes.Options.Add(mnDry);
+importDishTypes.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportDishTypesAsync(parse.GetValue(mnTarget), parse.GetValue(dtIn), parse.GetValue(mnDry), ct));
+root.Subcommands.Add(importDishTypes);
+
 // ------------------------------------------------------------------ calc-nutrition / servings verification (plan M6, M6b)
 var cnTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
 var cnAll = new Option<bool>("--all") { Description = "Calculate every recipe that is not soft-deleted." };

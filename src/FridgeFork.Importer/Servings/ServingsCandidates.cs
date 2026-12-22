@@ -139,12 +139,13 @@ internal static class ServingsCandidates
     public static async Task<Dictionary<Guid, (int Kcal, int Grams)>> HintsAsync(INutritionInputReader reader, IReadOnlyCollection<Guid> recipeIds, CancellationToken ct)
     {
         var hints = new Dictionary<Guid, (int, int)>();
+        var yields = FridgeFork.Infrastructure.Persistence.CookingYieldTableLoader.Load();
         foreach (var page in recipeIds.Chunk(FridgeFork.Application.Nutrition.NutritionRecalculationService.BatchSize))
         {
             var batch = await reader.ReadAsync(page, ct);
             foreach (var recipe in batch.Recipes)
             {
-                var result = NutritionCalculator.Calculate(recipe, batch.Products);
+                var result = NutritionCalculator.Calculate(recipe, batch.Products, yields);
                 if (result.Status is NutritionStatus.High or NutritionStatus.Medium
                     && result.Total?.EnergyKcal is { } kcal && kcal > 0m && result.TotalGrams > 0m)
                 {

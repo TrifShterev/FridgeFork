@@ -18,6 +18,11 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
 
         builder.Property(r => r.ContentSource).HasDefaultValue(ContentSource.Gotvach);
         builder.Property(r => r.ServingsSource).HasDefaultValue(ServingsSource.Source);
+
+        // Final-weight estimate (nutrition round E): small numbers, the enum values are fixed.
+        builder.Property(r => r.DishType).HasConversion<byte?>();
+        builder.Property(r => r.DishTypeSource).HasConversion<byte?>();
+        builder.Property(r => r.DishTypeConfidence).HasConversion<byte?>();
         builder.Property(r => r.Cuisine).HasMaxLength(40);
         builder.Property(r => r.DietStatus).HasDefaultValue(ClassificationStatus.Unclassified);
         builder.Property(r => r.ImageKey).HasMaxLength(200);

@@ -473,5 +473,8 @@ public sealed class NutritionReviewStore(FridgeForkDbContext db) : INutritionRev
             p.UpdatedAt,
             (byte[])p.RowVersion.Clone(),
             p.DefaultAmountGrams,
-            p.PortionGramsPerServing);
+            p.PortionGramsPerServing,
+            p.YieldGroup,
+            p.YieldGroupSource,
+            p.YieldGroupConfidence);
 }

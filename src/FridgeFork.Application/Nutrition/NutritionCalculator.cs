@@ -157,7 +157,7 @@ public static class NutritionCalculator
         ArgumentNullException.ThrowIfNull(recipe);
         ArgumentNullException.ThrowIfNull(products);
 
-        var hash = NutritionInputHash.Compute(recipe, products);
+        var hash = NutritionInputHash.Compute(recipe, products, yields);
         var work = new List<LineWork>();
         var optional = new List<NutritionExcludedLine>();
         var excluded = new List<NutritionExcludedLine>();

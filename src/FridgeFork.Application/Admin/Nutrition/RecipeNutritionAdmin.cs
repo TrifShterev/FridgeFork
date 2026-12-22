@@ -179,7 +179,8 @@ public sealed class GetAdminRecipeNutritionHandler(
     ICurrentUser caller,
     CatalogueIndex index,
     IRecipeNutritionAdminStore? store = null,
-    INutritionInputReader? inputs = null)
+    INutritionInputReader? inputs = null,
+    CookingYieldTable? yields = null)
 {
     public async Task<AdminRecipeNutritionResponse> HandleAsync(RecipeNutritionAdminQuery query, CancellationToken cancellationToken)
     {
@@ -188,7 +189,7 @@ public sealed class GetAdminRecipeNutritionHandler(
         var recipes = RecipeNutritionAdminSupport.Require(store);
         var lookup = await recipes.GetAsync(query.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", query.RecipeId.ToString());
-        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, index, query.RecipeId, query.Lang, cancellationToken);
+        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, yields, index, query.RecipeId, query.Lang, cancellationToken);
         return AdminRecipeNutritionResponse.From(lookup, index, query.Lang, assumed);
     }
 }
@@ -205,7 +206,8 @@ public sealed class SetRecipeNutritionHiddenHandler(
     CatalogueIndex index,
     TimeProvider timeProvider,
     IRecipeNutritionAdminStore? store = null,
-    INutritionInputReader? inputs = null)
+    INutritionInputReader? inputs = null,
+    CookingYieldTable? yields = null)
 {
     public async Task<AdminRecipeNutritionResponse> HandleAsync(SetRecipeNutritionHiddenCommand command, CancellationToken cancellationToken)
     {
@@ -246,7 +248,7 @@ public sealed class SetRecipeNutritionHiddenHandler(
 
         var after = await recipes.GetAsync(command.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
-        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, index, command.RecipeId, command.Lang, cancellationToken);
+        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, yields, index, command.RecipeId, command.Lang, cancellationToken);
         return AdminRecipeNutritionResponse.From(after, index, command.Lang, assumed);
     }
 }
@@ -262,10 +264,12 @@ public static class RecipeNutritionAdminSupport
 
     /// <summary>
     /// The recipe's required lines that use a default amount per line (<see cref="ConversionQuality.Assumed"/>), from the
-    /// current inputs through the pure calculator; empty without a reader or when the recipe has none.
+    /// current inputs through the pure calculator (with the yield table, like the stored run); empty without a reader or
+    /// when the recipe has none.
     /// </summary>
     internal static async Task<IReadOnlyList<AdminNutritionAssumedLineDto>> AssumedLinesAsync(
         INutritionInputReader? inputs,
+        CookingYieldTable? yields,
         CatalogueIndex index,
         Guid recipeId,
         Language language,
@@ -284,7 +288,7 @@ public static class RecipeNutritionAdminSupport
         }
 
         var products = index.Snapshot?.Products;
-        return [.. NutritionCalculator.Calculate(recipe, batch.Products).Lines
+        return [.. NutritionCalculator.Calculate(recipe, batch.Products, yields).Lines
             .Where(l => l.Conversion is { Quality: ConversionQuality.Assumed, Grams: not null, Path: not null })
             .Select(l => new AdminNutritionAssumedLineDto(
                 l.Position,

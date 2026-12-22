@@ -96,6 +96,8 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<FridgeFork.Application.Abstractions.Nutrition.IFoodNutritionSearch, FoodNutritionSearch>();
         // The candidate-search food index: built lazily on first use (never at start-up), rebuilt after 10 minutes.
         services.AddSingleton<NutritionFoodIndexCache>();
+        // The yield factors (embedded db/catalogue/cooking-yields.json), read on first use.
+        services.AddSingleton(_ => CookingYieldTableLoader.Load());
 
         return services;
     }

@@ -1,4 +1,5 @@
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Nutrition;
 
 namespace FridgeFork.Domain.Recipes;
 
@@ -28,6 +29,13 @@ public class Recipe : Entity
 
     /// <summary>Measured weight of the finished dish in grams. Optional; enables the per-100 g nutrition values.</summary>
     public int? FinalWeightGrams { get; set; }
+
+    /// <summary>How the estimated final weight is computed (final-weight plan section 2.4). Null = unresolved.</summary>
+    public DishType? DishType { get; set; }
+
+    public LabelSource? DishTypeSource { get; set; }
+
+    public LabelConfidence? DishTypeConfidence { get; set; }
 
     /// <summary>Null until classified. Menus need it.</summary>
     public Course? Course { get; set; }

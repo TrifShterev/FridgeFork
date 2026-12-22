@@ -289,6 +289,8 @@ public sealed partial class FakeGeminiClient(
             AiTask.DraftProductAllergens => DraftProductAllergens(request.UserContent),
             AiTask.MatchProductNutrition => MatchProductNutrition(request.UserContent),
             AiTask.VerifyRecipeServings => VerifyRecipeServings(request.UserContent),
+            AiTask.ClassifyDishTypes => ClassifyDishTypes(request.UserContent),
+            AiTask.ClassifyYieldGroups => ClassifyYieldGroups(request.UserContent),
             _ => throw new NotSupportedException($"The fake AI client does not support {request.Task}."),
         };
 
@@ -431,6 +433,22 @@ public sealed partial class FakeGeminiClient(
         var input = AiJson.Deserialize<FridgeFork.Application.Translation.Nutrition.RecipeServingsInputPayload>(userContent);
         return AiJson.Serialize(new FridgeFork.Application.Translation.Nutrition.RecipeServingsOutputPayload(
             input.Recipes.Select(FakeServingsRules.Verify).ToArray()));
+    }
+
+    /// <summary>Dish types, offline: see <see cref="FakeDishTypeRules"/>. Echoes exactly the keys it was sent, in order.</summary>
+    private static string ClassifyDishTypes(string userContent)
+    {
+        var input = AiJson.Deserialize<FridgeFork.Application.Translation.Nutrition.DishTypeInputPayload>(userContent);
+        return AiJson.Serialize(new FridgeFork.Application.Translation.Nutrition.DishTypeOutputPayload(
+            input.Recipes.Select(FakeDishTypeRules.Classify).ToArray()));
+    }
+
+    /// <summary>Yield groups, offline: see <see cref="FakeYieldGroupRules"/>. Echoes exactly the keys it was sent, in order.</summary>
+    private static string ClassifyYieldGroups(string userContent)
+    {
+        var input = AiJson.Deserialize<FridgeFork.Application.Translation.Nutrition.YieldGroupInputPayload>(userContent);
+        return AiJson.Serialize(new FridgeFork.Application.Translation.Nutrition.YieldGroupOutputPayload(
+            input.Products.Select(FakeYieldGroupRules.Classify).ToArray()));
     }
 
     private static string ClassifyProductDiets(string userContent)

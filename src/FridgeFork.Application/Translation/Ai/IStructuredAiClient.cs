@@ -49,6 +49,12 @@ public enum AiTask
 
     /// <summary>A second, independent opinion on how many servings a recipe makes. Offline only (importer); the current value is never sent. Its route has no fallback model.</summary>
     VerifyRecipeServings = 13,
+
+    /// <summary>Labelling how a recipe is cooked (a fixed dish type) for the final-weight estimate. Offline only (importer); classification model. Labels only, no numbers.</summary>
+    ClassifyDishTypes = 14,
+
+    /// <summary>Labelling a product's weight-yield food group (fixed list). Offline only (importer); classification model. Labels only, no numbers.</summary>
+    ClassifyYieldGroups = 15,
 }
 
 /// <summary>One image sent with a request (vision tasks). The bytes are never logged.</summary>

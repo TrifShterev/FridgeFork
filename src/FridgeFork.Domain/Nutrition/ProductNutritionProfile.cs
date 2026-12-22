@@ -35,6 +35,13 @@ public class ProductNutritionProfile
     /// <summary>Grams of this product that count as one serving when a recipe uses it whole (a Piece or no amount), e.g. a fish portion.</summary>
     public decimal? PortionGramsPerServing { get; set; }
 
+    /// <summary>The food group of the weight yield factor (final-weight plan section 2.6). Null = unresolved.</summary>
+    public YieldGroup? YieldGroup { get; set; }
+
+    public LabelSource? YieldGroupSource { get; set; }
+
+    public LabelConfidence? YieldGroupConfidence { get; set; }
+
     /// <summary>Reviewing admin. No FK; cleared when that account is erased.</summary>
     public Guid? ReviewedBy { get; set; }
 

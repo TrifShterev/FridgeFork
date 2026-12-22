@@ -18,7 +18,7 @@ public sealed class NutritionRecalcQueueTests
             Clock = new StepClock(Start);
             Options = new NutritionOptions { RecalcBatchSize = batch, RecalcIntervalSeconds = intervalSeconds, RecalcMaxBackoffMinutes = maxBackoffMinutes };
             Queue = new NutritionRecalcQueue(Options, Clock, NullLogger<NutritionRecalcQueue>.Instance);
-            Recalculator = new NutritionRecalculator(Reader, Store, new CatalogueIndex(TimeProvider.System), Clock, NullLogger<NutritionRecalculator>.Instance);
+            Recalculator = new NutritionRecalculator(Reader, Store, CookingYieldTable.Empty, new CatalogueIndex(TimeProvider.System), Clock, NullLogger<NutritionRecalculator>.Instance);
         }
 
         public StepClock Clock { get; }

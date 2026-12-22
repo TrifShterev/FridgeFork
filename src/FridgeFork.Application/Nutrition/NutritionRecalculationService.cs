@@ -81,6 +81,11 @@ public static class NutritionRecalculationService
     /// <summary>Recalculates <paramref name="recipeIds"/> and stores the results (unless <paramref name="dryRun"/>).</summary>
     /// <param name="reader">The input reader.</param>
     /// <param name="store">The result store.</param>
+    /// <param name="yields">
+    /// The yield factors of the estimated final weight (the <see cref="CookingYieldTable"/> singleton of
+    /// <c>AddPersistence()</c>, or <c>CookingYieldTableLoader.Load()</c> in the importer). Required on purpose: a run without
+    /// it would store results without the estimate. Tests that do not care pass <see cref="CookingYieldTable.Empty"/>.
+    /// </param>
     /// <param name="recipeIds">The recipes (any number; read in batches of <see cref="BatchSize"/>).</param>
     /// <param name="trigger">What caused it (history rows).</param>
     /// <param name="dryRun">Calculate only: nothing is stored and <see cref="NutritionRecalculationHooks.OnStored"/> is not called.</param>
@@ -90,6 +95,7 @@ public static class NutritionRecalculationService
     public static async Task<NutritionRecalculationRun> RunAsync(
         INutritionInputReader reader,
         IRecipeNutritionStore store,
+        CookingYieldTable yields,
         IReadOnlyList<Guid> recipeIds,
         NutritionTrigger trigger,
         bool dryRun,
@@ -99,6 +105,7 @@ public static class NutritionRecalculationService
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(yields);
         ArgumentNullException.ThrowIfNull(recipeIds);
         var time = hooks?.Time ?? TimeProvider.System;
         var calculated = 0;
@@ -120,7 +127,7 @@ public static class NutritionRecalculationService
             {
                 try
                 {
-                    var result = NutritionCalculator.Calculate(recipe, batch.Products);
+                    var result = NutritionCalculator.Calculate(recipe, batch.Products, yields);
                     sink?.Add(recipe, result, batch.Products);
                     writes.Add(RecipeNutritionWrite.From(result, trigger, startedAt));
                     calculated++;

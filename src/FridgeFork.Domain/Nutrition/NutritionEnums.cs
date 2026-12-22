@@ -173,3 +173,18 @@ public enum DishType
     Stew = 51,
     Sauce = 52,
 }
+
+/// <summary>Who set a recipe's dish type or a product's yield group (final-weight plan sections 2.4 and 2.6).</summary>
+public enum LabelSource
+{
+    Rule = 1,
+    Ai = 2,
+    Admin = 3,
+}
+
+/// <summary>How sure the label is. A low-confidence AI label gives no estimate.</summary>
+public enum LabelConfidence
+{
+    Low = 1,
+    High = 2,
+}

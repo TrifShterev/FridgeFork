@@ -9,11 +9,13 @@ namespace FridgeFork.Application.Nutrition;
 /// Use case: recalculate recipes' nutrition in the API (plan section 5.5) through <see cref="NutritionRecalculationService"/>,
 /// then patch the in-memory <see cref="CatalogueIndex"/> from what was stored (no reload, no query per search). Scoped
 /// (the ports are scoped). Used by <c>NutritionRecalcWorker</c> and, one recipe at a time, by the recipe write handlers
-/// (admin recipe editor, user-recipe submit and edit). No AI, no external call.
+/// (admin recipe editor, user-recipe submit and edit). No AI, no external call. <see cref="CookingYieldTable"/> is the
+/// singleton of <c>AddPersistence()</c> (loaded on first use).
 /// </summary>
 public sealed partial class NutritionRecalculator(
     INutritionInputReader reader,
     IRecipeNutritionStore store,
+    CookingYieldTable yields,
     CatalogueIndex index,
     TimeProvider timeProvider,
     ILogger<NutritionRecalculator> logger)
@@ -38,7 +40,7 @@ public sealed partial class NutritionRecalculator(
             OnFailed = (id, ex) => LogRecipeFailed(logger, ex, id),
             OnStored = writes => index.ApplyNutrition([.. writes.Select(RecipeNutritionPatch.From)]),
         };
-        return NutritionRecalculationService.RunAsync(reader, store, recipeIds, trigger, dryRun: false, sink: null, cancellationToken, hooks);
+        return NutritionRecalculationService.RunAsync(reader, store, yields, recipeIds, trigger, dryRun: false, sink: null, cancellationToken, hooks);
     }
 
     /// <summary>

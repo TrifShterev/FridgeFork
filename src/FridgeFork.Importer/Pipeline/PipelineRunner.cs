@@ -481,6 +481,85 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return 0;
     }
 
+    // ------------------------------------------------------------------ final-weight labels
+
+    public async Task<int> ClassifyYieldGroupsAsync(string? target, bool ai, bool dryRun, CancellationToken ct)
+    {
+        // The AI is only built when it will be called.
+        await using var provider = ai && !dryRun ? BuildAi() : null;
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var classifier = provider?.GetRequiredService<Application.Translation.Nutrition.IYieldGroupClassifier>();
+        return await new Nutrition.YieldGroupStage(_staging, classifier, Console.Out).RunAsync(db, ai, dryRun, ct);
+    }
+
+    public async Task<int> ClassifyDishTypesAsync(string? target, bool ai, bool dryRun, CancellationToken ct)
+    {
+        await using var provider = ai && !dryRun ? BuildAi() : null;
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var classifier = provider?.GetRequiredService<Application.Translation.Nutrition.IDishTypeClassifier>();
+        return await new Nutrition.DishTypeStage(_staging, classifier, Console.Out).RunAsync(db, ai, dryRun, ct);
+    }
+
+    public async Task<int> ExportDishTypesAsync(string? target, string? outPath, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var file = await Nutrition.DishTypeTransfer.ExportAsync(db, DateTime.UtcNow, ct);
+        var path = Path.GetFullPath(outPath ?? Nutrition.DishTypeTransfer.DefaultPath());
+        await Nutrition.DishTypeTransfer.WriteFileAsync(path, file, ct);
+        Console.WriteLine($"Exported {file.Header.Recipes:N0} dish types to {path}.");
+        return 0;
+    }
+
+    public async Task<int> ImportDishTypesAsync(string? target, string? inPath, bool dryRun, CancellationToken ct)
+    {
+        var path = Path.GetFullPath(inPath ?? Nutrition.DishTypeTransfer.DefaultPath());
+        if (!File.Exists(path))
+        {
+            await Console.Error.WriteLineAsync($"File not found: {path}");
+            return 2;
+        }
+
+        Nutrition.DishTypeFile file;
+        try
+        {
+            file = await Nutrition.DishTypeTransfer.ReadFileAsync(path, ct);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            await Console.Error.WriteLineAsync($"Cannot read {path}: {ex.Message}");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var summary = await Nutrition.DishTypeTransfer.ImportAsync(db, file, dryRun, DateTime.UtcNow, ct);
+        summary.Print(Console.Out, dryRun);
+        return 0;
+    }
+
     private FridgeForkDbContext OpenTarget(string? target)
     {
         var options = new DbContextOptionsBuilder<FridgeForkDbContext>();

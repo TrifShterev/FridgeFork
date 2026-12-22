@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FridgeFork.Domain.Nutrition;
@@ -80,7 +83,16 @@ public sealed class CookingYieldTable
 
         IngredientFactors = ingredientRows.AsReadOnly();
         DishFactors = dishRows.AsReadOnly();
+        Fingerprint = ComputeFingerprint(ingredientRows, dishRows);
     }
+
+    /// <summary>
+    /// A stable hash of the rows (lowercase hex SHA-256), computed once: rows sorted by (group, method) and by dish type,
+    /// factors without trailing zeros (1.50 and 1.5 are the same). Input order and the source columns do not count; a
+    /// changed, added or removed factor changes it. Part of <see cref="NutritionInputHash"/>, so a new table makes the
+    /// results of the recipes it applies to stale.
+    /// </summary>
+    public string Fingerprint { get; }
 
     /// <summary>A table without rows: every lookup fails, so no recipe gets an estimate.</summary>
     public static CookingYieldTable Empty { get; } = new([], []);
@@ -169,6 +181,24 @@ public sealed class CookingYieldTable
 
     /// <summary>True for the liquid dishes that never get an estimate in v1: soup, stew and sauce (plan section 2.3a).</summary>
     public static bool IsLiquidDish(DishType dishType) => dishType is DishType.Soup or DishType.Stew or DishType.Sauce;
+
+    private static string ComputeFingerprint(List<IngredientYieldFactor> ingredientRows, List<DishYieldFactor> dishRows)
+    {
+        var text = new StringBuilder();
+        foreach (var row in ingredientRows.OrderBy(r => (int)r.Group).ThenBy(r => (int)r.Method))
+        {
+            text.Append("I|").Append(row.Group.ToString()).Append('|').Append(row.Method.ToString()).Append('|').Append(Normalized(row.Factor)).Append('\n');
+        }
+
+        foreach (var row in dishRows.OrderBy(r => (int)r.DishType))
+        {
+            text.Append("D|").Append(row.DishType.ToString()).Append('|').Append(Normalized(row.Factor)).Append('\n');
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+
+        static string Normalized(decimal value) => (value / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
+    }
 
     private static void CheckFactor(decimal factor, string what, string paramName)
     {

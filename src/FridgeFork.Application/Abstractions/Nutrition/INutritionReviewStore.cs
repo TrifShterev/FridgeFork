@@ -256,7 +256,9 @@ public sealed record NutritionReviewListItem(
 /// grams assumed for one recipe line of the product that has no amount (see
 /// <see cref="NutritionProductInput.DefaultAmountGrams"/>), or null. <c>PortionGramsPerServing</c> =
 /// <c>ProductNutritionProfile.PortionGramsPerServing</c>: edible grams per serving of a product bought whole (see
-/// <see cref="NutritionProductInput.PortionGramsPerServing"/>), or null. Both are last and defaulted only for source
+/// <see cref="NutritionProductInput.PortionGramsPerServing"/>), or null. <c>YieldGroup</c>, <c>YieldGroupSource</c> and
+/// <c>YieldGroupConfidence</c> = the profile's columns of the same names, as stored (the low-confidence filter is applied
+/// by <see cref="NutritionReviewProduct.ToInput"/>, not by the store). All five are last and defaulted only for source
 /// compatibility; the store must fill them.
 /// </summary>
 public sealed record NutritionProfileRecord(
@@ -274,7 +276,10 @@ public sealed record NutritionProfileRecord(
     DateTime UpdatedAt,
     byte[] RowVersion,
     decimal? DefaultAmountGrams = null,
-    decimal? PortionGramsPerServing = null);
+    decimal? PortionGramsPerServing = null,
+    YieldGroup? YieldGroup = null,
+    LabelSource? YieldGroupSource = null,
+    LabelConfidence? YieldGroupConfidence = null);
 
 /// <summary>
 /// A reference food in short: identity, flags, the primary (non-alias) name per language and the values per 100 g.
@@ -357,7 +362,10 @@ public sealed record NutritionReviewProduct(
     FoodDetailRecord? Food,
     IReadOnlyList<UnitWeightRecord> UnitWeights)
 {
-    /// <summary>The calculator's view of this product as stored now.</summary>
+    /// <summary>
+    /// The calculator's view of this product as stored now, the same as <c>INutritionInputReader</c> gives: the yield
+    /// group through <see cref="NutritionLabel.Effective{T}"/> (a low-confidence AI group is null).
+    /// </summary>
     public NutritionProductInput ToInput() => Profile is null
         ? NutritionProductInput.Unprofiled(ProductId) with
         {
@@ -375,7 +383,8 @@ public sealed record NutritionReviewProduct(
             ReviewedTypicalPack,
             Profile.UpdatedAt,
             Profile.DefaultAmountGrams,
-            Profile.PortionGramsPerServing);
+            Profile.PortionGramsPerServing,
+            NutritionLabel.Effective(Profile.YieldGroup, Profile.YieldGroupSource, Profile.YieldGroupConfidence));
 }
 
 /// <summary>How a product is used in recipes (see <see cref="INutritionReviewStore.GetUsageAsync"/>).</summary>

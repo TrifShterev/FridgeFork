@@ -238,13 +238,15 @@ public sealed class GetNutritionReviewStatsHandler(ICurrentUser caller, INutriti
 /// Use case: preview a change before saving it. Runs the pure <see cref="NutritionCalculator"/> on up to 5 recipes that use
 /// the product (the detail's example recipes, chosen to cover its most frequent units), once with the stored data and once
 /// with the change applied to this product only, and returns both per-serving results and the product's lines. Writes
-/// nothing, audits nothing. 404 unknown product; 400 <c>foodId</c> unknown food.
+/// nothing, audits nothing. 404 unknown product; 400 <c>foodId</c> unknown food. Both runs get the
+/// <see cref="CookingYieldTable"/> singleton of <c>AddPersistence()</c> (null = no estimate, as before it existed).
 /// </summary>
 public sealed class PreviewNutritionChangeHandler(
     ICurrentUser caller,
     INutritionInputReader inputReader,
     INutritionReviewStore? store = null,
-    IFoodNutritionSearch? foods = null)
+    IFoodNutritionSearch? foods = null,
+    CookingYieldTable? yields = null)
 {
     public async Task<NutritionPreviewResponse> HandleAsync(PreviewNutritionCommand command, CancellationToken cancellationToken)
     {
@@ -283,8 +285,8 @@ public sealed class PreviewNutritionChangeHandler(
                 continue;
             }
 
-            var before = NutritionCalculator.Calculate(recipe, batch.Products);
-            var after = NutritionCalculator.Calculate(recipe, afterProducts);
+            var before = NutritionCalculator.Calculate(recipe, batch.Products, yields);
+            var after = NutritionCalculator.Calculate(recipe, afterProducts, yields);
             var linesBefore = before.Lines.Where(l => l.ProductId == command.ProductId).ToDictionary(l => l.Position);
             var linesAfter = after.Lines.Where(l => l.ProductId == command.ProductId).ToDictionary(l => l.Position);
             results.Add(new NutritionPreviewRecipeDto(

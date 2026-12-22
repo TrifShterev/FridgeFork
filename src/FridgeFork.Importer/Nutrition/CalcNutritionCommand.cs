@@ -72,7 +72,7 @@ internal static class CalcNutritionCommand
         var trigger = scope switch { CalcScope.All => NutritionTrigger.Import, CalcScope.Stale => NutritionTrigger.Mapping, _ => NutritionTrigger.Admin };
         await log.WriteLineAsync(string.Create(Inv, $"calc-nutrition ({scope}{(dryRun ? ", dry run: nothing is written" : string.Empty)}): {ids.Count:N0} recipes, calculator version {NutritionCalculator.Version}."));
         var collector = new NutritionStatsCollector(sources);
-        var run = await NutritionRecalculationService.RunAsync(new NutritionInputReader(db), new RecipeNutritionStore(db), ids, trigger, dryRun, collector, ct, NutritionRecalculationHooks.Writing(log));
+        var run = await NutritionRecalculationService.RunAsync(new NutritionInputReader(db), new RecipeNutritionStore(db), CookingYieldTableLoader.Load(), ids, trigger, dryRun, collector, ct, NutritionRecalculationHooks.Writing(log));
         db.ChangeTracker.Clear();
 
         var names = await ProductNamesAsync(db, collector.Blockers.Keys, ct);

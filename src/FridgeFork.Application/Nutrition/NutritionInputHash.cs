@@ -19,13 +19,26 @@ namespace FridgeFork.Application.Nutrition;
 /// calculator reads (match status, negligible, density and its source, unit weights, reviewed pack, default amount per
 /// line, portion grams per serving), so a change that
 /// does not touch the profile row (a unit weight, a pack review, a food re-import) still changes the hash;</item>
-/// <item>the matched food: id, source, flags, <c>UpdatedAt</c>, the seven values and every portion.</item>
+/// <item>the matched food: id, source, flags, <c>UpdatedAt</c>, the seven values and every portion;</item>
+/// <item>the estimated final weight's inputs (final-weight plan), <b>only when the recipe has a dish type</b>: the
+/// recipe's <see cref="NutritionRecipeInput.DishType"/>, the yield table's <see cref="CookingYieldTable.Fingerprint"/>
+/// (or "no table") and each product's <see cref="NutritionProductInput.YieldGroup"/> when it has one. These are the
+/// effective labels (the reader passes a low-confidence AI label as null), so promoting, demoting or correcting a label
+/// changes the hash. Without a dish type none of them can change the result, and the hash is byte-for-byte what it was
+/// before the estimate existed.</item>
 /// </list>
 /// </summary>
 public static class NutritionInputHash
 {
-    /// <summary>The hash of <paramref name="recipe"/> with <paramref name="products"/> (only the products of its lines count).</summary>
-    public static byte[] Compute(NutritionRecipeInput recipe, IReadOnlyDictionary<Guid, NutritionProductInput> products)
+    /// <summary>
+    /// The hash of <paramref name="recipe"/> with <paramref name="products"/> (only the products of its lines count) and
+    /// <paramref name="yields"/> (the table <see cref="NutritionCalculator.Calculate"/> gets; only its
+    /// <see cref="CookingYieldTable.Fingerprint"/> counts).
+    /// </summary>
+    public static byte[] Compute(
+        NutritionRecipeInput recipe,
+        IReadOnlyDictionary<Guid, NutritionProductInput> products,
+        CookingYieldTable? yields = null)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         ArgumentNullException.ThrowIfNull(products);
@@ -34,6 +47,14 @@ public static class NutritionInputHash
         Append(text, "v", NutritionCalculator.Version.ToString(CultureInfo.InvariantCulture));
         Append(text, "s", recipe.BaseServings.ToString(CultureInfo.InvariantCulture));
         Append(text, "w", recipe.FinalWeightGrams?.ToString(CultureInfo.InvariantCulture));
+
+        // The estimate inputs only count when the recipe has a dish type: without one the table and the groups cannot
+        // change the result, and the hash stays what it was before the estimate existed (no recipe goes stale for nothing).
+        var estimates = recipe.DishType is not null;
+        if (recipe.DishType is { } dishType)
+        {
+            Append(text, "d", dishType.ToString(), yields?.Fingerprint);
+        }
 
         foreach (var line in recipe.Lines.OrderBy(l => l.Position).ThenBy(l => l.ProductId))
         {
@@ -69,6 +90,11 @@ public static class NutritionInputHash
                 Pack(product.ReviewedTypicalPack),
                 Num(product.DefaultAmountGrams),
                 Num(product.PortionGramsPerServing));
+
+            if (estimates && product.YieldGroup is { } group)
+            {
+                Append(text, "G", group.ToString());
+            }
 
             foreach (var weight in product.UnitWeights.OrderBy(w => w.Unit).ThenBy(w => w.Source).ThenBy(w => w.Status).ThenBy(w => w.GramsPerUnit))
             {
