@@ -18,12 +18,17 @@ public static class AiFeatureKeys
     public const string BulkShopHints = "bulk-shop-hints";
     public const string DraftProductAllergens = "draft-product-allergens";
 
+    public const string MatchProductNutrition = "match-product-nutrition";
+    public const string VerifyRecipeServings = "verify-recipe-servings";
+    public const string BulkVerifyServings = "bulk-verify-servings";
+
     public static IReadOnlyList<string> All { get; } =
     [
         TranslateRecipes, TranslateProducts, TranslateUserRecipe, ClassifyRecipes, ClassifyProducts,
         ClassifyProductDiets, ClassifyRecipeDiets, PickRecipePhoto, StructureRecipes, DraftShopHints,
         DetectFridgeProducts, BulkTranslate, BulkShopHints,
         DraftProductAllergens,
+        MatchProductNutrition, VerifyRecipeServings, BulkVerifyServings,
     ];
 
     public static bool IsKnown(string? key) => key is not null && All.Contains(key, StringComparer.Ordinal);

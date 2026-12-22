@@ -436,6 +436,17 @@ function RecipeForm({ recipe, etag }: RecipeFormProps) {
               {...fieldProps(urf.cookMinutes)}
               data-cy="user-recipe-form-cook-minutes"
             />
+            <Input
+              label={t('userRecipes.form.finalWeight')}
+              hint={t('userRecipes.form.finalWeightHint')}
+              inputMode="numeric"
+              value={form.finalWeightGrams}
+              onChange={(event) => {
+                patch({ finalWeightGrams: event.target.value });
+              }}
+              {...fieldProps(urf.finalWeight)}
+              data-cy="my-recipe-final-weight"
+            />
             <Select
               label={t('userRecipes.form.cuisine')}
               value={form.cuisine}

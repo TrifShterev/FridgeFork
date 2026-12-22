@@ -5,8 +5,11 @@ using FridgeFork.Importer;
 using FridgeFork.Importer.Csv;
 using FridgeFork.Importer.Inventory;
 using FridgeFork.Importer.Mapping;
+using FridgeFork.Importer.Nutrition;
 using FridgeFork.Importer.Pipeline;
 using FridgeFork.Importer.Seeding;
+using FridgeFork.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 // FridgeFork.Importer: one-time import of the Bulgarian source catalogue into a curated launch set.
 //   inventory       describe the restored MoiteRecepti database          -> db/inventory/report.md
@@ -18,12 +21,15 @@ using FridgeFork.Importer.Seeding;
 //   load            upsert complete recipes into FridgeFork (original BG text as Source + SourceUrl), idempotent by ExternalId
 //   import-ids      targeted import of named source recipe ids (classify, optional --cuisine override, translate, load)
 //   import-csv      English recipe CSV (Kaggle "Food Ingredients and Recipe Dataset with Images", CC BY-SA 3.0) + photos: structure, products, BG/FI drafts, load (EN = Source), photos; resumable in .local/importer/csv/
+//   rematch-csv-lines  re-resolve Kaggle (epi:*) ingredient lines against current EN product names; moves stale ones with --apply (dry run by default)
 //   seed            idempotent e2e test data (--profile e2e): recipes, products, test admin + user
 //   create-admin    create or promote an Admin/SuperAdmin (--role), or rename an account (--rename-from); password from stdin or a prompt
 //   draft-shop-hints  AI Draft shop search terms + typical packs for top products [--lang fi] [--top 500] [--only-missing]
 //   export-shop-hints / import-shop-hints  carry Reviewed shop terms, packs and corrected product names between databases via db/catalogue/shop-hints.json
 //   draft-allergens  AI Suggested EU allergens for top products [--top 1000] [--only-missing] [--batch]
 //   export-allergens / import-allergens  carry Confirmed product allergens between databases via db/catalogue/allergens.json (conflicts are reported, never overwritten)
+//   extract-ncpha / import-nutrition-source / nutrition-report  nutrition reference data (Fineli, НЦОЗА): docs/nutrition-plan.md
+//   match-nutrition / derive-unit-weights / export-nutrition-mappings / import-nutrition-mappings  product nutrition mapping (plan M2-M4)
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -212,6 +218,34 @@ importCsv.SetAction(async (parse, ct) =>
 });
 root.Subcommands.Add(importCsv);
 
+// rematch-csv-lines
+var rmTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var rmApply = new Option<bool>("--apply") { Description = "Move the stale lines (and bump Recipes.UpdatedAt). Without it the verb is a dry run." };
+var rmOnly = new Option<string>("--only") { Description = "Comma-separated product ExternalIds (the line's current product): only their lines are moved, other groups are just reported." };
+var rmDry = new Option<bool>("--dry-run") { Description = "Report only, write nothing (the default; wins over --apply)." };
+var rematchCsvLines = new Command("rematch-csv-lines", "Re-resolve the ingredient lines of Kaggle (epi:*) recipes against the current catalogue EN names/synonyms (same rules as import-csv) and move lines still attached to a product that no longer matches their source name. Dry run unless --apply; skips admin-edited recipes and unresolved names; writes .local/importer/rematch-csv-lines-report.csv. No AI. Run calc-nutrition --all afterwards.");
+rematchCsvLines.Options.Add(rmTarget);
+rematchCsvLines.Options.Add(rmApply);
+rematchCsvLines.Options.Add(rmOnly);
+rematchCsvLines.Options.Add(rmDry);
+rematchCsvLines.SetAction(async (parse, ct) =>
+{
+    var settings = ImporterSettings.Load();
+    var builder = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<FridgeFork.Infrastructure.Persistence.FridgeForkDbContext>();
+    builder.UseFridgeForkSqlServer(parse.GetValue(rmTarget) ?? settings.TargetConnectionString);
+    await using var db = new FridgeFork.Infrastructure.Persistence.FridgeForkDbContext(builder.Options);
+    db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
+    if ((await db.Database.GetPendingMigrationsAsync(ct)).Any())
+    {
+        Console.Error.WriteLine("The target database has pending migrations. Run 'dotnet ef database update' first.");
+        return 2;
+    }
+
+    var apply = parse.GetValue(rmApply) && !parse.GetValue(rmDry);
+    return await RematchCsvLinesCommand.RunAsync(db, Path.Combine(settings.StagingDirectory, "csv"), settings.StagingDirectory, apply, (parse.GetValue(rmOnly) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal), Console.Out, ct);
+});
+root.Subcommands.Add(rematchCsvLines);
+
 // classify-diets
 var dietsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
 var dietsAll = new Option<bool>("--all") { Description = "Re-classify every Suggested row too (Confirmed rows are never touched)." };
@@ -304,6 +338,174 @@ status.Options.Add(statusReport);
 status.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).StatusAsync(parse.GetValue(statusReport), ct));
 root.Subcommands.Add(status);
+
+// ------------------------------------------------------------------ extract-ncpha
+var encPdf = new Option<string>("--pdf") { Description = "The НЦОЗА PDF (DB_chemical_composition-09.2021.pdf).", Required = true };
+var encOut = new Option<string>("--out") { Description = "Output CSV. Default: db/nutrition/ncpha-2021-09.csv under the repository root." };
+var encExe = new Option<string>("--pdftotext") { Description = "Path of Poppler's pdftotext (needs -bbox-layout and -enc). Default: the winget Poppler install, else pdftotext on PATH." };
+var extractNcpha = new Command("extract-ncpha", "One-off: read the НЦОЗА table from the PDF by word positions (pdftotext -bbox-layout) and write it as CSV. Validation gates (828 food codes, every number parses, protein+fat+CHO+fibre <= 100 g) are printed and fail the run; the CSV is written either way so rows can be fixed by hand.");
+extractNcpha.Options.Add(encPdf);
+extractNcpha.Options.Add(encOut);
+extractNcpha.Options.Add(encExe);
+extractNcpha.SetAction(async (parse, ct) =>
+    await NcphaExtractCommand.RunAsync(
+        parse.GetValue(encPdf)!,
+        parse.GetValue(encOut) ?? Path.Combine(ImporterSettings.RepositoryRoot(), "db", "nutrition", "ncpha-2021-09.csv"),
+        parse.GetValue(encExe),
+        Console.Out,
+        ct));
+root.Subcommands.Add(extractNcpha);
+
+// ------------------------------------------------------------------ import-nutrition-source / nutrition-report
+var insSource = new Option<string>("--source") { Description = "fineli, ncpha, usda-sr, usda-foundation or usda-fndds.", Required = true };
+var insPath = new Option<string>("--path") { Description = "fineli: the folder of the Release 20 basic package. ncpha: the CSV written by extract-ncpha (db/nutrition/ncpha-2021-09.csv). usda-sr: the SR Legacy CSV folder; usda-foundation: the Foundation Foods JSON; usda-fndds: surveyDownload.json (all under .local/nutrition-sources/usda/).", Required = true };
+var insTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var insDry = new Option<bool>("--dry-run") { Description = "Parse and report; write nothing." };
+var insCarb = new Option<string>("--carb-method") { Description = "ncpha only: auto (decide from the Fineli comparison, default), available, difference or none.", DefaultValueFactory = _ => "auto" };
+var insFull = new Option<string>("--fineli-full-path") { Description = "ncpha only: folder of the 74-nutrient Fineli package (for CHOCDF). Default: .local/nutrition-sources/fineli-rel20/full74." };
+var importNutritionSource = new Command("import-nutrition-source", "Load a nutrition reference source (per 100 g edible portion, EU energy factors, null = not analysed) with its names and household portions. Idempotent by (source, source food id); foods missing from the file are marked retired.");
+foreach (var option in new Option[] { insSource, insPath, insTarget, insDry, insCarb, insFull })
+{
+    importNutritionSource.Options.Add(option);
+}
+
+importNutritionSource.SetAction(async (parse, ct) =>
+{
+    try
+    {
+        return await NutritionSourceCommand.ImportAsync(
+            parse.GetValue(insSource)!,
+            parse.GetValue(insPath)!,
+            parse.GetValue(insTarget) ?? ImporterSettings.Load().TargetConnectionString,
+            parse.GetValue(insDry),
+            parse.GetValue(insCarb)!,
+            parse.GetValue(insFull),
+            Console.Out,
+            ct);
+    }
+    catch (ArgumentException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+});
+root.Subcommands.Add(importNutritionSource);
+
+var nrTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var nutritionReport = new Command("nutrition-report", "Counts per nutrition source: foods, dishes, flagged energy, names per language, portions per unit, and the product/recipe nutrition tables.");
+nutritionReport.Options.Add(nrTarget);
+nutritionReport.SetAction(async (parse, ct) =>
+    await NutritionSourceCommand.ReportAsync(parse.GetValue(nrTarget) ?? ImporterSettings.Load().TargetConnectionString, Console.Out, ct));
+root.Subcommands.Add(nutritionReport);
+
+// ------------------------------------------------------------------ match-nutrition / derive-unit-weights / nutrition mappings
+var mnTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var mnTop = new Option<int>("--top") { Description = "How many products (most used in recipes first).", DefaultValueFactory = _ => 1000 };
+var mnAi = new Option<bool>("--ai") { Description = "Send the products without an unambiguous exact match (up to 8 candidates each) to the AI chooser." };
+var mnBatch = new Option<bool>("--batch") { Description = "With --ai: use the provider batch API. State in .local/importer/nutrition/match-batch.json; re-run to poll and store." };
+var mnOnlyUnmatched = new Option<bool>("--only-unmatched") { Description = "Skip products that already have a Suggested or NoMatch profile." };
+var mnDry = new Option<bool>("--dry-run") { Description = "Report only: no database writes and no AI call (with --ai it prints how many products and calls would be sent)." };
+var matchNutrition = new Command("match-nutrition", "Match products to reference foods: deterministic candidates (exact, synonym, all tokens, head word), then with --ai the AI chooser. Writes Suggested profiles; Confirmed and Admin ones are never touched. Idempotent.");
+foreach (var option in new Option[] { mnTarget, mnTop, mnAi, mnBatch, mnOnlyUnmatched, mnDry })
+{
+    matchNutrition.Options.Add(option);
+}
+
+matchNutrition.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).MatchNutritionAsync(
+        parse.GetValue(mnTarget),
+        new MatchOptions(parse.GetValue(mnTop), parse.GetValue(mnAi), parse.GetValue(mnBatch), parse.GetValue(mnOnlyUnmatched), parse.GetValue(mnDry)),
+        ct));
+root.Subcommands.Add(matchNutrition);
+
+var uwTop = new Option<int>("--top") { Description = "How many products (most used first).", DefaultValueFactory = _ => 2000 };
+var uwDry = new Option<bool>("--dry-run") { Description = "Report only; write nothing." };
+var uwNoDonor = new Option<bool>("--no-donor") { Description = "Use only the matched food's own portions (piece, tablespoon, teaspoon); no USDA donor portions and no clove/head/slice/leaf/sprig/bunch/handful weights." };
+var deriveUnitWeights = new Command("derive-unit-weights", "Derive densities and piece/tablespoon/teaspoon (and, when recipes use them, clove/head/slice/leaf/sprig/bunch/handful) weights from the matched food's portions, borrowing missing ones from the closest USDA food (Suggested, traceable by FoodPortionId), and container weights from Reviewed TypicalPacks. Confirmed and Admin values are never overwritten. Water-like liquids get an explicit 1 g/ml (source Default). Writes .local/importer/unit-weights-report.csv.");
+deriveUnitWeights.Options.Add(uwNoDonor);
+deriveUnitWeights.Options.Add(mnTarget);
+deriveUnitWeights.Options.Add(uwTop);
+deriveUnitWeights.Options.Add(uwDry);
+deriveUnitWeights.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).DeriveUnitWeightsAsync(parse.GetValue(mnTarget), parse.GetValue(uwTop), parse.GetValue(uwDry), parse.GetValue(uwNoDonor), ct));
+root.Subcommands.Add(deriveUnitWeights);
+
+var nmOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/nutrition-mappings.json under the repository root." };
+var exportNutritionMappings = new Command("export-nutrition-mappings", "Write the Confirmed and Admin product-to-food mappings, densities and unit weights to a deterministic JSON file keyed by Product.ExternalId (foods by source code and source food id; no reviewer ids). --dry-run prints the counts only.");
+exportNutritionMappings.Options.Add(mnTarget);
+exportNutritionMappings.Options.Add(nmOut);
+exportNutritionMappings.Options.Add(mnDry);
+exportNutritionMappings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportNutritionMappingsAsync(parse.GetValue(mnTarget), parse.GetValue(nmOut), parse.GetValue(mnDry), ct));
+root.Subcommands.Add(exportNutritionMappings);
+
+var nmIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/nutrition-mappings.json under the repository root." };
+var importNutritionMappings = new Command("import-nutrition-mappings", "Apply a nutrition mappings file (idempotent). Products match by ExternalId and foods by source code + source food id (unknown ones are reported, never created). A Confirmed/Admin value that differs is a conflict and is kept. Writes no AuditLog rows.");
+importNutritionMappings.Options.Add(mnTarget);
+importNutritionMappings.Options.Add(nmIn);
+importNutritionMappings.Options.Add(mnDry);
+importNutritionMappings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportNutritionMappingsAsync(parse.GetValue(mnTarget), parse.GetValue(nmIn), parse.GetValue(mnDry), ct));
+root.Subcommands.Add(importNutritionMappings);
+
+// ------------------------------------------------------------------ calc-nutrition / servings verification (plan M6, M6b)
+var cnTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var cnAll = new Option<bool>("--all") { Description = "Calculate every recipe that is not soft-deleted." };
+var cnStale = new Option<bool>("--stale") { Description = "Calculate stale rows, rows of an older calculator version and recipes without a row (the default)." };
+var cnRecipe = new Option<string>("--recipe") { Description = "Calculate one recipe by slug." };
+var cnDry = new Option<bool>("--dry-run") { Description = "Calculate and report; write no RecipeNutrition rows." };
+var calcNutrition = new Command("calc-nutrition", "Calculate recipe nutrition (INutritionInputReader -> NutritionCalculator -> IRecipeNutritionStore, batches of 500) and write .local/importer/nutrition-calc-report.csv: status per content source, NeedsReview, exclusion reasons and the top blockers. No AI. Idempotent.");
+foreach (var option in new Option[] { cnTarget, cnAll, cnStale, cnRecipe, cnDry })
+{
+    calcNutrition.Options.Add(option);
+}
+
+calcNutrition.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).CalcNutritionAsync(parse.GetValue(cnTarget), parse.GetValue(cnAll), parse.GetValue(cnStale), parse.GetValue(cnRecipe), parse.GetValue(cnDry), ct));
+root.Subcommands.Add(calcNutrition);
+
+var vsTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };
+var vsScope = new Option<string>("--scope") { Description = "kaggle (AiEstimated, not admin-edited), gotvach-default (source portions outside 1-50) or all.", DefaultValueFactory = _ => "all" };
+var vsBatch = new Option<bool>("--batch") { Description = "Use the provider batch API (bulk-verify-servings). State in .local/importer/servings/batches.json; re-run to poll and store." };
+var vsDry = new Option<bool>("--dry-run") { Description = "Count only: scope sizes, explicit yields, estimated calls and tokens. No AI call, nothing written." };
+var vsLimit = NewLimit();
+var verifyServings = new Command("verify-servings", "Second opinion on AI-estimated servings (plan 5.6): explicit yield in the original Kaggle text first (no AI), then the independent model (title, course, cuisine, ingredient lines, steps and nutrition hints; never the current servings). Stores the answers under .local/importer/servings/ and writes servings-report.csv; applies nothing. Resumable.");
+foreach (var option in new Option[] { vsTarget, vsScope, vsBatch, vsDry, vsLimit })
+{
+    verifyServings.Options.Add(option);
+}
+
+verifyServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).VerifyServingsAsync(parse.GetValue(vsTarget), parse.GetValue(vsScope)!, parse.GetValue(vsBatch), parse.GetValue(vsDry), parse.GetValue(vsLimit), ct));
+root.Subcommands.Add(verifyServings);
+
+var asDry = new Option<bool>("--dry-run") { Description = "Print what would change and write servings-report.csv; write nothing to the database." };
+var asMinConfidence = new Option<string>("--min-confidence") { Description = "Lowest model confidence to apply: 'low' (default) applies every staged answer; 'high' applies only high-confidence model answers (explicit yields from the recipe text always apply). Skipped answers are not written, change nothing on the recipe and stay staged.", DefaultValueFactory = _ => "low" };
+asMinConfidence.AcceptOnlyFromAmong("low", "high");
+var applyServings = new Command("apply-servings", "Apply the staged servings answers: explicit -> SourceText; equal -> AiVerified; different -> BaseServings changed, AiCorrected. Refuses (no writes) when more than 50 % would change. Never touches admin-edited recipes or Admin servings. Marks the affected nutrition rows stale.");
+applyServings.Options.Add(vsTarget);
+applyServings.Options.Add(asDry);
+applyServings.Options.Add(asMinConfidence);
+applyServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ApplyServingsAsync(parse.GetValue(vsTarget), parse.GetValue(asDry), ct, string.Equals(parse.GetValue(asMinConfidence), "high", StringComparison.OrdinalIgnoreCase)));
+root.Subcommands.Add(applyServings);
+
+var esOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/servings.json under the repository root." };
+var exportServings = new Command("export-servings", "Write the verified servings (SourceText, AiVerified, AiCorrected) of the target database to a deterministic JSON file keyed by Recipe.ExternalId, with the source and the old value.");
+exportServings.Options.Add(vsTarget);
+exportServings.Options.Add(esOut);
+exportServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportServingsAsync(parse.GetValue(vsTarget), parse.GetValue(esOut), ct));
+root.Subcommands.Add(exportServings);
+
+var isIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/servings.json under the repository root." };
+var importServings = new Command("import-servings", "Apply a servings file (idempotent). Recipes match by ExternalId (unknown ones are reported); admin-edited recipes and Admin servings are never touched. Marks the affected nutrition rows stale.");
+importServings.Options.Add(vsTarget);
+importServings.Options.Add(isIn);
+importServings.Options.Add(asDry);
+importServings.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportServingsAsync(parse.GetValue(vsTarget), parse.GetValue(isIn), parse.GetValue(asDry), ct));
+root.Subcommands.Add(importServings);
 
 // ------------------------------------------------------------------ seed (e2e profile)
 var seedProfile = new Option<string>("--profile") { Description = "Seed profile. Only 'e2e' exists.", DefaultValueFactory = _ => "e2e" };

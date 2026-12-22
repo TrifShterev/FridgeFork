@@ -109,6 +109,7 @@ internal static class GuestEndpoints
         guest.MapGet("/recipes/search", async Task<Results<Ok<CatalogueSearchResponse>, ValidationProblem>> (
                 [AsParameters] CatalogueSearchParameters parameters,
                 SearchCatalogueHandler handler,
+                CancellationToken cancellationToken,
                 HttpContext context) =>
             {
                 var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
@@ -124,7 +125,7 @@ internal static class GuestEndpoints
                 }
 
                 context.Response.Headers.CacheControl = "private, no-store";
-                return TypedResults.Ok(handler.Handle(request, context.GetRequestLanguage()));
+                return TypedResults.Ok(await handler.HandleAsync(request, context.GetRequestLanguage(), cancellationToken));
             })
             .RequireAuthorization(AuthPolicies.User)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -140,14 +141,15 @@ internal static class GuestEndpoints
                 "title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).");
 
         // A literal segment outranks the {slug} parameter in routing, so /recipes/featured never reaches GetRecipe.
-        guest.MapGet("/recipes/featured", (
+        guest.MapGet("/recipes/featured", async (
                 [AsParameters] FeaturedRecipesParameters parameters,
                 GetFeaturedRecipesHandler handler,
+                CancellationToken cancellationToken,
                 HttpContext context) =>
             {
                 var language = context.GetRequestLanguage();
                 context.Response.Headers.CacheControl = "no-store";
-                return TypedResults.Ok(handler.Handle(parameters.ToQuery(), language));
+                return TypedResults.Ok(await handler.HandleAsync(parameters.ToQuery(), language, cancellationToken));
             })
             .AddEndpointFilter<FeaturedRecipesValidation>()
             .ProducesValidationProblem()
@@ -182,13 +184,14 @@ internal static class GuestEndpoints
                 "(`lastmod`, null when unknown). Language-independent. In memory, no database query. Sent with " +
                 "`Cache-Control: public, max-age=3600`.");
 
-        guest.MapGet("/recipes/browse", (
+        guest.MapGet("/recipes/browse", async (
                 [AsParameters] BrowseRecipesParameters parameters,
                 BrowseRecipesHandler handler,
+                CancellationToken cancellationToken,
                 HttpContext context) =>
             {
                 context.Response.Headers.CacheControl = SeoCacheControl;
-                return TypedResults.Ok(handler.Handle(parameters.ToQuery(), context.GetRequestLanguage()));
+                return TypedResults.Ok(await handler.HandleAsync(parameters.ToQuery(), context.GetRequestLanguage(), cancellationToken));
             })
             .AddEndpointFilter<BrowseRecipesValidation>()
             .ProducesValidationProblem()

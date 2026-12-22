@@ -50,6 +50,8 @@ export interface UserRecipeFormState {
   minutes: string;
   prepMinutes: string;
   cookMinutes: string;
+  /** Final weight after cooking in grams; empty clears it. */
+  finalWeightGrams: string;
   difficulty: string;
   course: string;
   cuisine: string;
@@ -74,6 +76,7 @@ export function emptyForm(): UserRecipeFormState {
     minutes: '',
     prepMinutes: '',
     cookMinutes: '',
+    finalWeightGrams: '',
     difficulty: '',
     course: '',
     cuisine: '',
@@ -96,6 +99,7 @@ export function recipeToForm(recipe: MyRecipeDto): UserRecipeFormState {
     minutes: String(recipe.minutes),
     prepMinutes: numberText(recipe.prepMinutes),
     cookMinutes: numberText(recipe.cookMinutes),
+    finalWeightGrams: numberText(recipe.finalWeightGrams),
     difficulty: recipe.difficulty ?? '',
     course: recipe.course ?? '',
     cuisine: recipe.cuisine ?? '',
@@ -119,6 +123,7 @@ export type FormErrorKey =
   | 'servings'
   | 'minutes'
   | 'optionalMinutes'
+  | 'finalWeight'
   | 'prepCookTooLong'
   | 'ingredientsCount'
   | 'ingredientProduct'
@@ -159,6 +164,9 @@ export function formToRequest(
   const minutes = wholeNumber(form.minutes, LIMITS.minutes);
   if (minutes === null) errors.push({ key: 'minutes' });
   const prepMinutes = form.prepMinutes.trim() === '' ? null : wholeNumber(form.prepMinutes, LIMITS.minutes);
+  const finalWeightText = form.finalWeightGrams.trim();
+  const finalWeightGrams = finalWeightText === '' ? null : wholeNumber(finalWeightText, 20_000);
+  if (finalWeightText !== '' && (finalWeightGrams === null || finalWeightGrams < 1)) errors.push({ key: 'finalWeight' });
   const cookMinutes = form.cookMinutes.trim() === '' ? null : wholeNumber(form.cookMinutes, LIMITS.minutes);
   if ((form.prepMinutes.trim() !== '' && prepMinutes === null) || (form.cookMinutes.trim() !== '' && cookMinutes === null)) {
     errors.push({ key: 'optionalMinutes' });
@@ -221,6 +229,7 @@ export function formToRequest(
       minutes,
       prepMinutes,
       cookMinutes,
+      finalWeightGrams,
       difficulty,
       course,
       cuisine: form.cuisine.trim() === '' ? null : form.cuisine.trim().toLowerCase(),

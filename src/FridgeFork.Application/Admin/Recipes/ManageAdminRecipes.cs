@@ -8,7 +8,9 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Nutrition;
 using FridgeFork.Domain.Recipes;
 
 namespace FridgeFork.Application.Admin.Recipes;
@@ -37,6 +39,10 @@ namespace FridgeFork.Application.Admin.Recipes;
 /// </param>
 /// <param name="Ingredients">1..100 ingredient lines, in display order (the same product may appear twice).</param>
 /// <param name="Steps">1..100 steps, in order. Each has a text for exactly the languages in <paramref name="Translations"/>.</param>
+/// <param name="FinalWeightGrams">
+/// Measured weight of the finished dish after cooking, in grams (1..20,000), or null when unknown. Enables the per-100 g
+/// nutrition values. Update: null clears a stored weight (send the recipe's <c>finalWeightGrams</c> to keep it).
+/// </param>
 public sealed record AdminRecipeWriteRequest(
     int BaseServings,
     int Minutes,
@@ -49,7 +55,8 @@ public sealed record AdminRecipeWriteRequest(
     string? SourceUrl,
     IReadOnlyList<AdminRecipeTextRequest> Translations,
     IReadOnlyList<AdminIngredientRequest> Ingredients,
-    IReadOnlyList<AdminStepRequest> Steps);
+    IReadOnlyList<AdminStepRequest> Steps,
+    int? FinalWeightGrams = null);
 
 /// <summary>Title and description in one language.</summary>
 /// <param name="Lang">bg, en or fi.</param>
@@ -85,6 +92,9 @@ public sealed class AdminRecipeWriteRequestValidator : AbstractValidator<AdminRe
     public const int MaxSteps = 100;
     public const int MaxSourceUrlLength = 2048;
 
+    /// <summary>The largest final weight after cooking, in grams, a recipe may give (admin and user recipes).</summary>
+    public const int MaxFinalWeightGrams = 20_000;
+
     public AdminRecipeWriteRequestValidator()
     {
         RuleFor(r => r.BaseServings).InclusiveBetween(1, MaxServings);
@@ -102,6 +112,8 @@ public sealed class AdminRecipeWriteRequestValidator : AbstractValidator<AdminRe
             .When(r => r.Visibility is not null).OverridePropertyName(nameof(AdminRecipeWriteRequest.Visibility));
         RuleFor(r => r.SourceUrl).MaximumLength(MaxSourceUrlLength).Must(BeHttpsUrl)
             .When(r => !string.IsNullOrWhiteSpace(r.SourceUrl));
+        RuleFor(r => r.FinalWeightGrams!.Value).InclusiveBetween(1, MaxFinalWeightGrams)
+            .When(r => r.FinalWeightGrams is not null).OverridePropertyName(nameof(AdminRecipeWriteRequest.FinalWeightGrams));
 
         RuleFor(r => r.Translations).NotNull().NotEmpty();
         When(r => r.Translations is not null, () =>
@@ -220,7 +232,12 @@ public sealed class AdminRecipeStateCommandValidator : AbstractValidator<AdminRe
 /// <c>approve</c> (then reviewed by this admin). Course/cuisine given = confirmed. The store audits
 /// <c>recipes.create</c>; the recipe is then added to the catalogue index. Returns the new recipe.
 /// </summary>
-public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
+public sealed class CreateAdminRecipeHandler(
+    IAdminRecipeEditor editor,
+    IAdminRecipeStore store,
+    CatalogueIndexUpdater index,
+    ICurrentUser caller,
+    NutritionRecalculator? nutrition = null)
 {
     public async Task<AdminRecipeResponse> HandleAsync(AdminRecipeWriteRequest request, CancellationToken cancellationToken)
     {
@@ -248,7 +265,12 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
         var classification = request.Course is null && string.IsNullOrWhiteSpace(request.Cuisine)
             ? ClassificationStatus.Unclassified
             : ClassificationStatus.Confirmed;
-        var content = AdminRecipeWrites.Content(request, classification, request.Visibility ?? Visibility.Public, texts);
+        var content = AdminRecipeWrites.Content(
+            request,
+            classification,
+            request.Visibility ?? Visibility.Public,
+            texts,
+            AdminRecipeWrites.ServingsSourceFor(null, request.BaseServings));
 
         var details = AdminRecipeWrites.Json(new
         {
@@ -257,12 +279,17 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
             translations = texts.Select(t => new { lang = t.Lang, status = t.Status }),
             ingredients = content.Ingredients.Count,
             steps = content.Steps.Count,
+            finalWeightGrams = content.FinalWeightGrams,
         });
 
         var id = await editor.CreateAsync(
             new AdminRecipeCreate(Slug.FromTitle(bg.Title.Trim()), content, actor, details),
             cancellationToken);
         await index.RefreshAsync([id], cancellationToken);
+        if (nutrition is not null)
+        {
+            await nutrition.TryRecalculateAsync(id, NutritionTrigger.Edit, cancellationToken);
+        }
 
         var created = await store.GetAsync(id, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", id.ToString());
@@ -278,11 +305,18 @@ public sealed class CreateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 /// or machine (web/user recipes, which show machine text) unless <c>approve</c>. The classification becomes confirmed
 /// when course or cuisine changed. Visibility: null or the current value keeps it; pending/rejected are never a new
 /// value, and a pending or rejected user recipe cannot change visibility here (approve/reject do that). Origin, author,
-/// slug and photo are kept by the store; the author's submission ledger is not touched. The store audits
+/// slug and photo are kept by the store; the author's submission ledger is not touched. A change of <c>baseServings</c>
+/// stores <c>ServingsSource = Admin</c> (the importers then keep it); otherwise the servings source is kept. The store audits
 /// <c>recipes.update</c> with the changed fields and each language's status before/after; the catalogue index is
-/// refreshed. Returns the updated recipe.
+/// refreshed and the recipe's nutrition recalculated in the same request (a changed <c>finalWeightGrams</c> changes the
+/// nutrition input hash, so the per-100 g values follow at once). Returns the updated recipe.
 /// </summary>
-public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
+public sealed class UpdateAdminRecipeHandler(
+    IAdminRecipeEditor editor,
+    IAdminRecipeStore store,
+    CatalogueIndexUpdater index,
+    ICurrentUser caller,
+    NutritionRecalculator? nutrition = null)
 {
     public async Task<AdminRecipeResponse> HandleAsync(UpdateAdminRecipeCommand command, CancellationToken cancellationToken)
     {
@@ -328,7 +362,12 @@ public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
         var classification = body.Course == record.Course && string.Equals(cuisine, record.Cuisine, StringComparison.Ordinal)
             ? record.Classification
             : body.Course is null && cuisine is null ? ClassificationStatus.Unclassified : ClassificationStatus.Confirmed;
-        var content = AdminRecipeWrites.Content(body, classification, visibility, texts);
+        var content = AdminRecipeWrites.Content(
+            body,
+            classification,
+            visibility,
+            texts,
+            AdminRecipeWrites.ServingsSourceFor(record, body.BaseServings));
 
         var details = AdminRecipeWrites.Json(new
         {
@@ -343,6 +382,10 @@ public sealed class UpdateAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 
         await editor.UpdateAsync(new AdminRecipeUpdate(command.RecipeId, expected, content, actor, details), cancellationToken);
         await index.RefreshAsync([command.RecipeId], cancellationToken);
+        if (nutrition is not null)
+        {
+            await nutrition.TryRecalculateAsync(command.RecipeId, NutritionTrigger.Edit, cancellationToken);
+        }
 
         var updated = await store.GetAsync(command.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
@@ -504,7 +547,8 @@ internal static class AdminRecipeWrites
         AdminRecipeWriteRequest request,
         ClassificationStatus classification,
         Visibility visibility,
-        IReadOnlyList<AdminRecipeTextWrite> texts) =>
+        IReadOnlyList<AdminRecipeTextWrite> texts,
+        ServingsSource? servingsSource) =>
         new(
             request.BaseServings,
             request.Minutes,
@@ -524,7 +568,16 @@ internal static class AdminRecipeWrites
                 (i.Notes ?? [])
                     .Where(n => !string.IsNullOrWhiteSpace(n.Text))
                     .ToDictionary(n => n.Lang, n => n.Text.Trim())))],
-            [.. request.Steps.Select(s => new AdminStepWrite(s.Texts.ToDictionary(t => t.Lang, t => t.Text.Trim())))]);
+            [.. request.Steps.Select(s => new AdminStepWrite(s.Texts.ToDictionary(t => t.Lang, t => t.Text.Trim())))],
+            request.FinalWeightGrams,
+            servingsSource);
+
+    /// <summary>
+    /// The servings source an admin write stores (nutrition plan section 5.6): <c>Admin</c> on create and when an update
+    /// changes <c>BaseServings</c>, so the importers never overwrite it; null (keep) when an update leaves the servings alone.
+    /// </summary>
+    public static ServingsSource? ServingsSourceFor(AdminRecipeRecord? before, int baseServings) =>
+        before is null || before.BaseServings != baseServings ? ServingsSource.Admin : null;
 
     /// <summary>Did the admin change this language's title, description, step texts or ingredient notes?</summary>
     public static bool TextChanged(AdminRecipeRecord record, AdminRecipeTranslation? before, AdminRecipeTextRequest text, AdminRecipeWriteRequest body)
@@ -581,6 +634,7 @@ internal static class AdminRecipeWrites
         Check(record.Classification != content.Classification, "classification");
         Check(record.Visibility != content.Visibility, "visibility");
         Check(!string.Equals(record.SourceUrl, content.SourceUrl, StringComparison.Ordinal), "sourceUrl");
+        Check(record.FinalWeightGrams != content.FinalWeightGrams, "finalWeightGrams");
         return fields;
     }
 

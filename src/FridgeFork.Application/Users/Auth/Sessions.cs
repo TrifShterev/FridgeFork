@@ -169,6 +169,6 @@ public sealed class GetCurrentUserHandler(
 
         var user = await accounts.FindByIdAsync(userId, cancellationToken)
             ?? throw new AccessDeniedException(isAuthenticated: false);
-        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken));
+        return CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken), await features.NutritionForAsync(user, cancellationToken));
     }
 }

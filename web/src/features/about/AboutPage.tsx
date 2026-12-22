@@ -144,6 +144,15 @@ export function AboutPage() {
         </div>
       </section>
 
+      <section className={styles.section} aria-labelledby="about-nutrition-title" data-cy="about-nutrition-data">
+        <h2 id="about-nutrition-title" className={styles.h2}>
+          {t('about.nutritionData.title')}
+        </h2>
+        <p className={styles.muted} data-cy="about-nutrition-credits">
+          {t('about.nutritionData.body')}
+        </p>
+      </section>
+
       <section className={styles.closing} aria-labelledby="about-closing-title" data-cy="about-closing">
         <div className={styles.closingGlow} aria-hidden="true" />
         <div className={styles.closingBody}>

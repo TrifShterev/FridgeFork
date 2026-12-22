@@ -47,7 +47,7 @@ public sealed class UpdatePreferencesHandler(
             ?? throw new AccessDeniedException(isAuthenticated: false);
 
         // The store writes on its own unit of work; echo the value just written in case the account read was cached.
-        var current = CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken));
+        var current = CurrentUserDto.From(user, limits, snapFridge, shoppingBasket, await features.SmartBasketForAsync(user, cancellationToken), await features.NutritionForAsync(user, cancellationToken));
         return request.CommentEmails is { } written ? current with { CommentEmails = written } : current;
     }
 }

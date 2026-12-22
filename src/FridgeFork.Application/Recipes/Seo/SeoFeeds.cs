@@ -2,6 +2,7 @@ using FluentValidation;
 using FridgeFork.Application.Admin.ReviewQueue;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Ratings;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Common;
@@ -117,9 +118,18 @@ public sealed record BrowseRecipesResponse(IReadOnlyList<RecipeCardDto> Items, i
 public sealed class BrowseRecipesHandler(
     CatalogueIndex index,
     RecipeRatingCache? ratings = null,
-    RecipeCommentCountCache? comments = null)
+    RecipeCommentCountCache? comments = null,
+    NutritionAccess? nutrition = null)
 {
-    public BrowseRecipesResponse Handle(BrowseRecipesQuery query, Language language)
+    /// <summary>
+    /// <see cref="Handle"/> with the nutrition badge when the <c>nutrition</c> feature is on <b>globally</b> (the response
+    /// is cached publicly, so a company override does not apply here).
+    /// </summary>
+    public async Task<BrowseRecipesResponse> HandleAsync(BrowseRecipesQuery query, Language language, CancellationToken cancellationToken) =>
+        Handle(query, language, nutrition is not null && await nutrition.IsShownToEveryoneAsync(cancellationToken));
+
+    /// <summary>The hub page; cards carry the nutrition badge only when <paramref name="withNutrition"/>.</summary>
+    public BrowseRecipesResponse Handle(BrowseRecipesQuery query, Language language, bool withNutrition = false)
     {
         ArgumentNullException.ThrowIfNull(query);
         var catalogue = index.Current.IndexableIn(language);
@@ -148,7 +158,7 @@ public sealed class BrowseRecipesHandler(
         var items = hub
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(r => RecipeCards.Plain(r, language, ratings, comments))
+            .Select(r => RecipeCards.Plain(r, language, ratings, comments, withNutrition))
             .ToList();
         return new BrowseRecipesResponse(items, page, pageSize, hub.Count);
     }

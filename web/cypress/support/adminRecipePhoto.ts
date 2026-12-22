@@ -33,6 +33,7 @@ export function photoRecipe(patch: Partial<AdminRecipeResponse> = {}): AdminReci
     prepMinutes: null,
     cookMinutes: null,
     baseServings: 4,
+    finalWeightGrams: null,
     hasImage: false,
     imageUrl: null,
     imageCredit: null,

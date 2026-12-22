@@ -10,6 +10,7 @@ import type { DietCode } from './dietCode';
 import type { Difficulty } from './difficulty';
 import type { Language } from './language';
 import type { MissingProductDto } from './missingProductDto';
+import type { NutritionStatus } from './nutritionStatus';
 import type { Origin } from './origin';
 
 /**
@@ -69,4 +70,13 @@ export interface RecipeCardDto {
   ratingAverage?: number | null;
   /** How many votes the average is from (0 = no badge). */
   ratingCount?: number;
+  /**
+     * The nutrition badge ("≈ 420 kcal"): energy per serving of the recipe as written, rounded (nearest 10 kcal, 5 below
+     * 100); it never changes with servings. Null when there is no badge: the `nutrition` feature is off for the caller,
+     * the status is Low or Unavailable, the values wait for an Admin review, or the recipe is not in the catalogue index (the
+     * caller's own private recipes). From memory, never a query per card.
+     * @nullable
+     */
+  energyKcalPerServing?: number | null;
+  nutritionStatus?: null | NutritionStatus;
 }

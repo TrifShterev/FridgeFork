@@ -20,6 +20,7 @@ import { useCapabilities, useCurrentUser } from '../auth/session';
 import { useSavedIds } from '../auth/useSavedIds';
 import { useFridge } from '../fridge/useFridge';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
+import { cardNutrition } from '../results/cardNutrition';
 import { cardRating } from '../results/cardRating';
 import { SpinControls } from '../results/SpinControls';
 import { suggestionsQueryOptions, suggestionsScope, useSuggestions } from '../results/useSuggestions';
@@ -141,6 +142,7 @@ export function HomeSpin() {
       index={index + 1}
       totalMinutes={recipe.minutes}
       {...cardRating(recipe)}
+      {...cardNutrition(recipe)}
       {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
       diets={recipe.diets}
       commentCount={recipe.commentCount}

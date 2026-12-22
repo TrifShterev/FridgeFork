@@ -56,9 +56,9 @@ describe('Plans: the Shop the Fork line', () => {
     cy.dataCy('pro-pro-shop').should('be.visible');
 
     goInApp('/en/admin/features');
-    cy.dataCy('admin-features-global-toggle').should('have.attr', 'aria-checked', 'true').click();
+    cy.dataCy('admin-features-smart-basket').find('[data-cy="admin-features-global-toggle"]').should('have.attr', 'aria-checked', 'true').click();
     cy.dataCy('admin-features-saved-toast').should('be.visible');
-    cy.dataCy('admin-features-global-toggle').should('have.attr', 'aria-checked', 'false');
+    cy.dataCy('admin-features-smart-basket').find('[data-cy="admin-features-global-toggle"]').should('have.attr', 'aria-checked', 'false');
 
     goInApp('/en/pro');
     cy.dataCy('pro-prices').should('be.visible');
@@ -67,8 +67,8 @@ describe('Plans: the Shop the Fork line', () => {
     cy.dataCy('pro-compare-row-shop').should('not.exist');
 
     goInApp('/en/admin/features');
-    cy.dataCy('admin-features-global-toggle').should('have.attr', 'aria-checked', 'false').click();
-    cy.dataCy('admin-features-global-toggle').should('have.attr', 'aria-checked', 'true');
+    cy.dataCy('admin-features-smart-basket').find('[data-cy="admin-features-global-toggle"]').should('have.attr', 'aria-checked', 'false').click();
+    cy.dataCy('admin-features-smart-basket').find('[data-cy="admin-features-global-toggle"]').should('have.attr', 'aria-checked', 'true');
 
     goInApp('/en/pro');
     cy.dataCy('pro-pro-shop').should('be.visible');

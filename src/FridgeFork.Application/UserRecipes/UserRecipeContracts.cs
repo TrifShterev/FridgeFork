@@ -165,6 +165,11 @@ public sealed class TranslationFailedException : Exception
 /// What the author asks for once an admin approves it: <c>private</c> (only the author sees it; the default) or
 /// <c>public</c> (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.
 /// </param>
+/// <param name="FinalWeightGrams">
+/// Optional "Final weight after cooking (g)": the measured weight of the finished dish in grams (1..20,000), or null when
+/// unknown. Enables the per-100 g nutrition values. An edit replaces the whole recipe, so null clears a stored weight
+/// (send the recipe's <c>finalWeightGrams</c> to keep it).
+/// </param>
 public sealed record UserRecipeWriteRequest(
     Language Lang,
     string Title,
@@ -178,7 +183,8 @@ public sealed record UserRecipeWriteRequest(
     string? Cuisine,
     IReadOnlyList<UserRecipeIngredientRequest> Ingredients,
     IReadOnlyList<string> Steps,
-    Visibility Visibility = Visibility.Private);
+    Visibility Visibility = Visibility.Private,
+    int? FinalWeightGrams = null);
 
 /// <summary>An ingredient line of a user recipe.</summary>
 /// <param name="ProductId">An existing product (pick it with <c>GET /api/v1/products</c>).</param>
@@ -215,6 +221,8 @@ public sealed class UserRecipeWriteRequestValidator : AbstractValidator<UserReci
         RuleFor(r => r.Difficulty).IsInEnum().When(r => r.Difficulty is not null);
         RuleFor(r => r.Course).IsInEnum().When(r => r.Course is not null);
         RuleFor(r => r.Cuisine!).CuisineCode().When(r => !string.IsNullOrWhiteSpace(r.Cuisine));
+        RuleFor(r => r.FinalWeightGrams!.Value).InclusiveBetween(1, AdminRecipeWriteRequestValidator.MaxFinalWeightGrams)
+            .When(r => r.FinalWeightGrams is not null).OverridePropertyName(nameof(UserRecipeWriteRequest.FinalWeightGrams));
 
         RuleFor(r => r.Ingredients).NotNull().NotEmpty();
         When(r => r.Ingredients is not null, () =>
@@ -424,6 +432,10 @@ public sealed record MyRecipeIngredientDto(Guid ProductId, string ProductName, Q
 /// <param name="Title">Title (source language).</param>
 /// <param name="Description">Description (source language), or null.</param>
 /// <param name="BaseServings">Servings the amounts are for.</param>
+/// <param name="FinalWeightGrams">
+/// Measured weight of the finished dish after cooking, in grams, or null. Prefill the form's "Final weight after cooking
+/// (g)" field with it and send it back with <c>PUT</c> (null clears it).
+/// </param>
 /// <param name="Minutes">Total minutes.</param>
 /// <param name="PrepMinutes">Preparation minutes, or null.</param>
 /// <param name="CookMinutes">Cooking minutes, or null.</param>
@@ -453,6 +465,7 @@ public sealed record MyRecipeDto(
     string Title,
     string? Description,
     int BaseServings,
+    int? FinalWeightGrams,
     int Minutes,
     int? PrepMinutes,
     int? CookMinutes,

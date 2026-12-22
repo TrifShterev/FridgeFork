@@ -126,7 +126,9 @@ internal static class E2eSeeder
         }
 
         var (pIns, pUpd, pSame, productIds) = await SeedProductsAsync(db, ct);
+        await E2eNutritionSeeder.SeedAsync(db, productIds, ct);
         var (rIns, rUpd, rSame) = await SeedRecipesAsync(db, productIds, adminId, options.Reset, ct);
+        var nutritionCalculated = await E2eNutritionSeeder.SeedRecipeNutritionAsync(db, ct);
         await SeedCompanyFridgesAsync(db, options, productIds, ct);
         await SeedRetailersAsync(db, ct);
         await SeedSubscriptionAsync(db, options, ct);
@@ -135,6 +137,7 @@ internal static class E2eSeeder
         log.WriteLine($"products: {pIns} inserted, {pUpd} updated, {pSame} unchanged");
         log.WriteLine($"recipes:  {rIns} inserted, {rUpd} updated, {rSame} unchanged");
         log.WriteLine($"users:    {usersChanged} created or updated");
+        log.WriteLine($"nutrition: {nutritionCalculated} recipe(s) calculated");
         return result;
     }
 

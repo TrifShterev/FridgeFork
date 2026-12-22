@@ -1,0 +1,529 @@
+# FridgeFork — Deployment plan (web, Google Play, App Store)
+
+Written 2026-12-16 against `main` at `8b6aac0` (PR #19 merged).
+
+Revision 3, after the user's review:
+- a **stage** environment before production;
+- the mobile apps are built in **React Native**, as planned (S5);
+- the mobile app **follows the web design** (the Kitchen design system), §7;
+- **Google, Facebook and Apple sign-in** on the web and in the apps, §6;
+- a section on **Business** subscriptions;
+- moderation stays as built for the web MVP (recipe photos are Admin-only);
+- the background workers are reduced to one start-up warm-up;
+- the work is broken into tasks, §13.
+
+Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-withdrawal-plan.md`, `docs/plans-pricing-update-plan.md`, `docs/billing/store-prices.md`, `docs/billing/stripe-sandbox-test.md`, `docs/snapmyfridge-gdpr-review.md`, `docs/design/kitchen/system/README.md`.
+
+## 0. Where things stand
+
+| Area | State | Left |
+|---|---|---|
+| Phase 1 Foundation | Done | – |
+| Phase 2 Guest MVP + pre-launch | Code done, **nothing deployed** | Wave 2.4: deploy workflow, Azure + Cloudflare, catalogue in Azure; CodeQL, Dependabot, package audits |
+| Plans + billing | Done: Stripe checkout, webhooks, withdrawal, refunds, trials, regional prices, Business | Live Stripe set-up; `Billing:CheckoutEnabled` is still `false` |
+| Phase 3 Accounts | Done for the web MVP | Report/block for the app stores (§4). Breached-password check after launch. User recipe photos stay Admin-only (user decision) |
+| Sign-in providers | Google + Facebook built on the web (server redirect flow), hidden until keys are set | Provider apps and keys; **Apple** (not built); linking a provider to an existing account; native sign-in for the apps (§6) |
+| Phase 4 Launch | Not started | Production smoke spec, ZAP / Observatory / ASVS, OpenRouter spend alert, the launch switch |
+| SnapMyFridge | S0–S4 done | Beta in production (`SnapFridge:MinLevel=Admin`), real home-fridge photos, GDPR items (OpenRouter DPA, DPIA screening, breach runbook) |
+| Allergens | P1 done | P2 waits for the lawyer check (D5); BG/FI cereal and nut names |
+| Smart Basket | Phase 1 done, Admin switch ships OFF | Decide the switch at launch (§3) |
+| Mobile design | The Kitchen system already covers the phone app (floating tab bar); 17 screens have a 390 px mockup | Native adaptation, missing screens, RN component kit (§7) |
+| Mobile (S5) | No app yet | §8–§10 |
+
+**Code gaps that block the first deploy** (all in Phase B, §5):
+1. The ASP.NET Data Protection keys are not persisted (`AuthServiceCollectionExtensions.cs` only sets the application name). Every restart breaks reset links, 2FA challenge tokens, Business checkout links and external sign-in.
+2. Forwarded headers are not configured (see the note in `RateLimits.cs`). Behind Cloudflare every visitor shares one IP for rate limits and the login throttle.
+3. The background workers poll the database (§2).
+4. No production smoke spec (only `guest-smoke.cy.ts`).
+
+## 1. Environments: local → stage → production
+
+Use **stage**, not demo. Sales demos run as a "Demo Kitchens" organization on stage, not as a third environment.
+
+Use flat hostnames (`stage-api.`, not `api.stage.`): Cloudflare's free Universal SSL covers `*.fridgefork.com`, not second-level names. The refresh cookie still works: every host is under `fridgefork.com`, and the cookie sets no `Domain`.
+
+| | Stage | Production |
+|---|---|---|
+| Web | `stage.fridgefork.com` (its own Pages project) | `fridgefork.com` |
+| API | `stage-api.fridgefork.com` | `api.fridgefork.com` |
+| Photos | `stage-img.fridgefork.com` (own R2 bucket) | `img.fridgefork.com` |
+| Access | **Cloudflare Access** (free up to 50 users) on both hostnames; Bypass for the Stripe webhook path, the sign-in provider callbacks and `/health`; a service token for CI and mobile test builds | Public after launch |
+| Database | Azure SQL **free offer** (serverless, sleeps when idle) | **Basic** DTU (about €5 a month), moving to S0 when monitoring shows the need — see §1.1 |
+| Replicas | min 0 / max 1 | min 1 / max 1 |
+| `Launch:Public` | `true` (Access keeps strangers out) | `false` until launch day |
+| Stripe | Test mode, in a **separate sandbox** from local development | Live |
+| AI | Real OpenRouter, separate key with a credit cap | Real, with a spend alert |
+| Sign-in providers | The same Google, Meta and Apple apps, with the stage redirect URIs added | Production redirect URIs |
+| Email, Turnstile, GA4 | Own stage sender and widget; GA off; `VITE_SEO_INDEXABLE=false` | Production values |
+| Data | Catalogue via the importer + test accounts (SuperAdmin, Admin, Pro, Premium, a Business org). **Never copy production personal data to stage (GDPR)** | Real data |
+
+**Release flow.** A PR runs CI and is merged to `main` → `deploy.yml` deploys to stage and runs the smoke spec → a manual approval (GitHub Environment `production`, required reviewer) promotes the **same API image digest** to production. The web app is built once per environment from the same commit, because `VITE_*` values are baked in at build time.
+
+**Migrations** run on stage first. Keep them backward compatible (expand, then contract): there is one replica, and a deploy restarts it.
+
+### 1.1 Why production does not use the free Azure SQL offer
+
+The free offer allows up to 10 free databases per subscription. Each gets 32 GB of data (the local `FridgeFork` database is **566 MB**) and **100,000 vCore-seconds of compute a month**: about 28 hours at 1 vCore, or about 55 hours at the 0.5-vCore minimum. Billing counts every second the database is awake, and it only sleeps after a quiet period with no queries.
+
+A public site — visitors, Googlebot crawling about 27,000 recipe pages, Stripe webhooks, scheduled jobs — keeps it awake almost all the time and uses the allowance within days. Then the database either **pauses until next month** (the site is down) or **continues with charges** at serverless rates (about €150–190 a month always-on at 0.5 vCore). A sleeping database also takes up to about a minute to wake.
+
+Stage is used by a few testers behind Cloudflare Access, so it sleeps most of the day and stays within the allowance.
+
+**No free always-on option (checked 2026-12-17).** The Azure free account's "250 GB S0 free for 12 months" was replaced by the free offer above in September 2023; Microsoft's docs now call it the "old offer", kept only for databases created before the change. Some Azure pages still list it, so do not rely on it.
+
+| Production option | Monthly cost (approx.; check the Azure pricing calculator) | Notes |
+|---|---|---|
+| **Basic (5 DTU, 2 GB)** | about €5 | Always on, no cold starts. 566 MB fits, with room to grow. **Recommended to start** |
+| S0 (10 DTU, 250 GB) | about €13–15 | The next step up when monitoring shows Basic is too slow |
+| Free offer + continue with charges | about €150–190 when always awake | Avoid for production |
+
+The catalogue index lives in the API's memory, so database load is small. Advice:
+- DTU tiers can be scaled up or down at any time and are billed by the hour. Scale up (e.g. to S2) for the initial importer load into production, then back down to Basic.
+- The catalogue warm-up at start-up is slower on Basic; with one always-on replica it runs only after a deploy or restart. Measure it during T3.1.
+- Move to S0 when DTU usage stays high (alert at 80 %) or the 2 GB limit comes within reach.
+
+### 1.2 Azure subscription set-up (task T0.3)
+
+**Support plan:** Basic (free; user decision 2026-12-17). It includes billing and subscription help, docs, Azure Advisor and Service Health, but no technical support engineers. Developer ($29 a month: business-hours e-mail, lowest severity only) can be switched on for a single month if a set-up problem needs Microsoft's help; Standard ($100 a month: 24/7, critical issues answered within an hour) only once paying customers depend on uptime. The plan can be changed at any time in the portal.
+
+**Layout: one subscription, one resource group per environment.**
+
+| Resource group | Holds |
+|---|---|
+| `rg-fridgefork-stage` | Stage database (free offer), Container App + environment, Key Vault, Log Analytics |
+| `rg-fridgefork-prod` | Production database (Basic), Container App + environment, Key Vault, Log Analytics |
+
+- One subscription is enough: budgets, permissions and locks are set per resource group.
+- **One region for everything: West Europe** (`westeurope`, decided 2026-12-17). Confirm in the portal that Container Apps and the SQL free offer are offered there when creating the first resources.
+- **Tags** on every resource: `app=fridgefork`, `env=stage|prod`.
+
+**Housekeeping (portal → Subscriptions):**
+1. Rename the subscription to `FridgeFork`.
+2. Register the resource providers `Microsoft.App`, `Microsoft.Sql`, `Microsoft.KeyVault`, `Microsoft.OperationalInsights`, `Microsoft.ManagedIdentity`.
+3. Azure Policy **"Allowed locations"**: West Europe only (plus `global` for global resources), so no data lands outside the EU by accident (GDPR).
+
+**Costs (portal → Cost Management).** Pay-as-you-go has **no spending cap**; budgets only warn.
+- Subscription budget, e.g. **€40 a month**, alerts at 50 %, 80 % and 100 % actual and 100 % forecast.
+- Resource-group budgets: **stage €5**, **production €30**. Stage costing money means something keeps the free database awake.
+- **Cost anomaly alerts** on.
+- Weekly look at Cost analysis by resource group during the first month.
+
+**Billing (portal → Cost Management + Billing).**
+- Billing profile in the name of **Shterev TD**, with address and **VAT number**, so Microsoft's invoices are usable B2B invoices (ask the accountant about reverse charge).
+- A company card as the payment method; monthly invoices downloaded or e-mailed to the accounting inbox.
+
+**Access and safety.**
+- The owner account uses MFA with current recovery options (it is the only Owner).
+- GitHub deploys use one identity with **federated credentials (OIDC)**, **Contributor on each resource group only**, never Owner on the subscription; no passwords in GitHub (T2.1).
+- A **CanNotDelete lock** on `rg-fridgefork-prod` once production exists (T3.1).
+- **Service Health alerts** for the chosen region and services: with the Basic plan this is how Azure-side outages are reported.
+
+**CLI (optional):**
+
+```powershell
+az login
+az account set --subscription "FridgeFork"
+az group create --name rg-fridgefork-stage --location westeurope --tags app=fridgefork env=stage
+az group create --name rg-fridgefork-prod --location westeurope --tags app=fridgefork env=prod
+```
+
+## 2. Background workers → one start-up warm-up
+
+The API registers 8 hosted services (`Program.cs`); `AuthStartupCheck` only validates configuration once at start-up.
+
+| # | Service | What it does | When | Verdict |
+|---|---|---|---|---|
+| 1 | `CatalogueIndexWarmup` | Loads ~27,000 recipes into memory; `/health/ready` is 503 until done | Once at start-up | **Keep** (search needs it) |
+| 2 | `RecipeRatingCacheWorker` | Fork-o-meter totals in memory | Start-up, then every 10 min | Reload is only for other replicas and deleted accounts → **load once** |
+| 3 | `RecipeCommentCountWorker` | Comment counts in memory | Start-up, then every 10 min | Same as #2 |
+| 4 | `BillingJobsWorker` | Prepaid (MobilePay / bank transfer) only: start due years, end expired years, re-send missed confirmations, trial pay links on days 4 and 6, end unpaid trials (+ renewal reminders, off) | Every 15 min | **Move to a scheduled job**. Card, Klarna, SEPA and Business run on Stripe webhooks |
+| 5 | `FridgeScanRetentionWorker` | Deletes scan history older than 90 days | Daily | **Move to a scheduled job** |
+| 6 | `AiCallLogRetentionWorker` | Deletes AI call logs older than 400 days | Daily | **Move to a scheduled job** |
+| 7 | `RecipeImageBackfillWorker` | Stock-photo backfill | Already off outside Development | **Remove from production**; a dev-PC task, photos copied to R2 |
+
+**Target: one start-up warm-up, no recurring loops in the API.**
+1. **Merge #1–#3 into one `StartupWarmup`.** Votes and comments already update the caches in place; the account soft-delete and erase handlers clear that account's cache entries directly. Safe because production stays at one replica (required anyway by the in-memory catalogue). If more replicas are ever needed, reintroduce a reload or move the caches to Redis.
+2. **Run #4–#6 from outside.** Add `POST /api/v1/ops/jobs/{billing|scan-retention|ai-log-retention}`, protected by the existing **ops key** (ops key only, not the admin policy). Each call runs the existing handlers once and returns their counts; the handlers already claim rows and retry failures. Trigger them with a **Cloudflare Worker Cron Trigger** (decided 2026-12-17): billing hourly, retention daily at 03:00 UTC. Alert when a job misses two runs.
+   - Hourly billing could start a prepaid renewal year up to an hour late, so the access check also accepts a paid year whose start time has passed (decided 2026-12-17).
+3. **Remove #7** from the production host.
+
+**Effect:** no feature changes, as long as account deletions clear the caches and the cron runs. Without polling, the stage database can sleep and stage can scale to zero.
+
+## 3. Business subscriptions
+
+**Built (on `main`):**
+- Business is a plan on the **organization**, sold per kitchen: one Stripe subscription, quantity = kitchens.
+- Prices **excluding VAT**: €99.99 a month / €999 a year per kitchen (Bulgaria €59.99 / €599). A Finnish business pays 25.5 % VAT on top; an EU business with a valid VAT ID gets the reverse charge (0 %).
+- 7-day trial.
+- Sales-led: SuperAdmin presses **"Send Business checkout"**; the CompanyAdmin gets a signed link that opens Stripe Checkout with VAT ID and billing address collection.
+- An added kitchen is charged at once, prorated. `CompanyUserLimit` follows the paid quantity.
+- Payment-failed notice and e-mails, cancellation, the Business card on `/company`.
+- No consumer withdrawal for B2B. The onboarding fee is invoiced outside the app.
+
+**Deployment needs:**
+1. Persisted Data Protection keys (B1): the checkout link is signed with them.
+2. Live Stripe: the 4 Business prices (Europe and Bulgaria, monthly and yearly, tax-exclusive) through `stripe-setup.ps1 -Live`; Stripe Tax with the FI `standard` + `oss_union` registrations; invoice settings (company name, Business ID 2757634-1, VAT number, invoice numbering, the reverse-charge note).
+3. The B2B section of the Terms is live; the CompanyAdmin's e-mail is delivered (SPF/DKIM on `fridgefork.com`).
+4. **Shop the Fork** is on at launch if the supplier links pass the stage checks, otherwise switched on later (decided 2026-12-17); grant the restricted wholesalers (Meira Nova, Valio Aimo) per organization at onboarding.
+5. Choose the tool for the onboarding-fee invoice: Stripe one-off invoices (one ledger) or the accountant's system.
+6. Payment methods: **card + SEPA Direct Debit** (already built; decided 2026-12-17). Verify a SEPA payment on stage with Stripe's test IBAN. Pay by invoice only when a customer asks.
+
+**Rehearse on stage:**
+1. SuperAdmin creates the organization and its CompanyAdmin.
+2. SuperAdmin sends the checkout link (kitchens, monthly/yearly, region).
+3. The CompanyAdmin pays with a VAT ID.
+4. The CompanyAdmin creates the kitchen accounts.
+5. Add a kitchen; let a payment fail (Stripe test card `4000 0000 0000 0341`).
+6. Cancel.
+
+Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a Bulgarian one.
+
+**Advice:**
+- **Business is web-only.** Kitchen staff sign in to the mobile app; their access comes from `/me` capabilities. The apps never show a Business price or checkout link (Apple 3.1.3(c), services sold to organizations for their staff; Business is not sold in Google Play either).
+- Business checkout already offers card and SEPA Direct Debit; add pay by invoice (e.g. 14-day terms) only when a customer asks.
+- CompanyAdmin screens stay on the web for app v1.
+
+## 4. Moderation (user decision, 2026-12-16)
+
+- **Web MVP:** user recipes are approved by an admin before others see them (Submissions). Comments are published at once and moderated afterwards in **Admin → Comments** (hide, delete, restore, audited). Recipe photos are **Admin-only**.
+- "Photo upload for user recipes" and "reports" are **not** web launch blockers. The breached-password check comes after launch.
+- **Before the app-store submission:** Apple (guideline 1.2) and Google (user-generated content policy) require users to report content and block abusive users from inside the app; admin-only moderation is usually rejected. Minimal addition:
+  - a **Report** button on comments, feeding a "Reported" filter on the existing Admin → Comments page;
+  - **Hide this user's comments** for the reader;
+  - a stated response time in the Terms (e.g. within 24 hours).
+
+## 5. Web deployment, step by step
+
+### Phase A — the user (start now; some steps take weeks)
+- Cloudflare DNS for `fridgefork.com`; SPF, DKIM and DMARC for Purelymail.
+- Azure subscription set up as in §1.2 (Basic support plan, resource groups, region policy, budgets, billing profile, MFA).
+- GitHub Environments `stage` and `production`, with a required reviewer on production.
+- **D-U-N-S number for Shterev TD** (needed by Apple and Google for organization accounts, and by Apple for Sign in with Apple).
+- Accountant: VAT OSS, B2B invoices, app-store payouts.
+- Google Cloud and Meta developer accounts for sign-in (§6.2).
+
+### Phase B — code before the first deploy
+
+| # | Item | Owner |
+|---|---|---|
+| B1 | Persist Data Protection keys (database, encrypted with a Key Vault key, one key ring per environment) | domain-data (table + migration) → application-api |
+| B2 | `UseForwardedHeaders` / `CF-Connecting-IP`, trusting Cloudflare's ranges | application-api |
+| B3 | Worker changes (§2) | application-api, domain-data |
+| B4 | Per-environment settings: `Launch`, `SnapFridge:MinLevel`, `Billing:*`, `Storage:Provider=R2`, `RecipeImages:Enabled=false`, `Cors`, `App:PublicWebBaseUrl`, `Auth:External:*` | application-api |
+| B5 | `prod-smoke.cy.ts`: `baseUrl`-driven, runs on stage and production, writes only through one smoke account | qa-test |
+| B6 | CodeQL, `dependabot.yml`, vulnerable-package and `npm audit` checks | orchestrator |
+| B7 | `deploy.yml`: build → stage automatically → production after approval; migrations bundle; OIDC to Azure | orchestrator |
+
+### Phase C — stage
+1. Infrastructure per §1; migrations through the pipeline.
+2. Importer: catalogue, shop hints, allergens; photos to R2; test accounts; Cloudflare Access; smoke spec.
+3. On stage: the checklist in `docs/billing/stripe-sandbox-test.md` on a real URL; the Business rehearsal (§3); SnapMyFridge with real AI; Google and Facebook sign-in (§6); the **OWASP ZAP baseline scan** (against stage, never production).
+
+### Phase D — production
+1. **Infrastructure:** Azure SQL Basic, scaled up for the import and back down (§1.1); Container App min 1 / max 1; Key Vault; Log Analytics with alerts; backup retention including weekly long-term backups.
+2. **Data:** migrate; importer (catalogue, shop hints, allergens); photos to R2; `create-admin --role SuperAdmin`, then the admins; `/admin/go-live-status` at 100 % for EN and FI.
+3. **Closed check:** `Launch:Public=false`, smoke spec, `SnapFridge:MinLevel=Admin`.
+4. **Live Stripe:** `stripe-setup.ps1 -Live` (consumer and Business prices), tax registrations, webhook; one real €2.99 purchase and refund; then `Billing:CheckoutEnabled=true`.
+5. **Launch:** `Launch:Public=true`, `VITE_SEO_INDEXABLE=true`, GA4 ID, Google and Facebook sign-in keys, sitemap to Search Console, Mozilla Observatory, ASVS level 1, close monitoring in the first week.
+6. **GDPR before launch:** OpenRouter DPA, DPIA screening, breach runbook; Privacy lists Google, Meta and Apple as sign-in providers.
+
+## 6. Sign-in with Google, Facebook and Apple (web and mobile)
+
+### 6.1 What exists today
+
+- **Google and Facebook on the web** (`src/FridgeFork.Infrastructure/Auth/External/ExternalLogins.cs`): a server redirect flow. The browser goes to `/api/v1/auth/external/{google|facebook}`, the provider calls back, and `/auth/external/complete` redirects to the web app. A provider is switched on only when its ClientId and ClientSecret are set; `GET /auth/providers` lists the switched-on ones, and the web buttons stay hidden otherwise (`web/src/features/auth/externalProviders.ts`).
+- **Rules already enforced** (`ExternalSignIn.cs`): a linked login signs in (2FA respected); a new identity finishes the sign-up wizard with a short-lived ticket; an e-mail that belongs to an existing account is **never auto-linked** (`external-email-exists`, account-takeover protection); Admin and SuperAdmin accounts never sign in with a provider; no token ever goes in a URL.
+- **Missing:**
+  - **Apple**, on the web and in the apps;
+  - a way for a signed-in user to **connect** a provider to their account (today an existing password user who taps "Continue with Google" hits a dead end);
+  - **native** sign-in for the apps (the redirect flow and the refresh cookie are web-only);
+  - Facebook and Apple buttons in the design: the Auth mockups show only Google.
+
+### 6.2 Provider set-up (the user, with a guided checklist)
+
+**Google (Google Cloud console)**
+- OAuth consent screen: app name, logo, `fridgefork.com` as authorised domain, Privacy and Terms URLs; scopes `openid email profile` only (no sensitive scopes, so no security review; brand verification is needed to show the logo). Publishing status **In production**.
+- OAuth clients:
+  - **Web**: redirect URIs for production, stage and localhost (`{api}/api/v1/auth/external/google/callback`);
+  - **iOS**: the bundle ID;
+  - **Android**: the package name with the SHA-1 of the **Play App Signing key** and of the upload/debug keys.
+
+**Facebook (Meta for Developers)**
+- A Consumer app with Facebook Login; permissions `public_profile` and `email` (standard access).
+- Privacy Policy URL, **data-deletion instructions URL** (or a deletion callback), app icon, category; switch to **Live** mode. Meta may ask for business verification.
+- Valid OAuth redirect URIs for production and stage; iOS bundle ID; Android package and key hashes.
+- On iOS, Facebook's SDK uses **Limited Login** when the user declines tracking: the app gets an OpenID token (a JWT) instead of an access token, and the server must verify that JWT.
+
+**Apple (Apple Developer, needs the organization account)**
+- App ID with the Sign in with Apple capability (the iOS app).
+- A **Services ID** for the web, with the domains and return URLs (`{api}/api/v1/auth/external/apple/callback`, production and stage).
+- A **Sign in with Apple key** (`.p8`). The client secret is a JWT signed with it (at most 6 months valid), so the server generates it from the key, never stores a fixed one.
+- **Private Email Relay**: register the sending domain `fridgefork.com` (SPF/DKIM), or e-mails to `@privaterelay.appleid.com` addresses bounce.
+- Optional: the server-to-server notification endpoint (account deleted, e-mail forwarding changed).
+
+### 6.3 Backend work
+
+1. **Apple on the web** as the third provider (OpenID Connect handler or the `AspNet.Security.OAuth.Apple` package): `ExternalProvider.Apple`, listed by `GET /auth/providers`, same outcomes as Google and Facebook.
+   - Apple returns with **`response_mode=form_post`** (a cross-site POST), so the correlation and nonce cookies need `SameSite=None; Secure`.
+   - Apple sends the user's **name only on the first sign-in**: keep it then.
+   - Keep Apple's refresh token (encrypted) so the account can be revoked later.
+2. **Account deletion revokes Apple tokens** (Apple's `/auth/revoke`, required by Apple when an account is deleted); export and erase cover the linked logins.
+3. **Connected sign-in methods**: `GET /me/logins`, link a provider while signed in (a fresh provider round-trip), unlink only when a password or another method remains. Audited. The no-auto-link rule stays.
+4. **Native sign-in endpoint** for the apps: `POST /auth/external/{provider}/native` with the provider's token — Google ID token (audience = the iOS, Android or web client ID), Apple identity token (audience = the bundle ID; the authorization code is exchanged server-side for the refresh token), Facebook access token (checked with `debug_token`) or Limited Login JWT (checked against Facebook's JWKS). The same outcomes as the web flow (signed in, 2FA challenge, sign-up ticket, e-mail exists, refused), with the tokens in the response body (native sign-in, §8 R1).
+5. **A fake external provider** in the `Testing` environment, so integration and E2E tests cover the flows without real accounts.
+
+### 6.4 UI
+
+- **Web:** three buttons on Login and on the sign-up wizard, in a fixed order, with equal size and prominence; a **Connected sign-in methods** panel in Account. Brand marks are used exactly as each provider's guidelines say (Apple HIG button styles and texts, the Google "G" mark, the Facebook "f"); the Kitchen look applies only to the layout around them. Labels in bg, en and fi.
+- **Mobile:** the native buttons — `expo-apple-authentication` on iOS, `@react-native-google-signin/google-signin` (Credential Manager on Android), `react-native-fbsdk-next` for Facebook.
+- **Apple on Android:** someone who signed up with Apple on an iPhone needs a way in on Android and on the web. Apple is offered on Android through the web flow in an in-app browser (decided 2026-12-16, §12).
+
+### 6.5 Order
+
+1. **Web launch:** Google and Facebook only need their provider apps and keys (the code exists).
+2. **Before the iOS app:** Apple on the web and in the apps, connected sign-in methods, and the native endpoint. Launch Apple on the web first, so iPhone users can also sign in on the web.
+
+## 7. Mobile design: the app follows the web
+
+The Kitchen design system (`docs/design/kitchen/system/`) is written for both the web (desktop with a sidebar) and the phone app (floating tab bar). Its components are Button, Chip, Cover, Field, ForkLoader, HandBell, MenuTicket, ProductRow, RecipeTicket, SidebarNav, SnapCard, SummaryCard, TabBar and TicketPrinter. There are 17 mobile screen mockups (`*Mobile.dc.html`, 390 px): Account, Auth, Cookbooks, Diets, Editor, Fridge, Kitchen home, Landing, Planner, Plans, Recipe, Saved, Scan history, Search, Shopping, Snap, Suggestions.
+
+### 7.1 One source of truth
+- `tokens.json` generates **both** the web CSS variables and the RN theme object (one script, run in CI), so the two never drift.
+- The same fonts: Nunito, Nunito Sans, Caveat and IBM Plex Mono (all with Cyrillic, all OFL), bundled with `expo-font`.
+- The same texts: the bg/en/fi JSON files in `packages/shared`.
+- The same test hooks: `testID="<feature>-<element>"` in RN mirrors `data-cy` on the web, so Maestro and Cypress use the same names.
+
+### 7.2 Native adaptation (keep the look, follow the platform)
+- **Layout:** safe areas, the floating tab bar above the home indicator, the Android back button and iOS swipe-back, keyboard avoidance, pull-to-refresh.
+- **Patterns:** bottom sheets instead of modals, the native share sheet, native date pickers (planner, expiry dates), the native camera for SnapMyFridge.
+- **Tickets:** the zigzag edge and perforation with `react-native-svg` (no `clip-path`); the tilt with transforms; berry-tinted shadows with an SVG or shadow library (Android elevation cannot tint).
+- **Motion:** Reanimated for the bell, fork loader and ticket printer; everything stops when the system's Reduce Motion is on. Haptics on the bell spin.
+- **Text:** follow the system text size up to a sensible limit; Finnish and Bulgarian run 20–40 % longer, so titles wrap.
+- **Theme:** light only in v1 (decided 2026-12-16; the design has no dark mode; set `userInterfaceStyle: light`).
+
+### 7.3 Screens that need new mockups
+1. App icon (iOS, Android adaptive and monochrome icons) and the splash screen.
+2. First-run onboarding: what the app does, language, and a camera pre-prompt before the system permission dialog.
+3. Sign-in and sign-up with **Google, Facebook and Apple** (web and mobile).
+4. Account → Connected sign-in methods.
+5. Plans with in-app purchase: the store's price on the button, "managed on the web" for web subscribers, and **Restore purchases** (Apple requires it).
+6. Push-notification pre-prompt.
+7. Comment Report / Hide sheet.
+8. "Update required" screen (`minAppVersion`).
+9. Offline and error states.
+10. Store screenshots and the Play feature graphic, in bg, en and fi.
+
+New mockups go on the same canvas, in `docs/design/kitchen/screens/`, as `*Mobile.dc.html` (and `*Desktop.dc.html` for the web sign-in and account changes).
+
+**Who designs (decided 2026-12-16):** an agent with the design skill makes the mockups from the Kitchen system (tokens, components, brand book) and each provider's button guidelines; the user reviews and approves every screen before it is built. No screen is built from an unapproved mockup.
+
+### 7.4 RN component kit
+`mobile/src/ui` mirrors the web kit by name and props (Button, Chip, Field, Cover, ProductRow, RecipeTicket, MenuTicket, SummaryCard, SnapCard, TabBar, ForkLoader, HandBell, TicketPrinter, plus the provider buttons). A development-only **design gallery** screen shows every component in every state, for a side-by-side review against `preview.html` on real phones before screens are built.
+
+## 8. React Native
+
+### R0 — set-up decisions
+- **Expo** with development builds and EAS Build, Submit and Update (over-the-air fixes without a store review), New Architecture.
+- **Layout:** `mobile/` for the app and `packages/shared` for the bg/en/fi JSON (extend the key-parity check), the generated design theme (§7.1) and DOM-free helpers (`planLimits`, `spinRounds`, `nextCharge`, …).
+- **API client:** a second Orval target for RN with its own mutator (token in SecureStore). TanStack Query works the same.
+- **`AGENTS.md` changes:** an owner for `mobile/**` and `packages/**` (e.g. a new `mobile` agent); an exception to "Cypress only", because Cypress cannot drive native apps — **Maestro** for mobile E2E, owned by qa-test.
+
+### R1 — backend work
+1. **Native sign-in:** the refresh token comes back in the response body and is kept in SecureStore (Keychain / Keystore), with the same rotation and reuse rules. The cookie flow stays for the web.
+2. **Google, Facebook and Apple native sign-in** (§6.3, item 4).
+3. **In-app purchases:** **RevenueCat** (decided 2026-12-17: receipt validation, one webhook format mapped onto `Subscription` with `PaymentProvider.AppStore` / `GooglePlay`; free up to a revenue threshold; listed in Privacy as a processor, with a DPA). One subscription per account: a web subscriber sees "managed on the web".
+4. **App Attest / Play Integrity** instead of Turnstile in the apps.
+5. **Deep links:** `apple-app-site-association` and `assetlinks.json` served from Pages (e-mail confirmation, password reset, checkout returns).
+6. **Push notifications** (Expo push → APNs/FCM), e.g. expiry reminders; they also answer Apple's "just a website" concern (4.2).
+7. **Report / hide** for comments (§4).
+8. **`minAppVersion`** in `GET /site-status` for forced updates.
+9. **No breaking changes to `/api/v1`** once an app ships: add a breaking-change check (e.g. `oasdiff`) to CI.
+
+### R2 — app v1 scope
+- **In:** guest fridge → suggestions → recipe; sign-in by e-mail, Google, Facebook or Apple; My Kitchen (saved recipes and menus, cookbooks, planner, shopping list, extra fridges); SnapMyFridge with the native camera; Shop the Fork links (`Linking.openURL`); plans with in-app purchase; account (profile, connected sign-in methods, export, **deletion**, legal re-acceptance); bg/en/fi.
+- **Out (web only):** Admin, CompanyAdmin, buying Business, recipe submission (later).
+
+### R3 — testing
+EAS build profiles `development` and `preview` → stage (Access service token), `production` → production. Maestro flows run against stage, with the fake external provider for sign-in; real Google, Facebook and Apple sign-in are checked by hand on stage with a checklist.
+
+## 9. Google Play
+
+1. **Organization** developer account ($25, D-U-N-S). Organization accounts are exempt from the "12 testers for 14 days" rule for new personal accounts.
+2. Payments profile, tax details, the **EU trader (DSA)** declaration (public address, e-mail, phone).
+3. Create the app with Play App Signing; upload an AAB targeting the API level Play requires that year. Add the Play App Signing SHA-1 to the Google Android OAuth client and the Facebook key hashes.
+4. Subscriptions: Pro and Premium, monthly and yearly base plans, each with a 7-day free-trial offer; prices from `docs/billing/store-prices.md`. **No Business.**
+5. Policy forms: **Data safety** (account data, sign-in providers, photos sent to OpenRouter, purchases, crash data), IARC rating, target audience (adults), camera permission, the **account-deletion web page**.
+6. Store listing in bg, en and fi, with the screenshots from §7.3.
+7. Internal testing (license testers for purchases) → closed testing → production with a staged rollout (10 % → 50 % → 100 %).
+
+## 10. Apple App Store
+
+1. Apple Developer Program as an **organization** (€99 a year, D-U-N-S).
+2. **App Store Small Business Program** (15 % commission instead of 30 %).
+3. Paid Apps agreement, bank and tax details, DSA trader declaration.
+4. Bundle ID with Sign in with Apple, Push and Associated Domains; a subscription group for Pro and Premium (monthly and yearly, 7-day introductory offer); check every price point in `store-prices.md` exists.
+5. Build: `PrivacyInfo.xcprivacy`; camera and photo-library permission texts in bg, en and fi; `ITSAppUsesNonExemptEncryption=false`; the Xcode SDK Apple currently requires.
+6. App Privacy labels, age rating; keep the content-rights evidence ready (gotvach.bg terms, CC BY-SA attribution for Epicurious).
+7. TestFlight: internal testers, then external (short beta review); sandbox purchases; all three sign-in providers.
+8. Review: a **demo account** on production with Premium (not an admin, no 2FA prompt); notes on the AI photo feature, reporting and blocking, account deletion (with Apple token revocation), Restore purchases, and Business being sold only to organizations.
+9. Phased release.
+
+## 11. Order of work
+
+```
+Now:     D-U-N-S, Apple + Google + Meta accounts, accountant     (long lead times)
+Step 1:  Pre-deploy code changes (Track 1)                         (S–M)
+Step 2:  Stage live → Stripe, Business, SnapMyFridge, Google/Facebook sign-in, ZAP (M)
+Step 3:  Production closed → live Stripe → public web launch       (M)
+Step 4:  Mobile design (Track 5) + Apple / linking / native sign-in (Track 4) — alongside step 3 (M–L)
+Step 5:  Mobile backend (Track 6) → RN app v1 against stage (Track 7) (L)
+Step 6:  TestFlight + Play testing → store review → release (Track 8) (M)
+```
+
+The apps go live only after the public web launch: guest endpoints answer 403 while `Launch:Public` is `false`.
+
+## 12. Decisions
+
+All decisions are made (the user took every recommendation on 2026-12-17 for #1–#9).
+
+1. ~~Stage hostnames~~ — **decided: `stage.`, `stage-api.`, `stage-img.fridgefork.com`** (covered by Cloudflare's free certificate).
+2. ~~AI on stage~~ — **decided: real OpenRouter** with its own key and a monthly credit cap (about €5).
+3. ~~Job trigger~~ — **decided: a Cloudflare Worker Cron Trigger** calling the ops-key job endpoints.
+4. ~~Billing job interval~~ — **decided: hourly**, plus the access-check fix: a paid prepaid year whose start time has passed grants access even before the job marks it Active, so renewals never show a gap.
+5. ~~Production database~~ — **decided: Basic** to start; S0 when DTU stays above 80 % or the 2 GB limit comes near (§1.1).
+6. ~~In-app purchases~~ — **decided: RevenueCat.** Add it to the Privacy policy as a processor and sign its DPA.
+7. ~~Mobile E2E~~ — **decided: Maestro**, as an exception to "Cypress only" in `AGENTS.md`, owned by qa-test.
+8. ~~Shop the Fork at launch~~ — **decided: on at launch if the supplier links pass the stage checks (T2.5); otherwise off at launch and switched on later by an Admin.**
+9. ~~Business payment methods~~ — **decided: card + SEPA Direct Debit.** Already built (`StripePaymentGateway.cs`: Business checkout allows `card` and `sepa_debit`); verify SEPA on stage. Pay by invoice only when a customer asks.
+10. ~~Apple sign-in on Android~~ — **decided 2026-12-16: yes**, through the web flow in an in-app browser.
+11. ~~Who makes the missing mockups (§7.3)~~ — **decided 2026-12-16: an agent with the design skill makes them; the user reviews and approves each screen.**
+12. ~~Dark mode in app v1~~ — **decided 2026-12-16: no.** Light only (`userInterfaceStyle: light`); revisit after v1.
+13. ~~Azure region~~ — **decided 2026-12-17: West Europe** (`westeurope`) for all resources (§1.2).
+14. ~~Azure support plan~~ — **decided 2026-12-17: Basic** (free) (§1.2).
+
+## 13. Tasks
+
+Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, **M** a few days, **L** a week or more. Only one .NET agent works at a time; qa-test runs alone at the end of each wave.
+
+### Track 0 — Accounts, business and decisions (the user; start now)
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T0.1 | D-U-N-S number for Shterev TD | You | – | S (wait weeks) | Number issued |
+| T0.2 | Accountant: VAT OSS, B2B invoices with reverse charge, store payouts | You | – | S | Written answers on file |
+| T0.3 | Azure subscription set-up (§1.2): rename, resource providers, West Europe + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €40, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
+| T0.4 | Cloudflare: DNS, SPF/DKIM/DMARC for Purelymail, Access team | You | – | S | DNS live, test mail passes |
+| T0.5 | GitHub Environments `stage` and `production` (required reviewer) | You + orchestrator | – | S | Both exist with secret placeholders |
+| T0.6 | The decisions in §12 | You | – | S | **Done 2026-12-17**: all recorded in §12 |
+| T0.7 | GDPR: OpenRouter DPA, DPIA screening, breach runbook | You + orchestrator | – | M | Documents filed |
+| T0.8 | Apple Developer Program (organization) + Small Business Program | You | T0.1 | S (wait days) | Membership active |
+| T0.9 | Google Play Console (organization), payments, DSA declaration | You | T0.1 | S (wait days) | Account verified |
+
+### Track 1 — Code before the first deploy
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T1.1 | Persist Data Protection keys (Key Vault-encrypted, per environment) | domain-data → application-api | – | M | Reset links, 2FA challenges, Business checkout links and external sign-in survive a restart (test) |
+| T1.2 | Real client IP behind Cloudflare (forwarded headers) | application-api | – | S | Rate limits and the throttle count per visitor (test) |
+| T1.3 | Workers: one start-up warm-up, cache clean-up on account deletion, ops job endpoints, backfill out of production; the access check accepts a paid prepaid year whose start has passed | application-api, domain-data | – | M | Only the warm-up runs in the API; each job endpoint runs once and reports counts; a renewal has no access gap (test) |
+| T1.4 | Settings list per environment (incl. `Auth:External:*`) | application-api | T1.1–T1.3 | S | Documented for stage and production; no secrets in the repo |
+| T1.5 | `prod-smoke.cy.ts` | qa-test | – | S | Passes against Testing |
+| T1.6 | CodeQL, Dependabot, package audits | orchestrator | – | S | Green on a pull request |
+
+### Track 2 — Pipeline and stage
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T2.1 | `deploy.yml` (image once, migrations, stage auto, production on approval, Pages per environment, smoke); GitHub OIDC identity with Contributor per resource group | orchestrator | T0.3, T0.5, T1.5 | M | A merge to `main` updates stage |
+| T2.2 | Stage infrastructure (§1) in West Europe: SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS (`stage.`, `stage-api.`, `stage-img.`), Access, Stripe sandbox + webhook, OpenRouter key capped at about €5 a month, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4 | M | `stage-api/health/ready` 200 behind Access |
+| T2.3 | Cloudflare Worker Cron Trigger for the job endpoints (billing hourly, retention daily 03:00 UTC) + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
+| T2.4 | Stage data: migrate, importer, photos to R2, test accounts, Demo Kitchens org | domain-data | T2.1, T2.2 | S | `go-live-status` matches dev; test logins work |
+| T2.5 | Stage verification: smoke, Stripe checklist, Business rehearsal incl. a SEPA payment, SnapMyFridge, Google/Facebook sign-in, Shop the Fork supplier links (decides the launch switch), ZAP; fix findings | orchestrator + qa-test + you; fixes by owners | T2.4, T3.7 | M | All green; no high ZAP findings |
+
+### Track 3 — Production and the public web launch
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T3.1 | Production infrastructure: Basic database (DTU alert at 80 %; measure the warm-up), min 1 / max 1, Key Vault, logs, alerts, backups, DNS, R2, WAF, ingress only via Cloudflare; CanNotDelete lock on `rg-fridgefork-prod` | You (guided) + orchestrator | T2.5 | M | `/health/ready` 200, site closed |
+| T3.2 | Production data (database scaled up for the import, then back to Basic), SuperAdmin and admins | domain-data + you | T3.1 | S | EN + FI 100 %; admins log in with 2FA |
+| T3.3 | Closed check: smoke, "Coming soon", Snap for admins only | qa-test + orchestrator | T3.2 | S | Smoke green on production |
+| T3.4 | Live Stripe: `-Live`, tax registrations, webhook, invoice details, real purchase + refund, checkout on | You + orchestrator | T3.3, T0.2 | S | `Billing:CheckoutEnabled=true` |
+| T3.5 | Launch day: public, indexable, GA4, Search Console, Observatory, ASVS, spend alerts, first-week watch | orchestrator + you | T3.4, T0.7, T3.7 | S | Public; smoke green; alerts work |
+| T3.6 | Business sales ops: Shop the Fork switch per the T2.5 result, wholesaler grants, onboarding-fee invoicing tool | You + orchestrator | T3.4, T2.5 | S | First Business customer onboarded end to end |
+| T3.7 | Google and Facebook provider apps (§6.2): consent screen, web clients, redirect URIs for stage and production, Meta app Live with data-deletion URL; keys into stage and production | You (guided) + orchestrator | T0.4 | S | Both buttons appear and sign in on stage, then production |
+
+### Track 4 — Sign-in: Apple, linking, native
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T4.1 | Apple set-up (§6.2): App ID, Services ID, `.p8` key, domains and return URLs, Private Email Relay domain | You (guided) | T0.8 | S | Apple's test sign-in reaches our callback on stage |
+| T4.2 | Fake external provider in Testing | application-api | – | S | Tests can drive every outcome without real accounts |
+| T4.3 | Apple on the web: form_post with `SameSite=None` cookies, name on first sign-in, encrypted refresh token, revoke on account deletion | domain-data → application-api | T4.1, T4.2 | M | Apple sign-in, sign-up and deletion work on stage (tests + manual) |
+| T4.4 | Connected sign-in methods: `GET /me/logins`, link, unlink (never the last method), audited | domain-data → application-api | T4.2 | M | Link/unlink covered by integration tests |
+| T4.5 | Web UI: three provider buttons (Login, sign-up) + Connected methods panel in Account, bg/en/fi | frontend | T5.2 (designs), T4.3, T4.4 | M | Lint, typecheck, component specs green |
+| T4.6 | Native sign-in endpoint for Google, Apple, Facebook (incl. Limited Login JWT), tokens in the body | application-api | T6.1, T4.3 | M | Token checks covered by tests with fake validators |
+| T4.7 | Privacy and Terms: Google, Meta and Apple as sign-in providers; legal version bump | You + frontend | T4.3 | S | New legal version live; re-acceptance works |
+| T4.8 | Tests for Track 4 (integration, component, E2E with the fake provider) + a manual real-provider checklist for stage | qa-test | T4.3–T4.6 | M | All green; checklist in `docs/` |
+
+### Track 5 — Mobile design
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T5.1 | One token pipeline: `tokens.json` → web CSS variables + RN theme (script in CI) | frontend | – | S | Web unchanged; RN theme generated |
+| T5.2 | Missing mockups (§7.3), incl. Google/Facebook/Apple buttons per brand guidelines | Agent with the design skill; the user reviews | – | M–L | Every screen on the canvas and approved by the user |
+| T5.3 | Native adaptation guide (§7.2) added to the design-system README | Agent with the design skill; the user reviews | – | S | Guide approved by the user |
+| T5.4 | RN component kit + design gallery screen | mobile | T5.1, T5.3, T7.1 | L | Gallery matches `preview.html` on iPhone and Android |
+| T5.5 | Design review on real phones (kit + first screens) | You + mobile | T5.4 | S | Sign-off, or a short fix list |
+| T5.6 | Store assets: icons, screenshots, feature graphic (bg/en/fi) | Agent with the design skill (the user reviews) + mobile | T7.7 | M | Approved by the user and uploaded to both consoles |
+
+### Track 6 — Mobile backend
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T6.0 | `AGENTS.md` + agent files: `mobile` owner, `packages/**`, Maestro exception (decided) | orchestrator | – | S | Rules updated |
+| T6.1 | Native sign-in: refresh token in the body, same rotation/reuse rules | application-api | – | M | Both flows covered by tests |
+| T6.2 | Store billing: RevenueCat webhook → `Subscription`, one subscription per account; RevenueCat DPA + Privacy entry | domain-data → application-api (+ you for the DPA) | – | L | Store states map correctly (tests with a fake) |
+| T6.3 | App Attest / Play Integrity for mobile clients | application-api | T6.1 | M | Mobile sign-up/login pass; web keeps Turnstile |
+| T6.4 | Deep-link files on Pages | frontend | T0.8, T0.9 | S | E-mail links open the app |
+| T6.5 | Push notifications: device tokens, sender, expiry-reminder job | domain-data → application-api | T1.3 | M | Test device gets a reminder |
+| T6.6 | Comment Report + Hide user's comments; "Reported" filter in Admin → Comments | domain-data → application-api → frontend | T5.2 | M | Report → admin sees → hides; tested |
+| T6.7 | `minAppVersion` + API breaking-change check in CI | application-api + orchestrator | – | S | CI fails on a breaking change |
+
+### Track 7 — React Native app v1
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T7.0 | `packages/shared` (i18n, theme, helpers) + Orval RN target | frontend + mobile | T6.0, T5.1 | M | Web still builds; shared package compiles |
+| T7.1 | Expo scaffold: EAS profiles (dev/preview → stage, production → prod), navigation, floating tab bar, fonts, i18n, SecureStore | mobile | T7.0, T6.1 | M | Runs on both platforms against stage |
+| T7.2 | Guest flow: fridge, suggestions, recipe | mobile | T5.4 | M | Same results as the web |
+| T7.3 | Sign-in: e-mail, Google, Facebook, Apple, 2FA, sign-up ticket, legal re-acceptance | mobile | T4.6, T5.2 | M | Every path works on stage |
+| T7.4 | My Kitchen: saved, menus, cookbooks, planner, shopping list, extra fridges | mobile | T7.3 | L | Matches the web |
+| T7.5 | SnapMyFridge with the native camera | mobile | T7.3 | M | Scan → review → added to My Fridge |
+| T7.6 | Plans + in-app purchase + Restore purchases + "managed on the web" | mobile | T6.2, T8.1, T8.2 | M | Sandbox purchases unlock the plan on both stores |
+| T7.7 | Account (profile, connected methods, export, deletion), Shop the Fork links, comments with Report/Hide, update-required screen | mobile | T4.4, T6.6, T6.7 | M | Deletion works in the app |
+| T7.8 | Push notifications | mobile | T6.5 | S | Reminder on both platforms |
+| T7.9 | Maestro flows for the main paths | qa-test | T7.2–T7.7 | M | Green against stage |
+
+### Track 8 — Store release
+
+| ID | Task | Owner | Depends on | Size | Done when |
+|---|---|---|---|---|---|
+| T8.1 | Google Play app record: subscriptions, Data safety, rating, deletion page, listing; signing SHA-1 into the Google and Facebook clients | You (guided) | T0.9 | M | Record complete |
+| T8.2 | App Store Connect record: subscription group, privacy labels, age rating | You (guided) | T0.8 | M | Ready for TestFlight |
+| T8.3 | Play internal → closed testing; TestFlight internal → external | You + qa-test | T7.9, T8.1, T8.2, T5.6 | M | Testers sign off |
+| T8.4 | Review submission (demo account, notes) → staged rollout / phased release | You + orchestrator | T8.3, T3.5 | M | Live on both stores |
+
+### Dependencies at a glance
+
+```
+T0.* (now) ───────────────────────────────────────────────────────────────┐
+T1.1 → T1.2 → T1.3 → T1.4  (one .NET agent at a time); T1.5, T1.6 alongside│
+   └→ T2.1 → T2.2 → T2.3/T2.4 → T2.5 → T3.1 … T3.6   (T3.7 before T2.5)     │
+                                  └→ Track 5 design (T5.1–T5.3)             │
+                                  └→ Track 4 sign-in (T4.1–T4.8)            │
+                                  └→ Track 6 mobile backend                 │
+                                          └→ Track 7 app → T8.3 → T8.4      │
+T0.8 → T4.1, T8.2;  T0.9 → T8.1  ─────────────────────────────────────────┘
+```
+
+**Critical path:** the D-U-N-S number (T0.1 → T0.8 → Apple sign-in and the iOS app) and the Track 1 code changes. Start T0.1–T0.5, Track 1 and the design work (T5.1–T5.3) now.

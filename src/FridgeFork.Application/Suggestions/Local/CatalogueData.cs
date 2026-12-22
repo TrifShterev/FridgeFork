@@ -123,9 +123,25 @@ public sealed class IndexedRecipe
         IsIndexable = RecipeIndexing.IsIndexable(isListed: true, row.ContentSource);
         UpdatedAt = Utc.From(row.UpdatedAt);
         Languages = [.. LanguageCodes.All.Where(Titles.ContainsKey)];
+        _nutrition = RecipeCardNutrition.From(row.Nutrition);
     }
 
+    private volatile RecipeCardNutrition? _nutrition;
+
     public Guid Id { get; }
+
+    /// <summary>
+    /// The per-serving card nutrition (status, energy, protein, carbohydrate, fat and the hidden flags), or null when the
+    /// recipe has no calculated value (no row or Unavailable). Loaded with the index and replaced in place by
+    /// <see cref="CatalogueIndex.ApplyNutrition"/> / <see cref="CatalogueIndex.ApplyNutritionHidden"/> after a recalculation
+    /// or an Admin hide (a reference swap: readers see the old or the new object, never a mix). Cards show it only through
+    /// <see cref="RecipeCardNutrition.IsShownOnCards"/> and only while the <c>nutrition</c> feature is on for the caller.
+    /// </summary>
+    public RecipeCardNutrition? Nutrition
+    {
+        get => _nutrition;
+        internal set => _nutrition = value;
+    }
 
     public string Slug { get; }
 
@@ -232,7 +248,7 @@ public sealed class CatalogueData
         IReadOnlyDictionary<Guid, CatalogueProductRow> productRows,
         DateTimeOffset loadedAt)
     {
-        RecipeRows = recipeRows;
+        _recipeRows = recipeRows as Dictionary<Guid, CatalogueRecipeRow> ?? new Dictionary<Guid, CatalogueRecipeRow>(recipeRows);
         ProductRows = productRows;
         LoadedAt = loadedAt;
 
@@ -286,9 +302,19 @@ public sealed class CatalogueData
     /// <summary>Every product, any status.</summary>
     public IReadOnlyDictionary<Guid, IndexedProduct> Products { get; }
 
-    internal IReadOnlyDictionary<Guid, CatalogueRecipeRow> RecipeRows { get; }
+    /// <summary>
+    /// Every recipe row of this version (listed or not). Read and changed only by <see cref="CatalogueIndex"/> writers, under
+    /// its write lock: <see cref="ReplaceRecipeRow"/> keeps the row in step with an in-place nutrition patch, so a later
+    /// partial update (which rebuilds from these rows) does not bring old values back.
+    /// </summary>
+    internal IReadOnlyDictionary<Guid, CatalogueRecipeRow> RecipeRows => _recipeRows;
 
     internal IReadOnlyDictionary<Guid, CatalogueProductRow> ProductRows { get; }
+
+    private readonly Dictionary<Guid, CatalogueRecipeRow> _recipeRows;
+
+    /// <summary>Replaces one stored row (caller holds the index's write lock; readers never enumerate the rows).</summary>
+    internal void ReplaceRecipeRow(CatalogueRecipeRow row) => _recipeRows[row.Id] = row;
 
     public ProductSearchIndex SearchIn(Language language) => _search[language];
 

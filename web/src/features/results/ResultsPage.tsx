@@ -41,6 +41,7 @@ import { TicketRail } from '../spin/TicketRail';
 import { useSpinShow, type SpinPhase } from '../spin/useSpinShow';
 import { BLOG_ARTICLE } from '../../blog/articles';
 import { BlogLink } from '../blog/BlogLink';
+import { cardNutrition } from './cardNutrition';
 import { cardRating } from './cardRating';
 import styles from './ResultsPage.module.css';
 import { SpinAccountFailed, SpinControls, SpinFailed, type SpinSection } from './SpinControls';
@@ -311,6 +312,7 @@ export function ResultsPage() {
       index={index + 1}
       totalMinutes={recipe.minutes}
       {...cardRating(recipe)}
+      {...cardNutrition(recipe)}
       {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
       diets={recipe.diets}
       commentCount={recipe.commentCount}
@@ -352,6 +354,7 @@ export function ResultsPage() {
             imageUrl: mediaUrl(recipe.imageUrl),
             seed: recipe.slug,
             borrowed: menu.borrowedCourses.includes(course),
+            ...cardNutrition(recipe),
           };
         })}
         totalMinutes={menu.totalMinutes}

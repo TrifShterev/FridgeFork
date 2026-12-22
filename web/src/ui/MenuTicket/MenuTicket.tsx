@@ -4,8 +4,10 @@ import { Link } from 'react-router';
 import type { Course } from '../catalogue';
 import { cx } from '../cx';
 import { formatDuration } from '../format';
+import { formatNumber, type CardNutrition } from '../nutritionFormat';
 import { CheckIcon } from '../Icon/icons';
 import { TicketPhoto } from '../RecipeTicket/TicketPhoto';
+import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import styles from './MenuTicket.module.css';
 
 export interface MenuTicketCourse {
@@ -18,6 +20,8 @@ export interface MenuTicketCourse {
   imageUrl?: string | null;
   /** Stable text (the slug) that picks the placeholder photo. */
   seed: string;
+  /** Energy per serving of this course. The menu shows its per-person total only when every course has one. */
+  nutrition?: CardNutrition | null;
   /** This course comes from another cuisine (shows the "borrowed" note). */
   borrowed?: boolean;
   /** The recipe is no longer listed: the title is plain text, not a link. */
@@ -46,8 +50,21 @@ export interface MenuTicketProps {
   className?: string;
   /** Renders a `<div>` instead of the `<li>` when the ticket is not a direct child of a list (e.g. already inside an `<li>`). */
   standalone?: boolean;
-  /** Root selector (default "menu-ticket"). Children: `-header`, `-title`, `-photos`, `-course-<course>`, `-recipe` (the course links), `-total`, `-missing`, `-borrowed`, `-save-slot`, `-plan-slot` (the slot wrappers; the buttons inside carry their own `-save` / `-plan`), `-footer-action`, `-cook`. */
+  /** Root selector (default "menu-ticket"). Children: `-header`, `-title`, `-photos`, `-course-<course>`, `-recipe` (the course links), `-total`, `-missing`, `-borrowed`, `-nutrition`, `-save-slot`, `-plan-slot` (the slot wrappers; the buttons inside carry their own `-save` / `-plan`), `-footer-action`, `-cook`. */
   'data-cy'?: string;
+}
+
+/** Per-person energy of a three-course menu: the sum of its courses, only when all three have a value (never a partial sum). */
+function menuEnergy(courses: readonly MenuTicketCourse[]): { kcal: number; estimated: boolean } | null {
+  if (courses.length !== 3) return null;
+  let kcal = 0;
+  let estimated = false;
+  for (const row of courses) {
+    if (row.gone || !row.nutrition) return null;
+    kcal += row.nutrition.kcal;
+    estimated ||= row.nutrition.status === 'medium';
+  }
+  return { kcal: Math.round(kcal / 10) * 10, estimated };
 }
 
 /** A three-course menu as a longer order ticket: photo strip, printed course lines, totals. Renders an `<li>`. */
@@ -67,9 +84,11 @@ export function MenuTicket({
   'data-cy': dataCy = 'menu-ticket',
 }: MenuTicketProps) {
   const Wrapper = standalone ? 'div' : 'li';
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const titleId = useId();
   const sel = (suffix: string) => `${dataCy}-${suffix}`;
+
+  const perPerson = menuEnergy(courses);
 
   return (
     <Wrapper className={styles.item}>
@@ -120,6 +139,17 @@ export function MenuTicket({
             <p className={styles.total} data-cy={sel('total')}>
               {t('menuTicket.total', { time: formatDuration(t, totalMinutes) })}
             </p>
+            {perPerson ? (
+              <p className={styles.energy} data-cy={sel('nutrition')}>
+                {perPerson.estimated ? (
+                  <>
+                    <span aria-hidden="true">≈ </span>
+                    <VisuallyHidden>{t('nutrition.approximately')} </VisuallyHidden>
+                  </>
+                ) : null}
+                {t('nutrition.menuPerPerson', { value: formatNumber(i18n.language, perPerson.kcal) })}
+              </p>
+            ) : null}
             <p className={cx(styles.status, missing.length > 0 ? styles.missing : styles.complete)} data-cy={sel('missing')}>
               {missing.length > 0 ? (
                 t('recipeCard.missing', { items: missing.join(', ') })

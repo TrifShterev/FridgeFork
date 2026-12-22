@@ -28,12 +28,15 @@ import { describeAdminError } from '../adminErrors';
 import userStyles from '../AdminUsers.module.css';
 import styles from './Features.module.css';
 
-const SMART_BASKET = 'smart-basket';
+/** Feature keys served by `/admin/features/{key}`, each with its i18n title and description. */
+const FEATURES = [
+  { key: 'smart-basket', title: 'admin.features.smartBasket.title', description: 'admin.features.smartBasket.description' },
+  { key: 'nutrition', title: 'admin.features.nutrition.title', description: 'admin.features.nutrition.description' },
+] as const;
 
-/** Admin → Feature switches: global on/off and per-company overrides of the Smart Shopping Basket. */
+/** Admin → Feature switches: one card per feature (Smart Shopping Basket, Nutrition) with a global on/off and per-company overrides. */
 export function FeaturesPage() {
   const { t } = useTranslation();
-  const feature = useGetFeatureSwitch(SMART_BASKET, { query: { staleTime: 10_000 } });
 
   return (
     <div className={adminStyles.page} data-cy="admin-features-page">
@@ -41,25 +44,44 @@ export function FeaturesPage() {
         {t('admin.features.title')}
       </h1>
       <p className={adminStyles.lead}>{t('admin.features.lead')}</p>
-      {feature.isPending ? (
-        <SkeletonGroup label={t('common.loading')} className={adminStyles.listSkeleton} data-cy="admin-features-loading">
-          <Skeleton shape="block" />
-        </SkeletonGroup>
-      ) : feature.isError ? (
-        <QueryErrorView
-          error={feature.error}
-          onRetry={() => {
-            void feature.refetch();
-          }}
-        />
-      ) : (
-        <SmartBasketCard data={feature.data} />
-      )}
+      {FEATURES.map((item) => (
+        <FeatureCard key={item.key} featureKey={item.key} titleKey={item.title} descriptionKey={item.description} />
+      ))}
     </div>
   );
 }
 
-function SmartBasketCard({ data }: { data: FeatureSwitchDto }) {
+interface FeatureCardProps {
+  featureKey: string;
+  titleKey: 'admin.features.smartBasket.title' | 'admin.features.nutrition.title';
+  descriptionKey: 'admin.features.smartBasket.description' | 'admin.features.nutrition.description';
+}
+
+function FeatureCard({ featureKey, titleKey, descriptionKey }: FeatureCardProps) {
+  const { t } = useTranslation();
+  const feature = useGetFeatureSwitch(featureKey, { query: { staleTime: 10_000 } });
+
+  if (feature.isPending) {
+    return (
+      <SkeletonGroup label={t('common.loading')} className={adminStyles.listSkeleton} data-cy={`admin-features-${featureKey}-loading`}>
+        <Skeleton shape="block" />
+      </SkeletonGroup>
+    );
+  }
+  if (feature.isError) {
+    return (
+      <QueryErrorView
+        error={feature.error}
+        onRetry={() => {
+          void feature.refetch();
+        }}
+      />
+    );
+  }
+  return <FeatureCardBody featureKey={featureKey} titleKey={titleKey} descriptionKey={descriptionKey} data={feature.data} />;
+}
+
+function FeatureCardBody({ featureKey, titleKey, descriptionKey, data }: FeatureCardProps & { data: FeatureSwitchDto }) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
@@ -78,8 +100,8 @@ function SmartBasketCard({ data }: { data: FeatureSwitchDto }) {
 
   const saved = (updated: FeatureSwitchDto) => {
     setError(null);
-    queryClient.setQueryData(getGetFeatureSwitchQueryKey(SMART_BASKET), updated);
-    void queryClient.invalidateQueries({ queryKey: getGetFeatureSwitchQueryKey(SMART_BASKET) });
+    queryClient.setQueryData(getGetFeatureSwitchQueryKey(featureKey), updated);
+    void queryClient.invalidateQueries({ queryKey: getGetFeatureSwitchQueryKey(featureKey) });
     void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
     invalidatePlans(queryClient);
     toast.show({ message: t('admin.features.saved'), tone: 'success', 'data-cy': 'admin-features-saved-toast' });
@@ -89,12 +111,12 @@ function SmartBasketCard({ data }: { data: FeatureSwitchDto }) {
   };
 
   const toggle = () => {
-    setGlobal.mutate({ key: SMART_BASKET, data: { enabled: !data.enabled } }, { onSuccess: saved, onError: failed });
+    setGlobal.mutate({ key: featureKey, data: { enabled: !data.enabled } }, { onSuccess: saved, onError: failed });
   };
 
   const changeMode = (organizationId: string, mode: OrganizationFeatureMode, after?: () => void) => {
     setOrg.mutate(
-      { key: SMART_BASKET, organizationId, data: { mode } },
+      { key: featureKey, organizationId, data: { mode } },
       {
         onSuccess: (updated) => {
           saved(updated);
@@ -120,24 +142,24 @@ function SmartBasketCard({ data }: { data: FeatureSwitchDto }) {
   ];
 
   return (
-    <section className={styles.card} aria-labelledby="admin-features-smart-basket-title" data-cy="admin-features-smart-basket">
+    <section className={styles.card} aria-labelledby={`admin-features-${featureKey}-title`} data-cy={`admin-features-${featureKey}`}>
       <div>
-        <h2 id="admin-features-smart-basket-title" className={styles.cardTitle}>
-          {t('admin.features.smartBasket.title')}
+        <h2 id={`admin-features-${featureKey}-title`} className={styles.cardTitle}>
+          {t(titleKey)}
         </h2>
-        <p className={adminStyles.lead}>{t('admin.features.smartBasket.description')}</p>
+        <p className={adminStyles.lead}>{t(descriptionKey)}</p>
       </div>
 
       <div className={styles.section}>
         <div className={styles.globalRow}>
-          <span id="admin-features-global-label" className={styles.switchLabel}>
+          <span id={`admin-features-${featureKey}-global-label`} className={styles.switchLabel}>
             {t('admin.features.global')}
           </span>
           <button
             type="button"
             role="switch"
             aria-checked={data.enabled}
-            aria-labelledby="admin-features-global-label"
+            aria-labelledby={`admin-features-${featureKey}-global-label`}
             className={styles.switch}
             disabled={setGlobal.isPending}
             onClick={toggle}

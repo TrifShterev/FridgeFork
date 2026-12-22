@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Billing;
 using FridgeFork.Application.Abstractions.Storage;
 using FridgeFork.Application.Admin.Ai;
+using FridgeFork.Application.Admin.Nutrition;
 using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Comments;
@@ -78,6 +79,7 @@ internal sealed partial class ApiExceptionHandler(
             PlannerHorizonExceededException horizon => PlannerHorizon(horizon, extensions),
             ScanUnavailableException scanUnavailable => ScanUnavailable(scanUnavailable.RetryAfter, extensions),
             AiAdminUnavailableException aiUnavailable => AiUnavailable(aiUnavailable, extensions),
+            NutritionReviewUnavailableException => NutritionReviewUnavailable(extensions),
             FridgeVisionUnavailableException => ScanUnavailable(TimeSpan.FromSeconds(ScanRetryAfterSeconds), extensions),
             UnsupportedLanguageException unsupported => Unsupported(unsupported, extensions),
             TranslationFailedException => (StatusCodes.Status503ServiceUnavailable, ProblemTypes.TranslationFailed,
@@ -231,6 +233,13 @@ internal sealed partial class ApiExceptionHandler(
     private static (int, string, string, string?) AiUnavailable(AiAdminUnavailableException unavailable, Dictionary<string, object?> extensions)
     {
         extensions["code"] = unavailable.Code;
+        return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.ServiceUnavailable, ProblemMessages.TitleServiceUnavailable, null);
+    }
+
+    /// <summary>A port of the nutrition review is not registered yet: 503 <c>nutrition-review-unavailable</c>.</summary>
+    private static (int, string, string, string?) NutritionReviewUnavailable(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = NutritionReviewUnavailableException.ProblemCode;
         return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.ServiceUnavailable, ProblemMessages.TitleServiceUnavailable, null);
     }
 

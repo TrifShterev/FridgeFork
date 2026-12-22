@@ -15902,13 +15902,2031 @@
         ]
       }
     },
+    "/api/v1/admin/nutrition/products": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Nutrition review queue (Admin)",
+        "description": "Catalogue products for the nutrition review, most recipe lines first (`usageCount`). `status`: `all` (default), `unmatched` (no profile or unmatched), `suggested`, `confirmed`, `noMatch` (reviewed or an unreviewed AI \"none\"), `pending` (not done) or `done` (confirmed, reviewed no-match or negligible). `method`: `any` (default), `none`, `exact`, `synonym`, `fuzzy`, `ai`, `admin`. `confidence`: `any` (default), `high`, `low` (the AI pick's). `source`: the mapped food's source code (see `GET /admin/nutrition/sources`). `hasDensity`, `needsUnitWeight`: true/false. `q` (max 100 chars plain text) searches the name in any language and the external id. Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names, `usageCount`, the profile (status, method, score, AI confidence and reason, negligible, density), `rowVersion`, the mapped food with its key values per 100 g, the unit-weight counts by status, `needsUnitWeight` and `isDone`.",
+        "operationId": "ListNutritionReview",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/NutritionReviewStatusFilter"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/NutritionMethodFilter"
+            }
+          },
+          {
+            "name": "confidence",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/NutritionConfidenceFilter"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasDensity",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "needsUnitWeight",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionReviewPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One product for the nutrition review (Admin)",
+        "description": "The product's review row, its reviewed typical pack, the mapped food in full (values per 100 g, portions with their densities), every unit weight, up to 8 deterministic candidate foods (the ranking `match-nutrition` uses; `isCurrent` marks the mapped one), every unit the product is used with (line counts, and how one unit converts to grams with the stored data: path, quality or failure) and up to 10 example recipes chosen to cover the most frequent units, with the product's lines. Titles in `lang` (`bg`, `en`, `fi`; default the request language). 404 unknown product.",
+        "operationId": "GetNutritionProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/foods": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Search the reference foods (Admin)",
+        "description": "Reference foods whose source name contains `q` (required, 2–100 chars plain text), across sources: exact names first, then prefixes, then the rest. `source`: only one source code; `lang`: only names in `bg`, `en` or `fi`; `includeUnusable` (default false) also lists retired, energy-flagged and energy-less foods (they cannot be confirmed). Paged: `page`, `pageSize` 1–50 (default 20). Each hit has the food (source, names, state, flags, values per 100 g) and the name that matched.",
+        "operationId": "SearchNutritionFoods",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          },
+          {
+            "name": "includeUnusable",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionFoodSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/sources": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Reference data sources (Admin)",
+        "description": "Every nutrition source with its code (the `source` filter), name, licence, credit, release and food count.",
+        "operationId": "ListNutritionSources",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionSourcesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/stats": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Nutrition review progress and the N2 gate (Admin)",
+        "description": "Over the `top` most-used products (1–5,000, default 1,000): how many are confirmed, reviewed no-match, negligible and done, still suggested, an unreviewed AI no-match or unmatched; their share of all lines; and how many of their required lines convert to grams with the stored data (a negligible product's lines always count), with the failures by reason. `gate`: at least 1,000 done and at least 95 % convertible.",
+        "operationId": "GetNutritionReviewStats",
+        "parameters": [
+          {
+            "name": "top",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionReviewStatsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/preview": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Preview a nutrition change on recipes (Admin, read-only)",
+        "description": "Runs the nutrition calculator on up to 5 recipes that use the product (covering its most frequent units), with the stored data (`before`) and with the change applied to this product (`after`): status, plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional `isNegligible`, `densityGPerMl` (0.05–3), `defaultAmountGrams` (0.1–1,000 g per line without an amount) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). A line that used the default amount shows path `defaultAmount` and quality `assumed`. Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.",
+        "operationId": "PreviewNutritionChange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewNutritionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Confirm a product's current nutrition match (Admin)",
+        "description": "A suggested food becomes `confirmed` (method kept; the food must be usable, else 409 `nutrition-food-unusable`). A `noMatch` (also an AI \"none\") becomes a reviewed no-match (method `admin`). Unmatched: 409 `nutrition-nothing-to-confirm`. Stamps the reviewer. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "ConfirmNutritionMatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NutritionReviewActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/food": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Map a product to another reference food (Admin)",
+        "description": "Stores `foodId` as the product's `confirmed` match with method `admin` (no score, no AI note). The food must exist (400 `foodId`) and be usable (409 `nutrition-food-unusable`). When the food changes, what was derived from the old one goes: a `portion` density and the `suggested` `portion` unit weights. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "ChangeNutritionFood",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeNutritionFoodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/no-match": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Mark that no reference food matches a product (Admin)",
+        "description": "Stores `noMatch` with method `admin` and no food (its recipe lines are excluded from nutrition). Stamps the reviewer. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "MarkNutritionNoMatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NutritionReviewActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/negligible": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Mark or unmark a product as negligible (Admin)",
+        "description": "`isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count as 0 and cost nothing (salt, pepper, dried spices, water...); a default amount per line, when set, is used first. The match is untouched. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "SetNutritionNegligible",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNutritionNegligibleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/density": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set, confirm or remove a product's density (Admin)",
+        "description": "`densityGPerMl` 0.05–3 (at most 4 decimals) is stored with source `admin` (send the current value to confirm it); null removes the density, so volume lines use the food's own volume portions. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "SetNutritionDensity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNutritionDensityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/default-amount": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set, confirm or remove a product's default amount per line without an amount (Admin)",
+        "description": "`defaultAmountGrams` 0.1–1,000 (at most 2 decimals): the grams assumed for one recipe line of the product that has no amount (\"to taste\", unspecified), for the whole recipe at its base servings, not per serving (for example 25 for sunflower oil, 15 for butter). Such lines are then calculated with quality `assumed` (path `defaultAmount`; the recipe is at most `medium`) instead of being left out; the default applies before the negligible rule, and a line with an amount never uses it. Send the current value to confirm it; null removes it. The match is untouched; a product without a profile gets one. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "SetNutritionDefaultAmount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNutritionDefaultAmountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/unit-weights/{unit}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Add, edit or confirm a product's unit weight (Admin)",
+        "description": "`unit`: a countable, volume or pinch unit (not g, kg, `toTaste` or `unspecified`: 400). `gramsPerUnit` 0.01–20,000 (at most 3 decimals) is stored with source `admin`, status `confirmed`; null confirms the stored weight as it is (404 when the unit has none). Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "SaveNutritionUnitWeight",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Unit"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveNutritionUnitWeightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Delete a product's unit weight (Admin)",
+        "description": "Deletes the weight of `unit` (404 when there is none). `rowVersion` goes in the query string. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "DeleteNutritionUnitWeight",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unit",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Unit"
+            }
+          },
+          {
+            "name": "rowVersion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/{id}/reset": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Reset a product's nutrition match to unmatched (Admin)",
+        "description": "Clears the food, method, score, AI note and review stamp (so `match-nutrition` may suggest again); negligible, density and unit weights are kept. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.",
+        "operationId": "ResetNutritionMatch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NutritionReviewActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionProductStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/confirm": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Confirm a selection of suggested nutrition matches (Admin)",
+        "description": "`items` (required, 1–100, each `productId` at most once, with its `rowVersion` as shown in the queue). Per product, in request order and in its own commit with its own audit row (`bulk: true`): a suggested, usable food becomes `confirmed`; an unreviewed no-match becomes a reviewed one. Anything else is skipped with a `reason`: `notSuggested`, `alreadyReviewed`, `foodUnusable` or `conflict` (stale `rowVersion`). Unknown ids go to `notFound`. Neither is an error. Returns the confirmed products with their new `rowVersion`, and how many recipes were marked for recalculation.",
+        "operationId": "ConfirmNutritionMatchesBulk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmNutritionBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmNutritionBulkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/products/confirm-all": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Confirm every suggested nutrition match matching the queue filters, across all pages (Admin)",
+        "description": "`scope` (required): `suggested` (suggested foods only) or `all` (also unreviewed no-matches, an AI \"none\"). The queue filters of `GET /admin/nutrition/products` (`status`, `method`, `confidence`, `source`, `hasDensity`, `needsUnitWeight`, `q`; same rules) narrow it; the scope is intersected with `status` (e.g. `confirmed` + `suggested` selects nothing). The server reads the selection and the current versions itself, most-used first, and confirms up to `limit` products (1–500, default 200) exactly like the bulk confirmation: each in its own commit with its own audit row (`bulk: true`, `scope`). Returns `matched` (confirmable before the call), `lowConfidence` (of those, low-confidence AI picks), `unusableFood` (suggested foods that cannot be confirmed: never selected), `confirmed`, `skipped` by reason, `notFound`, `recipesMarkedStale` and `remaining`: call again while `remaining` > 0 and the last call confirmed something. `dryRun: true` only counts (nothing written or audited; `remaining` = `matched`).",
+        "operationId": "ConfirmNutritionMatchesAll",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmNutritionAllRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmNutritionAllResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/recipes/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "A recipe's stored nutrition, hidden values included (Admin)",
+        "description": "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them \"assumed amount\"), worked out from the current inputs. Not behind the feature switch. 404 unknown recipe.",
+        "operationId": "GetAdminRecipeNutrition",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeNutritionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/nutrition/recipes/{id}/hidden": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Hide or show a recipe's nutrition for the public (Admin)",
+        "description": "`hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay hidden until a recalculation clears it). Recalculations never change the flag. Audited (`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.",
+        "operationId": "SetRecipeNutritionHidden",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRecipeNutritionHiddenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecipeNutritionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/features/{key}": {
       "get": {
         "tags": [
           "Admin"
         ],
         "summary": "A feature's global switch and company overrides (Admin)",
-        "description": "`key`: `smart-basket` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.",
+        "description": "`key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.",
         "operationId": "GetFeatureSwitch",
         "parameters": [
           {
@@ -19322,6 +21340,61 @@
         },
         "description": "An ingredient line."
       },
+      "AdminNutritionAssumedLineDto": {
+        "required": [
+          "position",
+          "productId",
+          "name",
+          "grams",
+          "quality",
+          "outcome",
+          "energyKcal",
+          "path"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "Line position.",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product's name in the requested language."
+          },
+          "grams": {
+            "type": "number",
+            "description": "The assumed grams for the whole line at base servings (1 decimal).",
+            "format": "double"
+          },
+          "quality": {
+            "description": "Always `assumed`: show \"assumed amount\".",
+            "$ref": "#/components/schemas/ConversionQuality"
+          },
+          "outcome": {
+            "description": "`calculated`; `negligible` or `excluded` when the product's mapping cannot be used (the grams then do not count).",
+            "$ref": "#/components/schemas/NutritionLineOutcome"
+          },
+          "energyKcal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The line's energy when calculated (1 decimal), or null.",
+            "format": "double"
+          },
+          "path": {
+            "description": "Where the amount came from: `defaultAmount` (the product's default amount per line), `fryingOilPerServing`\n(frying fat, 25 ml a serving) or `portionPerServing` (a whole product, the product's portion grams per serving).",
+            "$ref": "#/components/schemas/ConversionPath"
+          }
+        },
+        "description": "A recipe line the calculator counts with an assumed amount: its product's default amount per line (a line without an\namount), frying fat per serving, or a whole product's portion per serving; `path` tells which."
+      },
       "AdminPaymentDto": {
         "required": [
           "payment",
@@ -19423,6 +21496,132 @@
         },
         "description": "A page of the admin recipe list."
       },
+      "AdminRecipeNutritionResponse": {
+        "required": [
+          "recipeId",
+          "slug",
+          "isDeleted",
+          "isCalculated",
+          "status",
+          "isShownToPublic",
+          "needsReview",
+          "hiddenByAdmin",
+          "hiddenAt",
+          "hiddenBy",
+          "isStale",
+          "staleSince",
+          "currentVersion",
+          "linesTotal",
+          "linesCalculated",
+          "nutrition",
+          "assumedLines"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The recipe slug (link to the recipe page)."
+          },
+          "isDeleted": {
+            "type": "boolean",
+            "description": "The recipe is soft-deleted."
+          },
+          "isCalculated": {
+            "type": "boolean",
+            "description": "False when the recipe has no stored result yet (the worker will calculate it); every field below is then null or false."
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The stored status (`unavailable` included), or null when not calculated.",
+                "$ref": "#/components/schemas/NutritionStatus"
+              }
+            ]
+          },
+          "isShownToPublic": {
+            "type": "boolean",
+            "description": "True when the public would see values while the `nutrition` feature is on: status High, Medium or Low, with an\nenergy value, not NeedsReview and not HiddenByAdmin. Cards also need High or Medium."
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "A plausibility rule fired on the last calculation: hidden from the public until the inputs are fixed."
+          },
+          "hiddenByAdmin": {
+            "type": "boolean",
+            "description": "An Admin hid the values."
+          },
+          "hiddenAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When they were hidden (UTC), or null.",
+            "format": "date-time"
+          },
+          "hiddenBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Who hid them (user id), or null.",
+            "format": "uuid"
+          },
+          "isStale": {
+            "type": "boolean",
+            "description": "Inputs changed since the last calculation; the worker recalculates it shortly."
+          },
+          "staleSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it was marked stale (UTC), or null.",
+            "format": "date-time"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "description": "The calculation rules version now (a lower `nutrition.calcVersion` is recalculated).",
+            "format": "int32"
+          },
+          "linesTotal": {
+            "type": "integer",
+            "description": "Required lines, or 0.",
+            "format": "int32"
+          },
+          "linesCalculated": {
+            "type": "integer",
+            "description": "Required lines calculated or negligible, or 0.",
+            "format": "int32"
+          },
+          "nutrition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The values at the recipe's base servings (same shape as the recipe page; null values when Unavailable; no JSON-LD), or\nnull when not calculated.",
+                "$ref": "#/components/schemas/RecipeNutritionDto"
+              }
+            ]
+          },
+          "assumedLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminNutritionAssumedLineDto"
+            },
+            "description": "Required lines without an amount (\"to taste\") that use their product's default amount per line: label them \"assumed\namount\". Worked out from the current inputs (while `isStale` is true they may not match the\nstored values yet); empty when there are none or the inputs cannot be read."
+          }
+        },
+        "description": "A recipe's stored nutrition as an Admin sees it."
+      },
       "AdminRecipeResponse": {
         "required": [
           "id",
@@ -19443,6 +21642,7 @@
           "prepMinutes",
           "cookMinutes",
           "baseServings",
+          "finalWeightGrams",
           "hasImage",
           "imageUrl",
           "imageCredit",
@@ -19578,6 +21778,14 @@
           "baseServings": {
             "type": "integer",
             "description": "Servings the amounts are for.",
+            "format": "int32"
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Measured weight of the finished dish after cooking, in grams, or null. Prefill the editor's \"Final weight after\ncooking (g)\" field with it and send it back with `PUT` (null clears it).",
             "format": "int32"
           },
           "hasImage": {
@@ -19982,6 +22190,14 @@
               "$ref": "#/components/schemas/AdminStepRequest"
             },
             "description": "1..100 steps, in order. Each has a text for exactly the languages in Translations."
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Measured weight of the finished dish after cooking, in grams (1..20,000), or null when unknown. Enables the per-100 g\nnutrition values. Update: null clears a stored weight (send the recipe's `finalWeightGrams` to keep it).",
+            "format": "int32"
           }
         },
         "description": "A whole recipe as the admin writes it (`POST /api/v1/admin/recipes` and `PUT /api/v1/admin/recipes/{id}`).\nPlain text only. Ingredient lines and steps are given in order and replace the stored ones as a whole."
@@ -22820,7 +25036,8 @@
           "canManageOrganizations",
           "canUseSmartBasket",
           "smartBasketEnabled",
-          "canManageAi"
+          "canManageAi",
+          "canReviewNutrition"
         ],
         "type": "object",
         "properties": {
@@ -23004,9 +25221,18 @@
             "type": "boolean",
             "description": "SuperAdmin → AI Management (`/admin/ai`): AI models, feature routes, global AI settings, model tests and usage. SuperAdmin\nonly (signed in with TOTP); show the nav link only when true."
           },
+          "canReviewNutrition": {
+            "type": "boolean",
+            "description": "Admin → Nutrition (`/admin/nutrition`): the product-to-food review queue, densities, unit weights, previews and the\nreview progress. Admin and above, the same visibility as the allergen review; shown <b>whatever</b> the public\nnutrition switch says, because the review happens before launch."
+          },
           "hasBusinessPlan": {
             "type": "boolean",
             "description": "The account belongs to an organization with an active Business plan (Business, organization active, not expired): it\nhas the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company\nmembers and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.",
+            "default": false
+          },
+          "canSeeNutrition": {
+            "type": "boolean",
+            "description": "Public nutrition (calories and macros on the recipe page, the card badge, the JSON-LD block) is switched on <b>for this\ncaller</b>: the `nutrition` feature switch (their active company's override, else the global switch an Admin saved,\nelse `Nutrition:Enabled`, off until launch). Every plan alike (guests too, through the null/present\n`nutrition` fields). Independent of CanReviewNutrition. The responses already leave nutrition\nout while it is false; use this flag only to hide nutrition-related UI (e.g. \"How we calculate\").",
             "default": false
           }
         },
@@ -23129,6 +25355,28 @@
           }
         },
         "description": "A self-service downgrade (`PUT /api/v1/me/plan`)."
+      },
+      "ChangeNutritionFoodRequest": {
+        "required": [
+          "rowVersion",
+          "foodId"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `rowVersion` as last read; null when the product had no profile."
+          },
+          "foodId": {
+            "type": "string",
+            "description": "The food (see `GET /admin/nutrition/foods` or the candidates).",
+            "format": "uuid"
+          }
+        },
+        "description": "Map the product to another reference food (stored as Confirmed, method Admin)."
       },
       "ChangeUserRoleRequest": {
         "required": [
@@ -24204,6 +26452,253 @@
         },
         "description": "The confirmation link's values (`POST /api/v1/auth/email/confirm`)."
       },
+      "ConfirmNutritionAllRequest": {
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Required: `suggested` or `all` (suggested + unreviewed no-match).",
+                "$ref": "#/components/schemas/NutritionConfirmAllScope"
+              }
+            ]
+          },
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Queue status filter (default `all`).",
+                "$ref": "#/components/schemas/NutritionReviewStatusFilter"
+              }
+            ]
+          },
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Match method filter (default `any`).",
+                "$ref": "#/components/schemas/NutritionMethodFilter"
+              }
+            ]
+          },
+          "confidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "AI confidence filter (default `any`).",
+                "$ref": "#/components/schemas/NutritionConfidenceFilter"
+              }
+            ]
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The mapped food's source code, or null."
+          },
+          "hasDensity": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Only products with (true) or without (false) a density, or null."
+          },
+          "needsUnitWeight": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Only products that need (true) or don't need (false) a unit weight, or null."
+          },
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name (any language) or external-id search, 1–100 characters of plain text, or null."
+          },
+          "dryRun": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True: only count (nothing written or audited). Default false."
+          },
+          "limit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How many products this call processes, 1–500 (default 200). Repeat while `remaining` &gt; 0.",
+            "format": "int32"
+          }
+        },
+        "description": "Confirm every product that matches the queue filters and the scope, across all pages\n(`POST /api/v1/admin/nutrition/products/confirm-all`). The filters are those of\n`GET /api/v1/admin/nutrition/products`, with the same rules."
+      },
+      "ConfirmNutritionAllResponse": {
+        "required": [
+          "scope",
+          "dryRun",
+          "matched",
+          "lowConfidence",
+          "unusableFood",
+          "confirmed",
+          "skipped",
+          "notFound",
+          "recipesMarkedStale",
+          "remaining"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "description": "The applied scope.",
+            "$ref": "#/components/schemas/NutritionConfirmAllScope"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "True when nothing was written."
+          },
+          "matched": {
+            "type": "integer",
+            "description": "Products that matched the filters and the scope and could be confirmed, before this call (a suggestion with a usable\nfood, or an unreviewed no-match with scope `all`).",
+            "format": "int32"
+          },
+          "lowConfidence": {
+            "type": "integer",
+            "description": "Of Matched: AI picks marked low confidence (review them with care).",
+            "format": "int32"
+          },
+          "unusableFood": {
+            "type": "integer",
+            "description": "Products that matched the filters and the scope but whose suggested food is retired, energy-flagged or energy-less:\nnever confirmed in bulk (choose another food), not in Matched nor Remaining.",
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "integer",
+            "description": "Products confirmed by this call (0 on a dry run).",
+            "format": "int32"
+          },
+          "skipped": {
+            "description": "Products this call tried but did not confirm, by reason.",
+            "$ref": "#/components/schemas/NutritionBulkSkipCountsDto"
+          },
+          "notFound": {
+            "type": "integer",
+            "description": "Products deleted between selection and confirmation.",
+            "format": "int32"
+          },
+          "recipesMarkedStale": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Recipes marked for recalculation, or null when marking failed.",
+            "format": "int32"
+          },
+          "remaining": {
+            "type": "integer",
+            "description": "Confirmable products still matching after this call (equals Matched on a dry run). Call again while\nit is above 0 and the last call confirmed something.",
+            "format": "int32"
+          }
+        },
+        "description": "The outcome of one \"confirm all\" call."
+      },
+      "ConfirmNutritionBulkItem": {
+        "required": [
+          "productId",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its `rowVersion` as shown in the queue (null when it had no profile)."
+          }
+        },
+        "description": "One product of a bulk confirmation."
+      },
+      "ConfirmNutritionBulkRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ConfirmNutritionBulkItem"
+            },
+            "description": "1..100 products, each at most once."
+          }
+        },
+        "description": "Confirm a selection of machine-suggested matches at once (`POST /api/v1/admin/nutrition/products/confirm`)."
+      },
+      "ConfirmNutritionBulkResponse": {
+        "required": [
+          "confirmed",
+          "notFound",
+          "skipped",
+          "recipesMarkedStale"
+        ],
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionBulkConfirmedDto"
+            },
+            "description": "The confirmed products, in request order."
+          },
+          "notFound": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Unknown product ids (skipped, not an error), in request order."
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionBulkSkippedDto"
+            },
+            "description": "Products that were not confirmed, with the reason, in request order."
+          },
+          "recipesMarkedStale": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Recipes marked for recalculation, or null when marking failed.",
+            "format": "int32"
+          }
+        },
+        "description": "The outcome of a bulk confirmation."
+      },
       "ConfirmProductAllergensBulkItem": {
         "required": [
           "productId",
@@ -24456,6 +26951,41 @@
         ],
         "type": "string",
         "description": "Where a recipe's content comes from. Finer than Origin: it tells the gotvach.bg import apart from the\nKaggle import and from admin-written recipes, because gotvach.bg recipes must never be indexed by search engines.\nStored by name. ContentSource.Gotvach is deliberately the zero value: a recipe whose source was never set fails\nclosed (not indexable) instead of open."
+      },
+      "ConversionFailure": {
+        "enum": [
+          "noAmount",
+          "noDensity",
+          "noUnitWeight"
+        ],
+        "type": "string"
+      },
+      "ConversionPath": {
+        "enum": [
+          "mass",
+          "unitWeight",
+          "spoonPortion",
+          "profileDensity",
+          "portionDensity",
+          "piecePortion",
+          "typicalPack",
+          "fixedPinch",
+          "defaultAmount",
+          "fryingOilPerServing",
+          "portionPerServing"
+        ],
+        "type": "string"
+      },
+      "ConversionQuality": {
+        "enum": [
+          "exact",
+          "source",
+          "admin",
+          "suggested",
+          "default",
+          "assumed"
+        ],
+        "type": "string"
       },
       "CookbookDto": {
         "required": [
@@ -25091,6 +27621,14 @@
           }
         },
         "description": "Delete my account (`DELETE /api/v1/me`)."
+      },
+      "DensitySource": {
+        "enum": [
+          "portion",
+          "default",
+          "admin"
+        ],
+        "type": "string"
       },
       "DetectionCategory": {
         "enum": [
@@ -27281,6 +29819,110 @@
         },
         "description": "A switchable feature: its global switch and the company overrides (Admin → Feature switches)."
       },
+      "FoodCandidateTier": {
+        "enum": [
+          "head",
+          "allTokens",
+          "synonym",
+          "exact"
+        ],
+        "type": "string",
+        "description": "How a deterministic candidate matched the product's names."
+      },
+      "FoodNamesDto": {
+        "required": [
+          "bg",
+          "en",
+          "fi"
+        ],
+        "type": "object",
+        "properties": {
+          "bg": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "A reference food's primary name per language (source names; Swedish Fineli names are not imported)."
+      },
+      "FoodPortionDto": {
+        "required": [
+          "description",
+          "unit",
+          "amount",
+          "gramWeight",
+          "millilitreVolume",
+          "densityGPerMl"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "The source's code or text (`DL`, `RKL`, `TL`, `KPL_M`, \"1 cup\"...)."
+          },
+          "unit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The unit when recognisable, or null.",
+                "$ref": "#/components/schemas/Unit"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number",
+            "description": "How many of the unit the weight is for.",
+            "format": "double"
+          },
+          "gramWeight": {
+            "type": "number",
+            "description": "Grams for Amount of the unit.",
+            "format": "double"
+          },
+          "millilitreVolume": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The measure's volume in ml when it is a volume, or null.",
+            "format": "double"
+          },
+          "densityGPerMl": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams ÷ millilitres when it is a volume, or null.",
+            "format": "double"
+          }
+        },
+        "description": "A household measure of a reference food."
+      },
+      "FoodState": {
+        "enum": [
+          "unknown",
+          "raw",
+          "cooked",
+          "prepared"
+        ],
+        "type": "string",
+        "description": "How a reference food was prepared. Products map to FoodState.Raw foods by default."
+      },
       "ForgotPasswordRequest": {
         "required": [
           "email"
@@ -28784,6 +31426,7 @@
           "title",
           "description",
           "baseServings",
+          "finalWeightGrams",
           "minutes",
           "prepMinutes",
           "cookMinutes",
@@ -28853,6 +31496,14 @@
           "baseServings": {
             "type": "integer",
             "description": "Servings the amounts are for.",
+            "format": "int32"
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Measured weight of the finished dish after cooking, in grams, or null. Prefill the form's \"Final weight after cooking\n(g)\" field with it and send it back with `PUT` (null clears it).",
             "format": "int32"
           },
           "minutes": {
@@ -29203,6 +31854,1702 @@
           }
         },
         "description": "A cookbook to create inline while adding a recipe (`POST /api/v1/me/cookbooks/recipe-entries`)."
+      },
+      "NutritionAiConfidence": {
+        "enum": [
+          "high",
+          "low"
+        ],
+        "type": "string"
+      },
+      "NutritionBulkConfirmedDto": {
+        "required": [
+          "productId",
+          "rowVersion",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rowVersion": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NutritionMatchStatus"
+          }
+        },
+        "description": "A confirmed product of a bulk confirmation, with its new version."
+      },
+      "NutritionBulkSkipCountsDto": {
+        "required": [
+          "notSuggested",
+          "alreadyReviewed",
+          "foodUnusable",
+          "conflict"
+        ],
+        "type": "object",
+        "properties": {
+          "notSuggested": {
+            "type": "integer",
+            "description": "The product no longer had a suggestion (changed since it was selected).",
+            "format": "int32"
+          },
+          "alreadyReviewed": {
+            "type": "integer",
+            "description": "Reviewed in the meantime (confirmed, or a reviewed no-match).",
+            "format": "int32"
+          },
+          "foodUnusable": {
+            "type": "integer",
+            "description": "The suggested food became retired, energy-flagged or energy-less in the meantime.",
+            "format": "int32"
+          },
+          "conflict": {
+            "type": "integer",
+            "description": "The product changed between selection and confirmation; a later call retries it.",
+            "format": "int32"
+          }
+        },
+        "description": "Products of a \"confirm all\" call that were not confirmed, counted by reason."
+      },
+      "NutritionBulkSkippedDto": {
+        "required": [
+          "productId",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/NutritionBulkSkipReason"
+          }
+        },
+        "description": "A skipped product of a bulk confirmation."
+      },
+      "NutritionBulkSkipReason": {
+        "enum": [
+          "notSuggested",
+          "alreadyReviewed",
+          "foodUnusable",
+          "conflict"
+        ],
+        "type": "string",
+        "description": "Why a product of a bulk confirmation was skipped."
+      },
+      "NutritionCandidateDto": {
+        "required": [
+          "food",
+          "score",
+          "tier",
+          "isCurrent"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "description": "The food.",
+            "$ref": "#/components/schemas/NutritionFoodSummaryDto"
+          },
+          "score": {
+            "type": "integer",
+            "description": "The base score 0–100.",
+            "format": "int32"
+          },
+          "tier": {
+            "description": "How it matched: `exact`, `synonym`, `allTokens` or `head`.",
+            "$ref": "#/components/schemas/FoodCandidateTier"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "It is the product's current food."
+          }
+        },
+        "description": "A deterministic candidate food for the product (the ranking `match-nutrition` used)."
+      },
+      "NutritionConfidenceFilter": {
+        "enum": [
+          "any",
+          "high",
+          "low"
+        ],
+        "type": "string",
+        "description": "Which AI confidence to list."
+      },
+      "NutritionConfirmAllScope": {
+        "enum": [
+          "suggested",
+          "all"
+        ],
+        "type": "string",
+        "description": "Which products a \"confirm all\" acts on (always intersected with the queue filters)."
+      },
+      "NutritionConversionDto": {
+        "required": [
+          "converts",
+          "gramsPerUnit",
+          "path",
+          "quality",
+          "failure",
+          "costsNothing"
+        ],
+        "type": "object",
+        "properties": {
+          "converts": {
+            "type": "boolean",
+            "description": "The unit converts (or the line costs nothing because the product is negligible)."
+          },
+          "gramsPerUnit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams for one unit when it converts, or null. For lines without an amount: the grams of one whole line (the product's\ndefault amount per line). For `portionPerServing` (a product bought whole, in pieces or without an amount): the\ngrams of one serving.",
+            "format": "double"
+          },
+          "path": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The rule used (`mass`, `unitWeight`, `spoonPortion`, `profileDensity`, ..., `defaultAmount`, `portionPerServing`), or null. `fryingOilPerServing` never appears here (it needs a recipe line's note and servings).",
+                "$ref": "#/components/schemas/ConversionPath"
+              }
+            ]
+          },
+          "quality": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How trustworthy the conversion is (`exact`, `source`, `admin` allow status High; `suggested`,\n`default` and `assumed` = \"assumed amount\" from the default amount per line don't), or null.",
+                "$ref": "#/components/schemas/ConversionQuality"
+              }
+            ]
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why it does not convert (`noAmount`, `noDensity`, `noUnitWeight`), or null.",
+                "$ref": "#/components/schemas/ConversionFailure"
+              }
+            ]
+          },
+          "costsNothing": {
+            "type": "boolean",
+            "description": "The product is negligible: a line that does not convert counts as 0 and costs nothing."
+          }
+        },
+        "description": "How one unit of the product converts to grams with the data stored now."
+      },
+      "NutritionDisplayValuesDto": {
+        "required": [
+          "energyKcal",
+          "proteinG",
+          "carbohydrateG",
+          "fatG",
+          "fibreG",
+          "sugarsG"
+        ],
+        "type": "object",
+        "properties": {
+          "energyKcal": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Energy, kcal (nearest 10; nearest 5 below 100).",
+            "format": "int32"
+          },
+          "proteinG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Protein.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "carbohydrateG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Available carbohydrate (EU definition, fibre excluded).",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "fatG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fat.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "fibreG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Fibre.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          },
+          "sugarsG": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Total sugars.",
+                "$ref": "#/components/schemas/NutritionGramsDto"
+              }
+            ]
+          }
+        },
+        "description": "Six values rounded for display; each is null when not known (\"—\")."
+      },
+      "NutritionExcludedLineDto": {
+        "required": [
+          "position",
+          "productId",
+          "name",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "The line's position in the recipe (from 1).",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The product name in the response language (plain text)."
+          },
+          "reason": {
+            "description": "Why: `noAmount` (\"to taste\", \"for frying\"), `notMapped`, `noMatch`, `foodRetired`,\n`foodEnergyFlagged`, `dishNotConfirmed`, `foodWithoutEnergy`, `noDensity`, `noUnitWeight`, or\n`optional` (optional lines).",
+            "$ref": "#/components/schemas/NutritionExclusionReason"
+          }
+        },
+        "description": "An ingredient line left out of the totals."
+      },
+      "NutritionExclusionReason": {
+        "enum": [
+          "optional",
+          "noAmount",
+          "notMapped",
+          "noMatch",
+          "foodRetired",
+          "foodEnergyFlagged",
+          "dishNotConfirmed",
+          "foodWithoutEnergy",
+          "noDensity",
+          "noUnitWeight"
+        ],
+        "type": "string",
+        "description": "Why a line is not in the totals. Serialised by name (camelCase) in `ExcludedJson`."
+      },
+      "NutritionFoodDetailDto": {
+        "required": [
+          "food",
+          "sourceName",
+          "sourceEnergyKcal",
+          "alcoholG",
+          "citation",
+          "portions"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "description": "The short form.",
+            "$ref": "#/components/schemas/NutritionFoodSummaryDto"
+          },
+          "sourceName": {
+            "type": "string",
+            "description": "The source's name."
+          },
+          "sourceEnergyKcal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The source's own energy (for QA), or null.",
+            "format": "double"
+          },
+          "alcoholG": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Alcohol per 100 g, or null.",
+            "format": "double"
+          },
+          "citation": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The citation of an admin-made food, or null."
+          },
+          "portions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodPortionDto"
+            },
+            "description": "Its household measures."
+          }
+        },
+        "description": "A reference food in full."
+      },
+      "NutritionFoodHitDto": {
+        "required": [
+          "food",
+          "matchedName",
+          "matchedLang"
+        ],
+        "type": "object",
+        "properties": {
+          "food": {
+            "description": "The food.",
+            "$ref": "#/components/schemas/NutritionFoodSummaryDto"
+          },
+          "matchedName": {
+            "type": "string",
+            "description": "The name that matched."
+          },
+          "matchedLang": {
+            "description": "That name's language.",
+            "$ref": "#/components/schemas/Language"
+          }
+        },
+        "description": "A food that matched the search."
+      },
+      "NutritionFoodSearchResponse": {
+        "required": [
+          "items",
+          "q",
+          "source",
+          "lang",
+          "includeUnusable",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionFoodHitDto"
+            }
+          },
+          "q": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "includeUnusable": {
+            "type": "boolean"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "A page of reference food search hits (exact names first, then prefixes, then the rest)."
+      },
+      "NutritionFoodSummaryDto": {
+        "required": [
+          "foodId",
+          "source",
+          "sourceFoodId",
+          "state",
+          "isDish",
+          "isEnergyFlagged",
+          "isRetired",
+          "isUsable",
+          "names",
+          "per100G"
+        ],
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": "string",
+            "description": "The food.",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "description": "The source code: `fineli`, `ncpha`, `usda-foundation`, `usda-sr`, `usda-fndds` or `admin`."
+          },
+          "sourceFoodId": {
+            "type": "string",
+            "description": "The food's id in its source (Fineli FOODID, USDA fdc_id, ...)."
+          },
+          "state": {
+            "description": "How the food was prepared (products map to raw foods by default).",
+            "$ref": "#/components/schemas/FoodState"
+          },
+          "isDish": {
+            "type": "boolean",
+            "description": "A prepared dish: the calculator uses it only through a Confirmed mapping."
+          },
+          "isEnergyFlagged": {
+            "type": "boolean",
+            "description": "Computed and source energy differ by more than 10 %: the calculator never uses it."
+          },
+          "isRetired": {
+            "type": "boolean",
+            "description": "Retired: the calculator never uses it."
+          },
+          "isUsable": {
+            "type": "boolean",
+            "description": "Not retired, not energy-flagged and with an energy value: only usable foods can be confirmed."
+          },
+          "names": {
+            "description": "Primary name per language.",
+            "$ref": "#/components/schemas/FoodNamesDto"
+          },
+          "per100G": {
+            "description": "Values per 100 g edible portion, as stored (3 decimals).",
+            "$ref": "#/components/schemas/NutritionValuesDto"
+          }
+        },
+        "description": "A reference food in short: where it comes from, its flags, its names and its values per 100 g."
+      },
+      "NutritionGateDto": {
+        "required": [
+          "requiredDone",
+          "requiredConvertibleShare",
+          "doneMet",
+          "convertibleMet",
+          "met"
+        ],
+        "type": "object",
+        "properties": {
+          "requiredDone": {
+            "type": "integer",
+            "description": "Products that must be done (1,000).",
+            "format": "int32"
+          },
+          "requiredConvertibleShare": {
+            "type": "number",
+            "description": "The share of their required lines that must convert (0.95).",
+            "format": "double"
+          },
+          "doneMet": {
+            "type": "boolean",
+            "description": "At least RequiredDone of the assessed products are done."
+          },
+          "convertibleMet": {
+            "type": "boolean",
+            "description": "The assessed products' convertible share is at least RequiredConvertibleShare."
+          },
+          "met": {
+            "type": "boolean",
+            "description": "Both."
+          }
+        },
+        "description": "The N2 gate (nutrition plan section 13): enough top products done, and their lines convertible."
+      },
+      "NutritionGramsDto": {
+        "required": [
+          "value",
+          "isBelowHalf"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "description": "Grams: whole from 10 g, 0.5 g steps below; 0.5 when IsBelowHalf.",
+            "format": "double"
+          },
+          "isBelowHalf": {
+            "type": "boolean",
+            "description": "True for a trace above 0 and below 0.5 g: show \"&lt; 0.5 g\", not the value."
+          }
+        },
+        "description": "A gram value rounded for display."
+      },
+      "NutritionJsonLdDto": {
+        "required": [
+          "calories",
+          "proteinContent",
+          "carbohydrateContent",
+          "fatContent",
+          "fiberContent",
+          "sugarContent",
+          "servingSize"
+        ],
+        "type": "object",
+        "properties": {
+          "calories": {
+            "type": "string",
+            "description": "Energy per serving, e.g. \"240 calories\"."
+          },
+          "proteinContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"12 g\"."
+          },
+          "carbohydrateContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"30 g\"."
+          },
+          "fatContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"8.5 g\"."
+          },
+          "fiberContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"4 g\"."
+          },
+          "sugarContent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "e.g. \"6 g\"."
+          },
+          "servingSize": {
+            "type": "string",
+            "description": "Always \"1 serving\"."
+          }
+        },
+        "description": "schema.org `NutritionInformation` values as strings (\"240 calories\", \"12 g\"), per serving. A nutrient that is not\nknown, or is below 0.5 g, is null (leave it out)."
+      },
+      "NutritionLineOutcome": {
+        "enum": [
+          "calculated",
+          "negligible",
+          "excluded",
+          "optional"
+        ],
+        "type": "string",
+        "description": "What happened to a line."
+      },
+      "NutritionMatchMethod": {
+        "enum": [
+          "exact",
+          "synonym",
+          "fuzzy",
+          "ai",
+          "admin"
+        ],
+        "type": "string"
+      },
+      "NutritionMatchStatus": {
+        "enum": [
+          "unmatched",
+          "suggested",
+          "confirmed",
+          "noMatch"
+        ],
+        "type": "string",
+        "description": "Review state of a product's match to a reference food."
+      },
+      "NutritionMethodFilter": {
+        "enum": [
+          "any",
+          "none",
+          "exact",
+          "synonym",
+          "fuzzy",
+          "ai",
+          "admin"
+        ],
+        "type": "string",
+        "description": "Which match method to list."
+      },
+      "NutritionPreviewLineDto": {
+        "required": [
+          "position",
+          "quantity",
+          "isOptional",
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/QuantityDto"
+          },
+          "isOptional": {
+            "type": "boolean"
+          },
+          "before": {
+            "$ref": "#/components/schemas/NutritionPreviewLineResultDto"
+          },
+          "after": {
+            "$ref": "#/components/schemas/NutritionPreviewLineResultDto"
+          }
+        },
+        "description": "A line of the reviewed product in a preview recipe, before and after the change."
+      },
+      "NutritionPreviewLineResultDto": {
+        "required": [
+          "outcome",
+          "reason",
+          "grams",
+          "path",
+          "quality",
+          "energyKcal"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "description": "Calculated, negligible, excluded or optional.",
+            "$ref": "#/components/schemas/NutritionLineOutcome"
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Why it is excluded, or null.",
+                "$ref": "#/components/schemas/NutritionExclusionReason"
+              }
+            ]
+          },
+          "grams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The line's grams when it converted, or null.",
+            "format": "double"
+          },
+          "path": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The conversion rule (`defaultAmount` for a line without an amount that used the default amount per line; `fryingOilPerServing` for frying fat counted per serving; `portionPerServing` for a whole product counted per serving), or null.",
+                "$ref": "#/components/schemas/ConversionPath"
+              }
+            ]
+          },
+          "quality": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The conversion quality (`assumed`: an assumed amount, from the default amount per line or a per-serving rule), or null.",
+                "$ref": "#/components/schemas/ConversionQuality"
+              }
+            ]
+          },
+          "energyKcal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The line's energy when calculated (1 decimal), or null.",
+            "format": "double"
+          }
+        },
+        "description": "One side of a product line's preview."
+      },
+      "NutritionPreviewRecipeDto": {
+        "required": [
+          "recipeId",
+          "slug",
+          "title",
+          "baseServings",
+          "before",
+          "after",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its slug."
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title."
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "Its base servings.",
+            "format": "int32"
+          },
+          "before": {
+            "description": "With the data stored now.",
+            "$ref": "#/components/schemas/NutritionPreviewResultDto"
+          },
+          "after": {
+            "description": "With the change applied.",
+            "$ref": "#/components/schemas/NutritionPreviewResultDto"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionPreviewLineDto"
+            },
+            "description": "The reviewed product's lines in it."
+          }
+        },
+        "description": "One recipe of a preview."
+      },
+      "NutritionPreviewResponse": {
+        "required": [
+          "productId",
+          "calcVersion",
+          "recipes"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "calcVersion": {
+            "type": "integer",
+            "description": "The calculator version used.",
+            "format": "int32"
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionPreviewRecipeDto"
+            },
+            "description": "The recipes."
+          }
+        },
+        "description": "The effect of a change on up to 5 recipes that use the product. Nothing was stored."
+      },
+      "NutritionPreviewResultDto": {
+        "required": [
+          "status",
+          "needsReview",
+          "plausibility",
+          "perServing",
+          "linesTotal",
+          "linesCalculated"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "High / medium / low / unavailable.",
+            "$ref": "#/components/schemas/NutritionStatus"
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "A plausibility rule fired: the values would go to the admin queue instead of being shown."
+          },
+          "plausibility": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlausibilityRule"
+            },
+            "description": "The plausibility rules that fired."
+          },
+          "perServing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Per-serving values (1 decimal), or null when unavailable.",
+                "$ref": "#/components/schemas/NutritionValuesDto"
+              }
+            ]
+          },
+          "linesTotal": {
+            "type": "integer",
+            "description": "Required lines.",
+            "format": "int32"
+          },
+          "linesCalculated": {
+            "type": "integer",
+            "description": "Required lines calculated or negligible.",
+            "format": "int32"
+          }
+        },
+        "description": "One side (before or after) of a recipe's preview."
+      },
+      "NutritionProductDetailResponse": {
+        "required": [
+          "product",
+          "reviewedTypicalPack",
+          "food",
+          "unitWeights",
+          "candidates",
+          "units",
+          "recipes"
+        ],
+        "type": "object",
+        "properties": {
+          "product": {
+            "description": "The product's row.",
+            "$ref": "#/components/schemas/NutritionReviewRowDto"
+          },
+          "reviewedTypicalPack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The product's reviewed retail pack (used for packet/can/jar/bottle when it is a mass), or null.",
+                "$ref": "#/components/schemas/QuantityDto"
+              }
+            ]
+          },
+          "food": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The mapped food in full (values and portions), or null.",
+                "$ref": "#/components/schemas/NutritionFoodDetailDto"
+              }
+            ]
+          },
+          "unitWeights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionUnitWeightDto"
+            },
+            "description": "Every unit weight of the product."
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionCandidateDto"
+            },
+            "description": "Up to 8 deterministic candidate foods, best first."
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionUnitUsageDto"
+            },
+            "description": "Every unit the product is used with, most lines first, with its conversion now."
+          },
+          "recipes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionRecipeUseDto"
+            },
+            "description": "Up to 10 example recipes."
+          }
+        },
+        "description": "Everything the reviewer needs for one product."
+      },
+      "NutritionProductStateResponse": {
+        "required": [
+          "product",
+          "unitWeights",
+          "recipesMarkedStale"
+        ],
+        "type": "object",
+        "properties": {
+          "product": {
+            "description": "The product's row afterwards (with its new `rowVersion`).",
+            "$ref": "#/components/schemas/NutritionReviewRowDto"
+          },
+          "unitWeights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionUnitWeightDto"
+            },
+            "description": "Every unit weight of the product afterwards."
+          },
+          "recipesMarkedStale": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "How many recipes' stored nutrition was marked for recalculation, or null when marking failed (the review itself was\nsaved; the recalculation worker catches up on the next full run).",
+            "format": "int32"
+          }
+        },
+        "description": "The answer of every single-product review action: the product afterwards."
+      },
+      "NutritionProfileDto": {
+        "required": [
+          "status",
+          "method",
+          "matchScore",
+          "aiConfidence",
+          "aiReason",
+          "isNegligible",
+          "densityGPerMl",
+          "densitySource",
+          "defaultAmountGrams",
+          "isReviewed",
+          "reviewedAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`unmatched`, `suggested`, `confirmed` or `noMatch`.",
+            "$ref": "#/components/schemas/NutritionMatchStatus"
+          },
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the food was matched (`exact`, `synonym`, `fuzzy`, `ai`, `admin`), or null.",
+                "$ref": "#/components/schemas/NutritionMatchMethod"
+              }
+            ]
+          },
+          "matchScore": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The deterministic score 0–100, or null.",
+            "format": "int32"
+          },
+          "aiConfidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The AI pick's confidence, or null.",
+                "$ref": "#/components/schemas/NutritionAiConfidence"
+              }
+            ]
+          },
+          "aiReason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The AI's short reason (plain text, ≤ 200), or null."
+          },
+          "isNegligible": {
+            "type": "boolean",
+            "description": "Salt, pepper, dried spices...: a line without an amount (and no `defaultAmountGrams`) costs nothing."
+          },
+          "densityGPerMl": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams per millilitre for volume units, or null (the food's own volume portions are used then).",
+            "format": "double"
+          },
+          "densitySource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Where the density came from (`portion`, `default` = water-like 1 g/ml, `admin`), or null.",
+                "$ref": "#/components/schemas/DensitySource"
+              }
+            ]
+          },
+          "defaultAmountGrams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams assumed for one recipe line without an amount (\"to taste\", unspecified), for the whole recipe at its base\nservings, or null. Such lines are then calculated with quality `assumed` (at most status Medium) instead of being\nleft out; a line with an amount never uses it.",
+            "format": "double"
+          },
+          "isReviewed": {
+            "type": "boolean",
+            "description": "An admin decided the match (confirmed, chose a food or marked no match)."
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the match was last decided by an admin (UTC), or null.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Last change of the profile (UTC), or null when there is no stored profile.",
+            "format": "date-time"
+          }
+        },
+        "description": "A product's nutrition profile. A product without a stored profile shows the empty one (`unmatched`)."
+      },
+      "NutritionRecipeLineDto": {
+        "required": [
+          "position",
+          "quantity",
+          "isOptional"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/QuantityDto"
+          },
+          "isOptional": {
+            "type": "boolean"
+          }
+        },
+        "description": "A line of the product in an example recipe."
+      },
+      "NutritionRecipeUseDto": {
+        "required": [
+          "recipeId",
+          "slug",
+          "title",
+          "baseServings",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "The recipe.",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Its slug."
+          },
+          "title": {
+            "type": "string",
+            "description": "Its title in the requested language (or its source language)."
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "Its base servings.",
+            "format": "int32"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionRecipeLineDto"
+            },
+            "description": "The product's lines in it."
+          }
+        },
+        "description": "An example recipe that uses the product (chosen to cover its most frequent units first)."
+      },
+      "NutritionReviewActionRequest": {
+        "required": [
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `rowVersion` of the product's row as last read; null when it had no profile."
+          }
+        },
+        "description": "An action that needs only the profile's version (confirm, no match, reset)."
+      },
+      "NutritionReviewPageResponse": {
+        "required": [
+          "items",
+          "status",
+          "method",
+          "confidence",
+          "source",
+          "hasDensity",
+          "needsUnitWeight",
+          "q",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionReviewRowDto"
+            },
+            "description": "The page."
+          },
+          "status": {
+            "description": "The applied status filter.",
+            "$ref": "#/components/schemas/NutritionReviewStatusFilter"
+          },
+          "method": {
+            "description": "The applied method filter.",
+            "$ref": "#/components/schemas/NutritionMethodFilter"
+          },
+          "confidence": {
+            "description": "The applied confidence filter.",
+            "$ref": "#/components/schemas/NutritionConfidenceFilter"
+          },
+          "source": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The applied source filter, or null."
+          },
+          "hasDensity": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The applied density filter, or null."
+          },
+          "needsUnitWeight": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "The applied unit-weight filter, or null."
+          },
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The applied search (trimmed), or null."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "Page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "Products matching the filters.",
+            "format": "int32"
+          }
+        },
+        "description": "A page of the nutrition review queue (most-used products first)."
+      },
+      "NutritionReviewRowDto": {
+        "required": [
+          "productId",
+          "externalId",
+          "names",
+          "usageCount",
+          "hasProfile",
+          "rowVersion",
+          "profile",
+          "food",
+          "unitWeights",
+          "needsUnitWeight",
+          "isDone"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The product.",
+            "format": "uuid"
+          },
+          "externalId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The import key, or null."
+          },
+          "names": {
+            "description": "The product's names (any translation status).",
+            "$ref": "#/components/schemas/ProductNamesDto"
+          },
+          "usageCount": {
+            "type": "integer",
+            "description": "Ingredient lines (non-deleted recipes) that use the product: the queue's order.",
+            "format": "int32"
+          },
+          "hasProfile": {
+            "type": "boolean",
+            "description": "A profile is stored. False: the product was never matched (the profile shown is the empty one)."
+          },
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The profile's version (base64), or null when HasProfile is false. Send it back unchanged with every\naction: a stale one answers 412 (reload and redo)."
+          },
+          "profile": {
+            "description": "The profile.",
+            "$ref": "#/components/schemas/NutritionProfileDto"
+          },
+          "food": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The mapped food, or null.",
+                "$ref": "#/components/schemas/NutritionFoodSummaryDto"
+              }
+            ]
+          },
+          "unitWeights": {
+            "description": "Unit-weight rows by status.",
+            "$ref": "#/components/schemas/UnitWeightCountsDto"
+          },
+          "needsUnitWeight": {
+            "type": "boolean",
+            "description": "A required line uses a countable unit (piece, clove, can, ...) that has no unit weight yet."
+          },
+          "isDone": {
+            "type": "boolean",
+            "description": "Counts as reviewed for the gate: confirmed, a reviewed no-match, or negligible."
+          }
+        },
+        "description": "A product in the nutrition review (a queue row; also the head of the detail and of every action's answer)."
+      },
+      "NutritionReviewStatsResponse": {
+        "required": [
+          "top",
+          "products",
+          "productsWithLines",
+          "totalLines",
+          "productLines",
+          "lineShare",
+          "confirmed",
+          "noMatch",
+          "negligible",
+          "done",
+          "suggested",
+          "noMatchSuggested",
+          "unmatched",
+          "requiredLines",
+          "convertibleLines",
+          "convertibleShare",
+          "noAmountLines",
+          "noDensityLines",
+          "noUnitWeightLines",
+          "optionalLines",
+          "gate"
+        ],
+        "type": "object",
+        "properties": {
+          "top": {
+            "type": "integer",
+            "description": "The requested number of products.",
+            "format": "int32"
+          },
+          "products": {
+            "type": "integer",
+            "description": "Products assessed (at most Top; fewer when fewer products are used).",
+            "format": "int32"
+          },
+          "productsWithLines": {
+            "type": "integer",
+            "description": "Products used in any recipe (all of them).",
+            "format": "int32"
+          },
+          "totalLines": {
+            "type": "integer",
+            "description": "Ingredient lines over all products.",
+            "format": "int32"
+          },
+          "productLines": {
+            "type": "integer",
+            "description": "Lines of the assessed products (optional included).",
+            "format": "int32"
+          },
+          "lineShare": {
+            "type": "number",
+            "description": "Their share of all lines (0..1, 4 decimals).",
+            "format": "double"
+          },
+          "confirmed": {
+            "type": "integer",
+            "description": "Assessed products with a confirmed food.",
+            "format": "int32"
+          },
+          "noMatch": {
+            "type": "integer",
+            "description": "Assessed products reviewed as having no matching food.",
+            "format": "int32"
+          },
+          "negligible": {
+            "type": "integer",
+            "description": "Assessed products marked negligible.",
+            "format": "int32"
+          },
+          "done": {
+            "type": "integer",
+            "description": "Assessed products that are done (confirmed, reviewed no-match or negligible; each counted once).",
+            "format": "int32"
+          },
+          "suggested": {
+            "type": "integer",
+            "description": "Assessed products with a machine-suggested food (not confirmed).",
+            "format": "int32"
+          },
+          "noMatchSuggested": {
+            "type": "integer",
+            "description": "Assessed products with an unreviewed \"no match\" (an AI pick).",
+            "format": "int32"
+          },
+          "unmatched": {
+            "type": "integer",
+            "description": "Assessed products without a match (no profile, or unmatched).",
+            "format": "int32"
+          },
+          "requiredLines": {
+            "type": "integer",
+            "description": "Non-optional lines of the assessed products.",
+            "format": "int32"
+          },
+          "convertibleLines": {
+            "type": "integer",
+            "description": "Of those, lines that convert to grams with the stored data (lines without an amount through the product's default\namount per line included), or cost nothing (negligible product).",
+            "format": "int32"
+          },
+          "convertibleShare": {
+            "type": "number",
+            "description": "ConvertibleLines ÷ RequiredLines (0..1, 4 decimals; 0 when there are none).",
+            "format": "double"
+          },
+          "noAmountLines": {
+            "type": "integer",
+            "description": "Required lines without an amount on a product that is neither negligible nor has a default amount per line.",
+            "format": "int32"
+          },
+          "noDensityLines": {
+            "type": "integer",
+            "description": "Required volume lines without a density.",
+            "format": "int32"
+          },
+          "noUnitWeightLines": {
+            "type": "integer",
+            "description": "Required countable lines without a unit weight.",
+            "format": "int32"
+          },
+          "optionalLines": {
+            "type": "integer",
+            "description": "Optional lines of the assessed products (never counted).",
+            "format": "int32"
+          },
+          "gate": {
+            "description": "The N2 gate assessed on these products.",
+            "$ref": "#/components/schemas/NutritionGateDto"
+          }
+        },
+        "description": "Review progress over the most-used products."
+      },
+      "NutritionReviewStatusFilter": {
+        "enum": [
+          "all",
+          "unmatched",
+          "suggested",
+          "confirmed",
+          "noMatch",
+          "pending",
+          "done"
+        ],
+        "type": "string",
+        "description": "Which review state to list."
+      },
+      "NutritionSourceDto": {
+        "required": [
+          "code",
+          "name",
+          "licence",
+          "attributionText",
+          "url",
+          "releaseLabel",
+          "foodCount"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable code (the `source` filter value)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "licence": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Licence, or null."
+          },
+          "attributionText": {
+            "type": "string",
+            "description": "The required credit."
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Home page, or null."
+          },
+          "releaseLabel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The imported release, or null."
+          },
+          "foodCount": {
+            "type": "integer",
+            "description": "Foods imported from it.",
+            "format": "int32"
+          }
+        },
+        "description": "A reference data source."
+      },
+      "NutritionSourcesResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionSourceDto"
+            }
+          }
+        },
+        "description": "Every reference data source."
+      },
+      "NutritionStatus": {
+        "enum": [
+          "unavailable",
+          "low",
+          "medium",
+          "high"
+        ],
+        "type": "string"
+      },
+      "NutritionUnitUsageDto": {
+        "required": [
+          "unit",
+          "hasAmount",
+          "isOptional",
+          "lineCount",
+          "conversion"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "description": "The unit.",
+            "$ref": "#/components/schemas/Unit"
+          },
+          "hasAmount": {
+            "type": "boolean",
+            "description": "The lines carry an amount (false: \"to taste\", \"some\")."
+          },
+          "isOptional": {
+            "type": "boolean",
+            "description": "Optional lines (never counted)."
+          },
+          "lineCount": {
+            "type": "integer",
+            "description": "How many lines.",
+            "format": "int32"
+          },
+          "conversion": {
+            "description": "How the unit converts now.",
+            "$ref": "#/components/schemas/NutritionConversionDto"
+          }
+        },
+        "description": "The product's recipe lines with one unit, and how that unit converts."
+      },
+      "NutritionUnitWeightDto": {
+        "required": [
+          "unit",
+          "gramsPerUnit",
+          "source",
+          "status",
+          "portionDescription"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "description": "The unit (countable, volume or pinch).",
+            "$ref": "#/components/schemas/Unit"
+          },
+          "gramsPerUnit": {
+            "type": "number",
+            "description": "Grams per one unit.",
+            "format": "double"
+          },
+          "source": {
+            "description": "`portion` (a source food portion), `typicalPack` (the reviewed retail pack) or `admin`.",
+            "$ref": "#/components/schemas/UnitWeightSource"
+          },
+          "status": {
+            "description": "`suggested` (machine) or `confirmed` (reviewed).",
+            "$ref": "#/components/schemas/UnitWeightStatus"
+          },
+          "portionDescription": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The source portion's code or text (`KPL_M`, \"1 medium\"...), or null."
+          }
+        },
+        "description": "A product's weight for one unit."
+      },
+      "NutritionValuesDto": {
+        "required": [
+          "energyKcal",
+          "proteinG",
+          "carbohydrateG",
+          "fatG",
+          "fibreG",
+          "sugarsG",
+          "saltG"
+        ],
+        "type": "object",
+        "properties": {
+          "energyKcal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Energy (EU factors), kcal.",
+            "format": "double"
+          },
+          "proteinG": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Protein, g.",
+            "format": "double"
+          },
+          "carbohydrateG": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Available carbohydrate (EU definition), g.",
+            "format": "double"
+          },
+          "fatG": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Fat, g.",
+            "format": "double"
+          },
+          "fibreG": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Fibre, g.",
+            "format": "double"
+          },
+          "sugarsG": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Total sugars, g.",
+            "format": "double"
+          },
+          "saltG": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Salt, g.",
+            "format": "double"
+          }
+        },
+        "description": "Nutrient values (per 100 g for a food, per serving in a preview). Null means not analysed / not known, never 0."
       },
       "OrganizationDetailDto": {
         "required": [
@@ -29867,6 +34214,16 @@
         },
         "description": "The plan prices of one region and every plan's limits (`GET /api/v1/plans`)."
       },
+      "PlausibilityRule": {
+        "enum": [
+          "energyPerServing",
+          "energyDensity",
+          "dominantLine",
+          "outOfRange"
+        ],
+        "type": "string",
+        "description": "The plausibility rules."
+      },
       "PostCommentRequest": {
         "required": [
           "body",
@@ -29888,6 +34245,92 @@
           }
         },
         "description": "A new comment or reply (`POST /recipes/{recipeId}/comments`)."
+      },
+      "PreviewNutritionRequest": {
+        "required": [
+          "foodId",
+          "noMatch",
+          "confirm",
+          "isNegligible",
+          "densityGPerMl",
+          "unitWeights"
+        ],
+        "type": "object",
+        "properties": {
+          "foodId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Try this food as a Confirmed match.",
+            "format": "uuid"
+          },
+          "noMatch": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Try \"no matching food\"."
+          },
+          "confirm": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Try confirming the current suggestion."
+          },
+          "isNegligible": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Try negligible on/off; null leaves it."
+          },
+          "densityGPerMl": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Try this density (admin); null leaves it.",
+            "format": "double"
+          },
+          "unitWeights": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PreviewUnitWeightDto"
+            },
+            "description": "Try these unit weights (admin, confirmed), at most 20, each unit once."
+          },
+          "defaultAmountGrams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Try this default amount per recipe line without an amount (0.1–1,000 g, at most 2 decimals); null leaves it.",
+            "format": "double"
+          }
+        },
+        "description": "A change to try on the product (nothing is stored). Every field is optional; at most one of `foodId`,\n`noMatch` and `confirm`."
+      },
+      "PreviewUnitWeightDto": {
+        "required": [
+          "unit",
+          "gramsPerUnit"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "gramsPerUnit": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "A weight to try for one unit in a preview."
       },
       "PriceRegion": {
         "enum": [
@@ -30310,6 +34753,25 @@
             "description": "How many votes the average is from (0 = no badge).",
             "format": "int32",
             "default": 0
+          },
+          "energyKcalPerServing": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The nutrition badge (\"≈ 420 kcal\"): energy per serving of the recipe as written, rounded (nearest 10 kcal, 5 below\n100); it never changes with servings. Null when there is no badge: the `nutrition` feature is off for the caller,\nthe status is Low or Unavailable, the values wait for an Admin review, or the recipe is not in the catalogue index (the\ncaller's own private recipes). From memory, never a query per card.",
+            "format": "int32"
+          },
+          "nutritionStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "`high` (plain value) or `medium` (prefix \"≈\" and an \"Estimated\" title) when\n        EnergyKcalPerServing is set; null otherwise.",
+                "$ref": "#/components/schemas/NutritionStatus"
+              }
+            ]
           }
         },
         "description": "A recipe card with its match against the fridge."
@@ -30542,6 +35004,17 @@
             "type": "boolean",
             "description": "True when the recipe is a colleague's approved `private` recipe, shown because the caller and its author belong to\nthe same company. It is not in search or suggestions, has no rating and no comments; show a \"Company recipe\" tag.",
             "default": false
+          },
+          "nutrition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Calories and macronutrients (nutrition plan section 9), or null when there is nothing to show: the `nutrition`\nfeature is off for the caller, the recipe has no calculated values or its status is Unavailable (\"Nutrition not\navailable yet\"), or the values wait for an Admin review / were hidden by an Admin. Admin and above also get those last\nvalues, flagged with `needsReview` / `hiddenByAdmin`. `perServing` never changes with `servings`;\n`wholeRecipe` is for `servings`. `jsonLd` is the Recipe JSON-LD `nutrition` block (status High and\n`isIndexable` only).",
+                "$ref": "#/components/schemas/RecipeNutritionDto"
+              }
+            ]
           }
         },
         "description": "A recipe page."
@@ -30650,6 +35123,117 @@
           }
         },
         "description": "One language of a user recipe."
+      },
+      "RecipeNutritionDto": {
+        "required": [
+          "status",
+          "perServing",
+          "wholeRecipe",
+          "wholeRecipeServings",
+          "per100G",
+          "baseServings",
+          "excludedCount",
+          "excluded",
+          "optionalExcluded",
+          "sources",
+          "calcVersion",
+          "updatedAt",
+          "needsReview",
+          "hiddenByAdmin",
+          "jsonLd"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`high`, `medium` or `low` (`unavailable` only in the Admin view).",
+            "$ref": "#/components/schemas/NutritionStatus"
+          },
+          "perServing": {
+            "description": "One serving of the recipe as written. It never changes with the displayed servings.",
+            "$ref": "#/components/schemas/NutritionDisplayValuesDto"
+          },
+          "wholeRecipe": {
+            "description": "The whole dish for WholeRecipeServings servings (the response's `servings`): exact per serving ×\nservings, then rounded. While the servings stepper waits for its request, the app may show\n`perServing × servings` instead.",
+            "$ref": "#/components/schemas/NutritionDisplayValuesDto"
+          },
+          "wholeRecipeServings": {
+            "type": "integer",
+            "description": "The servings WholeRecipe is for.",
+            "format": "int32"
+          },
+          "per100G": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Per 100 g of the finished dish, or null when the recipe has no measured final weight (disable the \"Per 100 g\" scope with a hint).",
+                "$ref": "#/components/schemas/NutritionDisplayValuesDto"
+              }
+            ]
+          },
+          "baseServings": {
+            "type": "integer",
+            "description": "The servings the calculation is for (the recipe's own when it was calculated).",
+            "format": "int32"
+          },
+          "excludedCount": {
+            "type": "integer",
+            "description": "Required lines left out of the totals (can exceed the Excluded list, which is capped).",
+            "format": "int32"
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionExcludedLineDto"
+            },
+            "description": "Required lines left out, with the product name in the response language and the reason: \"Doesn't include: …\"."
+          },
+          "optionalExcluded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NutritionExcludedLineDto"
+            },
+            "description": "Optional lines (never counted): \"Optional ingredients not included\"."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The reference databases used, for the credit line: `fineli` (\"Finnish Institute for Health and Welfare, Fineli\n(CC BY 4.0)\"), `usda-foundation` / `usda-sr` / `usda-fndds` (\"USDA FoodData Central\"), `ncpha`\n(\"НЦОЗА, Българска база данни за състав на храните (09.2021)\"), `admin` (an Admin-entered food with its citation)."
+          },
+          "calcVersion": {
+            "type": "integer",
+            "description": "The calculation rules version.",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the values were calculated (UTC).",
+            "format": "date-time"
+          },
+          "needsReview": {
+            "type": "boolean",
+            "description": "Admin view only (Admin and above): a plausibility rule fired, so the public does not see these values. Always false for\neveryone else (the object is then absent)."
+          },
+          "hiddenByAdmin": {
+            "type": "boolean",
+            "description": "Admin view only: an Admin hid these values from the public. Always false for everyone else."
+          },
+          "jsonLd": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The schema.org `NutritionInformation` for the page's Recipe JSON-LD (`nutrition`), or null. Present only when\nthe status is `high`, the recipe is indexable (`isIndexable`) and the values are public (plan D9): render it\nas given.",
+                "$ref": "#/components/schemas/NutritionJsonLdDto"
+              }
+            ]
+          }
+        },
+        "description": "A recipe's nutrition on the recipe page (nutrition plan sections 5.4, 7.1 and 9). Every value is rounded for display\n(NutritionRounding): energy to 10 kcal (5 below 100), grams whole from 10 g, 0.5 g steps below, and\n\"&lt; 0.5 g\" as `isBelowHalf`. A null value means \"not known\" (show \"—\"), never 0.\nStatus:high (show the value), medium (show \"≈ value\" and an \"Estimated\" tag) or low\n(recipe page only: \"≈ value · doesn't include: …\" from Excluded). Unavailable recipes have no object\n(show \"Nutrition not available yet\")."
       },
       "RecipePrintRule": {
         "enum": [
@@ -31592,6 +36176,31 @@
         },
         "description": "The body of `PUT /api/v1/me/saved-menus/{menuId}`: the menu's three recipes, as the menu card has them."
       },
+      "SaveNutritionUnitWeightRequest": {
+        "required": [
+          "rowVersion",
+          "gramsPerUnit"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `rowVersion` as last read; null when the product had no profile."
+          },
+          "gramsPerUnit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams per one unit (0.01–20,000), stored as `admin` + `confirmed`. Null confirms the stored weight as it is\n(source kept); 404 when the unit has none.",
+            "format": "double"
+          }
+        },
+        "description": "Add, edit or confirm the product's weight for one unit."
+      },
       "SaveTranslationRequest": {
         "required": [
           "title",
@@ -31960,6 +36569,77 @@
         },
         "description": "The body of `PUT /api/v1/admin/features/{key}`: the global switch."
       },
+      "SetNutritionDefaultAmountRequest": {
+        "required": [
+          "rowVersion",
+          "defaultAmountGrams"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `rowVersion` as last read; null when the product had no profile."
+          },
+          "defaultAmountGrams": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams (0.1–1,000, at most 2 decimals) assumed for one recipe line of the product that has no amount (\"to taste\",\nunspecified), for the whole recipe at its base servings (not per serving): for example 25 for sunflower oil, 15 for\nbutter. Send the current value to confirm it. Null removes it (such lines are then left out again, unless the product\nis negligible).",
+            "format": "double"
+          }
+        },
+        "description": "Set, confirm or remove the product's default amount per recipe line without an amount."
+      },
+      "SetNutritionDensityRequest": {
+        "required": [
+          "rowVersion",
+          "densityGPerMl"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `rowVersion` as last read; null when the product had no profile."
+          },
+          "densityGPerMl": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Grams per millilitre (0.05–3), stored with source `admin`; send the current value to confirm it. Null removes the\ndensity (volume lines then use the food's own volume portions, if any).",
+            "format": "double"
+          }
+        },
+        "description": "Set, confirm or remove the product's density."
+      },
+      "SetNutritionNegligibleRequest": {
+        "required": [
+          "rowVersion",
+          "isNegligible"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The `rowVersion` as last read; null when the product had no profile."
+          },
+          "isNegligible": {
+            "type": "boolean",
+            "description": "True: a line without an amount costs nothing (salt, pepper, dried spices, water...)."
+          }
+        },
+        "description": "Mark or unmark the product as negligible."
+      },
       "SetOrganizationFeatureRequest": {
         "required": [
           "mode"
@@ -31972,6 +36652,22 @@
           }
         },
         "description": "The body of `PUT /api/v1/admin/features/{key}/organizations/{organizationId}`."
+      },
+      "SetRecipeNutritionHiddenRequest": {
+        "required": [
+          "hidden"
+        ],
+        "type": "object",
+        "properties": {
+          "hidden": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True hides the recipe's values from the public (recipe page, cards, JSON-LD); false shows them again (the status rules still apply). Required."
+          }
+        },
+        "description": "The body of `PUT /api/v1/admin/nutrition/recipes/{id}/hidden`."
       },
       "SetShoppingListItemCheckedRequest": {
         "required": [
@@ -33770,6 +38466,41 @@
         "type": "string",
         "description": "Units for ingredient and fridge amounts. Bulgarian kitchen measures keep their own units\n(a \"чаена чаша\" is not exactly a US cup), so the import loses no precision.\nStored by name, so the numeric values may change without a migration."
       },
+      "UnitWeightCountsDto": {
+        "required": [
+          "suggested",
+          "confirmed"
+        ],
+        "type": "object",
+        "properties": {
+          "suggested": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confirmed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "How many unit weights a product has, by status."
+      },
+      "UnitWeightSource": {
+        "enum": [
+          "portion",
+          "typicalPack",
+          "admin"
+        ],
+        "type": "string",
+        "description": "Where a countable unit's weight came from."
+      },
+      "UnitWeightStatus": {
+        "enum": [
+          "suggested",
+          "confirmed"
+        ],
+        "type": "string",
+        "description": "Review state of a unit weight. Only Confirmed weights count as source- or admin-grade."
+      },
       "UnmatchedLabelDto": {
         "required": [
           "label",
@@ -34572,6 +39303,14 @@
           "visibility": {
             "description": "What the author asks for once an admin approves it: `private` (only the author sees it; the default) or\n`public` (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.",
             "$ref": "#/components/schemas/Visibility"
+          },
+          "finalWeightGrams": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Optional \"Final weight after cooking (g)\": the measured weight of the finished dish in grams (1..20,000), or null when\nunknown. Enables the per-100 g nutrition values. An edit replaces the whole recipe, so null clears a stored weight\n(send the recipe's `finalWeightGrams` to keep it).",
+            "format": "int32"
           }
         },
         "description": "A recipe as its author writes it (`POST /api/v1/me/recipes` and `PUT /api/v1/me/recipes/{id}`), in one language.\nPlain text only. The language is checked by the AI: a recipe written in bg, en or fi is stored in that language even\nwhen it differs from Lang, and translated into the two others; any other language is refused (422)."

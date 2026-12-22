@@ -85,6 +85,12 @@ public sealed record SuggestionQuery(Language Language, IReadOnlyList<FridgeItem
     /// <summary>Cooking time upper bound in minutes (inclusive), or null. See <see cref="MinMinutes"/>.</summary>
     public int? MaxMinutes { get; init; }
 
+    /// <summary>
+    /// The <c>nutrition</c> feature is on for the caller: cards carry the nutrition badge (<see cref="RecipeCardDto.WithNutrition"/>).
+    /// Resolved by the handler; default false.
+    /// </summary>
+    public bool WithNutrition { get; init; }
+
     /// <summary>The two bounds as a filter (off when both are null).</summary>
     public CookingTimeRange CookingTime => new(MinMinutes, MaxMinutes);
 
@@ -162,6 +168,16 @@ public sealed record SuggestionsResponse(
 /// 10 minutes), never a database query per search.
 /// </param>
 /// <param name="RatingCount">How many votes the average is from (0 = no badge).</param>
+/// <param name="EnergyKcalPerServing">
+/// The nutrition badge ("≈ 420 kcal"): energy per serving of the recipe as written, rounded (nearest 10 kcal, 5 below
+/// 100); it never changes with servings. Null when there is no badge: the <c>nutrition</c> feature is off for the caller,
+/// the status is Low or Unavailable, the values wait for an Admin review, or the recipe is not in the catalogue index (the
+/// caller's own private recipes). From memory, never a query per card.
+/// </param>
+/// <param name="NutritionStatus">
+/// <c>high</c> (plain value) or <c>medium</c> (prefix "≈" and an "Estimated" title) when
+/// <paramref name="EnergyKcalPerServing"/> is set; null otherwise.
+/// </param>
 public sealed record RecipeCardDto(
     Guid RecipeId,
     string Slug,
@@ -181,7 +197,20 @@ public sealed record RecipeCardDto(
     int CommentCount,
     string? ImageUrl = null,
     double? RatingAverage = null,
-    int RatingCount = 0);
+    int RatingCount = 0,
+    int? EnergyKcalPerServing = null,
+    Domain.Nutrition.NutritionStatus? NutritionStatus = null)
+{
+    /// <summary>
+    /// This card with the nutrition badge of <paramref name="recipe"/> when <paramref name="show"/> (the <c>nutrition</c>
+    /// feature is on for the caller) and the recipe's values may appear on cards (High or Medium, not hidden); otherwise
+    /// unchanged.
+    /// </summary>
+    public RecipeCardDto WithNutrition(Local.IndexedRecipe? recipe, bool show) =>
+        show && recipe?.Nutrition is { IsShownOnCards: true } nutrition
+            ? this with { EnergyKcalPerServing = nutrition.CardEnergyKcal, NutritionStatus = nutrition.Status }
+            : this;
+}
 
 /// <summary>A product a recipe or menu needs that the fridge lacks.</summary>
 /// <param name="ProductId">Product id (so the client can add it to the fridge or a list).</param>

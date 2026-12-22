@@ -54,4 +54,10 @@ export interface AdminRecipeWriteRequest {
   ingredients: AdminIngredientRequest[];
   /** 1..100 steps, in order. Each has a text for exactly the languages in Translations. */
   steps: AdminStepRequest[];
+  /**
+     * Measured weight of the finished dish after cooking, in grams (1..20,000), or null when unknown. Enables the per-100 g
+     * nutrition values. Update: null clears a stored weight (send the recipe's `finalWeightGrams` to keep it).
+     * @nullable
+     */
+  finalWeightGrams?: number | null;
 }

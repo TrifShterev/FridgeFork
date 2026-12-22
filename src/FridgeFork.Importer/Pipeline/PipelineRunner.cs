@@ -270,6 +270,217 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return 0;
     }
 
+    // ------------------------------------------------------------------ nutrition matching
+
+    public async Task<int> MatchNutritionAsync(string? target, Nutrition.MatchOptions options, CancellationToken ct)
+    {
+        if (options.Top < 1)
+        {
+            await Console.Error.WriteLineAsync("--top must be >= 1.");
+            return 2;
+        }
+
+        await using var provider = BuildAi();
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var matcher = options.Ai ? provider.GetRequiredService<Application.Translation.Nutrition.IProductNutritionMatcher>() : null;
+        var stage = new Nutrition.NutritionMatchStage(_staging, matcher, Console.Out);
+        var summary = await stage.RunAsync(db, options, ct);
+        Nutrition.NutritionMatchStage.Print(summary, options, Console.Out);
+        return summary.Stopped ? 1 : 0;
+    }
+
+    // ------------------------------------------------------------------ nutrition calculation and servings verification
+
+    public async Task<int> CalcNutritionAsync(string? target, bool all, bool stale, string? slug, bool dryRun, CancellationToken ct)
+    {
+        var chosen = (all ? 1 : 0) + (stale ? 1 : 0) + (string.IsNullOrWhiteSpace(slug) ? 0 : 1);
+        if (chosen > 1)
+        {
+            await Console.Error.WriteLineAsync("Use only one of --all, --stale and --recipe.");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var scope = all ? Nutrition.CalcScope.All : !string.IsNullOrWhiteSpace(slug) ? Nutrition.CalcScope.Recipe : Nutrition.CalcScope.Stale;
+        return await Nutrition.CalcNutritionCommand.RunAsync(db, scope, slug, dryRun, _staging.Root, Console.Out, ct);
+    }
+
+    public async Task<int> VerifyServingsAsync(string? target, string scope, bool batch, bool dryRun, int? limit, CancellationToken ct)
+    {
+        if (!Servings.ServingsScope.IsValid(scope))
+        {
+            await Console.Error.WriteLineAsync("--scope must be kaggle, gotvach-default or all.");
+            return 2;
+        }
+
+        if (limit is < 1)
+        {
+            await Console.Error.WriteLineAsync("--limit must be >= 1.");
+            return 2;
+        }
+
+        await using var provider = BuildAi();
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var staging = new Servings.ServingsStaging(_staging);
+        var stage = new Servings.ServingsVerifyStage(
+            staging,
+            provider.GetRequiredService<Application.Translation.Nutrition.IRecipeServingsVerifier>(),
+            new Infrastructure.Persistence.Stores.NutritionInputReader(db),
+            settings,
+            Console.Out);
+        var summary = await stage.RunAsync(db, scope, batch, dryRun, limit, ct);
+        Servings.ServingsVerifyStage.Print(summary, dryRun, Console.Out);
+        if (!dryRun)
+        {
+            await Servings.ServingsApplyStage.WriteReportAsync(staging, staging.Answers.LoadAll().Values, ct);
+            Console.WriteLine($"Report: {staging.ReportPath}");
+        }
+
+        return summary.Stopped ? 1 : 0;
+    }
+
+    public async Task<int> ApplyServingsAsync(string? target, bool dryRun, CancellationToken ct, bool highConfidenceOnly = false)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var staging = new Servings.ServingsStaging(_staging);
+        var summary = await Servings.ServingsApplyStage.RunAsync(db, staging, dryRun, Console.Out, ct, highConfidenceOnly);
+        Servings.ServingsApplyStage.Print(summary, dryRun, staging.ReportPath, Console.Out);
+        return summary.Refused ? 1 : 0;
+    }
+
+    public async Task<int> ExportServingsAsync(string? target, string? outPath, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var file = await Servings.ServingsTransfer.ExportAsync(db, new Servings.ServingsStaging(_staging), ct);
+        var path = Path.GetFullPath(outPath ?? Servings.ServingsTransfer.DefaultPath());
+        await Servings.ServingsTransfer.WriteFileAsync(path, file, ct);
+        Console.WriteLine($"Exported {file.Count:N0} verified servings to {path}.");
+        return 0;
+    }
+
+    public async Task<int> ImportServingsAsync(string? target, string? inPath, bool dryRun, CancellationToken ct)
+    {
+        var path = Path.GetFullPath(inPath ?? Servings.ServingsTransfer.DefaultPath());
+        if (!File.Exists(path))
+        {
+            await Console.Error.WriteLineAsync($"{path} does not exist.");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var summary = await Servings.ServingsTransfer.ImportAsync(db, path, dryRun, ct);
+        Servings.ServingsTransfer.Print(summary, dryRun, Console.Out);
+        return 0;
+    }
+
+    public async Task<int> DeriveUnitWeightsAsync(string? target, int top, bool dryRun, bool noDonor, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var summary = await Nutrition.UnitWeightStage.RunAsync(db, top, dryRun, ct, noDonor);
+        Nutrition.UnitWeightStage.Print(summary, dryRun, Console.Out);
+        var reportPath = Path.Combine(_staging.Root, "unit-weights-report.csv");
+        Nutrition.UnitWeightStage.WriteReport(summary, reportPath);
+        Console.Out.WriteLine("  report: " + reportPath);
+        return 0;
+    }
+
+    public async Task<int> ExportNutritionMappingsAsync(string? target, string? outPath, bool dryRun, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var (file, skipped) = await Nutrition.NutritionMappingTransfer.ExportAsync(db, DateTime.UtcNow, ct);
+        var path = Path.GetFullPath(outPath ?? Nutrition.NutritionMappingTransfer.DefaultPath());
+        if (dryRun)
+        {
+            var withFood = file.Products.Count(p => p.Food is not null);
+            Console.WriteLine($"Dry run: would export {file.Header.Products:N0} products ({withFood:N0} with a confirmed food, {file.Products.Count(p => p.Density is not null):N0} with a density, {file.Products.Sum(p => p.UnitWeights?.Count ?? 0):N0} unit weights) to {path}. Skipped {skipped:N0} with no ExternalId. Nothing written.");
+            return 0;
+        }
+
+        await Nutrition.NutritionMappingTransfer.WriteFileAsync(path, file, ct);
+        Console.WriteLine($"Exported {file.Header.Products:N0} products to {path}. Skipped {skipped:N0} with no ExternalId.");
+        return 0;
+    }
+
+    public async Task<int> ImportNutritionMappingsAsync(string? target, string? inPath, bool dryRun, CancellationToken ct)
+    {
+        var path = Path.GetFullPath(inPath ?? Nutrition.NutritionMappingTransfer.DefaultPath());
+        if (!File.Exists(path))
+        {
+            await Console.Error.WriteLineAsync($"File not found: {path}");
+            return 2;
+        }
+
+        Nutrition.NutritionMappingFile file;
+        try
+        {
+            file = await Nutrition.NutritionMappingTransfer.ReadFileAsync(path, ct);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            await Console.Error.WriteLineAsync($"Cannot read {path}: {ex.Message}");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var summary = await Nutrition.NutritionMappingTransfer.ImportAsync(db, file, dryRun, DateTime.UtcNow, ct);
+        summary.Print(Console.Out, dryRun);
+        return 0;
+    }
+
     private FridgeForkDbContext OpenTarget(string? target)
     {
         var options = new DbContextOptionsBuilder<FridgeForkDbContext>();

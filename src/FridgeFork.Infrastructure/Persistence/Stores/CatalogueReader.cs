@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Domain.Catalogue;
+using FridgeFork.Domain.Nutrition;
 using FridgeFork.Domain.Recipes;
 using Microsoft.EntityFrameworkCore;
 
@@ -68,6 +69,28 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
             })
             .ToListAsync(cancellationToken);
 
+        // Applied as a lookup (a left join): a recipe without a row, or with an Unavailable row that is not hidden, has no card value.
+        var nutritionByRecipe = (await (
+                from n in db.RecipeNutrition.AsNoTracking()
+                join r in recipes on n.RecipeId equals r.Id
+                where n.Status != NutritionStatus.Unavailable || n.HiddenByAdmin
+                select new
+                {
+                    n.RecipeId,
+                    n.Status,
+                    n.EnergyKcal,
+                    n.ProteinG,
+                    n.CarbohydrateG,
+                    n.FatG,
+                    n.BaseServings,
+                    n.NeedsReview,
+                    n.HiddenByAdmin,
+                })
+            .ToListAsync(cancellationToken))
+            .ToDictionary(
+                n => n.RecipeId,
+                n => new CatalogueNutritionRow(n.Status, n.EnergyKcal, n.ProteinG, n.CarbohydrateG, n.FatG, n.BaseServings, n.NeedsReview, n.HiddenByAdmin));
+
         var lines = await (
                 from i in db.RecipeIngredients.AsNoTracking()
                 join r in recipes on i.RecipeId equals r.Id
@@ -101,6 +124,7 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
             {
                 IsMediterranean = h.IsMediterranean,
                 ContentSource = h.ContentSource,
+                Nutrition = nutritionByRecipe.GetValueOrDefault(h.Id),
                 UpdatedAt = h.TranslationUpdatedAt is { } tu && tu > h.UpdatedAt ? tu : h.UpdatedAt,
             })
             .ToList();

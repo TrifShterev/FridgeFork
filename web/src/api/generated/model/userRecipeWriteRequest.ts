@@ -56,4 +56,11 @@ export interface UserRecipeWriteRequest {
      * `public` (everyone). Any other value is 400. Either way the approved recipe is added to the author's My Kitchen.
      */
   visibility?: Visibility;
+  /**
+     * Optional "Final weight after cooking (g)": the measured weight of the finished dish in grams (1..20,000), or null when
+     * unknown. Enables the per-100 g nutrition values. An edit replaces the whole recipe, so null clears a stored weight
+     * (send the recipe's `finalWeightGrams` to keep it).
+     * @nullable
+     */
+  finalWeightGrams?: number | null;
 }

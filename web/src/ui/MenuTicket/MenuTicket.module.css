@@ -230,3 +230,12 @@ a.dish:hover {
   color: var(--ff-color-ink-muted);
   font-style: italic;
 }
+
+/* "≈ 1,250 kcal per person": printed like the other ticket lines. */
+.energy {
+  margin: 0;
+  color: var(--ff-color-peach-ink);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-small);
+}

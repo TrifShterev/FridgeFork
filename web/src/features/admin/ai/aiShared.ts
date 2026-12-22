@@ -60,6 +60,7 @@ const ISSUE_TEXT = {
   'context-too-short': 'admin.ai.issues.contextTooShort',
   'model-disabled': 'admin.ai.issues.modelDisabled',
   'same-primary-and-fallback': 'admin.ai.issues.samePrimaryAndFallback',
+  'fallback-not-allowed': 'admin.ai.issues.fallbackNotAllowed',
   'capabilities-unknown': 'admin.ai.issues.capabilitiesUnknown',
 } as const;
 

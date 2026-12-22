@@ -11,6 +11,7 @@ import { toCourse } from '../../ui/catalogue';
 import { ArrowRightIcon } from '../../ui/Icon/icons';
 import { RecipeTicket } from '../../ui/RecipeTicket/RecipeTicket';
 import { BlogCard } from '../blog/BlogCard';
+import { cardNutrition } from '../results/cardNutrition';
 import { cardRating } from '../results/cardRating';
 import styles from './HubArticle.module.css';
 import { HUB_PAGE_SIZE, hubHref, pageWindow, type HubKind } from './hubSeo';
@@ -116,6 +117,7 @@ export function HubArticle({ kind, code, lang, title, intro, name, recipes, page
             diets={recipe.diets}
             commentCount={recipe.commentCount}
             {...cardRating(recipe)}
+            {...cardNutrition(recipe)}
             {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
             isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
             headingLevel={2}

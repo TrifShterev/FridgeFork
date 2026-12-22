@@ -162,7 +162,9 @@ internal static class UserRecipeWrites
                 }
 
                 return new AdminStepWrite(stepTexts);
-            })]);
+            })],
+            request.FinalWeightGrams,
+            ServingsSource.Source);
     }
 
     /// <summary>True when the translator's answer has one step text per step (anything else counts as a failed translation).</summary>
@@ -221,6 +223,7 @@ internal static class UserRecipeWrites
             text?.Title ?? record.Slug,
             text?.Description,
             record.BaseServings,
+            record.FinalWeightGrams,
             record.Minutes,
             record.PrepMinutes,
             record.CookMinutes,

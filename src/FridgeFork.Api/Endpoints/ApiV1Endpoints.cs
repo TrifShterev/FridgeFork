@@ -52,6 +52,10 @@ internal static class ApiV1Endpoints
 
         // Allergen labelling (Phase 1): Admin → Allergens, the review queue and confirmations of product allergens.
         v1.MapAdminAllergens();
+
+        // Nutrition (N2): Admin → Nutrition, the product-to-food review (/admin/nutrition). Visible while the public
+        // nutrition switch is off: the review happens before launch.
+        v1.MapAdminNutrition();
         // Admin → Feature switches (/admin/features/{key}): the global switch and per-company overrides (smart-basket).
         v1.MapAdminFeatures();
 

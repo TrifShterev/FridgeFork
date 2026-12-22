@@ -214,8 +214,21 @@ public sealed class OpenRouterOptions
     public VisionTimeoutOptions Vision { get; set; } = new();
 
     /// <summary>Seed-only: the fallback model of a task (<see cref="VisionFallbackModel"/> for vision, <see cref="FallbackModel"/> for the rest). Read by <c>AiConfigSeeder</c> only; calls resolve through the router.</summary>
-    public string? FallbackFor(FridgeFork.Application.Translation.Ai.AiTask task) =>
-        task == FridgeFork.Application.Translation.Ai.AiTask.DetectFridgeProducts ? VisionFallbackModel : FallbackModel;
+    public string? FallbackFor(FridgeFork.Application.Translation.Ai.AiTask task) => task switch
+    {
+        FridgeFork.Application.Translation.Ai.AiTask.DetectFridgeProducts => VisionFallbackModel,
+        FridgeFork.Application.Translation.Ai.AiTask.VerifyRecipeServings => null, // never a fallback: see ServingsVerifierModel
+        _ => FallbackModel,
+    };
+
+    /// <summary>
+    /// The model of the servings verifier's synchronous retries (<c>verify-recipe-servings</c>). It is deliberately NOT Gemma, which made the original
+    /// servings estimates, and the route is seeded with no fallback, so the check stays independent of the estimator.
+    /// </summary>
+    public string ServingsVerifierModel { get; set; } = "openai/gpt-6-luna-pro";
+
+    /// <summary>The servings verifier's batch model (<c>bulk-verify-servings</c>). Also seeded with no fallback.</summary>
+    public string ServingsVerifierBulkModel { get; set; } = "openai/gpt-6-luna-pro:batch";
 
     /// <summary>Seed-only: the primary model for a synchronous task. Read by <c>AiConfigSeeder</c> only; calls resolve through the router. Classification uses <see cref="ClassificationModel"/>, translation <see cref="InstantModel"/>.</summary>
     public string ModelFor(FridgeFork.Application.Translation.Ai.AiTask task) => task switch
@@ -228,7 +241,9 @@ public sealed class OpenRouterOptions
             or FridgeFork.Application.Translation.Ai.AiTask.PickRecipePhoto
             or FridgeFork.Application.Translation.Ai.AiTask.StructureRecipes
             or FridgeFork.Application.Translation.Ai.AiTask.DraftShopHints
-            or FridgeFork.Application.Translation.Ai.AiTask.DraftProductAllergens => ClassificationModel,
+            or FridgeFork.Application.Translation.Ai.AiTask.DraftProductAllergens
+            or FridgeFork.Application.Translation.Ai.AiTask.MatchProductNutrition => ClassificationModel,
+        FridgeFork.Application.Translation.Ai.AiTask.VerifyRecipeServings => ServingsVerifierModel,
         _ => InstantModel,
     };
 

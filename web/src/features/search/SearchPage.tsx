@@ -29,6 +29,7 @@ import { Select } from '../../ui/Select/Select';
 import { RecipeCardSkeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import { useIsPhone } from '../../ui/useIsPhone';
 import { pageWindow } from '../hubs/hubSeo';
+import { cardNutrition } from '../results/cardNutrition';
 import { cardRating } from '../results/cardRating';
 import { CUISINE_CODES } from '../admin/cuisines';
 import { useSaveGate } from '../auth/saveGateContext';
@@ -464,6 +465,7 @@ function CatalogueSearch() {
                   totalMinutes={recipe.minutes}
                   diets={recipe.diets}
                   {...cardRating(recipe)}
+                  {...cardNutrition(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
                   saved={saved.recipes.has(recipe.recipeId)}

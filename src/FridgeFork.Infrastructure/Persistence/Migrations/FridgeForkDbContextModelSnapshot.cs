@@ -1521,6 +1521,458 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.ToTable("Reports", (string)null);
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.FoodNutrition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("AlcoholG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("CarbohydrateG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("Citation")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal?>("EdiblePercent")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("EnergyKcal")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("FatG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("FibreG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDish")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsEnergyFlagged")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRetired")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("ProteinG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("SaltG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("SourceEnergyKcal")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("SourceFoodId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<short>("SourceId")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<decimal?>("SugarsG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceId", "SourceFoodId")
+                        .IsUnique();
+
+                    b.ToTable("FoodNutrition", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.FoodNutritionName", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FoodNutritionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsAlias")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Lang")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FoodNutritionId");
+
+                    b.HasIndex("Lang", "Name");
+
+                    b.ToTable("FoodNutritionNames", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.FoodPortion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("FoodNutritionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("GramWeight")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("MillilitreVolume")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FoodNutritionId");
+
+                    b.ToTable("FoodPortions", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.NutritionSource", b =>
+                {
+                    b.Property<short>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<short>("Id"));
+
+                    b.Property<string>("AttributionText")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Licence")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ReleaseLabel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("NutritionSources", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.ProductNutritionProfile", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AiConfidence")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("AiReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal?>("DefaultAmountGrams")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)");
+
+                    b.Property<decimal?>("DensityGPerMl")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)");
+
+                    b.Property<string>("DensitySource")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid?>("FoodNutritionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsNegligible")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MatchMethod")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<int?>("MatchScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MatchStatus")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<decimal?>("PortionGramsPerServing")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ProductId");
+
+                    b.HasIndex("FoodNutritionId")
+                        .HasFilter("[FoodNutritionId] IS NOT NULL");
+
+                    b.HasIndex("MatchStatus");
+
+                    b.ToTable("ProductNutritionProfiles", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.ProductUnitWeight", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid?>("FoodPortionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("GramsPerUnit")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("ProductId", "Unit");
+
+                    b.HasIndex("FoodPortionId")
+                        .HasFilter("[FoodPortionId] IS NOT NULL");
+
+                    b.ToTable("ProductUnitWeights", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.RecipeNutrition", b =>
+                {
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BaseServings")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CalcVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CalculatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CarbohydrateG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("EnergyKcal")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("ExcludedJson")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<decimal?>("FatG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("FibreG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<DateTime?>("HiddenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("HiddenBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("HiddenByAdmin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<byte[]>("InputHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<bool>("IsStale")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LinesCalculated")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LinesTotal")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("ProteinG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("SaltG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<DateTime?>("StaleSince")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<decimal?>("SugarsG")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.HasKey("RecipeId");
+
+                    b.HasIndex("IsStale")
+                        .HasDatabaseName("IX_RecipeNutrition_IsStale")
+                        .HasFilter("[IsStale] = 1");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("RecipeNutrition", (string)null);
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.RecipeNutritionHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CalcVersion")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CalculatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("EnergyKcal")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<Guid>("RecipeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Trigger")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipeId", "CalculatedAt");
+
+                    b.ToTable("RecipeNutritionHistory", (string)null);
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Organizations.Organization", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1655,6 +2107,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(64)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<int?>("FinalWeightGrams")
+                        .HasColumnType("int");
+
                     b.Property<string>("ImageAttribution")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -1704,6 +2159,14 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<string>("ServingsSource")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)")
+                        .HasDefaultValue("Source");
 
                     b.Property<string>("Slug")
                         .IsRequired()
@@ -3171,6 +3634,83 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.FoodNutrition", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Nutrition.NutritionSource", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.FoodNutritionName", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Nutrition.FoodNutrition", null)
+                        .WithMany("Names")
+                        .HasForeignKey("FoodNutritionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.FoodPortion", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Nutrition.FoodNutrition", null)
+                        .WithMany("Portions")
+                        .HasForeignKey("FoodNutritionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.ProductNutritionProfile", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Nutrition.FoodNutrition", "Food")
+                        .WithMany()
+                        .HasForeignKey("FoodNutritionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FridgeFork.Domain.Catalogue.Product", null)
+                        .WithOne()
+                        .HasForeignKey("FridgeFork.Domain.Nutrition.ProductNutritionProfile", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Food");
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.ProductUnitWeight", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Nutrition.FoodPortion", null)
+                        .WithMany()
+                        .HasForeignKey("FoodPortionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FridgeFork.Domain.Catalogue.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.RecipeNutrition", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithOne()
+                        .HasForeignKey("FridgeFork.Domain.Nutrition.RecipeNutrition", "RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.RecipeNutritionHistory", b =>
+                {
+                    b.HasOne("FridgeFork.Domain.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FridgeFork.Domain.Recipes.Recipe", b =>
                 {
                     b.HasOne("FridgeFork.Infrastructure.Persistence.ApplicationUser", null)
@@ -3575,6 +4115,13 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FridgeFork.Domain.Fridge.FridgeScan", b =>
                 {
                     b.Navigation("Detections");
+                });
+
+            modelBuilder.Entity("FridgeFork.Domain.Nutrition.FoodNutrition", b =>
+                {
+                    b.Navigation("Names");
+
+                    b.Navigation("Portions");
                 });
 
             modelBuilder.Entity("FridgeFork.Domain.Recipes.Recipe", b =>

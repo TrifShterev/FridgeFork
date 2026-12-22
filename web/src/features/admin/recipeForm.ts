@@ -12,7 +12,7 @@ export const FORM_LANGUAGES = [Language.bg, Language.en, Language.fi] as const;
 export type FormLanguage = (typeof FORM_LANGUAGES)[number];
 
 export const MAX_ITEMS = 100;
-export const LIMITS = { title: 200, description: 1000, step: 4000, note: 400, minutes: 10_080, servings: 100 } as const;
+export const LIMITS = { finalWeight: 20_000, title: 200, description: 1000, step: 4000, note: 400, minutes: 10_080, servings: 100 } as const;
 
 /** Units that carry no amount. */
 export const AMOUNTLESS_UNITS: ReadonlySet<Unit> = new Set([Unit.toTaste, Unit.unspecified]);
@@ -53,6 +53,8 @@ export interface RecipeFormState {
   baseServings: string;
   minutes: string;
   prepMinutes: string;
+  /** Final weight after cooking in grams; empty clears it. */
+  finalWeightGrams: string;
   cookMinutes: string;
   difficulty: string;
   course: string;
@@ -102,6 +104,7 @@ export function emptyRecipeForm(sourceLang: FormLanguage = Language.bg): RecipeF
     baseServings: '4',
     minutes: '',
     prepMinutes: '',
+    finalWeightGrams: '',
     cookMinutes: '',
     difficulty: '',
     course: '',
@@ -148,6 +151,7 @@ export function recipeToForm(recipe: AdminRecipeResponse, uiLang: Language): Rec
     baseServings: String(recipe.baseServings),
     minutes: String(recipe.minutes),
     prepMinutes: numberText(recipe.prepMinutes),
+    finalWeightGrams: numberText(recipe.finalWeightGrams),
     cookMinutes: numberText(recipe.cookMinutes),
     difficulty: recipe.difficulty ?? '',
     course: recipe.course ?? '',
@@ -187,6 +191,7 @@ export type FormErrorKey =
   | 'servings'
   | 'minutes'
   | 'optionalMinutes'
+  | 'finalWeight'
   | 'sourceUrl'
   | 'title'
   | 'description'
@@ -244,6 +249,9 @@ export function formToRequest(form: RecipeFormState): { request: AdminRecipeWrit
   if ((form.prepMinutes.trim() !== '' && prepMinutes === null) || (form.cookMinutes.trim() !== '' && cookMinutes === null)) {
     errors.push({ key: 'optionalMinutes' });
   }
+  const finalWeightText = form.finalWeightGrams.trim();
+  const finalWeightGrams = finalWeightText === '' ? null : parseWholeNumber(finalWeightText, LIMITS.finalWeight);
+  if (finalWeightText !== '' && (finalWeightGrams === null || finalWeightGrams < 1)) errors.push({ key: 'finalWeight' });
   const sourceUrl = form.sourceUrl.trim();
   if (sourceUrl !== '' && !isHttpsUrl(sourceUrl)) errors.push({ key: 'sourceUrl' });
 
@@ -310,6 +318,7 @@ export function formToRequest(form: RecipeFormState): { request: AdminRecipeWrit
       minutes,
       prepMinutes,
       cookMinutes,
+      finalWeightGrams,
       difficulty,
       course,
       cuisine: form.cuisine.trim() === '' ? null : form.cuisine.trim().toLowerCase(),

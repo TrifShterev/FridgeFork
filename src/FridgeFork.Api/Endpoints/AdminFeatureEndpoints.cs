@@ -7,7 +7,7 @@ namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
 /// Admin → Feature switches (<c>/admin/features/{key}</c>): a feature's global switch and its per-company overrides
-/// (docs/smart-shopping-basket-plan.md §11). Today the only key is <c>smart-basket</c>; any other key answers 400. Admin
+/// (docs/smart-shopping-basket-plan.md §11). Keys: <c>smart-basket</c> and <c>nutrition</c>; any other key answers 400. Admin
 /// and above (the <c>admin</c> policy: Admin signed in with TOTP; a CompanyAdmin is not enough), and every handler checks
 /// again. Every change is audited. Responses are <c>no-store</c>. Not behind the launch switch.
 /// </summary>
@@ -40,9 +40,10 @@ internal static class AdminFeatureEndpoints
             .WithName("GetFeatureSwitch")
             .WithSummary("A feature's global switch and company overrides (Admin)")
             .WithDescription(
-                "`key`: `smart-basket` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved " +
+                "`key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved " +
                 "(`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for " +
-                "`smart-basket` that is `ShoppingBasket:Enabled`, off in production). `configurationEnabled` is that fallback. " +
+                "`smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). " +
+                "`configurationEnabled` is that fallback. " +
                 "`organizations` lists only the companies with an override (`enabled` true = always on, false = always off; " +
                 "`isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global " +
                 "switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.");

@@ -1,6 +1,7 @@
 using FluentValidation;
 using FridgeFork.Application.Comments;
 using FridgeFork.Application.Ratings;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Common;
@@ -44,11 +45,20 @@ public sealed class GetFeaturedRecipesHandler(
     CatalogueIndex index,
     Random? random = null,
     RecipeRatingCache? ratings = null,
-    RecipeCommentCountCache? comments = null)
+    RecipeCommentCountCache? comments = null,
+    NutritionAccess? nutrition = null)
 {
     private readonly Random _random = random ?? Random.Shared;
 
-    public FeaturedRecipesResponse Handle(GetFeaturedRecipesQuery query, Language language)
+    /// <summary>
+    /// <see cref="Handle"/> with the nutrition badge when the <c>nutrition</c> feature is on for the caller
+    /// (<see cref="NutritionAccess"/>).
+    /// </summary>
+    public async Task<FeaturedRecipesResponse> HandleAsync(GetFeaturedRecipesQuery query, Language language, CancellationToken cancellationToken) =>
+        Handle(query, language, nutrition is not null && await nutrition.IsShownAsync(cancellationToken));
+
+    /// <summary>The sample; cards carry the nutrition badge only when <paramref name="withNutrition"/>.</summary>
+    public FeaturedRecipesResponse Handle(GetFeaturedRecipesQuery query, Language language, bool withNutrition = false)
     {
         ArgumentNullException.ThrowIfNull(query);
         var pool = index.Current.WithPhotoIn(language);
@@ -70,7 +80,7 @@ public sealed class GetFeaturedRecipesHandler(
         {
             var j = _random.Next(i, indices.Length);
             (indices[i], indices[j]) = (indices[j], indices[i]);
-            items.Add(RecipeCards.Plain(pool[indices[i]], language, ratings, comments));
+            items.Add(RecipeCards.Plain(pool[indices[i]], language, ratings, comments, withNutrition));
         }
 
         return new FeaturedRecipesResponse(items);

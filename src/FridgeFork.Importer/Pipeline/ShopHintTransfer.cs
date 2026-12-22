@@ -25,7 +25,8 @@ internal sealed record ShopHintProduct(
     string ExternalId,
     SortedDictionary<string, string>? Names,
     SortedDictionary<string, string>? Terms,
-    ShopHintPack? Pack);
+    ShopHintPack? Pack,
+    SortedDictionary<string, string[]>? Synonyms = null);
 
 internal sealed record ShopHintPack(decimal Amount, string Unit);
 
@@ -42,7 +43,8 @@ internal sealed record ShopHintSourceTranslation(
     string Name,
     TranslationStatus Status,
     string? ShopSearchTerm,
-    ShopHintStatus? ShopSearchTermStatus);
+    ShopHintStatus? ShopSearchTermStatus,
+    IReadOnlyList<string>? Synonyms = null);
 
 /// <summary>Pure mapping, serialization and apply rules. No database access.</summary>
 internal static class ShopHintTransfer
@@ -52,7 +54,7 @@ internal static class ShopHintTransfer
     public const string HeaderNote =
         "Reviewed shop hints. A product is included when it has a Reviewed term or Reviewed pack, or an admin edited its names "
         + "(audit action products.names-updated). For included products every name with status Reviewed or Source is exported; "
-        + "terms and packs only when Reviewed (Draft is never exported). Keyed by Product.ExternalId.";
+        + "terms and packs only when Reviewed (Draft is never exported). Synonyms are exported per language when non-empty and imported as the exact list. Keyed by Product.ExternalId.";
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -62,6 +64,13 @@ internal static class ShopHintTransfer
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         PropertyNameCaseInsensitive = true,
     };
+
+    /// <summary>Trimmed, non-empty, de-duplicated case-insensitively (first spelling wins), order kept.</summary>
+    public static string[] CleanSynonyms(IEnumerable<string>? list)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        return (list ?? []).Select(s => s?.Trim() ?? "").Where(s => s.Length > 0 && seen.Add(s)).ToArray();
+    }
 
     public static string Code(Language lang) => lang.ToString().ToLowerInvariant();
 
@@ -92,7 +101,17 @@ internal static class ShopHintTransfer
                 names[Code(t.Lang)] = t.Name;
             }
 
-            products.Add(new ShopHintProduct(p.ExternalId, names.Count > 0 ? names : null, terms.Count > 0 ? terms : null, pack));
+            var synonyms = new SortedDictionary<string, string[]>(StringComparer.Ordinal);
+            foreach (var t in p.Translations)
+            {
+                var list = CleanSynonyms(t.Synonyms);
+                if (list.Length > 0)
+                {
+                    synonyms[Code(t.Lang)] = list;
+                }
+            }
+
+            products.Add(new ShopHintProduct(p.ExternalId, names.Count > 0 ? names : null, terms.Count > 0 ? terms : null, pack, synonyms.Count > 0 ? synonyms : null));
         }
 
         var counts = new ShopHintFileCounts(
@@ -130,7 +149,7 @@ internal static class ShopHintTransfer
     /// </summary>
     public static ShopHintApplyResult Apply(Product product, ShopHintProduct entry, DateTime nowUtc)
     {
-        int names = 0, terms = 0, packs = 0;
+        int names = 0, terms = 0, packs = 0, synonymsChanged = 0;
 
         foreach (var (code, name) in entry.Names ?? [])
         {
@@ -186,6 +205,28 @@ internal static class ShopHintTransfer
             }
         }
 
+        foreach (var (code, list) in entry.Synonyms ?? [])
+        {
+            if (!TryParseLang(code, out var lang))
+            {
+                continue;
+            }
+
+            var row = product.Translations.FirstOrDefault(t => t.Lang == lang);
+            if (row is null)
+            {
+                continue; // a translation row needs a name; the names entry above creates it when the file has one
+            }
+
+            var wanted = CleanSynonyms(list);
+            if (!row.Synonyms.SequenceEqual(wanted, StringComparer.Ordinal))
+            {
+                row.Synonyms = [.. wanted];
+                row.UpdatedAt = nowUtc;
+                synonymsChanged++;
+            }
+        }
+
         if (entry.Pack is { } pack && Enum.TryParse<Unit>(pack.Unit, ignoreCase: true, out var unit) && Enum.IsDefined(unit) && pack.Amount > 0)
         {
             var wanted = Quantity.Of(pack.Amount, unit);
@@ -197,13 +238,13 @@ internal static class ShopHintTransfer
             }
         }
 
-        return new ShopHintApplyResult(names, terms, packs);
+        return new ShopHintApplyResult(names, terms, packs, synonymsChanged);
     }
 }
 
-internal readonly record struct ShopHintApplyResult(int Names, int Terms, int Packs)
+internal readonly record struct ShopHintApplyResult(int Names, int Terms, int Packs, int Synonyms = 0)
 {
-    public bool Changed => Names + Terms + Packs > 0;
+    public bool Changed => Names + Terms + Packs + Synonyms > 0;
 }
 
 /// <summary>Counts of an import-shop-hints run.</summary>
@@ -215,12 +256,13 @@ internal sealed class ShopHintImportSummary
     public int NamesChanged;
     public int TermsSet;
     public int PacksSet;
+    public int SynonymsChanged;
     public List<string> UnknownIds { get; } = [];
 
     public void Print(TextWriter w, bool dryRun)
     {
         w.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"Shop hints {(dryRun ? "(dry run, nothing written)" : "imported")}: matched {Matched:N0}, unknown ExternalIds {Unknown:N0}, names changed {NamesChanged:N0}, terms set {TermsSet:N0}, packs set {PacksSet:N0}, unchanged products {Unchanged:N0}."));
+            $"Shop hints {(dryRun ? "(dry run, nothing written)" : "imported")}: matched {Matched:N0}, unknown ExternalIds {Unknown:N0}, names changed {NamesChanged:N0}, terms set {TermsSet:N0}, packs set {PacksSet:N0}, synonym lists changed {SynonymsChanged:N0}, unchanged products {Unchanged:N0}."));
         foreach (var id in UnknownIds.Take(20))
         {
             w.WriteLine($"  unknown ExternalId (skipped): {id}");

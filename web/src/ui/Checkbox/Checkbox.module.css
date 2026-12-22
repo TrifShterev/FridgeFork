@@ -89,6 +89,19 @@
   transform: scale(1);
 }
 
+/* Mixed state: the filled box shows a dash instead of the tick. */
+.input:indeterminate + .box {
+  border-color: var(--ff-color-selected-border);
+  background: var(--ff-color-selected-border);
+}
+
+.input:indeterminate + .box::after {
+  content: "";
+  width: var(--ff-space-3);
+  height: var(--ff-border-width-strong);
+  background: currentColor;
+}
+
 .input:focus-visible + .box {
   outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
   outline-offset: 2px;

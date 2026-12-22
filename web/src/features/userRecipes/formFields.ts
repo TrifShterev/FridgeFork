@@ -8,6 +8,7 @@ export const urf = {
   minutes: 'urf-minutes',
   prepMinutes: 'urf-prep-minutes',
   cookMinutes: 'urf-cook-minutes',
+  finalWeight: 'urf-final-weight',
   difficulty: 'urf-difficulty',
   course: 'urf-course',
   cuisine: 'urf-cuisine',
@@ -35,6 +36,8 @@ export function fieldsOfProblem(problem: FormError): string[] {
     case 'optionalMinutes':
     case 'prepCookTooLong':
       return [urf.prepMinutes, urf.cookMinutes];
+    case 'finalWeight':
+      return [urf.finalWeight];
     case 'ingredientsCount':
     case 'totalText':
       return [urf.ingredients];
@@ -59,6 +62,7 @@ const SIMPLE: Record<string, string> = {
   minutes: urf.minutes,
   prepminutes: urf.prepMinutes,
   cookminutes: urf.cookMinutes,
+  finalweightgrams: urf.finalWeight,
   difficulty: urf.difficulty,
   course: urf.course,
   cuisine: urf.cuisine,

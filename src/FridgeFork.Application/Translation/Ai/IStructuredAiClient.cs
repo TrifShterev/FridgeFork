@@ -43,6 +43,12 @@ public enum AiTask
 
     /// <summary>Drafting the EU Annex II allergens of generic catalogue products. Offline only (importer), never at request time; classification model.</summary>
     DraftProductAllergens = 11,
+
+    /// <summary>Choosing, for each catalogue product, the one nutrition-database food (from a short offered list) that best describes it. Offline only (importer); classification model. The model never supplies nutrient values.</summary>
+    MatchProductNutrition = 12,
+
+    /// <summary>A second, independent opinion on how many servings a recipe makes. Offline only (importer); the current value is never sent. Its route has no fallback model.</summary>
+    VerifyRecipeServings = 13,
 }
 
 /// <summary>One image sent with a request (vision tasks). The bytes are never logged.</summary>

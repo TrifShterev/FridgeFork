@@ -21,6 +21,7 @@ import { ArrowRightIcon, CheckIcon, LockIcon } from '../../ui/Icon/icons';
 import { RecipeTicket, RecipeTicketSkeleton } from '../../ui/RecipeTicket/RecipeTicket';
 import { BlogCard } from '../blog/BlogCard';
 import { MENUS_AT, RECIPES_AT } from '../fridge/gates';
+import { cardNutrition } from '../results/cardNutrition';
 import { cardRating } from '../results/cardRating';
 import { TicketRail } from '../spin/TicketRail';
 import { LandingHero } from './LandingHero';
@@ -177,6 +178,7 @@ export function LandingPage() {
                   diets={recipe.diets}
                   commentCount={recipe.commentCount}
                   {...cardRating(recipe)}
+                  {...cardNutrition(recipe)}
                   {...(recipe.difficulty ? { difficulty: recipe.difficulty } : {})}
                   isMachineTranslated={recipe.origin === 'user' && recipe.language !== lang}
                   data-cy="landing-example"

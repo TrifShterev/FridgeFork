@@ -1,0 +1,17 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--ff-space-0-5) var(--ff-space-2);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-color-peach);
+  color: var(--ff-color-peach-ink);
+  font-size: var(--ff-text-small);
+  font-weight: var(--ff-weight-bold);
+  line-height: var(--ff-leading-small);
+  white-space: nowrap;
+}
+
+/* Estimated: the same pill with a dashed edge, so it is not told apart by colour alone. */
+.estimated {
+  border: var(--ff-border-width) dashed var(--ff-color-peach-ink);
+}

@@ -1,3 +1,4 @@
+using FridgeFork.Application.Abstractions.Nutrition;
 using FridgeFork.Application.Abstractions.Recipes;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Recipes;
@@ -40,6 +41,7 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
                 r.UpdatedAt,
                 r.AuthorId,
                 r.ContentSource,
+                r.FinalWeightGrams,
                 AuthorName = r.Origin == Origin.User
                     ? db.Users.Where(u => u.Id == r.AuthorId && u.DeletedAt == null).Select(u => u.DisplayName).FirstOrDefault()
                     : null,
@@ -71,6 +73,13 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
             }
         }
 
+        RecipeNutritionRecord? nutrition = null;
+        if (await RecipeNutritionProjection.RowAsync(db, recipe.Id, cancellationToken) is { } nutritionRow)
+        {
+            var codes = await RecipeNutritionProjection.SourceCodesAsync(db, recipe.Id, cancellationToken);
+            nutrition = RecipeNutritionProjection.ToRecord(nutritionRow, recipe.FinalWeightGrams, codes);
+        }
+
         return new RecipeDetailRecord(
             recipe.Id,
             recipe.Slug,
@@ -93,6 +102,7 @@ public sealed class RecipeDetailReader(FridgeForkDbContext db) : IRecipeDetailRe
             ImageSourceUrl = recipe.ImageSourceUrl,
             AuthorId = recipe.AuthorId,
             ContentSource = recipe.ContentSource,
+            Nutrition = nutrition,
             AuthorName = string.IsNullOrWhiteSpace(recipe.AuthorName) ? null : recipe.AuthorName.Trim(),
         };
     }

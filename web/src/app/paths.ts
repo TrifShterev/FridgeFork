@@ -96,6 +96,7 @@ export const paths = {
   adminFeatures: (lang: Language) => `/${lang}/admin/features`,
   adminShopHints: (lang: Language) => `/${lang}/admin/shop-hints`,
   adminAllergens: (lang: Language) => `/${lang}/admin/allergens`,
+  adminNutrition: (lang: Language) => `/${lang}/admin/nutrition`,
   adminOrganizations: (lang: Language) => `/${lang}/admin/organizations`,
   adminOrganization: (lang: Language, id: string) => `/${lang}/admin/organizations/${encodeURIComponent(id)}`,
   adminAi: (lang: Language) => `/${lang}/admin/ai`,

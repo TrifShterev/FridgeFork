@@ -1,5 +1,6 @@
 using FridgeFork.Application.Translation.Ai;
 using FridgeFork.Application.Translation.Ai.Routing;
+using FridgeFork.Application.Translation.Nutrition;
 using FridgeFork.Domain.Ai;
 
 namespace FridgeFork.Infrastructure.Ai.Routing;
@@ -176,6 +177,11 @@ public static class AiConfigSeeder
 
     private static (string Primary, string? Fallback) SlugsOf(OpenRouterOptions options, AiFeatureInfo feature)
     {
+        if (feature.Key == NutritionAiFeatureKeys.BulkVerifyServings)
+        {
+            return (options.ServingsVerifierBulkModel, null);
+        }
+
         if (feature.IsBatch)
         {
             return (options.EffectiveBulkModel, options.BulkFallbackModel);

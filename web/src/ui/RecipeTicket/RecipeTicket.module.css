@@ -280,3 +280,7 @@
     transition: none;
   }
 }
+
+.nutrition {
+  margin: 0;
+}

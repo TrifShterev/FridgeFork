@@ -130,6 +130,12 @@ public sealed record AdminRecipeRecord(
     /// <summary><see cref="Recipe.ModerationNote"/>.</summary>
     public string? ModerationNote { get; init; }
 
+    /// <summary>
+    /// <see cref="Recipe.FinalWeightGrams"/>: the measured weight of the finished dish in grams, or null. Filled by
+    /// <see cref="IAdminRecipeStore.GetAsync"/> and <c>IUserRecipeStore.GetAsync</c>, so both editors can prefill it.
+    /// </summary>
+    public int? FinalWeightGrams { get; init; }
+
     /// <summary><see cref="Recipe.CreatedAt"/> (UTC).</summary>
     public DateTime CreatedAt { get; init; }
 
