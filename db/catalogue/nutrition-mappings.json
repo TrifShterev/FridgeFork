@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-22T11:24:46.0240206Z",
+    "exportedAtUtc": "2026-12-22T11:41:24.3528566Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 8214
   },
@@ -291,7 +291,8 @@
       "aiConfidence": "low",
       "aiReason": "Egg-based mayonnaise is a plausible match, but the product could also be aioli or another mayonnaise style.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:45.944956Z"
+      "reviewedAt": "2026-12-21T11:10:45.944956Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:air-dried beef",
@@ -1330,7 +1331,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:05.2679915Z"
+      "reviewedAt": "2026-12-21T11:12:05.2679915Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:anchovy oil",
@@ -3816,7 +3818,8 @@
       "aiConfidence": "low",
       "aiReason": "This generic ketchup candidate best matches banana ketchup as a prepared condiment.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:37.159825Z"
+      "reviewedAt": "2026-12-21T11:11:37.159825Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:banana leaf",
@@ -4290,7 +4293,8 @@
         "gPerMl": 1.1000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:51.8094373Z"
+      "reviewedAt": "2026-12-21T11:10:51.8094373Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:bavette steak",
@@ -4751,6 +4755,14 @@
         "gPerMl": 0.6250,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 60.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-21T10:47:11.7025496Z",
       "defaultAmountGrams": 80.00
     },
@@ -8726,7 +8738,8 @@
       },
       "matchScore": 95,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:29:04.6710641Z"
+      "reviewedAt": "2026-12-20T11:29:04.6710641Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:brown mustard seed",
@@ -14741,7 +14754,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:22.7236602Z"
+      "reviewedAt": "2026-12-21T11:12:22.7236602Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:chinese rice wine",
@@ -15125,7 +15139,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:59.3996925Z"
+      "reviewedAt": "2026-12-21T10:46:59.3996925Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:chipotle pepper",
@@ -17299,7 +17314,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:31:37.7248142Z"
+      "reviewedAt": "2026-12-20T11:31:37.7248142Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:coarse-grained mustard",
@@ -17317,7 +17333,8 @@
         "gPerMl": 1.1000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:22.8786791Z"
+      "reviewedAt": "2026-12-21T10:47:22.8786791Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:cocchi americano bianco",
@@ -20994,7 +21011,8 @@
         "gPerMl": 1.1000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:30:18.4449816Z"
+      "reviewedAt": "2026-12-20T11:30:18.4449816Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:creole seasoning",
@@ -25214,7 +25232,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:33.6164585Z"
+      "reviewedAt": "2026-12-21T11:12:33.6164585Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:english mustard powder",
@@ -30166,7 +30185,8 @@
         "gPerMl": 1.1000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:30:12.444077Z"
+      "reviewedAt": "2026-12-20T11:30:12.444077Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:gram flour",
@@ -34486,7 +34506,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:46.3168462Z"
+      "reviewedAt": "2026-12-21T11:12:46.3168462Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:honey or agave",
@@ -34882,6 +34903,14 @@
         "gPerMl": 0.6250,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 60.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:27.8706018Z",
       "defaultAmountGrams": 80.00
     },
@@ -34999,7 +35028,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:47.0214997Z"
+      "reviewedAt": "2026-12-21T11:12:47.0214997Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:hot mustard and soy sauce",
@@ -37133,7 +37163,8 @@
         "gPerMl": 1.3000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:49.0543977Z"
+      "reviewedAt": "2026-12-21T11:12:49.0543977Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:ketchup or barbecue sauce",
@@ -42093,7 +42124,8 @@
         "gPerMl": 0.9500,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:48.4870947Z"
+      "reviewedAt": "2026-12-21T11:10:48.4870947Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:mayonnaise and lime",
@@ -43525,7 +43557,8 @@
         "gPerMl": 0.9500,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:57.7348701Z"
+      "reviewedAt": "2026-12-21T11:12:57.7348701Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:miso paste",
@@ -48001,7 +48034,8 @@
       "aiConfidence": "low",
       "aiReason": "Egg mayonnaise is a plausible base for parsley mayo, though the parsley flavor is not represented.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:03.0126101Z"
+      "reviewedAt": "2026-12-21T11:13:03.0126101Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:parsley mayonnaise",
@@ -48019,7 +48053,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:40.4758788Z"
+      "reviewedAt": "2026-12-21T10:47:40.4758788Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:parsley or fresh herbs",
@@ -48769,7 +48804,8 @@
       "aiConfidence": "low",
       "aiReason": "This generic mustard candidate best matches the mustard base of peach mustard.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:03.9983617Z"
+      "reviewedAt": "2026-12-21T11:13:03.9983617Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:peach nectar",
@@ -53367,6 +53403,14 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-21T09:59:35.4228164Z",
       "defaultAmountGrams": 80.00
     },
@@ -56274,7 +56318,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:12.1718876Z"
+      "reviewedAt": "2026-12-21T11:13:12.1718876Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:rennet",
@@ -58529,7 +58574,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:14.7965304Z"
+      "reviewedAt": "2026-12-21T11:13:14.7965304Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:saffron rice",
@@ -60342,6 +60388,14 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-21T09:59:35.4228164Z",
       "defaultAmountGrams": 80.00
     },
@@ -63954,6 +64008,14 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-21T09:59:35.4228164Z",
       "defaultAmountGrams": 80.00
     },
@@ -64136,7 +64198,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:59.8298334Z"
+      "reviewedAt": "2026-12-20T11:21:59.8298334Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:spicy coconut curry sauce",
@@ -64174,7 +64237,8 @@
         "sourceFoodId": "2710204"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:10:57.8936317Z"
+      "reviewedAt": "2026-12-21T18:10:57.8936317Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:spicy mayonnaise",
@@ -64192,7 +64256,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:19.5848195Z"
+      "reviewedAt": "2026-12-21T11:13:19.5848195Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:spicy tomato-basil sauce",
@@ -65080,7 +65145,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:03.5754195Z"
+      "reviewedAt": "2026-12-21T11:11:03.5754195Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:stout",
@@ -68892,7 +68958,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:54.3623857Z"
+      "reviewedAt": "2026-12-21T10:47:54.3623857Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:tofu noodle",
@@ -69072,7 +69139,8 @@
         "gPerMl": 1.2000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:22.4790944Z"
+      "reviewedAt": "2026-12-20T11:26:22.4790944Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:tomato matzo balls",
@@ -72029,7 +72097,8 @@
         "gPerMl": 0.9500,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:28.3077864Z"
+      "reviewedAt": "2026-12-21T11:13:28.3077864Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:vegan parmesan-style cheese",
@@ -74863,7 +74932,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:31:37.4993999Z"
+      "reviewedAt": "2026-12-20T11:31:37.4993999Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:whole grain linguine",
@@ -74892,7 +74962,8 @@
         "gPerMl": 1.1000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:09.4210532Z"
+      "reviewedAt": "2026-12-20T11:21:09.4210532Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:whole grain mustard and cornichons",
@@ -75157,7 +75228,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a mustard condiment, though it does not specify whole-grain Dijon.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:33.0125129Z"
+      "reviewedAt": "2026-12-21T11:13:33.0125129Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:whole-grain fettuccine",
@@ -75182,7 +75254,8 @@
       "aiConfidence": "low",
       "aiReason": "This general mustard entry is the closest match for whole-grain mustard.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:32:57.2673938Z"
+      "reviewedAt": "2026-12-20T11:32:57.2673938Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:whole-grain toast",
@@ -75597,7 +75670,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a general mustard candidate, the closest match for wholegrain mustard.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:03.5196924Z"
+      "reviewedAt": "2026-12-21T11:12:03.5196924Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:wholegrain rye flour",
@@ -76036,7 +76110,8 @@
         "gPerMl": 1.1000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:59.636746Z"
+      "reviewedAt": "2026-12-21T10:47:59.636746Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:yellow bean sauce",
@@ -76288,7 +76363,8 @@
         "gPerMl": 1.0380,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:32:57.6281864Z"
+      "reviewedAt": "2026-12-20T11:32:57.6281864Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:yellow mustard seed",
@@ -76315,7 +76391,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:03.5967787Z"
+      "reviewedAt": "2026-12-21T11:12:03.5967787Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "en:yellow pea",
@@ -78847,6 +78924,14 @@
       "aiConfidence": "low",
       "aiReason": "This is a frankfurter, but the product does not specify the meat type or other listed variants.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 60.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-21T11:11:28.7698906Z",
       "defaultAmountGrams": 80.00
     },
@@ -81020,6 +81105,14 @@
         "gPerMl": 0.6290,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 60.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-21T11:11:12.063445Z",
       "defaultAmountGrams": 80.00
     },
@@ -81754,7 +81847,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:58:11.0641811Z"
+      "reviewedAt": "2026-12-20T09:58:11.0641811Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "горчица 1",
@@ -81770,7 +81864,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:29.5156626Z"
+      "reviewedAt": "2026-12-21T11:11:29.5156626Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "готварска",
@@ -82951,7 +83046,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:56:59.0393423Z"
+      "reviewedAt": "2026-12-20T09:56:59.0393423Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "динен мед",
@@ -83308,7 +83404,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is ketchup, matching homemade ketchup by product type.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:53.5675178Z"
+      "reviewedAt": "2026-12-20T11:21:53.5675178Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "домашен суджук",
@@ -83381,7 +83478,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:44.2953366Z"
+      "reviewedAt": "2026-12-21T10:46:44.2953366Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "домашна юфка",
@@ -87358,7 +87456,8 @@
         "gPerMl": 1.1330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T10:00:04.052375Z"
+      "reviewedAt": "2026-12-20T10:00:04.052375Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "кефал",
@@ -89578,6 +89677,14 @@
       "aiConfidence": "low",
       "aiReason": "This generic meat frankfurter best matches a wiener without a specified meat.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 60.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T12:23:32.4773529Z",
       "defaultAmountGrams": 80.00
     },
@@ -89596,7 +89703,7 @@
       "unitWeights": [
         {
           "unit": "Piece",
-          "gramsPerUnit": 45.000,
+          "gramsPerUnit": 60.000,
           "source": "Admin",
           "status": "Confirmed"
         }
@@ -91301,7 +91408,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes ketchup, the base product of spicy ketchup.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:53.4629012Z"
+      "reviewedAt": "2026-12-21T10:46:53.4629012Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "лют пипер",
@@ -91680,7 +91788,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:56:56.2164056Z"
+      "reviewedAt": "2026-12-20T09:56:56.2164056Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "майонеза без яйца",
@@ -91696,7 +91805,8 @@
         "gPerMl": 0.9380,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:29:04.591513Z"
+      "reviewedAt": "2026-12-20T11:29:04.591513Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "майонезен сос",
@@ -93126,7 +93236,8 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:31:34.5286244Z"
+      "reviewedAt": "2026-12-20T11:31:34.5286244Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "медени бисквити",
@@ -97869,7 +97980,8 @@
         "gPerMl": 0.9170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:54.5397214Z"
+      "reviewedAt": "2026-12-21T10:46:54.5397214Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "провансалски билки",
@@ -97984,6 +98096,14 @@
         "gPerMl": 0.2330,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:01.534803Z",
       "defaultAmountGrams": 80.00
     },
@@ -98003,6 +98123,14 @@
         "gPerMl": 0.2330,
         "source": "Portion"
       },
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 10.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:21:52.6030412Z",
       "defaultAmountGrams": 80.00
     },
@@ -101923,7 +102051,8 @@
         "gPerMl": 1.1000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:48.4343602Z"
+      "reviewedAt": "2026-12-20T11:25:48.4343602Z",
+      "portionGramsPerServing": 15.000
     },
     {
       "externalId": "сини сливи",
