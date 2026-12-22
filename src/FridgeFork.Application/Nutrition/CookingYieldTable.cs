@@ -182,6 +182,16 @@ public sealed class CookingYieldTable
     /// <summary>True for the liquid dishes that never get an estimate in v1: soup, stew and sauce (plan section 2.3a).</summary>
     public static bool IsLiquidDish(DishType dishType) => dishType is DishType.Soup or DishType.Stew or DishType.Sauce;
 
+    /// <summary>
+    /// True for the dry starches whose factor includes the water they take up when boiled or soaked: dry beans, lentils
+    /// and peas, rice, pasta, egg pasta, barley, buckwheat, millet, quinoa, oats and wheat grain (bulgur, couscous). A
+    /// <see cref="DishType.NoCook"/> recipe with such a line gets no estimate (plan section 2.5): the grain is cooked or
+    /// soaked first, so its raw weight × 1.00 understates the dish.
+    /// </summary>
+    public static bool IsDryStarch(YieldGroup group) => group is YieldGroup.DryBeans or YieldGroup.DryLentils
+        or YieldGroup.DryPeas or YieldGroup.Rice or YieldGroup.Pasta or YieldGroup.EggPasta or YieldGroup.Barley
+        or YieldGroup.Buckwheat or YieldGroup.Millet or YieldGroup.Quinoa or YieldGroup.Oats or YieldGroup.WheatGrain;
+
     private static string ComputeFingerprint(List<IngredientYieldFactor> ingredientRows, List<DishYieldFactor> dishRows)
     {
         var text = new StringBuilder();

@@ -107,7 +107,7 @@ internal static class NcphaTable
         value.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + value.Replace("\"", "\"\"") + "\"" : value;
 
     /// <summary>Minimal RFC 4180 reader (quotes, doubled quotes, embedded commas and newlines).</summary>
-    private static List<List<string>> ParseCsv(string text)
+    internal static List<List<string>> ParseCsv(string text)
     {
         var lines = new List<List<string>>();
         var cells = new List<string>();

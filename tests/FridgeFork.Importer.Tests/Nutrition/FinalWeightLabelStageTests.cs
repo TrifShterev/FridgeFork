@@ -51,13 +51,13 @@ public sealed class FinalWeightLabelStageTests(ImporterDatabaseFixture database)
         return (code, log.ToString());
     }
 
-    private async Task<string> DishesAsync(bool ai = false, bool dryRun = false, IDishTypeClassifier? classifier = null)
+    private async Task<string> DishesAsync(bool ai = false, bool dryRun = false, IDishTypeClassifier? classifier = null, bool highMediumOnly = false)
     {
         var gemini = Gemini();
         await using var db = database.CreateDbContext();
         using var log = new StringWriter();
         var stage = new DishTypeStage(new Staging(_temp.Path), classifier ?? new DishTypeClassifier(gemini, new FakeAiBatchClient(gemini)), log);
-        (await stage.RunAsync(db, ai, dryRun, Token)).ShouldBe(0);
+        (await stage.RunAsync(db, ai, highMediumOnly, dryRun, Token)).ShouldBe(0);
         return log.ToString();
     }
 
@@ -78,7 +78,8 @@ public sealed class FinalWeightLabelStageTests(ImporterDatabaseFixture database)
     }
 
     private async Task<Guid> AddRecipeAsync(
-        string externalId, string title, DishType? dishType = null, LabelSource? source = null, string? step = null)
+        string externalId, string title, DishType? dishType = null, LabelSource? source = null, string? step = null,
+        NutritionStatus status = NutritionStatus.High)
     {
         await using var db = database.CreateDbContext();
         var recipe = new Recipe
@@ -108,7 +109,7 @@ public sealed class FinalWeightLabelStageTests(ImporterDatabaseFixture database)
             RecipeId = recipe.Id,
             CalcVersion = 4,
             InputHash = new byte[32],
-            Status = NutritionStatus.High,
+            Status = status,
             BaseServings = 4,
             CalculatedAt = Now,
         });
@@ -235,6 +236,44 @@ public sealed class FinalWeightLabelStageTests(ImporterDatabaseFixture database)
         var again = new CountingDishes();
         await DishesAsync(ai: true, classifier: again);
         again.Keys.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public async Task Ai_ScopeHighMedium_SendsOnlyRecipesWithHighOrMediumNutrition_AndMarksNothingStale(bool highMediumOnly, int sent)
+    {
+        // The rules leave a boil with nothing to drain unsure; the fake reads the method word.
+        var high = await AddRecipeAsync("high", "Нещо вкусно", step: "Да се вари 10 минути.");
+        var low = await AddRecipeAsync("low", "Друго вкусно", step: "Да се вари 10 минути.", status: NutritionStatus.Low);
+        var gemini = Gemini();
+        var recording = new RecordingDishes(new DishTypeClassifier(gemini, new FakeAiBatchClient(gemini)));
+
+        await DishesAsync(ai: true, classifier: recording, highMediumOnly: highMediumOnly);
+
+        recording.Keys.Count.ShouldBe(sent);
+        recording.Keys.ShouldContain(high.ToString("D"));
+        (await RecipeAsync(high)).DishTypeSource.ShouldBe(LabelSource.Ai);
+        (await RecipeAsync(low)).DishTypeSource.ShouldBe(highMediumOnly ? null : LabelSource.Ai);
+        (await NutritionAsync(high)).IsStale.ShouldBeFalse();
+        (await NutritionAsync(low)).IsStale.ShouldBeFalse();
+    }
+
+    private sealed class RecordingDishes(IDishTypeClassifier inner) : IDishTypeClassifier
+    {
+        public List<string> Keys { get; } = [];
+
+        public Task<AiBatchResult<DishTypeLabel>> ClassifyAsync(IReadOnlyList<DishTypeInput> recipes, CancellationToken cancellationToken = default)
+        {
+            Keys.AddRange(recipes.Select(r => r.Key));
+            return inner.ClassifyAsync(recipes, cancellationToken);
+        }
+
+        public Task<BatchTranslationTicket> SubmitAsync(DishTypeBatchRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<BatchTranslationPoll<DishTypeLabel>> PollAsync(string batchId, DishTypeBatchRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task DeleteBatchAsync(string batchId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     private sealed class BudgetedClassifier(IYieldGroupClassifier inner, int callsAllowed) : IYieldGroupClassifier

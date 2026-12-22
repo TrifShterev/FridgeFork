@@ -1,9 +1,9 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-22T15:36:50.1440096Z",
+    "exportedAtUtc": "2026-12-22T16:36:40.7086048Z",
     "note": "AI and admin recipe dish types (final-weight plan section 2.4), keyed by Recipe.ExternalId. Rule labels are not exported.",
-    "recipes": 1350
+    "recipes": 1354
   },
   "recipes": [
     {
@@ -22,13 +22,13 @@
       "externalId": "10025",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "10038",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "1005",
@@ -58,7 +58,7 @@
       "externalId": "10204",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "10211",
@@ -136,7 +136,7 @@
       "externalId": "10548",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "10600",
@@ -154,7 +154,7 @@
       "externalId": "10725",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "10818",
@@ -166,13 +166,13 @@
       "externalId": "10925",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "11097",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "11098",
@@ -202,13 +202,13 @@
       "externalId": "11471",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "11607",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "117",
@@ -250,7 +250,7 @@
       "externalId": "12171",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "12345",
@@ -262,7 +262,7 @@
       "externalId": "12404",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "12477",
@@ -286,7 +286,7 @@
       "externalId": "12647",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "12660",
@@ -322,19 +322,19 @@
       "externalId": "12836",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "12932",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "12962",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "130",
@@ -346,7 +346,7 @@
       "externalId": "13049",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "13157",
@@ -460,7 +460,7 @@
       "externalId": "15179",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "15496",
@@ -502,7 +502,7 @@
       "externalId": "15813",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "15828",
@@ -550,7 +550,7 @@
       "externalId": "16485",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "16762",
@@ -562,7 +562,7 @@
       "externalId": "16789",
       "dishType": "Grill",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "1683",
@@ -574,7 +574,7 @@
       "externalId": "16901",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "16923",
@@ -616,13 +616,13 @@
       "externalId": "17177",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "17317",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "17344",
@@ -634,19 +634,19 @@
       "externalId": "17384",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "17401",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "17442",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "17445",
@@ -658,7 +658,7 @@
       "externalId": "17668",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "17686",
@@ -688,13 +688,13 @@
       "externalId": "18165",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "18252",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "18330",
@@ -724,7 +724,7 @@
       "externalId": "18775",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "18782",
@@ -748,7 +748,7 @@
       "externalId": "18933",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "1899",
@@ -820,7 +820,7 @@
       "externalId": "19613",
       "dishType": "RicePudding",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "19886",
@@ -850,7 +850,7 @@
       "externalId": "20049",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "20055",
@@ -892,7 +892,7 @@
       "externalId": "2036",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "20373",
@@ -952,13 +952,13 @@
       "externalId": "21010",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "21624",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "2171",
@@ -982,7 +982,7 @@
       "externalId": "22003",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "22004",
@@ -1042,7 +1042,7 @@
       "externalId": "22794",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "22915",
@@ -1054,25 +1054,25 @@
       "externalId": "23011",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "23037",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "2311",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "23220",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "23232",
@@ -1120,25 +1120,25 @@
       "externalId": "23909",
       "dishType": "FilledPastry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "24301",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "24584",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "24647",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "24666",
@@ -1156,13 +1156,13 @@
       "externalId": "24764",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "24850",
       "dishType": "FilledPastry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "24851",
@@ -1174,7 +1174,7 @@
       "externalId": "24928",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "25133",
@@ -1186,7 +1186,7 @@
       "externalId": "2518",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "25254",
@@ -1204,7 +1204,7 @@
       "externalId": "25461",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "25550",
@@ -1240,7 +1240,7 @@
       "externalId": "26009",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "26074",
@@ -1258,7 +1258,7 @@
       "externalId": "26139",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "26193",
@@ -1282,7 +1282,7 @@
       "externalId": "26409",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "26494",
@@ -1294,19 +1294,19 @@
       "externalId": "26673",
       "dishType": "Cake",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "2672",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "26836",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "26847",
@@ -1354,7 +1354,7 @@
       "externalId": "27092",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "27223",
@@ -1366,13 +1366,13 @@
       "externalId": "27460",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "27507",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "27588",
@@ -1402,7 +1402,7 @@
       "externalId": "27908",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "27995",
@@ -1420,13 +1420,13 @@
       "externalId": "28078",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "28133",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "28141",
@@ -1462,7 +1462,7 @@
       "externalId": "28445",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "28465",
@@ -1474,7 +1474,7 @@
       "externalId": "28535",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "28539",
@@ -1552,7 +1552,7 @@
       "externalId": "29314",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "29364",
@@ -1564,7 +1564,7 @@
       "externalId": "29464",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "29626",
@@ -1582,7 +1582,7 @@
       "externalId": "29812",
       "dishType": "Biscuits",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "29852",
@@ -1619,6 +1619,12 @@
       "dishType": "NoCook",
       "source": "Ai",
       "confidence": "High"
+    },
+    {
+      "externalId": "29948",
+      "dishType": "PanFry",
+      "source": "Ai",
+      "confidence": "Low"
     },
     {
       "externalId": "29998",
@@ -1666,13 +1672,13 @@
       "externalId": "30337",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "30375",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "30380",
@@ -1702,25 +1708,25 @@
       "externalId": "31046",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "31048",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "31194",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "31242",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "31300",
@@ -1750,13 +1756,13 @@
       "externalId": "31644",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "31761",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "3193",
@@ -1816,13 +1822,13 @@
       "externalId": "32423",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "32444",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "32452",
@@ -1846,7 +1852,7 @@
       "externalId": "32683",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "32719",
@@ -1870,7 +1876,7 @@
       "externalId": "33096",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "33106",
@@ -1906,13 +1912,13 @@
       "externalId": "33297",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "33432",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "33441",
@@ -1924,7 +1930,7 @@
       "externalId": "33481",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "33510",
@@ -1942,7 +1948,7 @@
       "externalId": "33589",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "33602",
@@ -1966,7 +1972,7 @@
       "externalId": "33941",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "34038",
@@ -2014,7 +2020,7 @@
       "externalId": "34518",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "34748",
@@ -2050,7 +2056,7 @@
       "externalId": "35237",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "35432",
@@ -2068,7 +2074,7 @@
       "externalId": "35646",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "35864",
@@ -2092,7 +2098,7 @@
       "externalId": "36367",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "36436",
@@ -2116,7 +2122,7 @@
       "externalId": "36516",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "36531",
@@ -2146,7 +2152,7 @@
       "externalId": "36578",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "36690",
@@ -2182,19 +2188,19 @@
       "externalId": "37051",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "37154",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "37162",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "37169",
@@ -2212,7 +2218,7 @@
       "externalId": "37216",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "37306",
@@ -2242,7 +2248,7 @@
       "externalId": "3770",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "37735",
@@ -2260,7 +2266,7 @@
       "externalId": "37976",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "38083",
@@ -2314,7 +2320,7 @@
       "externalId": "38430",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "38432",
@@ -2386,7 +2392,7 @@
       "externalId": "38699",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "387",
@@ -2398,7 +2404,7 @@
       "externalId": "38768",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "38926",
@@ -2422,7 +2428,7 @@
       "externalId": "39157",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "39223",
@@ -2440,7 +2446,7 @@
       "externalId": "39254",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "39261",
@@ -2500,7 +2506,7 @@
       "externalId": "39916",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "39921",
@@ -2530,7 +2536,7 @@
       "externalId": "40006",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "40022",
@@ -2560,7 +2566,7 @@
       "externalId": "40284",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "40352",
@@ -2590,7 +2596,7 @@
       "externalId": "40557",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "40561",
@@ -2620,7 +2626,7 @@
       "externalId": "40786",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "40789",
@@ -2650,7 +2656,7 @@
       "externalId": "41138",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "41183",
@@ -2734,7 +2740,7 @@
       "externalId": "4190",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "42101",
@@ -2770,13 +2776,13 @@
       "externalId": "42487",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "42590",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "42689",
@@ -2830,13 +2836,13 @@
       "externalId": "43222",
       "dishType": "MilkPudding",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "43300",
       "dishType": "Cake",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "43492",
@@ -2884,7 +2890,7 @@
       "externalId": "44119",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "4419",
@@ -2908,7 +2914,7 @@
       "externalId": "44376",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "44390",
@@ -2926,13 +2932,25 @@
       "externalId": "44467",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
+    },
+    {
+      "externalId": "44621",
+      "dishType": "NoCook",
+      "source": "Ai",
+      "confidence": "Low"
     },
     {
       "externalId": "44739",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
+    },
+    {
+      "externalId": "44742",
+      "dishType": "Boil",
+      "source": "Ai",
+      "confidence": "Low"
     },
     {
       "externalId": "44808",
@@ -2944,7 +2962,7 @@
       "externalId": "44908",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "44930",
@@ -2962,13 +2980,13 @@
       "externalId": "45013",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "45074",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "45093",
@@ -2980,7 +2998,7 @@
       "externalId": "4613",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "4992",
@@ -3016,13 +3034,13 @@
       "externalId": "5135",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "5269",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "5405",
@@ -3058,7 +3076,7 @@
       "externalId": "5972",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "5997",
@@ -3100,7 +3118,7 @@
       "externalId": "6338",
       "dishType": "Cake",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "6373",
@@ -3124,7 +3142,7 @@
       "externalId": "6592",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "6608",
@@ -3184,13 +3202,13 @@
       "externalId": "6868",
       "dishType": "Jam",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "6891",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "6966",
@@ -3220,7 +3238,7 @@
       "externalId": "726",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "7557",
@@ -3238,7 +3256,7 @@
       "externalId": "7754",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "7786",
@@ -3262,19 +3280,19 @@
       "externalId": "7992",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "7994",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "7997",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "8004",
@@ -3298,7 +3316,7 @@
       "externalId": "8075",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "8167",
@@ -3310,13 +3328,13 @@
       "externalId": "8209",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "8222",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "8260",
@@ -3358,7 +3376,7 @@
       "externalId": "864",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "8685",
@@ -3382,7 +3400,7 @@
       "externalId": "8888",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "8955",
@@ -3394,25 +3412,25 @@
       "externalId": "8984",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "8994",
       "dishType": "Cake",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "9265",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "9332",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "9400",
@@ -3430,7 +3448,7 @@
       "externalId": "9444",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "964",
@@ -3454,13 +3472,13 @@
       "externalId": "9835",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10016",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10031",
@@ -3514,7 +3532,7 @@
       "externalId": "epi:10147",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10153",
@@ -3538,7 +3556,7 @@
       "externalId": "epi:10188",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10193",
@@ -3580,13 +3598,13 @@
       "externalId": "epi:10243",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10278",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10282",
@@ -3604,13 +3622,13 @@
       "externalId": "epi:10312",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10330",
       "dishType": "Soup",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10340",
@@ -3682,7 +3700,7 @@
       "externalId": "epi:10486",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10497",
@@ -3694,7 +3712,7 @@
       "externalId": "epi:10533",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10534",
@@ -3730,7 +3748,7 @@
       "externalId": "epi:10674",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10690",
@@ -3748,7 +3766,7 @@
       "externalId": "epi:10742",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10747",
@@ -3760,7 +3778,7 @@
       "externalId": "epi:10757",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1076",
@@ -3772,7 +3790,7 @@
       "externalId": "epi:10763",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10814",
@@ -3820,7 +3838,7 @@
       "externalId": "epi:10922",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:10931",
@@ -3922,13 +3940,13 @@
       "externalId": "epi:11080",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11098",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11114",
@@ -3952,7 +3970,7 @@
       "externalId": "epi:11155",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11165",
@@ -3970,13 +3988,13 @@
       "externalId": "epi:11197",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1124",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11245",
@@ -4006,7 +4024,7 @@
       "externalId": "epi:11292",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11304",
@@ -4024,7 +4042,7 @@
       "externalId": "epi:11411",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11425",
@@ -4048,7 +4066,7 @@
       "externalId": "epi:11502",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11506",
@@ -4066,7 +4084,7 @@
       "externalId": "epi:11512",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1153",
@@ -4084,13 +4102,13 @@
       "externalId": "epi:1157",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11579",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11608",
@@ -4108,7 +4126,7 @@
       "externalId": "epi:11644",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11645",
@@ -4144,13 +4162,13 @@
       "externalId": "epi:11723",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11766",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11778",
@@ -4162,13 +4180,13 @@
       "externalId": "epi:11782",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1181",
       "dishType": "Jam",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11815",
@@ -4222,13 +4240,13 @@
       "externalId": "epi:11910",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11912",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:11920",
@@ -4264,19 +4282,19 @@
       "externalId": "epi:11999",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12004",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12045",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12060",
@@ -4324,7 +4342,7 @@
       "externalId": "epi:1218",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1219",
@@ -4342,13 +4360,13 @@
       "externalId": "epi:1220",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1223",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12248",
@@ -4360,7 +4378,7 @@
       "externalId": "epi:12257",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12262",
@@ -4378,7 +4396,7 @@
       "externalId": "epi:12302",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12305",
@@ -4390,7 +4408,7 @@
       "externalId": "epi:12320",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12323",
@@ -4402,7 +4420,7 @@
       "externalId": "epi:12336",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12349",
@@ -4426,7 +4444,7 @@
       "externalId": "epi:12420",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12439",
@@ -4450,7 +4468,7 @@
       "externalId": "epi:12470",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12471",
@@ -4480,7 +4498,7 @@
       "externalId": "epi:12524",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12534",
@@ -4504,7 +4522,7 @@
       "externalId": "epi:12577",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12579",
@@ -4594,7 +4612,7 @@
       "externalId": "epi:12784",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12805",
@@ -4606,7 +4624,7 @@
       "externalId": "epi:12806",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12812",
@@ -4654,7 +4672,7 @@
       "externalId": "epi:12909",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12950",
@@ -4678,19 +4696,19 @@
       "externalId": "epi:12965",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1297",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:12997",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:13024",
@@ -4708,7 +4726,7 @@
       "externalId": "epi:13036",
       "dishType": "Biscuits",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:13062",
@@ -4738,7 +4756,7 @@
       "externalId": "epi:13188",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1320",
@@ -4804,7 +4822,7 @@
       "externalId": "epi:13304",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:13305",
@@ -4822,7 +4840,7 @@
       "externalId": "epi:1336",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:13390",
@@ -4840,7 +4858,7 @@
       "externalId": "epi:13429",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:13432",
@@ -4906,13 +4924,13 @@
       "externalId": "epi:1378",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1382",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1397",
@@ -4924,13 +4942,13 @@
       "externalId": "epi:14",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1401",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1402",
@@ -5014,7 +5032,7 @@
       "externalId": "epi:1631",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1664",
@@ -5026,7 +5044,7 @@
       "externalId": "epi:1688",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1701",
@@ -5044,7 +5062,7 @@
       "externalId": "epi:1721",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:173",
@@ -5062,7 +5080,7 @@
       "externalId": "epi:1785",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1789",
@@ -5086,31 +5104,31 @@
       "externalId": "epi:1797",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1800",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1847",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1861",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1863",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1865",
@@ -5122,7 +5140,7 @@
       "externalId": "epi:1931",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1944",
@@ -5134,7 +5152,7 @@
       "externalId": "epi:1962",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1978",
@@ -5146,7 +5164,7 @@
       "externalId": "epi:1983",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:1989",
@@ -5170,7 +5188,7 @@
       "externalId": "epi:2012",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:202",
@@ -5254,13 +5272,13 @@
       "externalId": "epi:2192",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2197",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2211",
@@ -5350,7 +5368,7 @@
       "externalId": "epi:2410",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2415",
@@ -5392,13 +5410,13 @@
       "externalId": "epi:2464",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2475",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2491",
@@ -5422,7 +5440,7 @@
       "externalId": "epi:2502",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2510",
@@ -5434,7 +5452,7 @@
       "externalId": "epi:2513",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:260",
@@ -5458,13 +5476,13 @@
       "externalId": "epi:2720",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2762",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2766",
@@ -5476,25 +5494,25 @@
       "externalId": "epi:285",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:287",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2877",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2947",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2952",
@@ -5506,13 +5524,13 @@
       "externalId": "epi:2967",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2973",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:2983",
@@ -5560,7 +5578,7 @@
       "externalId": "epi:3076",
       "dishType": "Steam",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3084",
@@ -5578,13 +5596,13 @@
       "externalId": "epi:3106",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3125",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3126",
@@ -5602,13 +5620,13 @@
       "externalId": "epi:314",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3159",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3185",
@@ -5626,7 +5644,7 @@
       "externalId": "epi:3192",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3194",
@@ -5656,7 +5674,7 @@
       "externalId": "epi:3263",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3295",
@@ -5668,7 +5686,7 @@
       "externalId": "epi:331",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3313",
@@ -5680,7 +5698,7 @@
       "externalId": "epi:3335",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3345",
@@ -5698,7 +5716,7 @@
       "externalId": "epi:3514",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3516",
@@ -5776,7 +5794,7 @@
       "externalId": "epi:3676",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3681",
@@ -5788,7 +5806,7 @@
       "externalId": "epi:3685",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3686",
@@ -5806,7 +5824,7 @@
       "externalId": "epi:3700",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3705",
@@ -5848,7 +5866,7 @@
       "externalId": "epi:3847",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3849",
@@ -5896,13 +5914,13 @@
       "externalId": "epi:3912",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3913",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:3950",
@@ -5962,7 +5980,7 @@
       "externalId": "epi:4125",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4135",
@@ -5986,7 +6004,7 @@
       "externalId": "epi:4193",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4199",
@@ -6010,13 +6028,13 @@
       "externalId": "epi:429",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4325",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4345",
@@ -6040,13 +6058,13 @@
       "externalId": "epi:4373",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4445",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4484",
@@ -6064,7 +6082,7 @@
       "externalId": "epi:4519",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:452",
@@ -6118,19 +6136,19 @@
       "externalId": "epi:4744",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:475",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4772",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4790",
@@ -6142,7 +6160,7 @@
       "externalId": "epi:4806",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4827",
@@ -6172,7 +6190,7 @@
       "externalId": "epi:4857",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4862",
@@ -6184,7 +6202,7 @@
       "externalId": "epi:4890",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4897",
@@ -6196,7 +6214,7 @@
       "externalId": "epi:4915",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4916",
@@ -6220,7 +6238,7 @@
       "externalId": "epi:494",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4944",
@@ -6244,7 +6262,7 @@
       "externalId": "epi:4969",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:4976",
@@ -6280,25 +6298,25 @@
       "externalId": "epi:5069",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:508",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5110",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5115",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5120",
@@ -6328,13 +6346,13 @@
       "externalId": "epi:530",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:531",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5324",
@@ -6346,13 +6364,13 @@
       "externalId": "epi:538",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5430",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5450",
@@ -6388,13 +6406,13 @@
       "externalId": "epi:5504",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5546",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5557",
@@ -6418,13 +6436,13 @@
       "externalId": "epi:562",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:564",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5677",
@@ -6484,19 +6502,19 @@
       "externalId": "epi:5776",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5778",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5793",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5818",
@@ -6532,7 +6550,7 @@
       "externalId": "epi:595",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:5955",
@@ -6664,7 +6682,7 @@
       "externalId": "epi:6295",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:6298",
@@ -6706,7 +6724,7 @@
       "externalId": "epi:6368",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:6372",
@@ -6718,7 +6736,7 @@
       "externalId": "epi:6385",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:6386",
@@ -6736,7 +6754,7 @@
       "externalId": "epi:6405",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:6416",
@@ -6760,7 +6778,7 @@
       "externalId": "epi:6474",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:650",
@@ -6850,13 +6868,13 @@
       "externalId": "epi:6738",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:6784",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:6785",
@@ -6886,7 +6904,7 @@
       "externalId": "epi:683",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:6833",
@@ -6898,7 +6916,7 @@
       "externalId": "epi:6838",
       "dishType": "Jam",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:687",
@@ -6928,7 +6946,7 @@
       "externalId": "epi:6942",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:700",
@@ -6940,13 +6958,13 @@
       "externalId": "epi:7000",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7048",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7064",
@@ -6964,7 +6982,7 @@
       "externalId": "epi:7094",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7103",
@@ -7012,7 +7030,7 @@
       "externalId": "epi:7211",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7230",
@@ -7036,13 +7054,13 @@
       "externalId": "epi:7253",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7255",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7259",
@@ -7084,7 +7102,7 @@
       "externalId": "epi:741",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7452",
@@ -7102,13 +7120,13 @@
       "externalId": "epi:750",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7504",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7516",
@@ -7144,13 +7162,13 @@
       "externalId": "epi:7716",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7720",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7725",
@@ -7168,7 +7186,7 @@
       "externalId": "epi:7743",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7744",
@@ -7180,19 +7198,19 @@
       "externalId": "epi:7745",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7817",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:79",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:7930",
@@ -7246,7 +7264,7 @@
       "externalId": "epi:801",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8031",
@@ -7258,7 +7276,7 @@
       "externalId": "epi:8050",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8054",
@@ -7270,7 +7288,7 @@
       "externalId": "epi:8064",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8099",
@@ -7294,7 +7312,7 @@
       "externalId": "epi:8178",
       "dishType": "Jam",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:818",
@@ -7318,13 +7336,13 @@
       "externalId": "epi:8193",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8196",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8197",
@@ -7366,7 +7384,7 @@
       "externalId": "epi:8321",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:837",
@@ -7378,7 +7396,7 @@
       "externalId": "epi:8391",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8397",
@@ -7415,6 +7433,12 @@
       "dishType": "Stew",
       "source": "Ai",
       "confidence": "High"
+    },
+    {
+      "externalId": "epi:8523",
+      "dishType": "NoCook",
+      "source": "Ai",
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8532",
@@ -7468,13 +7492,13 @@
       "externalId": "epi:8626",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8629",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:863",
@@ -7492,7 +7516,7 @@
       "externalId": "epi:8652",
       "dishType": "Sauce",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8721",
@@ -7504,7 +7528,7 @@
       "externalId": "epi:8724",
       "dishType": "Oven",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8747",
@@ -7516,7 +7540,7 @@
       "externalId": "epi:8754",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8815",
@@ -7540,7 +7564,7 @@
       "externalId": "epi:8843",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8847",
@@ -7594,13 +7618,13 @@
       "externalId": "epi:8906",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8915",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8916",
@@ -7624,7 +7648,7 @@
       "externalId": "epi:8956",
       "dishType": "Braise",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:898",
@@ -7642,13 +7666,13 @@
       "externalId": "epi:8986",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:8992",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9007",
@@ -7678,7 +7702,7 @@
       "externalId": "epi:9048",
       "dishType": "Boil",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9050",
@@ -7702,7 +7726,7 @@
       "externalId": "epi:9153",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9208",
@@ -7714,7 +7738,7 @@
       "externalId": "epi:9222",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9247",
@@ -7732,13 +7756,13 @@
       "externalId": "epi:9293",
       "dishType": "Grill",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9309",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9326",
@@ -7762,7 +7786,7 @@
       "externalId": "epi:9375",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9395",
@@ -7774,7 +7798,7 @@
       "externalId": "epi:9398",
       "dishType": "Jam",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:94",
@@ -7786,7 +7810,7 @@
       "externalId": "epi:9408",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9419",
@@ -7822,7 +7846,7 @@
       "externalId": "epi:9497",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9510",
@@ -7834,7 +7858,7 @@
       "externalId": "epi:9514",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9517",
@@ -7864,13 +7888,13 @@
       "externalId": "epi:9570",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9575",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9578",
@@ -7882,7 +7906,7 @@
       "externalId": "epi:9619",
       "dishType": "DeepFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9641",
@@ -7930,7 +7954,7 @@
       "externalId": "epi:9690",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9692",
@@ -7990,19 +8014,19 @@
       "externalId": "epi:9781",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9801",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:981",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9815",
@@ -8044,13 +8068,13 @@
       "externalId": "epi:9866",
       "dishType": "Stew",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:989",
       "dishType": "NoCook",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9894",
@@ -8098,7 +8122,7 @@
       "externalId": "epi:9978",
       "dishType": "PanFry",
       "source": "Ai",
-      "confidence": "High"
+      "confidence": "Low"
     },
     {
       "externalId": "epi:9982",

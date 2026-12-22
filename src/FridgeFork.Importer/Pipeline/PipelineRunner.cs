@@ -527,6 +527,19 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return await new Nutrition.CompareLabelsStage(classifiers, Console.Out).RunAsync(db, output, ct);
     }
 
+    public async Task<int> ApplyLabelConsensusAsync(string? target, string? inDir, bool dryRun, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var input = Path.GetFullPath(inDir ?? Path.Combine(ImporterSettings.RepositoryRoot(), ".local", "importer", "compare"));
+        return await new Nutrition.ApplyLabelConsensusStage(Console.Out).RunAsync(db, input, dryRun, ct);
+    }
+
     public async Task<int> ExportDishTypesAsync(string? target, string? outPath, CancellationToken ct)
     {
         await using var db = OpenTarget(target);

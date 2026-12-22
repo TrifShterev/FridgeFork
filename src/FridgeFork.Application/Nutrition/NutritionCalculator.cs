@@ -60,7 +60,9 @@ namespace FridgeFork.Application.Nutrition;
 /// <item><b>No estimate</b> when: no <see cref="CookingYieldTable"/> or no <see cref="NutritionRecipeInput.DishType"/>
 /// (so without them the result is exactly as before); the status is not High or Medium; the dish type is
 /// <see cref="DishType.Soup"/>, <see cref="DishType.Stew"/> or <see cref="DishType.Sauce"/>; a counted line's product has
-/// no <see cref="NutritionProductInput.YieldGroup"/>; a (group, method) has no factor after the Cooked/Any fallbacks; the
+/// no <see cref="NutritionProductInput.YieldGroup"/>; the dish type is <see cref="DishType.NoCook"/> and a counted line's
+/// group is a dry starch (<see cref="CookingYieldTable.IsDryStarch"/>: it is boiled or soaked first, so ×1.00 is wrong;
+/// negligible lines do not count); a (group, method) has no factor after the Cooked/Any fallbacks; the
 /// estimate is 0 or less; estimate ÷ raw weight is outside <see cref="MinEstimatedYieldRatio"/> to
 /// <see cref="MaxEstimatedYieldRatio"/>; or the estimate gives more than <see cref="MaxKcalPer100GEstimated"/> kcal per
 /// 100 g.</item>
@@ -350,6 +352,13 @@ public static class NutritionCalculator
         }
 
         if (work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && w.Product.YieldGroup is null))
+        {
+            return null;
+        }
+
+        // A no-cook salad with rice, bulgur or lentils: the dry starch is boiled or soaked first, so ×1.00 is wrong.
+        if (type == DishType.NoCook
+            && work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && CookingYieldTable.IsDryStarch(w.Product.YieldGroup!.Value)))
         {
             return null;
         }

@@ -30,6 +30,7 @@ using Microsoft.EntityFrameworkCore;
 //   export-allergens / import-allergens  carry Confirmed product allergens between databases via db/catalogue/allergens.json (conflicts are reported, never overwritten)
 //   extract-ncpha / import-nutrition-source / nutrition-report  nutrition reference data (Fineli, НЦОЗА): docs/nutrition-plan.md
 //   match-nutrition / derive-unit-weights / export-nutrition-mappings / import-nutrition-mappings  product nutrition mapping (plan M2-M4)
+//   apply-label-consensus  dish types and yield groups agreed by two models (final-weight plan E2); no AI
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -478,6 +479,15 @@ compareLabels.Options.Add(clOut);
 compareLabels.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).CompareLabelsAsync(parse.GetValue(mnTarget), parse.GetValue(clModel)!, parse.GetValue(clOut), ct));
 root.Subcommands.Add(compareLabels);
+
+var acIn = new Option<string>("--in") { Description = "Folder of the compare-labels reports. Default: .local/importer/compare." };
+var applyLabelConsensus = new Command("apply-label-consensus", "Write the consensus of the two compare-labels reports: agreeing dish types stay High, others become Low; yield groups change only to a High-confidence group of the pinned model. Rule and Admin labels are never touched. No AI. Idempotent.");
+applyLabelConsensus.Options.Add(mnTarget);
+applyLabelConsensus.Options.Add(acIn);
+applyLabelConsensus.Options.Add(mnDry);
+applyLabelConsensus.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ApplyLabelConsensusAsync(parse.GetValue(mnTarget), parse.GetValue(acIn), parse.GetValue(mnDry), ct));
+root.Subcommands.Add(applyLabelConsensus);
 
 var dtOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/dish-types.json under the repository root." };
 var exportDishTypes = new Command("export-dish-types", "Write the AI and admin recipe dish types to a deterministic JSON file keyed by Recipe.ExternalId (Rule labels are re-derivable and left out).");

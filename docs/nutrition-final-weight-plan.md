@@ -168,6 +168,7 @@ Revision 2 has three kinds of dish type:
 - The recipe's nutrition status is Low or Unavailable, because then not all lines are counted and the raw weight is incomplete.
 - The dish is a soup, stew, braise with sauce or sauce (§2.3a).
 - In a dough or no-cook dish, a water or liquid line has no amount ("water as needed").
+- A no-cook dish with a dry grain, pasta or pulse line (it is boiled or soaked first, so ×1.00 is wrong).
 - A counted line's product has no yield group (§2.6).
 - The dish type is unresolved, or the AI label has low confidence.
 - The result is implausible: an estimated weight outside 0.4–3.0 of the raw weight (rice and pasta dishes legitimately exceed 2), or more than 900 kcal per 100 g.

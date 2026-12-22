@@ -29,6 +29,7 @@ public sealed class NutritionEstimatedWeightTests
         [
             new DishYieldFactor(DishType.Bread, 0.90m),
             new DishYieldFactor(DishType.NoCook, 1.00m),
+            new DishYieldFactor(DishType.RicePudding, 1.50m),
         ]);
 
     private static NutritionProductInput Item(
@@ -139,7 +140,8 @@ public sealed class NutritionEstimatedWeightTests
             result.Per100G.ShouldBe(plain.Per100G);
             result.TotalGrams.ShouldBe(plain.TotalGrams);
             result.Lines.ShouldBe(plain.Lines);
-            result.InputHash.ShouldBe(plain.InputHash);
+            // The hash covers the dish type when there is one (E2), whatever the table.
+            result.InputHash.SequenceEqual(plain.InputHash).ShouldBe(!ReferenceEquals(result, noTable));
             result.EstimatedFinalWeightGrams.ShouldBeNull();
             result.Per100GSource.ShouldBe(recipe.FinalWeightGrams > 0 ? Per100GSource.Entered : null);
         }
@@ -398,6 +400,79 @@ public sealed class NutritionEstimatedWeightTests
         var result = Run(DishType.NoCook, [.. Roast(), (Water(3), G(100m))]);
 
         ShouldBeEstimated(result, 800m);
+    }
+
+    // ---------------------------------------------------------------- no-cook dishes with a dry starch (plan section 2.5)
+
+    private static readonly YieldGroup[] Starches =
+    [
+        YieldGroup.DryBeans, YieldGroup.DryLentils, YieldGroup.DryPeas, YieldGroup.Rice, YieldGroup.Pasta, YieldGroup.EggPasta,
+        YieldGroup.Barley, YieldGroup.Buckwheat, YieldGroup.Millet, YieldGroup.Quinoa, YieldGroup.Oats, YieldGroup.WheatGrain,
+    ];
+
+    public static TheoryData<YieldGroup> DryStarches => [.. Starches];
+
+    [Fact]
+    public void ANoCookDishWithRice_GetsNoEstimate()
+    {
+        var result = Run(DishType.NoCook, [.. Roast(), (Item(3, YieldGroup.Rice, 350m), G(100m))]);
+
+        result.Status.ShouldBe(NutritionStatus.High);
+        result.Lines[2].Outcome.ShouldBe(NutritionLineOutcome.Calculated);
+        result.Total.ShouldNotBeNull();
+        ShouldHaveNoEstimate(result);
+    }
+
+    [Theory]
+    [MemberData(nameof(DryStarches))]
+    public void ANoCookDishWithAnyDryStarch_GetsNoEstimate(YieldGroup group) =>
+        ShouldHaveNoEstimate(Run(DishType.NoCook, [.. Roast(), (Item(3, group), G(100m))]));
+
+    [Fact]
+    public void OnlyTheTwelveDryStarchGroups_AreDryStarches() =>
+        Enum.GetValues<YieldGroup>().Where(CookingYieldTable.IsDryStarch).ShouldBe(Starches, ignoreOrder: true);
+
+    [Fact]
+    public void ANoCookDishWithBeansLabelledNoChange_IsEstimated() =>
+        ShouldBeEstimated(Run(DishType.NoCook, [.. Roast(), (Item(3, YieldGroup.NoChange), G(100m))]), 800m);
+
+    [Fact]
+    public void ANegligibleLineOfADryStarchGroup_DoesNotBlockTheNoCookEstimate()
+    {
+        var result = Run(DishType.NoCook, [.. Roast(), (Water(3, YieldGroup.Rice), G(100m))]);
+
+        result.Lines[2].Outcome.ShouldBe(NutritionLineOutcome.Negligible);
+        ShouldBeEstimated(result, 700m);
+    }
+
+    [Fact]
+    public void AnOptionalDryStarchLine_DoesNotBlockTheNoCookEstimate()
+    {
+        var (recipe, products) = Build(DishType.NoCook, Roast());
+        var rice = Item(3, YieldGroup.Rice);
+        recipe = recipe with { Lines = [.. recipe.Lines, Line(3, rice, G(100m), optional: true)] };
+
+        var result = NutritionCalculator.Calculate(recipe, ProductMap([.. products, rice]), Table);
+
+        ShouldBeEstimated(result, 700m);
+    }
+
+    [Theory]
+    [InlineData(DishType.Oven, 820)] // 500 x 0.72 + 200 x 0.83 + 100 x 2.94 (the Cooked factor)
+    [InlineData(DishType.RicePudding, 1200)] // (500 + 200 + 100) x 1.50
+    public void RiceInACookedDish_IsStillEstimated(DishType dishType, int expected) =>
+        ShouldBeEstimated(Run(dishType, [.. Roast(), (Item(3, YieldGroup.Rice), G(100m))]), expected);
+
+    [Fact]
+    public void AnEnteredFinalWeight_OnANoCookDishWithRice_IsUsed()
+    {
+        var (recipe, products) = Build(DishType.NoCook, (Item(1, YieldGroup.Rice, 350m), G(200m)));
+
+        var result = NutritionCalculator.Calculate(recipe with { FinalWeightGrams = 500 }, ProductMap(products), Table);
+
+        result.Per100GSource.ShouldBe(Per100GSource.Entered);
+        result.Per100G!.EnergyKcal.ShouldBe(140m);
+        result.EstimatedFinalWeightGrams.ShouldBeNull();
     }
 
     // ---------------------------------------------------------------- worked example, recipe 41354
