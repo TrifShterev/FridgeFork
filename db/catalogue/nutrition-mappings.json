@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-22T10:44:42.4398145Z",
+    "exportedAtUtc": "2026-12-22T11:24:46.0240206Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 8214
   },
@@ -1362,7 +1362,8 @@
       "aiConfidence": "low",
       "aiReason": "Andouille is a smoked link sausage; this is the closest listed smoked sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:22:15.609945Z"
+      "reviewedAt": "2026-12-20T12:22:15.609945Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:angel food cake",
@@ -3436,7 +3437,8 @@
       },
       "matchScore": 95,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:37.0782223Z"
+      "reviewedAt": "2026-12-21T11:11:37.0782223Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:bacon salt",
@@ -4749,7 +4751,8 @@
         "gPerMl": 0.6250,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:11.7025496Z"
+      "reviewedAt": "2026-12-21T10:47:11.7025496Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:beef juice",
@@ -7601,7 +7604,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:46.5324368Z"
+      "reviewedAt": "2026-12-21T11:10:46.5324368Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:bomba rice",
@@ -8072,7 +8076,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:15.6376173Z"
+      "reviewedAt": "2026-12-20T11:26:15.6376173Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:brazil nut",
@@ -8241,7 +8246,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the only candidate specifically described as breakfast sausage, though it is turkey.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:47:53.9780484Z"
+      "reviewedAt": "2026-12-20T12:47:53.9780484Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:bresaola",
@@ -8252,7 +8258,8 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:brewer's yeast",
@@ -9213,7 +9220,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw mild pork sausage is the closest match to bulk sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:14.9226034Z"
+      "reviewedAt": "2026-12-21T11:12:14.9226034Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:bundt pan",
@@ -10408,7 +10416,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes unprepared Canadian bacon.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:35.9441396Z"
+      "reviewedAt": "2026-12-20T11:21:35.9441396Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:canary melon",
@@ -10753,7 +10762,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a direct match for canned pork luncheon meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:57.001686Z"
+      "reviewedAt": "2026-12-21T10:46:57.001686Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:canned plum tomato",
@@ -11102,7 +11112,8 @@
       "aiConfidence": "low",
       "aiReason": "Parma ham is the closest available cured specialty ham match for capicola.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:18.9773194Z"
+      "reviewedAt": "2026-12-21T11:12:18.9773194Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:capocollo",
@@ -13400,7 +13411,8 @@
         "gPerMl": 0.6040,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:21.3067154Z"
+      "reviewedAt": "2026-12-21T11:12:21.3067154Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "en:chicken leg",
@@ -13473,7 +13485,8 @@
       "aiConfidence": "low",
       "aiReason": "A raw chicken wing is the closest match among the listed chicken cuts.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:21.4619312Z"
+      "reviewedAt": "2026-12-21T11:12:21.4619312Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "en:chicken or beef broth",
@@ -13618,7 +13631,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the direct match for chicken sausage without extra meat specified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:57.1042107Z"
+      "reviewedAt": "2026-12-20T11:21:57.1042107Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:chicken soup",
@@ -16033,7 +16047,8 @@
       "aiConfidence": "low",
       "aiReason": "This matches the Italian sausage option; the product name also allows chorizo.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:24.2648822Z"
+      "reviewedAt": "2026-12-21T11:12:24.2648822Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:chorizo or linguiça sausage",
@@ -16047,7 +16062,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes raw pork chorizo sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:22.1789467Z"
+      "reviewedAt": "2026-12-21T10:47:22.1789467Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:chorizo sausage",
@@ -16061,7 +16077,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate directly describes raw pork chorizo sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:34.5271988Z"
+      "reviewedAt": "2026-12-20T11:21:34.5271988Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:chow mein noodles",
@@ -18791,7 +18808,8 @@
       "aiConfidence": "low",
       "aiReason": "This is cooked ham; the listed cooked-ham options differ mainly in fat content.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:26.7065899Z"
+      "reviewedAt": "2026-12-21T11:12:26.7065899Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:cooked rice and chili crisp",
@@ -19148,7 +19166,8 @@
       "aiConfidence": "low",
       "aiReason": "Coppa is cured pork, and ordinary ham is the closest available match.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:32.7086564Z"
+      "reviewedAt": "2026-12-20T11:42:32.7086564Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:cordial",
@@ -19717,7 +19736,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:25.6870965Z"
+      "reviewedAt": "2026-12-20T11:21:25.6870965Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:corned beef brisket",
@@ -19731,7 +19751,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate is raw cured corned beef brisket, matching the product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:54.0926199Z"
+      "reviewedAt": "2026-12-20T11:21:54.0926199Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:cornflake crumbs",
@@ -20005,7 +20026,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes country-style cured ham.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:23.7130046Z"
+      "reviewedAt": "2026-12-20T11:21:23.7130046Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:country ham or prosciutto",
@@ -20016,7 +20038,8 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:country ham steak",
@@ -20030,7 +20053,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is ham, the closest match for a country ham steak.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:24.5822185Z"
+      "reviewedAt": "2026-12-21T10:47:24.5822185Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:country pâté",
@@ -20048,7 +20072,8 @@
         "gPerMl": 0.8670,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:24.6606099Z"
+      "reviewedAt": "2026-12-21T10:47:24.6606099Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:country white bread",
@@ -21784,7 +21809,8 @@
       "aiConfidence": "low",
       "aiReason": "Cured luncheon beef is the closest listed prepared cured meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:54.340779Z"
+      "reviewedAt": "2026-12-21T11:10:54.340779Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:cured meats, cheeses, and grapes",
@@ -21807,7 +21833,8 @@
       "aiConfidence": "low",
       "aiReason": "Cured cooked sausage is the closest match for cured sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:30.1675085Z"
+      "reviewedAt": "2026-12-21T11:12:30.1675085Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:curing salt",
@@ -22540,7 +22567,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:30.8164214Z"
+      "reviewedAt": "2026-12-21T11:12:30.8164214Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:deli turkey or ham",
@@ -22558,7 +22586,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:30.8952145Z"
+      "reviewedAt": "2026-12-21T11:12:30.8952145Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:delicata or dumpling squash",
@@ -25875,7 +25904,8 @@
       "aiConfidence": "high",
       "aiReason": "Hard sliced salami is the closest match for fennel salami.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:01.0841478Z"
+      "reviewedAt": "2026-12-21T10:47:01.0841478Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:fennel sausage",
@@ -25889,7 +25919,8 @@
       "aiConfidence": "low",
       "aiReason": "Italian pork sausage is the closest match for a fennel-seasoned sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:36.1719228Z"
+      "reviewedAt": "2026-12-21T11:12:36.1719228Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:fennel seed, nigella seed, or mustard seed",
@@ -26250,7 +26281,8 @@
       "aiConfidence": "low",
       "aiReason": "Finocchiona is a dry pork salami, matching this generic dry or hard pork salami entry.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:36.5612505Z"
+      "reviewedAt": "2026-12-21T11:12:36.5612505Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:fior di latte gelato",
@@ -28508,7 +28540,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw pork sausage, the closest match despite not specifying garlic.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:39.735444Z"
+      "reviewedAt": "2026-12-21T11:12:39.735444Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:garlic salt",
@@ -28540,7 +28573,8 @@
       "aiConfidence": "low",
       "aiReason": "This Bulgarian sausage candidate is the closest match, though it is not specifically garlic sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:30.3144342Z"
+      "reviewedAt": "2026-12-20T11:42:30.3144342Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:garlic scape",
@@ -28696,7 +28730,8 @@
       "aiConfidence": "low",
       "aiReason": "Genoa salami is a dry salami, and this candidate matches the dry pork-and-beef style.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:15.7383634Z"
+      "reviewedAt": "2026-12-20T11:42:15.7383634Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:geranium leaf",
@@ -28889,7 +28924,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes raw giblets, though it specifies turkey rather than a bird type.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:55.3256622Z"
+      "reviewedAt": "2026-12-21T11:10:55.3256622Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "en:gigante bean",
@@ -31483,7 +31519,8 @@
         "sourceFoodId": "173564"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:grill",
@@ -32368,7 +32405,8 @@
         "sourceFoodId": "2706195"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:29:12.3383868Z"
+      "reviewedAt": "2026-12-21T17:29:12.3383868Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:guanciale, pancetta, or bacon",
@@ -32382,7 +32420,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw bacon is the closest match for the listed cured pork products.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:44.0764447Z"
+      "reviewedAt": "2026-12-21T11:12:44.0764447Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:guar gum",
@@ -32990,7 +33029,16 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:18.4517866Z"
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 157.450,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
+      "reviewedAt": "2026-12-20T11:21:18.4517866Z",
+      "defaultAmountGrams": 157.45
     },
     {
       "externalId": "en:ham shank",
@@ -33004,7 +33052,16 @@
       "aiConfidence": "low",
       "aiReason": "This describes a fresh pork ham shank, the closest match for the cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:44.7252876Z"
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 140.550,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
+      "reviewedAt": "2026-12-21T11:12:44.7252876Z",
+      "defaultAmountGrams": 140.55
     },
     {
       "externalId": "en:ham steak",
@@ -33018,7 +33075,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes an unheated ham steak.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:41.2902571Z"
+      "reviewedAt": "2026-12-20T11:21:41.2902571Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:ham stock",
@@ -34824,7 +34882,8 @@
         "gPerMl": 0.6250,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:27.8706018Z"
+      "reviewedAt": "2026-12-20T11:21:27.8706018Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:hot dog bun",
@@ -34921,7 +34980,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the only candidate specifically for Italian pork sausage, though it is mild rather than hot.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:46.9390865Z"
+      "reviewedAt": "2026-12-21T11:12:46.9390865Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:hot mustard",
@@ -36022,7 +36082,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the closest match for Italian-style turkey sausage, though it specifies lower sodium.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:47.920221Z"
+      "reviewedAt": "2026-12-21T11:12:47.920221Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:jack cheese",
@@ -36355,7 +36416,8 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:33:32.4234738Z"
+      "reviewedAt": "2026-12-21T17:33:32.4234738Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:japanese chili oil",
@@ -37203,7 +37265,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes fully cooked kielbasa ready to use without heating.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:30.4243373Z"
+      "reviewedAt": "2026-12-20T11:21:30.4243373Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:kielbasa sausage",
@@ -37217,7 +37280,8 @@
       "aiConfidence": "low",
       "aiReason": "This prepared pork-and-beef sausage is the closest available match to kielbasa.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:43:00.4258397Z"
+      "reviewedAt": "2026-12-20T11:43:00.4258397Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:kimchi",
@@ -37951,7 +38015,8 @@
       "aiConfidence": "low",
       "aiReason": "This fresh sausage candidate is the closest sausage match, though it is not lamb-specific.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:50.0949625Z"
+      "reviewedAt": "2026-12-21T11:12:50.0949625Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:lamb shoulder blade chop",
@@ -40037,7 +40102,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:53.8519729Z"
+      "reviewedAt": "2026-12-21T11:12:53.8519729Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:lo mein noodle",
@@ -40219,7 +40285,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw pork chorizo is the closest listed seasoned pork sausage to longaniza.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:54.0066992Z"
+      "reviewedAt": "2026-12-21T11:12:54.0066992Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:lotus leaf",
@@ -42235,7 +42302,8 @@
       "aiConfidence": "low",
       "aiReason": "Merguez is a spiced sausage, and raw chorizo is the closest sausage-style candidate.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:15.4060279Z"
+      "reviewedAt": "2026-12-20T11:42:15.4060279Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:meringue buttercream",
@@ -42436,7 +42504,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the direct database match for chorizo.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:58.7013975Z"
+      "reviewedAt": "2026-12-20T11:21:58.7013975Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:mexican cinnamon stick",
@@ -44292,7 +44361,8 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:mortar and pestle",
@@ -45029,7 +45099,8 @@
         "sourceFoodId": "174603"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:nduja or spanish-style chorizo",
@@ -45043,7 +45114,8 @@
       "aiConfidence": "low",
       "aiReason": "The candidate matches the chorizo alternative, though nduja is a distinct sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:51.7878067Z"
+      "reviewedAt": "2026-12-21T11:11:51.7878067Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:nectarine, plum, or peach",
@@ -47247,7 +47319,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T12:19:25.168223Z"
+      "reviewedAt": "2026-12-20T12:19:25.168223Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pancetta or bacon",
@@ -47261,7 +47334,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the plain raw bacon candidate, suitable for pancetta or bacon used in cooking.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:06.2229492Z"
+      "reviewedAt": "2026-12-20T11:22:06.2229492Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pandan leaf",
@@ -48405,7 +48479,8 @@
         "sourceFoodId": "476"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:53:14.9995327Z"
+      "reviewedAt": "2026-12-21T17:53:14.9995327Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pastrami",
@@ -48423,7 +48498,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:31:35.4615316Z"
+      "reviewedAt": "2026-12-20T11:31:35.4615316Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pastry bag",
@@ -49743,7 +49819,8 @@
         "sourceFoodId": "174603"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:perciatelli",
@@ -50586,7 +50663,8 @@
         "sourceFoodId": "167859"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "en:pig's blood",
@@ -50615,7 +50693,8 @@
         "sourceFoodId": "167859"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "en:pigeon pea, pinto bean, or black-eyed pea",
@@ -52264,7 +52343,8 @@
       "aiConfidence": "low",
       "aiReason": "This raw pork sausage is the closest available match for pork breakfast sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:07.6762652Z"
+      "reviewedAt": "2026-12-21T11:13:07.6762652Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pork butt",
@@ -52319,7 +52399,8 @@
         "gPerMl": 0.3750,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:07.7535475Z"
+      "reviewedAt": "2026-12-21T11:13:07.7535475Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pork crown roast",
@@ -52348,7 +52429,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw fatback.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:30.5096472Z"
+      "reviewedAt": "2026-12-21T10:46:30.5096472Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pork juice",
@@ -52527,7 +52609,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:04.1069544Z"
+      "reviewedAt": "2026-12-20T11:26:04.1069544Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pork shoulder blade steak",
@@ -52800,7 +52883,8 @@
       "aiConfidence": "low",
       "aiReason": "Chorizo is the closest listed match for a Portuguese pork sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:08.0210253Z"
+      "reviewedAt": "2026-12-21T11:13:08.0210253Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:pot",
@@ -53283,7 +53367,8 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:prosecco",
@@ -53904,7 +53989,8 @@
       "aiConfidence": "low",
       "aiReason": "Liverwurst matches one of the listed alternatives; pâté is not separately represented.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:09.0430944Z"
+      "reviewedAt": "2026-12-21T11:13:09.0430944Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:quail liver",
@@ -58618,7 +58704,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes mortadella, but the product also includes salami and several mortadella entries are available.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:14.9515145Z"
+      "reviewedAt": "2026-12-21T11:13:14.9515145Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:salami, prosciutto, or cured meat",
@@ -58936,7 +59023,8 @@
       "aiConfidence": "high",
       "aiReason": "This entry specifically describes raw salt pork.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:59.5047403Z"
+      "reviewedAt": "2026-12-20T11:21:59.5047403Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:salt pork or bacon",
@@ -58950,7 +59038,8 @@
       "aiConfidence": "low",
       "aiReason": "This generic bacon entry is the closest match, though salt pork is not specifically represented.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:15.2124919Z"
+      "reviewedAt": "2026-12-21T11:13:15.2124919Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:salt pork or pancetta",
@@ -58961,7 +59050,8 @@
         "sourceFoodId": "630"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:04:57.4816248Z"
+      "reviewedAt": "2026-12-21T18:04:57.4816248Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:salt, parsley, cilantro, aleppo-style pepper, and lemon",
@@ -59286,7 +59376,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes an unprepared sausage patty, though it specifies pork.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:15.5486869Z"
+      "reviewedAt": "2026-12-21T11:13:15.5486869Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:sauternes",
@@ -60251,7 +60342,8 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:serrano or fresno chile",
@@ -61817,7 +61909,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the closest unprepared pork bacon candidate, though it specifies pre-sliced bacon.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:43:00.5120162Z"
+      "reviewedAt": "2026-12-20T11:43:00.5120162Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:slaked lime",
@@ -62100,7 +62193,16 @@
         "sourceFoodId": "2705900"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:47:24.4642007Z"
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 98.150,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
+      "reviewedAt": "2026-12-21T11:47:24.4642007Z",
+      "defaultAmountGrams": 98.15
     },
     {
       "externalId": "en:smoked ham shank",
@@ -62111,7 +62213,16 @@
         "sourceFoodId": "167875"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 109.180,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 109.18
     },
     {
       "externalId": "en:smoked mozzarella",
@@ -62180,7 +62291,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the matching smoked pork neck product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:49.5103681Z"
+      "reviewedAt": "2026-12-21T10:47:49.5103681Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:smoked pork sausage",
@@ -62194,7 +62306,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes smoked pork sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:06.300782Z"
+      "reviewedAt": "2026-12-21T10:47:06.300782Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:smoked red pepper",
@@ -62253,7 +62366,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a plain smoked pork link sausage, a close match for unspecified smoked sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:12.4545255Z"
+      "reviewedAt": "2026-12-20T12:49:12.4545255Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:smoked sea salt and lemon",
@@ -62852,7 +62966,8 @@
         "sourceFoodId": "174603"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:sorbet",
@@ -63619,7 +63734,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate directly matches chorizo.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:35.3049468Z"
+      "reviewedAt": "2026-12-20T11:21:35.3049468Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:spanish green olive",
@@ -63838,7 +63954,8 @@
         "sourceFoodId": "2705879"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:spelt spaghetti",
@@ -66216,7 +66333,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes sweet Italian sausage links.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:42.2521868Z"
+      "reviewedAt": "2026-12-20T11:21:42.2521868Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:sweet liqueur",
@@ -67663,7 +67781,8 @@
       "aiConfidence": "low",
       "aiReason": "Smoked link sausage is the closest candidate to the described tasso sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:23.1010757Z"
+      "reviewedAt": "2026-12-21T11:13:23.1010757Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:tasso, andouille sausage, or bacon",
@@ -67677,7 +67796,8 @@
       "aiConfidence": "low",
       "aiReason": "Bacon is one of the listed alternatives, but the product may instead be tasso or andouille.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:23.1859485Z"
+      "reviewedAt": "2026-12-21T11:13:23.1859485Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:tater tots",
@@ -69901,7 +70021,8 @@
       "aiConfidence": "high",
       "aiReason": "Unprepared turkey bacon matches the product before it is cooked for a recipe.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:36.3395222Z"
+      "reviewedAt": "2026-12-20T11:21:36.3395222Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:turkey breast cutlet",
@@ -70028,7 +70149,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:20.1651538Z"
+      "reviewedAt": "2026-12-20T11:26:20.1651538Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "en:turkey giblets and neck",
@@ -70096,7 +70218,8 @@
       "aiConfidence": "low",
       "aiReason": "Frozen Italian meatballs are the closest available prepared meatball, though they are not specified as turkey.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:25.9335426Z"
+      "reviewedAt": "2026-12-21T11:13:25.9335426Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:turkey neck",
@@ -70131,7 +70254,8 @@
       "aiConfidence": "low",
       "aiReason": "Chicken heart is the closest match for the heart component, though the product also includes turkey neck and gizzard.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:26.0306275Z"
+      "reviewedAt": "2026-12-21T11:13:26.0306275Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "en:turkey neck, gizzard, and liver",
@@ -70201,7 +70325,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes a turkey and pork sausage, though the product does not specify its exact formulation.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:26.6088493Z"
+      "reviewedAt": "2026-12-21T11:13:26.6088493Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:turkey pan juices",
@@ -70239,7 +70364,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically matches sliced turkey pepperoni.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:55.478403Z"
+      "reviewedAt": "2026-12-21T10:47:55.478403Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:turkey roaster or roasting pan and foil",
@@ -70267,7 +70393,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the broad turkey-or-chicken sausage entry, though the product's style is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:31:34.8184195Z"
+      "reviewedAt": "2026-12-20T11:31:34.8184195Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:turkey sausage patty",
@@ -70281,7 +70408,8 @@
       "aiConfidence": "low",
       "aiReason": "This cooked sausage patty is the closest match, though it also contains pork.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:26.7806822Z"
+      "reviewedAt": "2026-12-21T11:13:26.7806822Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:turkey skin",
@@ -70494,7 +70622,8 @@
       "aiConfidence": "low",
       "aiReason": "Hard sliced salami is the closest general match for Tuscan salami.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:27.1850512Z"
+      "reviewedAt": "2026-12-21T11:13:27.1850512Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:tvp granules",
@@ -72469,7 +72598,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:29.172019Z"
+      "reviewedAt": "2026-12-21T11:13:29.172019Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "en:venison shoulder",
@@ -78550,7 +78680,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T09:56:57.5888059Z"
+      "reviewedAt": "2026-12-20T09:56:57.5888059Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "белени домати",
@@ -78716,7 +78847,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a frankfurter, but the product does not specify the meat type or other listed variants.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:28.7698906Z"
+      "reviewedAt": "2026-12-21T11:11:28.7698906Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "бира",
@@ -80888,7 +81020,8 @@
         "gPerMl": 0.6290,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:12.063445Z"
+      "reviewedAt": "2026-12-21T11:11:12.063445Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "винегрет",
@@ -81094,7 +81227,8 @@
         "gPerMl": 0.6040,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:42.0744924Z"
+      "reviewedAt": "2026-12-21T11:10:42.0744924Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "водка",
@@ -81558,7 +81692,8 @@
       "aiConfidence": "low",
       "aiReason": "This smoked sausage is the closest candidate for a cured, ready-to-eat dry sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:20.0427678Z"
+      "reviewedAt": "2026-12-20T12:49:20.0427678Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "горска мащерка",
@@ -82209,7 +82344,8 @@
         "sourceFoodId": "660"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T15:27:38.8437083Z"
+      "reviewedAt": "2026-12-20T15:27:38.8437083Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "гулия",
@@ -82546,7 +82682,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:42.4700459Z"
+      "reviewedAt": "2026-12-21T11:10:42.4700459Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "девесил",
@@ -83185,7 +83322,8 @@
       "aiConfidence": "low",
       "aiReason": "The smoked pork and beef sausage is the closest candidate to a dry sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:12.8729805Z"
+      "reviewedAt": "2026-12-21T11:11:12.8729805Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "домашна апетитка",
@@ -83206,7 +83344,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the closest cured sausage candidate, though it does not specifically describe lukanka.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:12.952806Z"
+      "reviewedAt": "2026-12-21T11:11:12.952806Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "домашна лютеница",
@@ -84202,7 +84341,8 @@
         "sourceFoodId": "172521"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T13:04:52.6347789Z"
+      "reviewedAt": "2026-12-21T13:04:52.6347789Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "заешки дреболийки",
@@ -84213,7 +84353,8 @@
         "sourceFoodId": "172521"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T13:06:24.6447701Z"
+      "reviewedAt": "2026-12-21T13:06:24.6447701Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "заешки дробчета",
@@ -84227,7 +84368,8 @@
       "aiConfidence": "low",
       "aiReason": "Average liver is the closest available match for rabbit liver.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:42.5622324Z"
+      "reviewedAt": "2026-12-21T11:10:42.5622324Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "заешко месо",
@@ -85759,7 +85901,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:49.0833741Z"
+      "reviewedAt": "2026-12-20T11:25:49.0833741Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "италианска подправка",
@@ -87046,7 +87189,8 @@
       "aiConfidence": "low",
       "aiReason": "This fresh sausage is the closest match for uncooked minced-meat kebapcheta.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:30:13.8614375Z"
+      "reviewedAt": "2026-12-20T11:30:13.8614375Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "кедерови ядки",
@@ -87998,7 +88142,8 @@
       "aiConfidence": "low",
       "aiReason": "Ham sausage is the closest available general sausage type, but the product subtype is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:58:15.3098525Z"
+      "reviewedAt": "2026-12-20T11:58:15.3098525Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "колбаси",
@@ -89433,7 +89578,8 @@
       "aiConfidence": "low",
       "aiReason": "This generic meat frankfurter best matches a wiener without a specified meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:23:32.4773529Z"
+      "reviewedAt": "2026-12-20T12:23:32.4773529Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "кренвирши",
@@ -89455,7 +89601,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T11:21:03.1451502Z"
+      "reviewedAt": "2026-12-20T11:21:03.1451502Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "кресон",
@@ -89723,7 +89870,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:07.1249952Z"
+      "reviewedAt": "2026-12-21T11:11:07.1249952Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "кървавици",
@@ -89735,7 +89883,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:31.5321001Z"
+      "reviewedAt": "2026-12-21T11:11:31.5321001Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "къри",
@@ -89781,7 +89930,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw Bulgarian nadenitsa sausage made as karnache.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:38.5172064Z"
+      "reviewedAt": "2026-12-21T10:46:38.5172064Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "късозърнест ориз",
@@ -89831,7 +89981,8 @@
         "gPerMl": 0.6000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:42:12.576479Z"
+      "reviewedAt": "2026-12-20T11:42:12.576479Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "кюфтета за бургер",
@@ -90718,7 +90869,8 @@
       "aiConfidence": "low",
       "aiReason": "Berliner sausage is the closest listed cooked sausage style to Lyon sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:20.9617773Z"
+      "reviewedAt": "2026-12-21T11:10:20.9617773Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "листа за лазаня",
@@ -91054,7 +91206,8 @@
       "aiConfidence": "low",
       "aiReason": "This is Lukanka salami; the second candidate is another equally suitable Lukanka.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:22:02.7366942Z"
+      "reviewedAt": "2026-12-20T12:22:02.7366942Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "луканков колбас",
@@ -91068,7 +91221,8 @@
       "aiConfidence": "low",
       "aiReason": "Smoked link sausage is the closest match for a cured, ready-to-eat sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:43.1234173Z"
+      "reviewedAt": "2026-12-21T11:10:43.1234173Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "луканков салам",
@@ -91082,7 +91236,8 @@
       "aiConfidence": "low",
       "aiReason": "This Bulgarian salami is the closest regional match for lukanik salami.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:16.3811921Z"
+      "reviewedAt": "2026-12-20T11:42:16.3811921Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "лукчета",
@@ -91620,7 +91775,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate explicitly names Macedonian sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:53.5391447Z"
+      "reviewedAt": "2026-12-21T10:46:53.5391447Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "маково семе",
@@ -93570,7 +93726,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:04.9882469Z"
+      "reviewedAt": "2026-12-20T11:26:04.9882469Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "моцарела",
@@ -93690,7 +93847,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T11:21:02.3618471Z"
+      "reviewedAt": "2026-12-20T11:21:02.3618471Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "наденици",
@@ -93704,7 +93862,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a general cooked sausage entry and is closer than the specialized alternatives.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:43.2955653Z"
+      "reviewedAt": "2026-12-21T11:10:43.2955653Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "наденичка",
@@ -93718,7 +93877,8 @@
       "aiConfidence": "low",
       "aiReason": "This is an unspecified sausage, and the fresh sausage entry is the closest available match.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:16.7724789Z"
+      "reviewedAt": "2026-12-21T11:11:16.7724789Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "наденички",
@@ -93732,7 +93892,8 @@
       "aiConfidence": "low",
       "aiReason": "Polish sausage is the closest ready-to-use sausage option, though the product type is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:31:34.3642591Z"
+      "reviewedAt": "2026-12-20T11:31:34.3642591Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "нар",
@@ -93919,7 +94080,8 @@
       "aiConfidence": "low",
       "aiReason": "Berliner pork and beef sausage is the closest candidate for a ready-to-eat German sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:07.9088133Z"
+      "reviewedAt": "2026-12-21T11:11:07.9088133Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "немско грозде",
@@ -95032,7 +95194,8 @@
       "aiConfidence": "low",
       "aiReason": "Smoked sausage is the closest candidate to this cured Bulgarian sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:17.5958827Z"
+      "reviewedAt": "2026-12-21T11:11:17.5958827Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пангасиус",
@@ -95360,7 +95523,8 @@
         "gPerMl": 0.8750,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:50.5266362Z"
+      "reviewedAt": "2026-12-20T11:21:50.5266362Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пастет от сушени домати",
@@ -95392,7 +95556,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the direct match for Bulgarian beef pastarma, a cured ready-to-eat meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:52.344119Z"
+      "reviewedAt": "2026-12-20T11:21:52.344119Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "патешка мазнина",
@@ -95464,7 +95629,8 @@
         "gPerMl": 0.6040,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:17.7517877Z"
+      "reviewedAt": "2026-12-21T11:11:17.7517877Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "патешки гърди",
@@ -95550,7 +95716,8 @@
         "gPerMl": 0.6040,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:46.3778502Z"
+      "reviewedAt": "2026-12-21T10:46:46.3778502Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "патешки фенери",
@@ -95568,7 +95735,8 @@
         "gPerMl": 0.6040,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:46.4532904Z"
+      "reviewedAt": "2026-12-21T10:46:46.4532904Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "патешко бутче",
@@ -95666,7 +95834,8 @@
         "sourceFoodId": "174467"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:52:26.1085022Z"
+      "reviewedAt": "2026-12-21T10:52:26.1085022Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "пащърнак",
@@ -95813,7 +95982,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the generic pepperoni entry.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:24.8817779Z"
+      "reviewedAt": "2026-12-20T11:21:24.8817779Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пеперончино",
@@ -96175,7 +96345,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:12.1256645Z"
+      "reviewedAt": "2026-12-20T11:26:12.1256645Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пиле",
@@ -96259,7 +96430,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:14.1478185Z"
+      "reviewedAt": "2026-12-20T11:26:14.1478185Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "пилешки гърди",
@@ -96303,7 +96475,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:49.4129891Z"
+      "reviewedAt": "2026-12-20T11:25:49.4129891Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "пилешки кожички",
@@ -96344,7 +96517,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:21.5071429Z"
+      "reviewedAt": "2026-12-21T11:11:21.5071429Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "пилешки крила",
@@ -96449,7 +96623,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw chicken gizzard.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:20.7331002Z"
+      "reviewedAt": "2026-12-21T10:46:20.7331002Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "пилешки филенца",
@@ -97516,7 +97691,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a fresh sausage candidate, though the product's meat type is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:21.9119285Z"
+      "reviewedAt": "2026-12-21T11:11:21.9119285Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пресен пипер",
@@ -97808,7 +97984,8 @@
         "gPerMl": 0.2330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:01.534803Z"
+      "reviewedAt": "2026-12-20T11:21:01.534803Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "прошуто крудо",
@@ -97826,7 +98003,8 @@
         "gPerMl": 0.2330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:52.6030412Z"
+      "reviewedAt": "2026-12-20T11:21:52.6030412Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "прошуто слайс",
@@ -98172,7 +98350,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:38.2959214Z"
+      "reviewedAt": "2026-12-20T11:21:38.2959214Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пуешки бут",
@@ -98248,7 +98427,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw turkey gizzard.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:46.9971074Z"
+      "reviewedAt": "2026-12-21T10:46:46.9971074Z",
+      "portionGramsPerServing": 80.000
     },
     {
       "externalId": "пуешки черен дроб",
@@ -98356,7 +98536,8 @@
         "gPerMl": 0.3330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:15.3147536Z"
+      "reviewedAt": "2026-12-20T11:21:15.3147536Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пушен бут",
@@ -98384,7 +98565,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes smoked pork neck.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:41.8802681Z"
+      "reviewedAt": "2026-12-21T10:46:41.8802681Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пушен кашкавал",
@@ -98435,7 +98617,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a salami candidate; its sliced hard style is the closest available match.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:22.3137011Z"
+      "reviewedAt": "2026-12-21T11:11:22.3137011Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пушен свински бут",
@@ -98449,7 +98632,8 @@
       "aiConfidence": "low",
       "aiReason": "This matches the pork leg cut, though it does not represent the smoked preparation.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:22.3893693Z"
+      "reviewedAt": "2026-12-21T11:11:22.3893693Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пушен свински врат",
@@ -98463,7 +98647,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate specifically describes smoked pork neck.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:21.0019693Z"
+      "reviewedAt": "2026-12-21T10:46:21.0019693Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пушен червен пипер",
@@ -98545,7 +98730,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes smoked ham.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:26.6317824Z"
+      "reviewedAt": "2026-12-20T11:21:26.6317824Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пушени гърди",
@@ -98605,7 +98791,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes boiled-smoked pork fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:47.0811155Z"
+      "reviewedAt": "2026-12-21T10:46:47.0811155Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "пушено сирене",
@@ -100216,7 +100403,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly names the canned Ruse boiled meat product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:21.2008508Z"
+      "reviewedAt": "2026-12-21T10:46:21.2008508Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "руска салата",
@@ -100330,7 +100518,8 @@
         "gPerMl": 0.8540,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:07.5768829Z"
+      "reviewedAt": "2026-12-20T11:26:07.5768829Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "сайтан",
@@ -100379,7 +100568,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:49.8960994Z"
+      "reviewedAt": "2026-12-20T11:25:49.8960994Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "салам милано",
@@ -100393,7 +100583,8 @@
       "aiConfidence": "low",
       "aiReason": "Dry pork-and-beef salami is the closest general match for Milano salami.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:34.4737847Z"
+      "reviewedAt": "2026-12-21T11:11:34.4737847Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "салам пеперони",
@@ -100407,7 +100598,8 @@
       "aiConfidence": "low",
       "aiReason": "Hard sliced salami is the closest general match for pepperoni salami.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:34.5529836Z"
+      "reviewedAt": "2026-12-21T11:11:34.5529836Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "салам салчичон",
@@ -100421,7 +100613,8 @@
       "aiConfidence": "high",
       "aiReason": "Hard sliced salami closely matches salchichón, a dry cured sausage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:54.9340039Z"
+      "reviewedAt": "2026-12-21T10:46:54.9340039Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "салами",
@@ -100437,7 +100630,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:20.681088Z"
+      "reviewedAt": "2026-12-20T11:26:20.681088Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "салата",
@@ -100921,7 +101115,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:21.670599Z"
+      "reviewedAt": "2026-12-21T11:10:21.670599Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "свински бонфилета",
@@ -102832,7 +103027,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:49.6603829Z"
+      "reviewedAt": "2026-12-20T11:25:49.6603829Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "сланини",
@@ -102848,7 +103044,8 @@
         "gPerMl": 0.8540,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:34.8171227Z"
+      "reviewedAt": "2026-12-21T11:11:34.8171227Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "сливи",
@@ -104163,7 +104360,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw pork Italian sausage is the closest plain sausage match, though it is not specifically Serbian.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:09.0261199Z"
+      "reviewedAt": "2026-12-21T11:11:09.0261199Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "стар фасул",
@@ -104367,7 +104565,8 @@
       "aiConfidence": "high",
       "aiReason": "This entry specifically describes dry beef sujuk.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:26.2297088Z"
+      "reviewedAt": "2026-12-20T11:21:26.2297088Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "сумак",
@@ -104415,7 +104614,8 @@
         "gPerMl": 0.6000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:49.1100254Z"
+      "reviewedAt": "2026-12-21T10:46:49.1100254Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "сурови семена",
@@ -105798,7 +105998,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:22.0013872Z"
+      "reviewedAt": "2026-12-20T11:26:22.0013872Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "телешки кости",
@@ -105858,7 +106059,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:09.4490853Z"
+      "reviewedAt": "2026-12-21T11:11:09.4490853Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "телешки пържоли",
@@ -105896,7 +106098,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate is cooked beef salami, matching the specified meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:31.892827Z"
+      "reviewedAt": "2026-12-20T11:42:31.892827Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "телешки стек",
@@ -105948,7 +106151,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes beef sudjuk.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:55.7158398Z"
+      "reviewedAt": "2026-12-21T10:46:55.7158398Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "телешки черва",
@@ -108019,7 +108223,8 @@
       "aiConfidence": "low",
       "aiReason": "This broad salami entry is closer than the specifically dry or hard salamis.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:35.7053693Z"
+      "reviewedAt": "2026-12-21T11:11:35.7053693Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "хамон",
@@ -108033,7 +108238,8 @@
       "aiConfidence": "low",
       "aiReason": "Parma ham is the closest cured ham to jamón; the exact style differs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:22:02.9008328Z"
+      "reviewedAt": "2026-12-20T12:22:02.9008328Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "хамсия",
@@ -110251,7 +110457,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:48.9948224Z"
+      "reviewedAt": "2026-12-20T11:25:48.9948224Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "чубрица",
@@ -110588,7 +110795,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate explicitly names pork bacon slanina, matching the product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:42.6006289Z"
+      "reviewedAt": "2026-12-21T10:46:42.6006289Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "шарена сол",
@@ -111171,7 +111379,8 @@
         "sourceFoodId": "616"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "шпек салам",
@@ -111185,7 +111394,8 @@
       "aiConfidence": "low",
       "aiReason": "Dry or hard pork salami is the closest listed match for speck salami.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:31.9692877Z"
+      "reviewedAt": "2026-12-20T11:42:31.9692877Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "шпеков салам",
@@ -111199,7 +111409,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly matches speck salami.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:38.6031165Z"
+      "reviewedAt": "2026-12-20T11:21:38.6031165Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "шунка",
@@ -111215,7 +111426,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:58:09.674502Z"
+      "reviewedAt": "2026-12-20T09:58:09.674502Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "шушулка ванилия",
@@ -111286,7 +111498,8 @@
       "aiConfidence": "low",
       "aiReason": "This fresh sausage is the closest general match, but it is a different sausage type.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:23.1517459Z"
+      "reviewedAt": "2026-12-21T11:10:23.1517459Z",
+      "defaultAmountGrams": 80.00
     },
     {
       "externalId": "юфка",
