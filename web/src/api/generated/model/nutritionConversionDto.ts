@@ -17,7 +17,8 @@ export interface NutritionConversionDto {
   converts: boolean;
   /**
      * Grams for one unit when it converts, or null. For lines without an amount: the grams of one whole line (the product's
-     * default amount per line).
+     * default amount per line). For `portionPerServing` (a product bought whole, in pieces or without an amount): the
+     * grams of one serving.
      * @nullable
      */
   gramsPerUnit: number | null;

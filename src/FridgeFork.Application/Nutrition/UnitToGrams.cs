@@ -29,6 +29,9 @@ namespace FridgeFork.Application.Nutrition;
 /// <see cref="ConversionPath.DefaultAmount"/>, <see cref="ConversionQuality.Assumed"/>); otherwise
 /// <see cref="ConversionFailure.NoAmount"/> and the calculator decides what that costs. A line with an amount never uses
 /// the default, also when its own conversion fails.</item>
+/// <item><b>Whole products</b> (checked first): a product with <see cref="NutritionProductInput.PortionGramsPerServing"/>
+/// converts a <see cref="Unit.Piece"/> line or a line without an amount to base servings × that
+/// (<see cref="ConversionPath.PortionPerServing"/>, <see cref="ConversionQuality.Assumed"/>).</item>
 /// </list>
 /// A failure never returns 0 grams: <see cref="GramsConversion.Grams"/> is null and the reason is set.
 /// </summary>
@@ -84,11 +87,24 @@ public static class UnitToGrams
     /// Converts <paramref name="quantity"/> of <paramref name="product"/> to grams. <paramref name="product"/> may be
     /// null (no profile): mass units still convert, everything else fails with a reason. A line without an amount uses
     /// the product's <see cref="NutritionProductInput.DefaultAmountGrams"/> (the whole line's grams) when it has one.
+    /// A product with <see cref="NutritionProductInput.PortionGramsPerServing"/> (bought whole) converts a
+    /// <see cref="Unit.Piece"/> line or a line without an amount to <paramref name="baseServings"/> × that, whatever the
+    /// piece count (<see cref="ConversionPath.PortionPerServing"/>, <see cref="ConversionQuality.Assumed"/>); it wins over
+    /// the unit weight and the default amount. <paramref name="baseServings"/> is the recipe's base servings; the admin
+    /// unit view, which has no recipe, uses the default 1 (grams of one serving). Below 1 the portion rule is skipped.
     /// </summary>
-    public static GramsConversion Convert(Quantity quantity, NutritionProductInput? product)
+    public static GramsConversion Convert(Quantity quantity, NutritionProductInput? product, int baseServings = 1)
     {
         ArgumentNullException.ThrowIfNull(quantity);
         var family = FamilyOf(quantity.Unit);
+        if (baseServings >= 1
+            && product?.PortionGramsPerServing is { } portion
+            && portion > 0m
+            && (quantity.Unit == Unit.Piece || family == UnitFamily.NoAmount || quantity.Amount is null))
+        {
+            return GramsConversion.Ok(baseServings * portion, ConversionPath.PortionPerServing, ConversionQuality.Assumed);
+        }
+
         if (family == UnitFamily.NoAmount || Midpoint(quantity) is not { } amount)
         {
             return product?.DefaultAmountGrams is { } assumed && assumed > 0m
@@ -268,6 +284,19 @@ public enum ConversionPath
 
     /// <summary>A line without an amount: the product's default amount per line (<see cref="NutritionProductInput.DefaultAmountGrams"/>).</summary>
     DefaultAmount = 8,
+
+    /// <summary>
+    /// Frying fat counted per serving (<see cref="NutritionCalculator"/>): base servings ×
+    /// <see cref="NutritionCalculator.FryingOilMlPerServing"/> ml × density, used when it is less than the line's own
+    /// grams, or for a frying line without an amount. Quality <see cref="ConversionQuality.Assumed"/>.
+    /// </summary>
+    FryingOilPerServing = 9,
+
+    /// <summary>
+    /// A product bought whole (a whole fish), counted in pieces or without an amount: base servings ×
+    /// <see cref="NutritionProductInput.PortionGramsPerServing"/>. Quality <see cref="ConversionQuality.Assumed"/>.
+    /// </summary>
+    PortionPerServing = 10,
 }
 
 /// <summary>
@@ -293,7 +322,8 @@ public enum ConversionQuality
 
     /// <summary>
     /// An assumed amount: the line has no amount ("to taste"), and the product's default amount per line was used
-    /// (<see cref="ConversionPath.DefaultAmount"/>). Never High.
+    /// (<see cref="ConversionPath.DefaultAmount"/>); or a per-serving amount replaced the line's own
+    /// (<see cref="ConversionPath.FryingOilPerServing"/>, <see cref="ConversionPath.PortionPerServing"/>). Never High.
     /// </summary>
     Assumed = 5,
 }

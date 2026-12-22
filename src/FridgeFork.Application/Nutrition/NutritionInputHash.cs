@@ -13,10 +13,11 @@ namespace FridgeFork.Application.Nutrition;
 /// <para>It covers:</para>
 /// <list type="bullet">
 /// <item><see cref="NutritionCalculator.Version"/>, <c>BaseServings</c> and <c>FinalWeightGrams</c>;</item>
-/// <item>every line: position, product, amount, upper bound, unit, optional flag;</item>
+/// <item>every line: position, product, amount, upper bound, unit, optional flag, and whether its note mentions frying
+/// (<see cref="FryingNote.Mentions"/>; the note text itself is not hashed);</item>
 /// <item>for every product of the lines: the profile's <c>UpdatedAt</c> (as the plan says) <b>and</b> the values the
 /// calculator reads (match status, negligible, density and its source, unit weights, reviewed pack, default amount per
-/// line), so a change that
+/// line, portion grams per serving), so a change that
 /// does not touch the profile row (a unit weight, a pack review, a food re-import) still changes the hash;</item>
 /// <item>the matched food: id, source, flags, <c>UpdatedAt</c>, the seven values and every portion.</item>
 /// </list>
@@ -44,7 +45,8 @@ public static class NutritionInputHash
                 Num(line.Quantity.Amount),
                 Num(line.Quantity.AmountMax),
                 line.Quantity.Unit.ToString(),
-                line.IsOptional ? "1" : "0");
+                line.IsOptional ? "1" : "0",
+                FryingNote.Mentions(line.Note) ? "1" : "0");
         }
 
         foreach (var productId in recipe.Lines.Select(l => l.ProductId).Distinct().Order())
@@ -65,7 +67,8 @@ public static class NutritionInputHash
                 product.DensitySource?.ToString(),
                 Ticks(product.ProfileUpdatedAt),
                 Pack(product.ReviewedTypicalPack),
-                Num(product.DefaultAmountGrams));
+                Num(product.DefaultAmountGrams),
+                Num(product.PortionGramsPerServing));
 
             foreach (var weight in product.UnitWeights.OrderBy(w => w.Unit).ThenBy(w => w.Source).ThenBy(w => w.Status).ThenBy(w => w.GramsPerUnit))
             {

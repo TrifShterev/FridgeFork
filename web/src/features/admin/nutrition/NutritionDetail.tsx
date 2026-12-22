@@ -500,7 +500,7 @@ export function NutritionDetail({ productId, onClose }: DetailProps) {
                           <Tag tone="success" data-cy="nutrition-unit-ok">
                             {usage.conversion.path === null
                               ? t('admin.nutrition.units.ok')
-                              : t('admin.nutrition.units.okPath', {
+                              : t(usage.conversion.path === 'portionPerServing' ? 'admin.nutrition.units.okPathPerServing' : 'admin.nutrition.units.okPath', {
                                   path: t(`admin.nutrition.units.path.${usage.conversion.path}`),
                                   grams: formatNumber(lang, usage.conversion.gramsPerUnit),
                                 })}

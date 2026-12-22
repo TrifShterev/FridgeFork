@@ -301,4 +301,88 @@ public sealed class NutritionMappingTransferTests(ImporterDatabaseFixture databa
         (await ProfileOfAsync(check, ids["unreviewed"], Token)).DefaultAmountGrams.ShouldBe(12m);
         (await ProfileOfAsync(check, ids["amountonly"], Token)).DefaultAmountGrams.ShouldBe(25m);
     }
+
+    [Fact]
+    public async Task PortionPerServing_IsExportedOnlyWhenSet_AppliedIntoAnEmptyValue_KeptWhenReviewedAndDifferent_OverwrittenWhenUnreviewed()
+    {
+        var ids = new Dictionary<string, Guid>();
+        await using (var db = database.CreateDbContext())
+        {
+            var s = await SourcesAsync(db, Token);
+            var a = Food(s["fineli"], "11", en: "Apple");
+            var p = Food(s["usda-sr"], "22", en: "Pear");
+            db.FoodNutrition.AddRange(a, p);
+            var products = new[] { Product("portiononly", en: "Salmon"), Product("reviewed", en: "Trout"), Product("unreviewed", en: "Carp"), Product("none", en: "Lard"), Product("empty", en: "Cod") };
+            db.Products.AddRange(products);
+            await db.SaveChangesAsync(Token);
+            ids = products.ToDictionary(x => x.ExternalId!, x => x.Id);
+            var portionOnly = Profile(ids["portiononly"], null, NutritionMatchStatus.Unmatched, null);
+            portionOnly.PortionGramsPerServing = 175m;
+            var reviewed = Profile(ids["reviewed"], a.Id, NutritionMatchStatus.Confirmed, NutritionMatchMethod.Admin, Now);
+            reviewed.PortionGramsPerServing = 150m;
+            var unreviewed = Profile(ids["unreviewed"], p.Id, NutritionMatchStatus.Suggested, NutritionMatchMethod.Fuzzy);
+            unreviewed.PortionGramsPerServing = 160m;
+            var none = Profile(ids["none"], a.Id, NutritionMatchStatus.Confirmed, NutritionMatchMethod.Admin, Now);
+            db.ProductNutritionProfiles.AddRange(portionOnly, reviewed, unreviewed, none);
+            await db.SaveChangesAsync(Token);
+        }
+
+        var (file, _) = await ExportAsync();
+
+        // The portion alone is enough to be exported; a product without one carries no field at all.
+        file.Products.Single(x => x.ExternalId == "portiononly").PortionGramsPerServing.ShouldBe(175m);
+        file.Products.Single(x => x.ExternalId == "reviewed").PortionGramsPerServing.ShouldBe(150m);
+        file.Products.Single(x => x.ExternalId == "none").PortionGramsPerServing.ShouldBeNull();
+        var json = System.Text.Encoding.UTF8.GetString(NutritionMappingTransfer.Serialize(file));
+        json.ShouldContain("portionGramsPerServing");
+        var noneOnly = new NutritionMappingFile(file.Header, [file.Products.Single(x => x.ExternalId == "none")]);
+        System.Text.Encoding.UTF8.GetString(NutritionMappingTransfer.Serialize(noneOnly)).ShouldNotContain("portionGramsPerServing");
+
+        var incoming = new NutritionMappingFile(
+            new NutritionMappingHeader(NutritionMappingTransfer.FormatVersion, Now, "n", 4),
+            [
+                new("empty", null, null, null, null, null, null, null, null, null, null, PortionGramsPerServing: 180m),
+                new("reviewed", null, null, null, null, null, null, null, null, null, null, PortionGramsPerServing: 999m),
+                new("unreviewed", null, null, null, null, null, null, null, null, null, null, PortionGramsPerServing: 170m),
+                new("portiononly", null, null, null, null, null, null, null, null, null, null, PortionGramsPerServing: 175m),
+            ]);
+
+        var summary = await ImportAsync(incoming);
+
+        summary.Conflicts.ShouldHaveSingleItem().ShouldStartWith("reviewed:");
+        await using var check = database.CreateDbContext();
+        (await ProfileOfAsync(check, ids["empty"], Token)).PortionGramsPerServing.ShouldBe(180m);
+        (await ProfileOfAsync(check, ids["reviewed"], Token)).PortionGramsPerServing.ShouldBe(150m);
+        (await ProfileOfAsync(check, ids["unreviewed"], Token)).PortionGramsPerServing.ShouldBe(170m);
+        (await ProfileOfAsync(check, ids["portiononly"], Token)).PortionGramsPerServing.ShouldBe(175m);
+    }
+
+    [Fact]
+    public async Task AnOldFile_WithoutThePortionField_StillImports_AndLeavesAStoredPortionAlone()
+    {
+        var seeded = await SeedAsync();
+        await using (var db = database.CreateDbContext())
+        {
+            var productId = seeded.Products["suggested"];
+            await db.ProductNutritionProfiles.Where(p => p.ProductId == productId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.PortionGramsPerServing, 175m), Token);
+        }
+
+        // A file written before the field existed has no such property at all.
+        var written = NutritionMappingTransfer.Serialize(new NutritionMappingFile(
+            new NutritionMappingHeader(1, Now, "n", 1),
+            [new("suggested", "Confirmed", "Admin", new NutritionFoodRef("fineli", "11"), 80, null, null, false, null, null, Now)]));
+        System.Text.Encoding.UTF8.GetString(written).ShouldNotContain("portionGramsPerServing");
+        var file = NutritionMappingTransfer.Deserialize(written);
+        file.Products.Single().PortionGramsPerServing.ShouldBeNull();
+
+        var summary = await ImportAsync(file);
+
+        summary.Conflicts.ShouldBeEmpty();
+        summary.Applied.ShouldBe(1);
+        await using var check = database.CreateDbContext();
+        var profile = await ProfileOfAsync(check, seeded.Products["suggested"], Token);
+        profile.MatchStatus.ShouldBe(NutritionMatchStatus.Confirmed);
+        profile.PortionGramsPerServing.ShouldBe(175m);
+    }
 }

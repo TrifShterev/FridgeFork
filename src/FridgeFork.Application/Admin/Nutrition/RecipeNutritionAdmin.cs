@@ -144,7 +144,10 @@ public sealed record AdminRecipeNutritionResponse(
     }
 }
 
-/// <summary>A recipe line without an amount that the calculator counts with its product's default amount per line.</summary>
+/// <summary>
+/// A recipe line the calculator counts with an assumed amount: its product's default amount per line (a line without an
+/// amount), frying fat per serving, or a whole product's portion per serving; <c>path</c> tells which.
+/// </summary>
 /// <param name="Position">Line position.</param>
 /// <param name="ProductId">The product.</param>
 /// <param name="Name">The product's name in the requested language.</param>
@@ -152,6 +155,10 @@ public sealed record AdminRecipeNutritionResponse(
 /// <param name="Quality">Always <c>assumed</c>: show "assumed amount".</param>
 /// <param name="Outcome"><c>calculated</c>; <c>negligible</c> or <c>excluded</c> when the product's mapping cannot be used (the grams then do not count).</param>
 /// <param name="EnergyKcal">The line's energy when calculated (1 decimal), or null.</param>
+/// <param name="Path">
+/// Where the amount came from: <c>defaultAmount</c> (the product's default amount per line), <c>fryingOilPerServing</c>
+/// (frying fat, 25 ml a serving) or <c>portionPerServing</c> (a whole product, the product's portion grams per serving).
+/// </param>
 public sealed record AdminNutritionAssumedLineDto(
     int Position,
     Guid ProductId,
@@ -159,7 +166,8 @@ public sealed record AdminNutritionAssumedLineDto(
     decimal Grams,
     ConversionQuality Quality,
     NutritionLineOutcome Outcome,
-    decimal? EnergyKcal);
+    decimal? EnergyKcal,
+    ConversionPath Path);
 
 // ---------------------------------------------------------------- Handlers
 
@@ -277,7 +285,7 @@ public static class RecipeNutritionAdminSupport
 
         var products = index.Snapshot?.Products;
         return [.. NutritionCalculator.Calculate(recipe, batch.Products).Lines
-            .Where(l => l.Conversion?.Quality == ConversionQuality.Assumed && l.Conversion.Grams is not null)
+            .Where(l => l.Conversion is { Quality: ConversionQuality.Assumed, Grams: not null, Path: not null })
             .Select(l => new AdminNutritionAssumedLineDto(
                 l.Position,
                 l.ProductId,
@@ -285,6 +293,7 @@ public static class RecipeNutritionAdminSupport
                 Math.Round(l.Conversion!.Grams!.Value, 1, MidpointRounding.AwayFromZero),
                 ConversionQuality.Assumed,
                 l.Outcome,
-                l.Nutrients?.EnergyKcal is { } kcal ? Math.Round(kcal, 1, MidpointRounding.AwayFromZero) : null))];
+                l.Nutrients?.EnergyKcal is { } kcal ? Math.Round(kcal, 1, MidpointRounding.AwayFromZero) : null,
+                l.Conversion!.Path!.Value))];
     }
 }

@@ -2501,6 +2501,7 @@
         "optional": "(optional)",
         "ok": "Converts",
         "okPath": "{{path}}: {{grams}} g per unit",
+        "okPathPerServing": "{{path}}: {{grams}} g per serving",
         "failed": "Does not convert",
         "path": {
           "mass": "mass",
@@ -2511,7 +2512,9 @@
           "piecePortion": "piece portion",
           "typicalPack": "typical pack",
           "fixedPinch": "fixed pinch",
-          "defaultAmount": "assumed amount"
+          "defaultAmount": "assumed amount",
+          "fryingOilPerServing": "frying oil, 25 ml per serving",
+          "portionPerServing": "portion per serving"
         },
         "failure": {
           "noAmount": "No amount",

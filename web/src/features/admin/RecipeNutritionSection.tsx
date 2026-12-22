@@ -147,7 +147,8 @@ export function RecipeNutritionSection({ recipeId }: RecipeNutritionSectionProps
                       name: line.name,
                       grams: formatNumber(lang, line.grams, 1),
                       kcal: line.energyKcal === null ? '\u2014' : formatNumber(lang, line.energyKcal, 0),
-                    })}
+                    })}{' '}
+                    <span data-cy="admin-recipe-nutrition-assumed-path">({t(`admin.nutrition.units.path.${line.path}`)})</span>
                   </li>
                 ))}
               </ul>

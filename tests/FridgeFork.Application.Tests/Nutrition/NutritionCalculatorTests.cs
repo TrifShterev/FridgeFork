@@ -239,7 +239,7 @@ public sealed class NutritionCalculatorTests
     // ---------------------------------------------------------------- worked example (e)
 
     [Fact]
-    public void ExampleE_AKilogramOfFlourAndALitreOfOil_NeedsReview_ButKeepsItsStatus()
+    public void ExampleE_AKilogramOfFlourAndALitreOfOil_CountsTheOilPerServing_IsMedium_AndNeedsNoReview()
     {
         var recipe = Recipe(
             4,
@@ -251,14 +251,16 @@ public sealed class NutritionCalculatorTests
 
         var result = Calculate(recipe, Flour(), Oil(), Egg(), Salt());
 
-        // 3420 (flour) + 920 g * 9 = 8280 (oil) + 78.375 (egg) = 11778.375; per serving 2944.59375.
-        result.Total!.EnergyKcal.ShouldBe(11778.375m);
-        result.PerServing!.EnergyKcal.ShouldBe(2944.594m);
-        result.Status.ShouldBe(NutritionStatus.High);
-        result.NeedsReview.ShouldBeTrue();
-        var issue = result.Plausibility.ShouldHaveSingleItem();
-        issue.Rule.ShouldBe(PlausibilityRule.EnergyPerServing);
-        issue.Value.ShouldBe(2944.594m);
+        // The litre of oil is frying fat: 4 servings x 25 ml x 0.92 = 92 g, not 920 g (version 3).
+        // 3420 (flour) + 92 g * 9 = 828 (oil) + 78.375 (egg) = 4326.375; per serving 1081.59375.
+        result.Total!.EnergyKcal.ShouldBe(4326.375m);
+        result.PerServing!.EnergyKcal.ShouldBe(1081.594m);
+        result.Status.ShouldBe(NutritionStatus.Medium); // the oil is an assumed amount
+        result.Lines[1].Conversion!.Grams.ShouldBe(92m);
+        result.Lines[1].Conversion!.Path.ShouldBe(ConversionPath.FryingOilPerServing);
+        // Flour is 3420 / 4326.375 = 79.05 % of the energy: just under the 80 % dominant-line limit.
+        result.NeedsReview.ShouldBeFalse();
+        result.Plausibility.ShouldBeEmpty();
         result.Lines[3].Outcome.ShouldBe(NutritionLineOutcome.Negligible);
         result.Lines[3].Conversion!.Path.ShouldBe(ConversionPath.FixedPinch);
     }

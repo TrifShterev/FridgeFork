@@ -841,6 +841,35 @@ public sealed class AdminNutritionApiTests(SqlServerFixture database) : Database
     }
 
     [Fact]
+    public async Task RecipeView_AssumedLines_IncludePortionAndFryingLines_WithTheirPath()
+    {
+        await StartAsync();
+        var id = _seed.Suggested;
+        await WithDbAsync(async db =>
+        {
+            // The suggested product is now a fat bought whole: 175 g a serving, oil density 0.9.
+            await db.ProductNutritionProfiles.Where(p => p.ProductId == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.PortionGramsPerServing, 175m).SetProperty(p => p.DensityGPerMl, 0.9m).SetProperty(p => p.DensitySource, DensitySource.Admin), Token);
+            await db.FoodNutrition.Where(f => f.Id == _seed.AppleFood).ExecuteUpdateAsync(s => s.SetProperty(f => f.FatG, 100m), Token);
+            db.RecipeIngredients.Add(new FridgeFork.Domain.Recipes.RecipeIngredient { RecipeId = _seed.RecipeOne, ProductId = id, Position = 5, Quantity = Quantity.Of(1m, Unit.Litre) });
+            await db.SaveChangesAsync(Token);
+            return 0;
+        });
+
+        var view = await GetOkAsync($"{Root}/recipes/{_seed.RecipeOne}");
+
+        var lines = view.GetProperty("assumedLines").EnumerateArray().OrderBy(l => l.GetProperty("position").GetInt32()).ToList();
+        lines.Count.ShouldBe(2);
+        lines[0].GetProperty("position").GetInt32().ShouldBe(1);
+        lines[0].GetProperty("path").GetString().ShouldBe("portionPerServing");
+        lines[0].GetProperty("grams").GetDecimal().ShouldBe(350m); // 2 servings x 175 g, whatever the piece count
+        lines[0].GetProperty("quality").GetString().ShouldBe("assumed");
+        lines[1].GetProperty("position").GetInt32().ShouldBe(5);
+        lines[1].GetProperty("path").GetString().ShouldBe("fryingOilPerServing");
+        lines[1].GetProperty("grams").GetDecimal().ShouldBe(45m); // 2 servings x 25 ml x 0.9
+    }
+
+    [Fact]
     public async Task DefaultAmount_CreatesAProfileWhenNone_404ForUnknown_400ForBadValues()
     {
         await StartAsync();

@@ -2501,6 +2501,7 @@
         "optional": "(valinnainen)",
         "ok": "Muuntuu",
         "okPath": "{{path}}: {{grams}} g / yksikkö",
+        "okPathPerServing": "{{path}}: {{grams}} g / annos",
         "failed": "Ei muunnu",
         "path": {
           "mass": "massa",
@@ -2511,7 +2512,9 @@
           "piecePortion": "kappale-annos",
           "typicalPack": "tyypillinen pakkaus",
           "fixedPinch": "kiinteä ripaus",
-          "defaultAmount": "oletettu määrä"
+          "defaultAmount": "oletettu määrä",
+          "fryingOilPerServing": "paistoöljy, 25 ml/annos",
+          "portionPerServing": "annos per henkilö"
         },
         "failure": {
           "noAmount": "Ei määrää",

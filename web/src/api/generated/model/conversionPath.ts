@@ -19,4 +19,6 @@ export const ConversionPath = {
   typicalPack: 'typicalPack',
   fixedPinch: 'fixedPinch',
   defaultAmount: 'defaultAmount',
+  fryingOilPerServing: 'fryingOilPerServing',
+  portionPerServing: 'portionPerServing',
 } as const;

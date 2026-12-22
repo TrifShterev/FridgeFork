@@ -259,7 +259,41 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
             p.ProfileUpdatedAt.ShouldBeNull();
             p.UnitWeights.ShouldBeEmpty();
             p.DefaultAmountGrams.ShouldBeNull();
+            p.PortionGramsPerServing.ShouldBeNull();
         }
+    }
+
+    [Fact]
+    public async Task Reader_JoinsTheBgAndEnNotes_WithABar_NullWhenEmpty_AndOnlyEnWhenOnlyEnIsSet()
+    {
+        await using var db = await FreshAsync();
+        var oil = await AddProductAsync(db, "oil");
+        var recipe = await AddRecipeAsync(
+            db,
+            "notes",
+            lines:
+            [
+                (oil, Quantity.Of(1m, Unit.Litre), false),
+                (oil, Quantity.Of(1m, Unit.Litre), false),
+                (oil, Quantity.Of(1m, Unit.Litre), false),
+                (oil, Quantity.Of(1m, Unit.Litre), false),
+            ]);
+        var ingredients = await db.RecipeIngredients.Where(i => i.RecipeId == recipe).ToDictionaryAsync(i => i.Position, i => i.Id, Token);
+        db.RecipeIngredientTranslations.AddRange(
+            new RecipeIngredientTranslation { RecipeIngredientId = ingredients[1], Lang = Language.Bg, Note = "за пържене" },
+            new RecipeIngredientTranslation { RecipeIngredientId = ingredients[1], Lang = Language.En, Note = "for frying" },
+            new RecipeIngredientTranslation { RecipeIngredientId = ingredients[2], Lang = Language.En, Note = "for frying" },
+            new RecipeIngredientTranslation { RecipeIngredientId = ingredients[3], Lang = Language.Bg, Note = "  " },
+            new RecipeIngredientTranslation { RecipeIngredientId = ingredients[3], Lang = Language.En, Note = "" });
+        await db.SaveChangesAsync(Token);
+
+        await using var read = database.CreateDbContext();
+        var lines = (await new NutritionInputReader(read).ReadAsync([recipe], Token)).Recipes.Single().Lines.OrderBy(l => l.Position).ToList();
+
+        lines[0].Note.ShouldBe("за пържене | for frying");
+        lines[1].Note.ShouldBe("for frying");
+        lines[2].Note.ShouldBeNull();
+        lines[3].Note.ShouldBeNull();
     }
 
     [Fact]
@@ -278,6 +312,7 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
             DensityGPerMl = 0.55m,
             DensitySource = DensitySource.Admin,
             DefaultAmountGrams = 12.5m,
+            PortionGramsPerServing = 175m,
             UpdatedAt = profileUpdated,
         });
         db.ProductUnitWeights.AddRange(
@@ -295,6 +330,7 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
         product.DensitySource.ShouldBe(DensitySource.Admin);
         product.ProfileUpdatedAt.ShouldBe(profileUpdated);
         product.DefaultAmountGrams.ShouldBe(12.5m);
+        product.PortionGramsPerServing.ShouldBe(175m);
         product.ReviewedTypicalPack.ShouldBe(Quantity.Of(1m, Unit.Kilogram));
         product.UnitWeights.OrderBy(w => w.Unit).ShouldBe(
         [

@@ -329,6 +329,28 @@ public sealed class NutritionReviewHandlerTests
     }
 
     [Fact]
+    public async Task Reset_AndOtherReviewActions_KeepThePortionPerServing()
+    {
+        var rig = new Rig();
+        var food = rig.AddFood();
+        var product = rig.AddProduct(
+            P,
+            Profile(food.Summary.FoodId, NutritionMatchStatus.Confirmed, NutritionMatchMethod.Admin, reviewedAt: DateTime.UtcNow) with { PortionGramsPerServing = 175m, DefaultAmountGrams = 30m },
+            food);
+
+        await new ResetNutritionMatchHandler(rig.Caller, rig.Writer).HandleAsync(new NutritionReviewCommand(P, Rig.V(product)), Token);
+        var reset = rig.Store.Writes.Last().Profile;
+        reset.MatchStatus.ShouldBe(NutritionMatchStatus.Unmatched);
+        reset.PortionGramsPerServing.ShouldBe(175m);
+        reset.DefaultAmountGrams.ShouldBe(30m);
+
+        var fresh = rig.Store.Writes.Count;
+        await new MarkNutritionNoMatchHandler(rig.Caller, rig.Writer).HandleAsync(new NutritionReviewCommand(P, Rig.V(rig.Store.Current(P))), Token);
+        rig.Store.Writes.Count.ShouldBe(fresh + 1);
+        rig.Store.Writes.Last().Profile.PortionGramsPerServing.ShouldBe(175m);
+    }
+
+    [Fact]
     public async Task Negligible_And_Density_TouchOnlyTheirOwnColumns()
     {
         var rig = new Rig();

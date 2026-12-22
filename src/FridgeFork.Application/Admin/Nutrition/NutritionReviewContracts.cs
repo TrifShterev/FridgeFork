@@ -318,9 +318,10 @@ public sealed record NutritionCandidateDto(NutritionFoodSummaryDto Food, int Sco
 /// <param name="Converts">The unit converts (or the line costs nothing because the product is negligible).</param>
 /// <param name="GramsPerUnit">
 /// Grams for one unit when it converts, or null. For lines without an amount: the grams of one whole line (the product's
-/// default amount per line).
+/// default amount per line). For <c>portionPerServing</c> (a product bought whole, in pieces or without an amount): the
+/// grams of one serving.
 /// </param>
-/// <param name="Path">The rule used (<c>mass</c>, <c>unitWeight</c>, <c>spoonPortion</c>, <c>profileDensity</c>, ..., <c>defaultAmount</c>), or null.</param>
+/// <param name="Path">The rule used (<c>mass</c>, <c>unitWeight</c>, <c>spoonPortion</c>, <c>profileDensity</c>, ..., <c>defaultAmount</c>, <c>portionPerServing</c>), or null. <c>fryingOilPerServing</c> never appears here (it needs a recipe line's note and servings).</param>
 /// <param name="Quality">
 /// How trustworthy the conversion is (<c>exact</c>, <c>source</c>, <c>admin</c> allow status High; <c>suggested</c>,
 /// <c>default</c> and <c>assumed</c> = "assumed amount" from the default amount per line don't), or null.
@@ -891,8 +892,8 @@ public sealed record NutritionPreviewResultDto(
 /// <param name="Outcome">Calculated, negligible, excluded or optional.</param>
 /// <param name="Reason">Why it is excluded, or null.</param>
 /// <param name="Grams">The line's grams when it converted, or null.</param>
-/// <param name="Path">The conversion rule (<c>defaultAmount</c> for a line without an amount that used the default amount per line), or null.</param>
-/// <param name="Quality">The conversion quality (<c>assumed</c>: an assumed amount, from the default amount per line), or null.</param>
+/// <param name="Path">The conversion rule (<c>defaultAmount</c> for a line without an amount that used the default amount per line; <c>fryingOilPerServing</c> for frying fat counted per serving; <c>portionPerServing</c> for a whole product counted per serving), or null.</param>
+/// <param name="Quality">The conversion quality (<c>assumed</c>: an assumed amount, from the default amount per line or a per-serving rule), or null.</param>
 /// <param name="EnergyKcal">The line's energy when calculated (1 decimal), or null.</param>
 public sealed record NutritionPreviewLineResultDto(
     NutritionLineOutcome Outcome,

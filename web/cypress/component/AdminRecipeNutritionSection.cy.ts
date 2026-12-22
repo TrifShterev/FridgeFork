@@ -216,8 +216,8 @@ describe('RecipeNutritionSection: assumed amounts', () => {
     mountSection(
       adminNutrition({
         assumedLines: [
-          { position: 3, productId: 'p-oil', name: 'Sunflower oil', grams: 25, quality: 'assumed', outcome: 'calculated', energyKcal: 225 },
-          { position: 5, productId: 'p-salt', name: 'Salt', grams: 2, quality: 'assumed', outcome: 'excluded', energyKcal: null },
+          { position: 3, productId: 'p-oil', name: 'Sunflower oil', grams: 25, quality: 'assumed', outcome: 'calculated', energyKcal: 225, path: 'defaultAmount' },
+          { position: 5, productId: 'p-salt', name: 'Salt', grams: 2, quality: 'assumed', outcome: 'excluded', energyKcal: null, path: 'defaultAmount' },
         ],
       }),
     );
@@ -226,6 +226,25 @@ describe('RecipeNutritionSection: assumed amounts', () => {
     dc('admin-recipe-nutrition-assumed-line').should('have.length', 2);
     dc('admin-recipe-nutrition-assumed-line').eq(0).should('contain.text', 'Line 3').and('contain.text', 'Sunflower oil').and('contain.text', '25').and('contain.text', '225');
     dc('admin-recipe-nutrition-assumed-line').eq(1).should('contain.text', 'Salt').and('contain.text', '\u2014');
+  });
+
+  it('labels each assumed line with the rule that produced its amount', () => {
+    mountSection(
+      adminNutrition({
+        assumedLines: [
+          { position: 2, productId: 'p-oil', name: 'Sunflower oil', grams: 46, quality: 'assumed', outcome: 'calculated', energyKcal: 414, path: 'fryingOilPerServing' },
+          { position: 4, productId: 'p-fish', name: 'Salmon', grams: 700, quality: 'assumed', outcome: 'calculated', energyKcal: 1400, path: 'portionPerServing' },
+          { position: 6, productId: 'p-pepper', name: 'Pepper', grams: 2, quality: 'assumed', outcome: 'calculated', energyKcal: 5, path: 'defaultAmount' },
+        ],
+      }),
+    );
+
+    dc('admin-recipe-nutrition-assumed-line').should('have.length', 3);
+    dc('admin-recipe-nutrition-assumed-path').should('have.length', 3);
+    dc('admin-recipe-nutrition-assumed-path').eq(0).should('contain.text', t('en', 'admin.nutrition.units.path.fryingOilPerServing'));
+    dc('admin-recipe-nutrition-assumed-path').eq(1).should('contain.text', t('en', 'admin.nutrition.units.path.portionPerServing'));
+    dc('admin-recipe-nutrition-assumed-path').eq(2).should('contain.text', t('en', 'admin.nutrition.units.path.defaultAmount'));
+    dc('admin-recipe-nutrition-assumed-line').eq(1).should('contain.text', 'Salmon').and('contain.text', '700');
   });
 
   it('shows no assumed block when there are none', () => {

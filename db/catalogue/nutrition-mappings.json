@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-21T23:33:50.3821224Z",
+    "exportedAtUtc": "2026-12-21T23:57:53.3954195Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 8214
   },
@@ -267,7 +267,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes ahi, or yellowfin, tuna.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:07.970688Z"
+      "reviewedAt": "2026-12-21T10:47:07.970688Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:ahi tuna steak",
@@ -2153,7 +2154,8 @@
         "sourceFoodId": "175154"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:arctic char fillet",
@@ -2167,7 +2169,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw salmon fillet is the closest available fish fillet, though it is not arctic char.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:06.3767933Z"
+      "reviewedAt": "2026-12-20T12:49:06.3767933Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:arctic char steak",
@@ -6033,7 +6036,8 @@
       "aiConfidence": "low",
       "aiReason": "Rainbow trout fillet matches one of the listed alternatives, while black bass is not represented.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:10.6671738Z"
+      "reviewedAt": "2026-12-21T11:12:10.6671738Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:black bass, trout, cod, or haddock fillet",
@@ -6047,7 +6051,8 @@
       "aiConfidence": "low",
       "aiReason": "Hake is the closest listed fish fillet, though it is not one of the named fish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:10.7463256Z"
+      "reviewedAt": "2026-12-21T11:12:10.7463256Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:black bean garlic sauce",
@@ -6173,7 +6178,8 @@
       "aiConfidence": "low",
       "aiReason": "Black cod is not true cod, but this plain fish candidate is the closest available option.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:22.5099658Z"
+      "reviewedAt": "2026-12-20T12:48:22.5099658Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:black cod or cod",
@@ -6187,7 +6193,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes plain cod, one of the listed fish options.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:13.5113661Z"
+      "reviewedAt": "2026-12-21T10:47:13.5113661Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:black coffee",
@@ -7435,7 +7442,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the direct entry for raw bluefish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:04.5708958Z"
+      "reviewedAt": "2026-12-20T11:22:04.5708958Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:bluefish fillet",
@@ -7458,7 +7466,8 @@
       "aiConfidence": "low",
       "aiReason": "This matches the trout option, but not the alternative bluefish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:12.6254416Z"
+      "reviewedAt": "2026-12-21T11:12:12.6254416Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:board dressing",
@@ -8001,7 +8010,8 @@
       "aiConfidence": "low",
       "aiReason": "Perch is the closest available fish candidate for branzino.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:30:17.0122742Z"
+      "reviewedAt": "2026-12-20T11:30:17.0122742Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:branzino or trout",
@@ -8015,7 +8025,8 @@
       "aiConfidence": "low",
       "aiReason": "The trout candidate matches one of the named fish options, but not branzino.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:13.4246061Z"
+      "reviewedAt": "2026-12-21T11:12:13.4246061Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:bratwurst",
@@ -8587,7 +8598,8 @@
         "sourceFoodId": "823"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T16:04:18.8673016Z"
+      "reviewedAt": "2026-12-21T16:04:18.8673016Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:broth or water",
@@ -18095,7 +18107,8 @@
       "aiConfidence": "low",
       "aiReason": "The candidate matches the halibut alternative, but not cod.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:43.3360244Z"
+      "reviewedAt": "2026-12-21T11:11:43.3360244Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:cod, flounder, or tilapia",
@@ -18109,7 +18122,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate is raw tilapia, one of the named fish options.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:23.4380002Z"
+      "reviewedAt": "2026-12-21T10:47:23.4380002Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:cod, haddock, or pollock",
@@ -18123,7 +18137,8 @@
       "aiConfidence": "high",
       "aiReason": "Alaska pollock is explicitly one of the listed fish alternatives.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:23.5177738Z"
+      "reviewedAt": "2026-12-21T10:47:23.5177738Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:coffee bean",
@@ -24628,7 +24643,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:33.1978641Z"
+      "reviewedAt": "2026-12-21T11:12:33.1978641Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:egg and parmigiano reggiano",
@@ -26622,7 +26638,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate explicitly covers raw flatfish, including flounder and sole.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:01.2484363Z"
+      "reviewedAt": "2026-12-21T10:47:01.2484363Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:flatiron steak",
@@ -26815,7 +26832,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:15.965623Z"
+      "reviewedAt": "2026-12-20T11:26:15.965623Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:flounder fillet",
@@ -26829,7 +26847,8 @@
       "aiConfidence": "low",
       "aiReason": "Turbot is the closest listed flatfish to flounder, though it is a different species.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:11.4701532Z"
+      "reviewedAt": "2026-12-20T12:49:11.4701532Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:flounder or cod fillet",
@@ -26843,7 +26862,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate matches the cod option, though it does not cover flounder or specify fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:37.5330542Z"
+      "reviewedAt": "2026-12-21T11:12:37.5330542Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:flour and semolina",
@@ -27581,7 +27601,8 @@
       "aiConfidence": "low",
       "aiReason": "Caras is a freshwater fish, but the product does not specify a fish species.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:38.4756152Z"
+      "reviewedAt": "2026-12-21T11:12:38.4756152Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:fresno chile",
@@ -32679,7 +32700,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:16.0526503Z"
+      "reviewedAt": "2026-12-20T11:26:16.0526503Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:haddock or pacific cod",
@@ -32693,7 +32715,8 @@
       "aiConfidence": "low",
       "aiReason": "This specifically matches the Pacific cod option, but not haddock.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:44.5745532Z"
+      "reviewedAt": "2026-12-21T11:12:44.5745532Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:hake fillet",
@@ -32707,7 +32730,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate identifies hake, matching the fish in the fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:05.5091826Z"
+      "reviewedAt": "2026-12-20T11:22:05.5091826Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:hakurei turnip",
@@ -32775,7 +32799,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:15.7339065Z"
+      "reviewedAt": "2026-12-20T11:21:15.7339065Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:halibut fillet",
@@ -32807,7 +32832,8 @@
       "aiConfidence": "high",
       "aiReason": "Cod is one of the listed fish options and has an exact candidate.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:31.1349572Z"
+      "reviewedAt": "2026-12-21T10:47:31.1349572Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:halibut, salmon, or arctic char",
@@ -32821,7 +32847,8 @@
       "aiConfidence": "low",
       "aiReason": "This raw whitefish entry is the closest match among the listed fish alternatives.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:48.2967078Z"
+      "reviewedAt": "2026-12-21T11:11:48.2967078Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:halloumi cheese",
@@ -40479,7 +40506,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the only raw mackerel candidate and best matches a fresh mackerel fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:58.5465134Z"
+      "reviewedAt": "2026-12-20T11:21:58.5465134Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:madeira",
@@ -51860,7 +51888,8 @@
       "aiConfidence": "high",
       "aiReason": "The Bulgarian name specifies hake, and this candidate is hake.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:42.6396728Z"
+      "reviewedAt": "2026-12-21T10:47:42.6396728Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:pomegranate aril",
@@ -55241,7 +55270,8 @@
       "aiConfidence": "low",
       "aiReason": "The candidate matches the red snapper alternative, but not red mullet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:54.7183675Z"
+      "reviewedAt": "2026-12-21T11:11:54.7183675Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:red mullet or snapper",
@@ -55255,7 +55285,8 @@
       "aiConfidence": "low",
       "aiReason": "Snapper matches one of the listed fish options, though red mullet is not represented.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:11.5997528Z"
+      "reviewedAt": "2026-12-21T11:13:11.5997528Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:red onion or shallot",
@@ -55597,7 +55628,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a wild-caught snapper entry, matching red snapper.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:35.0798957Z"
+      "reviewedAt": "2026-12-20T11:21:35.0798957Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:red snapper fillet",
@@ -55611,7 +55643,8 @@
       "aiConfidence": "low",
       "aiReason": "Salmon fillet is the closest fish fillet available, though it is not red snapper.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:10.0682897Z"
+      "reviewedAt": "2026-12-20T12:49:10.0682897Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:red split lentils",
@@ -57296,7 +57329,8 @@
       "aiConfidence": "low",
       "aiReason": "Turbot is the closest available lean white fish, though it is not rockfish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:13.7544871Z"
+      "reviewedAt": "2026-12-21T11:13:13.7544871Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:rocoto chile",
@@ -58216,7 +58250,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw sablefish, matching the product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:47.4732649Z"
+      "reviewedAt": "2026-12-21T10:47:47.4732649Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:sablé dough",
@@ -58510,7 +58545,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:15.0342365Z"
+      "reviewedAt": "2026-12-21T11:13:15.0342365Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:salmon or trout roe",
@@ -58569,7 +58605,8 @@
       "aiConfidence": "low",
       "aiReason": "Fresh salmon is the closest match, although the candidate does not specify a steak cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:11.7623175Z"
+      "reviewedAt": "2026-12-20T12:49:11.7623175Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:salsa and guacamole",
@@ -59515,7 +59552,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw sea bass.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:32.705242Z"
+      "reviewedAt": "2026-12-20T11:21:32.705242Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:sea bass fillet",
@@ -59535,7 +59573,8 @@
         "sourceFoodId": "2706294"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:05:58.6016357Z"
+      "reviewedAt": "2026-12-21T18:05:58.6016357Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:sea bean",
@@ -59567,7 +59606,8 @@
       "aiConfidence": "high",
       "aiReason": "The raw bream candidate fits sea bream better than the smoked option.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:24.2814383Z"
+      "reviewedAt": "2026-12-21T10:46:24.2814383Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:sea island red peas",
@@ -62393,7 +62433,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:48.8891521Z"
+      "reviewedAt": "2026-12-20T11:21:48.8891521Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:snapper fillet",
@@ -62416,7 +62457,8 @@
       "aiConfidence": "high",
       "aiReason": "Bream is one of the named fish alternatives and the candidate is raw.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:49.9849564Z"
+      "reviewedAt": "2026-12-21T10:47:49.9849564Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:snow pea",
@@ -62517,7 +62559,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw sockeye salmon.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:31.3180958Z"
+      "reviewedAt": "2026-12-21T10:46:31.3180958Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:soda",
@@ -63472,7 +63515,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate exactly describes raw Spanish mackerel.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:50.6510522Z"
+      "reviewedAt": "2026-12-21T10:47:50.6510522Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:spanish mackerel fillet",
@@ -65129,7 +65173,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw striped bass.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:29.9981509Z"
+      "reviewedAt": "2026-12-20T11:21:29.9981509Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:striped bass fillet",
@@ -65152,7 +65197,8 @@
       "aiConfidence": "low",
       "aiReason": "Turbot is a fish candidate and is closer than the meat entries, though it is not striped bass.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:20.8045267Z"
+      "reviewedAt": "2026-12-21T11:13:20.8045267Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:strozzapreti",
@@ -69480,7 +69526,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes a raw trout fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:49.354276Z"
+      "reviewedAt": "2026-12-20T11:21:49.354276Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:trout or salmon roe, dill, and red onion",
@@ -69686,7 +69733,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw bream, matching sea bream.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:24.7633387Z"
+      "reviewedAt": "2026-12-21T10:46:24.7633387Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:turbot fillet",
@@ -73539,7 +73587,8 @@
       "aiConfidence": "low",
       "aiReason": "Turbot is a white fish, but the candidate does not specify a fillet or a generic white fish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:08.1592262Z"
+      "reviewedAt": "2026-12-20T12:49:08.1592262Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:white fish stock",
@@ -74441,7 +74490,8 @@
       "aiConfidence": "low",
       "aiReason": "Mixed-species whitefish is the closest general match, though the term can refer to different fish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:20.1490171Z"
+      "reviewedAt": "2026-12-21T11:10:20.1490171Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:whitefish fillet",
@@ -74455,7 +74505,8 @@
       "aiConfidence": "low",
       "aiReason": "Turbot is a white fish, making it the closest available fish match.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:18.3576966Z"
+      "reviewedAt": "2026-12-20T12:49:18.3576966Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:whole clove",
@@ -74490,7 +74541,8 @@
       "aiConfidence": "low",
       "aiReason": "This broad raw-fish entry best fits an unspecified whole fish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:32.6951851Z"
+      "reviewedAt": "2026-12-21T11:13:32.6951851Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:whole grain",
@@ -76047,7 +76099,8 @@
       "aiConfidence": "low",
       "aiReason": "Pike is the closest available fish candidate, but the yellow pike name is not an exact match.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:34.0744553Z"
+      "reviewedAt": "2026-12-21T11:13:34.0744553Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:yellow polenta or cornmeal",
@@ -76193,7 +76246,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is fresh raw yellowfin tuna.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:48:00.2157033Z"
+      "reviewedAt": "2026-12-21T10:48:00.2157033Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "en:yellowtail",
@@ -78039,7 +78093,8 @@
         "sourceFoodId": "175123"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "батат",
@@ -78688,7 +78743,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-21T10:46:43.3304761Z"
+      "reviewedAt": "2026-12-21T10:46:43.3304761Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "блатове",
@@ -79837,7 +79893,8 @@
         "sourceFoodId": "171952"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "бял боб",
@@ -80107,7 +80164,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:09.9345154Z"
+      "reviewedAt": "2026-12-20T11:21:09.9345154Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "бяла ряпа",
@@ -83194,7 +83252,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T11:26:09.8051383Z"
+      "reviewedAt": "2026-12-20T11:26:09.8051383Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "дългозърнест ориз",
@@ -86957,7 +87016,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:49:15.519062Z"
+      "reviewedAt": "2026-12-20T12:49:15.519062Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "кефалогравиера",
@@ -88639,7 +88699,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:42.8731322Z"
+      "reviewedAt": "2026-12-21T11:10:42.8731322Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "котидж сирене",
@@ -89589,7 +89650,8 @@
         "sourceFoodId": "805"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T15:41:19.5950372Z"
+      "reviewedAt": "2026-12-20T15:41:19.5950372Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "лазаня",
@@ -92808,7 +92870,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly identifies raw hake.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:18.3403202Z"
+      "reviewedAt": "2026-12-21T10:46:18.3403202Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "месен бульон",
@@ -93245,7 +93308,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw monkfish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:20.4922477Z"
+      "reviewedAt": "2026-12-21T10:46:20.4922477Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "морски дарове",
@@ -94709,7 +94773,8 @@
       "aiConfidence": "high",
       "aiReason": "This is an exact match for Black Sea bonito.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:42.7040653Z"
+      "reviewedAt": "2026-12-20T11:21:42.7040653Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "палачинки",
@@ -98807,7 +98872,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T11:25:53.8726492Z"
+      "reviewedAt": "2026-12-20T11:25:53.8726492Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "пъстърви",
@@ -98831,7 +98897,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-21T11:11:34.3933895Z"
+      "reviewedAt": "2026-12-21T11:11:34.3933895Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "пюре",
@@ -99310,7 +99377,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:49.2305287Z"
+      "reviewedAt": "2026-12-20T11:25:49.2305287Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "риба меч",
@@ -99370,7 +99438,8 @@
         "gPerMl": 1.0140,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:59.9169704Z"
+      "reviewedAt": "2026-12-20T11:25:59.9169704Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "рибай стек",
@@ -99466,7 +99535,8 @@
       "aiConfidence": "low",
       "aiReason": "Salmon fillet is the closest plain fish-fil​​let candidate, though the fish species is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:23:32.8835204Z"
+      "reviewedAt": "2026-12-20T12:23:32.8835204Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "риган",
@@ -101840,7 +101910,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:58:16.9956415Z"
+      "reviewedAt": "2026-12-20T11:58:16.9956415Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "сладк",
@@ -103356,7 +103427,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:44.1714394Z"
+      "reviewedAt": "2026-12-21T11:10:44.1714394Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "сос",
@@ -105029,7 +105101,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T11:24:31.9063773Z"
+      "reviewedAt": "2026-12-20T11:24:31.9063773Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "сьомгова пъстърва",
@@ -105043,7 +105116,8 @@
       "aiConfidence": "low",
       "aiReason": "A rainbow trout fillet is the closest listed match for salmon trout.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:17.2712357Z"
+      "reviewedAt": "2026-12-20T12:49:17.2712357Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "табаско",
@@ -105934,7 +106008,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:49:13.379701Z"
+      "reviewedAt": "2026-12-20T12:49:13.379701Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "типово",
@@ -105980,7 +106055,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate identifies Tolstolob, the Bulgarian name for silver carp.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:24.2542488Z"
+      "reviewedAt": "2026-12-20T11:21:24.2542488Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "тонка боб",
@@ -106356,7 +106432,8 @@
         "gPerMl": 1.0140,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:04.5937937Z"
+      "reviewedAt": "2026-12-20T11:26:04.5937937Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "трици",
@@ -107092,7 +107169,8 @@
       "aiConfidence": "low",
       "aiReason": "Salmon fillet is the closest plain fish fillet candidate, though the species is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:44.5638176Z"
+      "reviewedAt": "2026-12-21T11:10:44.5638176Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "филе от съомга",
@@ -107112,7 +107190,8 @@
           "status": "Confirmed"
         }
       ],
-      "reviewedAt": "2026-12-20T11:25:47.1628923Z"
+      "reviewedAt": "2026-12-20T11:25:47.1628923Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "филе от сьомга",
@@ -107124,7 +107203,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:09.7005006Z"
+      "reviewedAt": "2026-12-21T11:11:09.7005006Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "филе от толстолоб",
@@ -107138,7 +107218,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically identifies silver carp.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:50.3085737Z"
+      "reviewedAt": "2026-12-21T10:46:50.3085737Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "филе от треска",
@@ -107152,7 +107233,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate is cod, though it does not specify a fillet cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:23:33.3506925Z"
+      "reviewedAt": "2026-12-20T12:23:33.3506925Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "филета тилапия",
@@ -107684,7 +107766,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw hake.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:31.067053Z"
+      "reviewedAt": "2026-12-20T11:21:31.067053Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "херинга",
@@ -108374,7 +108457,8 @@
       "aiConfidence": "high",
       "aiReason": "Gilthead bream is a bream, and the candidate is the plain raw form.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:21.8683866Z"
+      "reviewedAt": "2026-12-20T11:21:21.8683866Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "ципури",
@@ -108385,7 +108469,8 @@
         "sourceFoodId": "814"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T13:32:55.3275428Z"
+      "reviewedAt": "2026-12-21T13:32:55.3275428Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "цитрусов сок",
@@ -109571,7 +109656,8 @@
       "aiConfidence": "high",
       "aiReason": "The candidate directly describes whole blackfish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:50.9536457Z"
+      "reviewedAt": "2026-12-21T10:46:50.9536457Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "чеснов пипер",
@@ -110116,7 +110202,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:08.2227974Z"
+      "reviewedAt": "2026-12-20T11:21:08.2227974Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "шарен боб",
@@ -110863,7 +110950,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:27.8750114Z"
+      "reviewedAt": "2026-12-21T11:11:27.8750114Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "юрдечка",

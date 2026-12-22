@@ -22,7 +22,12 @@ public sealed record NutritionRecipeInput(
 /// <param name="ProductId">The catalogue product.</param>
 /// <param name="Quantity">The stored amount and unit (the recipe's base servings).</param>
 /// <param name="IsOptional">Optional lines are never counted (plan section 5.2, rule 4).</param>
-public sealed record NutritionLineInput(int Position, Guid ProductId, Quantity Quantity, bool IsOptional);
+/// <param name="Note">
+/// The line's notes (<c>RecipeIngredientTranslation.Note</c>), the Bulgarian and English ones joined, or null. The
+/// calculator reads only whether it mentions frying (<see cref="FryingNote.Mentions"/>); only that decision is part of
+/// the input hash, so a reworded note does not make the result stale.
+/// </param>
+public sealed record NutritionLineInput(int Position, Guid ProductId, Quantity Quantity, bool IsOptional, string? Note = null);
 
 /// <summary>
 /// Everything the calculator needs about one product: its nutrition profile (when there is one), the matched
@@ -45,6 +50,13 @@ public sealed record NutritionLineInput(int Position, Guid ProductId, Quantity Q
 /// recipe at its base servings (not per serving). A line with a real amount never uses it. See
 /// <see cref="UnitToGrams.Convert"/> (<see cref="ConversionQuality.Assumed"/>).
 /// </param>
+/// <param name="PortionGramsPerServing">
+/// <c>ProductNutritionProfile.PortionGramsPerServing</c>, or null (always null when there is no profile): the edible
+/// grams of this product <b>per serving</b> for a product bought whole (a whole fish: 150–200 g a portion), set by an
+/// admin. A line of the product counted in pieces, or without an amount, then weighs base servings × this
+/// (<see cref="ConversionPath.PortionPerServing"/>, <see cref="ConversionQuality.Assumed"/>), instead of its unit weight
+/// or <see cref="DefaultAmountGrams"/>. Lines with a weight or a volume never use it.
+/// </param>
 public sealed record NutritionProductInput(
     Guid ProductId,
     NutritionMatchStatus MatchStatus,
@@ -55,7 +67,8 @@ public sealed record NutritionProductInput(
     IReadOnlyList<NutritionUnitWeightInput> UnitWeights,
     Quantity? ReviewedTypicalPack,
     DateTime? ProfileUpdatedAt,
-    decimal? DefaultAmountGrams = null)
+    decimal? DefaultAmountGrams = null,
+    decimal? PortionGramsPerServing = null)
 {
     /// <summary>A product with no profile, no food, no weights and no pack.</summary>
     public static NutritionProductInput Unprofiled(Guid productId) =>

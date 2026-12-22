@@ -38,8 +38,27 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
 
             var lineRows = await db.RecipeIngredients.AsNoTracking()
                 .Where(i => chunk.Contains(i.RecipeId))
-                .Select(i => new { i.RecipeId, i.Position, i.ProductId, i.Quantity, i.IsOptional })
+                .Select(i => new { i.Id, i.RecipeId, i.Position, i.ProductId, i.Quantity, i.IsOptional })
                 .ToListAsync(cancellationToken);
+
+            // Bg and En notes of the chunk's lines in one batch (the frying note is written in either language).
+            var notes = new Dictionary<Guid, List<string>>();
+            var noteRows = await (from t in db.RecipeIngredientTranslations.AsNoTracking()
+                                  join i in db.RecipeIngredients.AsNoTracking() on t.RecipeIngredientId equals i.Id
+                                  where chunk.Contains(i.RecipeId) && (t.Lang == Language.Bg || t.Lang == Language.En)
+                                  orderby t.Lang
+                                  select new { t.RecipeIngredientId, t.Note })
+                .ToListAsync(cancellationToken);
+            foreach (var n in noteRows.Where(n => !string.IsNullOrWhiteSpace(n.Note)))
+            {
+                if (!notes.TryGetValue(n.RecipeIngredientId, out var nl))
+                {
+                    notes[n.RecipeIngredientId] = nl = [];
+                }
+
+                nl.Add(n.Note);
+            }
+
             foreach (var row in lineRows)
             {
                 if (!lines.TryGetValue(row.RecipeId, out var list))
@@ -47,7 +66,8 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
                     lines[row.RecipeId] = list = [];
                 }
 
-                list.Add(new NutritionLineInput(row.Position, row.ProductId, row.Quantity, row.IsOptional));
+                list.Add(new NutritionLineInput(row.Position, row.ProductId, row.Quantity, row.IsOptional,
+                    notes.TryGetValue(row.Id, out var lineNotes) ? string.Join(" | ", lineNotes) : null));
             }
         }
 
@@ -78,7 +98,7 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
 
             var profiles = await db.ProductNutritionProfiles.AsNoTracking()
                 .Where(p => chunk.Contains(p.ProductId))
-                .Select(p => new { p.ProductId, p.MatchStatus, p.IsNegligible, p.DensityGPerMl, p.DensitySource, p.DefaultAmountGrams, p.FoodNutritionId, p.UpdatedAt })
+                .Select(p => new { p.ProductId, p.MatchStatus, p.IsNegligible, p.DensityGPerMl, p.DensitySource, p.DefaultAmountGrams, p.PortionGramsPerServing, p.FoodNutritionId, p.UpdatedAt })
                 .ToListAsync(ct);
 
             var weights = (await db.ProductUnitWeights.AsNoTracking()
@@ -118,7 +138,8 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
                     unitWeights ?? [],
                     pack,
                     profile.UpdatedAt,
-                    profile.DefaultAmountGrams);
+                    profile.DefaultAmountGrams,
+                    profile.PortionGramsPerServing);
             }
         }
 

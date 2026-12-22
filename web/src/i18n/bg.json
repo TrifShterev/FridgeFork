@@ -2501,6 +2501,7 @@
         "optional": "(по желание)",
         "ok": "Превръща се",
         "okPath": "{{path}}: {{grams}} г на единица",
+        "okPathPerServing": "{{path}}: {{grams}} г на порция",
         "failed": "Не се превръща",
         "path": {
           "mass": "тегло",
@@ -2511,7 +2512,9 @@
           "piecePortion": "порция парче",
           "typicalPack": "типична опаковка",
           "fixedPinch": "фиксирана щипка",
-          "defaultAmount": "прието количество"
+          "defaultAmount": "прието количество",
+          "fryingOilPerServing": "олио за пържене, 25 мл на порция",
+          "portionPerServing": "порция на човек"
         },
         "failure": {
           "noAmount": "Без количество",

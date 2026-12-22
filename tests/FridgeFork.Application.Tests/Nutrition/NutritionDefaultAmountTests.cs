@@ -144,7 +144,7 @@ public sealed class NutritionDefaultAmountTests
     }
 
     [Fact]
-    public void TheCalculationVersion_IsTwo() => NutritionCalculator.Version.ShouldBe(2);
+    public void TheCalculationVersion_IsThree() => NutritionCalculator.Version.ShouldBe(3);
 
     [Fact]
     public void TheInputHash_ChangesWhenOnlyTheDefaultAmountChanges()

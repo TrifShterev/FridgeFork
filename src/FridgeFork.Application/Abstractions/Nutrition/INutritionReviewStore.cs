@@ -254,8 +254,10 @@ public sealed record NutritionReviewListItem(
 /// <summary>
 /// A <c>ProductNutritionProfiles</c> row as stored. <c>DefaultAmountGrams</c> = <c>ProductNutritionProfile.DefaultAmountGrams</c>:
 /// grams assumed for one recipe line of the product that has no amount (see
-/// <see cref="NutritionProductInput.DefaultAmountGrams"/>), or null; it is last and defaulted only for source
-/// compatibility; the store must fill it.
+/// <see cref="NutritionProductInput.DefaultAmountGrams"/>), or null. <c>PortionGramsPerServing</c> =
+/// <c>ProductNutritionProfile.PortionGramsPerServing</c>: edible grams per serving of a product bought whole (see
+/// <see cref="NutritionProductInput.PortionGramsPerServing"/>), or null. Both are last and defaulted only for source
+/// compatibility; the store must fill them.
 /// </summary>
 public sealed record NutritionProfileRecord(
     Guid? FoodNutritionId,
@@ -271,7 +273,8 @@ public sealed record NutritionProfileRecord(
     DateTime? ReviewedAt,
     DateTime UpdatedAt,
     byte[] RowVersion,
-    decimal? DefaultAmountGrams = null);
+    decimal? DefaultAmountGrams = null,
+    decimal? PortionGramsPerServing = null);
 
 /// <summary>
 /// A reference food in short: identity, flags, the primary (non-alias) name per language and the values per 100 g.
@@ -371,7 +374,8 @@ public sealed record NutritionReviewProduct(
             [.. UnitWeights.Select(w => new NutritionUnitWeightInput(w.Unit, w.GramsPerUnit, w.Source, w.Status))],
             ReviewedTypicalPack,
             Profile.UpdatedAt,
-            Profile.DefaultAmountGrams);
+            Profile.DefaultAmountGrams,
+            Profile.PortionGramsPerServing);
 }
 
 /// <summary>How a product is used in recipes (see <see cref="INutritionReviewStore.GetUsageAsync"/>).</summary>
@@ -414,6 +418,8 @@ public sealed record NutritionReviewWrite(
 /// The columns of a <c>ProductNutritionProfiles</c> row (except <c>ProductId</c>, <c>UpdatedAt</c> and <c>RowVersion</c>).
 /// <c>DefaultAmountGrams</c> (grams per recipe line without an amount, or null) is a column like the others:
 /// <see cref="INutritionReviewStore.SaveAsync"/> copies it verbatim; it is last and defaulted only for source compatibility.
+/// <c>PortionGramsPerServing</c> (edible grams per serving of a product bought whole, or null) likewise: SaveAsync copies it
+/// verbatim, so every review action keeps the stored value (<see cref="From"/> carries it).
 /// </summary>
 public sealed record NutritionProfileState(
     Guid? FoodNutritionId,
@@ -427,7 +433,8 @@ public sealed record NutritionProfileState(
     DensitySource? DensitySource,
     Guid? ReviewedBy,
     DateTime? ReviewedAt,
-    decimal? DefaultAmountGrams = null)
+    decimal? DefaultAmountGrams = null,
+    decimal? PortionGramsPerServing = null)
 {
     /// <summary>A fresh profile: Unmatched, nothing set.</summary>
     public static NutritionProfileState Empty { get; } =
@@ -448,7 +455,8 @@ public sealed record NutritionProfileState(
             record.DensitySource,
             record.ReviewedBy,
             record.ReviewedAt,
-            record.DefaultAmountGrams);
+            record.DefaultAmountGrams,
+            record.PortionGramsPerServing);
 }
 
 /// <summary>The columns of a <c>ProductUnitWeights</c> row (except <c>ProductId</c>).</summary>

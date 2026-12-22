@@ -72,7 +72,7 @@ internal sealed class InMemoryReviewStore : INutritionReviewStore
         var p = write.Profile;
         var profile = new NutritionProfileRecord(
             p.FoodNutritionId, p.MatchStatus, p.MatchMethod, p.MatchScore, p.AiConfidence, p.AiReason, p.IsNegligible,
-            p.DensityGPerMl, p.DensitySource, p.ReviewedBy, p.ReviewedAt, write.NowUtc, version);
+            p.DensityGPerMl, p.DensitySource, p.ReviewedBy, p.ReviewedAt, write.NowUtc, version, p.DefaultAmountGrams, p.PortionGramsPerServing);
         var weights = write.UnitWeights is null
             ? product.UnitWeights
             : [.. write.UnitWeights.Select(w => new UnitWeightRecord(w.Unit, w.GramsPerUnit, w.Source, w.Status, w.FoodPortionId, null))];

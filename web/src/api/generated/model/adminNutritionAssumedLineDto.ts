@@ -5,11 +5,13 @@
  * FridgeFork REST API. All routes live under /api/v1. The response language comes from `?lang=bg|en|fi`, then `Accept-Language`, then `bg`, and is echoed in `Content-Language`. Errors are RFC 7807 Problem Details with a stable `type` URI under `{App:PublicWebBaseUrl}/problems/` (default https://fridgefork.app/problems/; branch on its last segment) and a `traceId`. Every response carries `X-Robots-Tag: noindex`.
  * OpenAPI spec version: v1
  */
+import type { ConversionPath } from './conversionPath';
 import type { ConversionQuality } from './conversionQuality';
 import type { NutritionLineOutcome } from './nutritionLineOutcome';
 
 /**
- * A recipe line without an amount that the calculator counts with its product's default amount per line.
+ * A recipe line the calculator counts with an assumed amount: its product's default amount per line (a line without an
+ * amount), frying fat per serving, or a whole product's portion per serving; `path` tells which.
  */
 export interface AdminNutritionAssumedLineDto {
   /** Line position. */
@@ -29,4 +31,9 @@ export interface AdminNutritionAssumedLineDto {
      * @nullable
      */
   energyKcal: number | null;
+  /**
+     * Where the amount came from: `defaultAmount` (the product's default amount per line), `fryingOilPerServing`
+     * (frying fat, 25 ml a serving) or `portionPerServing` (a whole product, the product's portion grams per serving).
+     */
+  path: ConversionPath;
 }

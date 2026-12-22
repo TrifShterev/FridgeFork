@@ -32,6 +32,9 @@ public class ProductNutritionProfile
     /// <summary>Grams assumed for one recipe line of this product that has no amount (to taste, unspecified).</summary>
     public decimal? DefaultAmountGrams { get; set; }
 
+    /// <summary>Grams of this product that count as one serving when a recipe uses it whole (a Piece or no amount), e.g. a fish portion.</summary>
+    public decimal? PortionGramsPerServing { get; set; }
+
     /// <summary>Reviewing admin. No FK; cleared when that account is erased.</summary>
     public Guid? ReviewedBy { get; set; }
 

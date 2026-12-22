@@ -1,3 +1,4 @@
+using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
 
 namespace FridgeFork.Application.Nutrition;
@@ -23,6 +24,16 @@ namespace FridgeFork.Application.Nutrition;
 /// no conversion.</item>
 /// <item>Otherwise the line is <see cref="NutritionLineOutcome.Excluded"/>. The reason is <c>NoAmount</c> when there is no
 /// amount and no default amount, else the mapping problem, else the conversion problem.</item>
+/// <item><b>Whole products</b>: a product with <see cref="NutritionProductInput.PortionGramsPerServing"/> (a whole fish)
+/// counted in pieces or without an amount weighs base servings × that (<see cref="ConversionPath.PortionPerServing"/>,
+/// <see cref="ConversionQuality.Assumed"/>; see <see cref="UnitToGrams.Convert"/>).</item>
+/// <item><b>Frying fat</b> (<see cref="IsFryingFat"/>: a usable food with at least <see cref="FatFoodGPer100G"/> g fat
+/// per 100 g, and a note that mentions frying or a volume of at least <see cref="FryingOilMinMl"/> ml) counts at most base
+/// servings × <see cref="FryingOilMlPerServing"/> ml × density (the profile's, else
+/// <see cref="FryingOilDensityGPerMl"/>): the smaller of that and the line's own grams; a frying line without an amount
+/// gets exactly that and is calculated. When the per-serving amount is used the conversion is
+/// <see cref="ConversionPath.FryingOilPerServing"/>, <see cref="ConversionQuality.Assumed"/>; otherwise the line keeps its
+/// own conversion.</item>
 /// </list>
 /// <para><b>Totals:</b> sums over calculated lines. A nutrient is null for the recipe when a calculated line with more than
 /// 10 % of the recipe's energy has that nutrient null; a null on a smaller line is ignored, and that caps the status at
@@ -50,9 +61,22 @@ public static class NutritionCalculator
     /// <item>2: a line without an amount uses the product's default amount per line
     /// (<see cref="NutritionProductInput.DefaultAmountGrams"/>, <see cref="ConversionQuality.Assumed"/>) before the
     /// negligible rule.</item>
+    /// <item>3: frying fat counts per serving (<see cref="FryingOilMlPerServing"/> ml,
+    /// <see cref="ConversionPath.FryingOilPerServing"/>), and a product bought whole counts per serving in pieces or
+    /// without an amount (<see cref="NutritionProductInput.PortionGramsPerServing"/>,
+    /// <see cref="ConversionPath.PortionPerServing"/>); both <see cref="ConversionQuality.Assumed"/>.</item>
     /// </list>
     /// </summary>
-    public const int Version = 2;
+    public const int Version = 3;
+
+    /// <summary>Frying fat counted per serving, ml (the product owner's 20–30 ml a portion, midpoint).</summary>
+    public const decimal FryingOilMlPerServing = 25m;
+
+    /// <summary>A fat line of at least this volume is frying fat even when its note does not say so, ml.</summary>
+    public const decimal FryingOilMinMl = 400m;
+
+    /// <summary>Density of frying fat when the product's profile has none, g/ml (vegetable oil).</summary>
+    public const decimal FryingOilDensityGPerMl = 0.92m;
 
     /// <summary>Plausibility: lowest believable energy per serving, kcal.</summary>
     public const decimal MinKcalPerServing = 15m;
@@ -105,8 +129,13 @@ public static class NutritionCalculator
                 continue;
             }
 
-            var conversion = UnitToGrams.Convert(line.Quantity, product);
+            var conversion = UnitToGrams.Convert(line.Quantity, product, recipe.BaseServings);
             var mappingProblem = MappingProblem(product);
+            if (mappingProblem is null && FryingFat(line, product, conversion, recipe.BaseServings) is { } frying)
+            {
+                conversion = frying;
+            }
+
             if (conversion.Succeeded && mappingProblem is null)
             {
                 var nutrients = Scale(product.Food!.Per100G, conversion.Grams!.Value);
@@ -322,6 +351,59 @@ public static class NutritionCalculator
 
         return issues;
     }
+
+    /// <summary>
+    /// True when <paramref name="line"/> of <paramref name="product"/> is frying fat: the food is a fat
+    /// (<see cref="FatFoodGPer100G"/>) and the note mentions frying (<see cref="FryingNote"/>) or the line is a volume of at
+    /// least <see cref="FryingOilMinMl"/> ml. False when the product has no food. Used by <see cref="Calculate"/>.
+    /// </summary>
+    public static bool IsFryingFat(NutritionLineInput line, NutritionProductInput product)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(product);
+        if (product.Food?.Per100G.FatG is not >= FatFoodGPer100G)
+        {
+            return false;
+        }
+
+        return FryingNote.Mentions(line.Note) || LineMillilitres(line.Quantity) is >= FryingOilMinMl;
+    }
+
+    /// <summary>
+    /// The frying-oil rule: the per-serving conversion that replaces <paramref name="conversion"/> for a frying-fat line,
+    /// or null to keep it. The per-serving grams are base servings × <see cref="FryingOilMlPerServing"/> ml × the
+    /// profile's density (else <see cref="FryingOilDensityGPerMl"/>).
+    /// <list type="bullet">
+    /// <item>No amount: only when the note mentions frying; the per-serving grams (replaces the default amount).</item>
+    /// <item>With an amount: the per-serving grams when they are less than the line's own grams; otherwise the line is
+    /// kept as it is. A volume line that did not convert (no density) gets its own grams from the fallback density.</item>
+    /// </list>
+    /// </summary>
+    private static GramsConversion? FryingFat(NutritionLineInput line, NutritionProductInput product, GramsConversion conversion, int baseServings)
+    {
+        if (baseServings < 1 || !IsFryingFat(line, product))
+        {
+            return null;
+        }
+
+        var density = product.DensityGPerMl is { } d && d > 0m ? d : FryingOilDensityGPerMl;
+        var perServing = baseServings * FryingOilMlPerServing * density;
+        var hasAmount = UnitToGrams.FamilyOf(line.Quantity.Unit) != UnitFamily.NoAmount && UnitToGrams.Midpoint(line.Quantity) is not null;
+        if (!hasAmount)
+        {
+            // Without an amount, IsFryingFat can only be true through the note.
+            return GramsConversion.Ok(perServing, ConversionPath.FryingOilPerServing, ConversionQuality.Assumed);
+        }
+
+        var ownGrams = conversion.Grams ?? LineMillilitres(line.Quantity) * density;
+        return ownGrams > perServing
+            ? GramsConversion.Ok(perServing, ConversionPath.FryingOilPerServing, ConversionQuality.Assumed)
+            : null;
+    }
+
+    /// <summary>The line's volume in ml (midpoint of a range), or null when it is not a volume or has no amount.</summary>
+    private static decimal? LineMillilitres(Quantity quantity) =>
+        UnitToGrams.MillilitresPer(quantity.Unit) is { } perUnit && UnitToGrams.Midpoint(quantity) is { } amount ? amount * perUnit : null;
 
     private static NutritionExclusionReason ReasonOf(ConversionFailure failure) => failure switch
     {

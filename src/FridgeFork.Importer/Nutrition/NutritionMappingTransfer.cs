@@ -37,7 +37,8 @@ internal sealed record NutritionMappingProduct(
     NutritionDensity? Density,
     List<NutritionUnitWeight>? UnitWeights,
     DateTime? ReviewedAt,
-    decimal? DefaultAmountGrams = null);
+    decimal? DefaultAmountGrams = null,
+    decimal? PortionGramsPerServing = null);
 
 internal sealed class NutritionMappingImportSummary
 {
@@ -122,7 +123,7 @@ internal static class NutritionMappingTransfer
             var densityKept = profile is { DensityGPerMl: not null } && (profile.DensitySource == DensitySource.Admin || profile.MatchStatus == NutritionMatchStatus.Confirmed);
             var weights = (weightsByProduct.GetValueOrDefault(productId) ?? []).Where(w => w.Status == UnitWeightStatus.Confirmed || w.Source == UnitWeightSource.Admin).OrderBy(w => w.Unit).ToList();
             var negligibleKept = profile is { IsNegligible: true };
-            var amountKept = profile is { DefaultAmountGrams: not null };
+            var amountKept = profile is { DefaultAmountGrams: not null } || profile is { PortionGramsPerServing: not null };
             if (!matchReviewed && !densityKept && !negligibleKept && !amountKept && weights.Count == 0)
             {
                 continue;
@@ -152,7 +153,8 @@ internal static class NutritionMappingTransfer
                 densityKept ? new NutritionDensity(profile!.DensityGPerMl!.Value, (profile.DensitySource ?? DensitySource.Portion).ToString()) : null,
                 weights.Count == 0 ? null : weights.Select(w => new NutritionUnitWeight(w.Unit.ToString(), w.GramsPerUnit, w.Source.ToString(), w.Status.ToString(), w.FoodPortionId is { } pid ? portions.GetValueOrDefault(pid) : null)).ToList(),
                 matchReviewed || densityKept || negligibleKept ? profile!.ReviewedAt : null,
-                profile?.DefaultAmountGrams));
+                profile?.DefaultAmountGrams,
+                profile?.PortionGramsPerServing));
         }
 
         entries = [.. entries.OrderBy(e => e.ExternalId, StringComparer.Ordinal)];
@@ -256,6 +258,22 @@ internal static class NutritionMappingTransfer
                     {
                         profile ??= Add(db, profiles, productId, nowUtc);
                         profile.DefaultAmountGrams = amount;
+                        profile.UpdatedAt = nowUtc;
+                        changed = true;
+                    }
+                }
+
+                if (entry.PortionGramsPerServing is { } portion && (profile is null || profile.PortionGramsPerServing != portion))
+                {
+                    var portionProtected = profile is { PortionGramsPerServing: not null } && (profile.MatchStatus == NutritionMatchStatus.Confirmed || profile.MatchMethod == NutritionMatchMethod.Admin || profile.ReviewedBy != null);
+                    if (portionProtected)
+                    {
+                        summary.Conflicts.Add($"{entry.ExternalId}: reviewed portion per serving {profile!.PortionGramsPerServing} vs file {portion}");
+                    }
+                    else
+                    {
+                        profile ??= Add(db, profiles, productId, nowUtc);
+                        profile.PortionGramsPerServing = portion;
                         profile.UpdatedAt = nowUtc;
                         changed = true;
                     }

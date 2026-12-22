@@ -304,6 +304,42 @@ public sealed class NutritionReviewStoreTests(SqlServerFixture database) : IAsyn
     }
 
     [Fact]
+    public async Task Save_CarriesThePortionPerServing_KeepsItOnOtherWrites_AndNullClearsIt()
+    {
+        await using var db = database.CreateDbContext();
+        var store = new NutritionReviewStore(db);
+        var before = (await store.GetAsync(_seed.Suggested, Token))!;
+        before.Profile!.PortionGramsPerServing.ShouldBeNull();
+
+        var saved = await store.SaveAsync(
+            new NutritionReviewWrite(_seed.Suggested, before.Profile.RowVersion, NutritionProfileState.From(before.Profile) with { PortionGramsPerServing = 175m }, null, DateTime.UtcNow, Audit(_seed.Suggested)),
+            Token);
+
+        await using var check = database.CreateDbContext();
+        var after = (await new NutritionReviewStore(check).GetAsync(_seed.Suggested, Token))!;
+        after.Profile!.PortionGramsPerServing.ShouldBe(175m);
+        NutritionProfileState.From(after.Profile).PortionGramsPerServing.ShouldBe(175m);
+        after.ToInput().PortionGramsPerServing.ShouldBe(175m);
+
+        // A reset (back to Unmatched) and any other write built from the stored state keep it.
+        await using var db2 = database.CreateDbContext();
+        var reset = NutritionProfileState.From(after.Profile) with
+        {
+            FoodNutritionId = null, MatchStatus = NutritionMatchStatus.Unmatched, MatchMethod = null, MatchScore = null, ReviewedBy = null, ReviewedAt = null,
+        };
+        var second = await new NutritionReviewStore(db2).SaveAsync(
+            new NutritionReviewWrite(_seed.Suggested, saved.RowVersion, reset, null, DateTime.UtcNow, Audit(_seed.Suggested)), Token);
+        await using var check2 = database.CreateDbContext();
+        (await new NutritionReviewStore(check2).GetAsync(_seed.Suggested, Token))!.Profile!.PortionGramsPerServing.ShouldBe(175m);
+
+        await using var db3 = database.CreateDbContext();
+        await new NutritionReviewStore(db3).SaveAsync(
+            new NutritionReviewWrite(_seed.Suggested, second.RowVersion, reset with { PortionGramsPerServing = null }, null, DateTime.UtcNow, Audit(_seed.Suggested)), Token);
+        await using var check3 = database.CreateDbContext();
+        (await new NutritionReviewStore(check3).GetAsync(_seed.Suggested, Token))!.Profile!.PortionGramsPerServing.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Save_AStaleVersion_Throws_AndLeavesNoAuditRowAndNoChange()
     {
         await using var db = database.CreateDbContext();
