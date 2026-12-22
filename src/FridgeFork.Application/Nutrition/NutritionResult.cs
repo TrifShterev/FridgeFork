@@ -7,8 +7,10 @@ namespace FridgeFork.Application.Nutrition;
 /// <para>
 /// <see cref="Total"/> is the whole recipe at <see cref="BaseServings"/>, rounded to 3 decimals (the stored precision);
 /// <see cref="PerServing"/> = total ÷ base servings; <see cref="Per100G"/> = total ÷ final weight × 100, only when the
-/// recipe has a final weight. All three are null when the status is <see cref="NutritionStatus.Unavailable"/>. Values are
-/// unrounded for display: use <see cref="NutritionRounding"/> for that.
+/// recipe has an entered final weight (<see cref="Nutrition.Per100GSource.Entered"/>) or an estimated one
+/// (<see cref="Nutrition.Per100GSource.Estimated"/>). All three are null when the status is
+/// <see cref="NutritionStatus.Unavailable"/>. Values are unrounded for display: use <see cref="NutritionRounding"/> for
+/// that.
 /// </para>
 /// </summary>
 /// <param name="RecipeId">The recipe.</param>
@@ -28,6 +30,14 @@ namespace FridgeFork.Application.Nutrition;
 /// <param name="Excluded">Required lines that are excluded, with the reason (the "doesn't include" list).</param>
 /// <param name="OptionalExcluded">Optional lines (never counted).</param>
 /// <param name="SourceCodes">Distinct <c>NutritionSource.Code</c>s of the foods used, sorted (for attribution).</param>
+/// <param name="EstimatedFinalWeightGrams">
+/// The estimated weight of the finished dish, g, rounded to 3 decimals (final-weight plan section 2), or null when the
+/// rules give none (see <see cref="NutritionCalculator"/>, "Estimated final weight"). Always null when an entered final
+/// weight exists: the entered weight wins and no estimate is made.
+/// </param>
+/// <param name="Per100GSource">
+/// Which weight <see cref="Per100G"/> is based on; null exactly when <see cref="Per100G"/> is null.
+/// </param>
 public sealed record NutritionResult(
     Guid RecipeId,
     int CalcVersion,
@@ -45,7 +55,19 @@ public sealed record NutritionResult(
     IReadOnlyList<NutritionLineResult> Lines,
     IReadOnlyList<NutritionExcludedLine> Excluded,
     IReadOnlyList<NutritionExcludedLine> OptionalExcluded,
-    IReadOnlyList<string> SourceCodes);
+    IReadOnlyList<string> SourceCodes,
+    decimal? EstimatedFinalWeightGrams = null,
+    Per100GSource? Per100GSource = null);
+
+/// <summary>Which final weight a recipe's per-100 g values are based on.</summary>
+public enum Per100GSource
+{
+    /// <summary>The final weight entered by an admin or the recipe's author (<c>Recipe.FinalWeightGrams</c>). Always wins.</summary>
+    Entered = 0,
+
+    /// <summary>The estimated final weight (<see cref="NutritionResult.EstimatedFinalWeightGrams"/>), shown with ≈.</summary>
+    Estimated = 1,
+}
 
 /// <summary>One line of the explain view.</summary>
 /// <param name="Position">Line position.</param>

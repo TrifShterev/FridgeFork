@@ -170,7 +170,7 @@ Revision 2 has three kinds of dish type:
 - In a dough or no-cook dish, a water or liquid line has no amount ("water as needed").
 - A counted line's product has no yield group (§2.6).
 - The dish type is unresolved, or the AI label has low confidence.
-- The result is implausible: an estimated yield outside 0.5–1.3 of the raw weight, or more than 900 kcal per 100 g.
+- The result is implausible: an estimated weight outside 0.4–3.0 of the raw weight (rice and pasta dishes legitimately exceed 2), or more than 900 kcal per 100 g.
 
 On the dev catalogue, about 13,700 of the 27,038 recipes (High + Medium) are candidates. Soups and stews come off that, and E2 will report the real count.
 
@@ -189,7 +189,7 @@ A product with no group keeps its recipes from getting an estimate.
 |---|---|
 | domain-data | `Recipe.DishType`, `DishTypeSource` (Rule / Ai / Admin) and `DishTypeConfidence`; `ProductNutritionProfile.YieldGroup` and its source; migration; the reader passes the dish type, the yield groups and the liquid lines; `db/catalogue/cooking-yields.json` and its loader; the yield groups carried in `nutrition-mappings.json`; importer verbs `classify-dish-types [--ai] [--dry-run]` and `classify-yield-groups [--ai] [--dry-run]` |
 | ai-integration | Prompts and strict JSON schemas for dish type and yield group (fixed enums, confidence), and their fakes |
-| application-api | Calculator version 4: `EstimatedFinalWeightGrams`, `Per100GSource` (Entered / Estimated); the ingredient and dish methods (§2.1–§2.6); DTO fields; admin endpoints to set the dish type and the yield group; `openapi/v1.json` |
+| application-api | Calculator version 4: `EstimatedFinalWeightGrams`, `Per100GSource` (Entered / Estimated); the ingredient and dish methods (§2.1–§2.6); `NutritionInputHash` covers the dish type, the yield groups and the table, so a change to any of them marks results stale; DTO fields; admin endpoints to set the dish type and the yield group; `openapi/v1.json` |
 | frontend | "Per 100 g" enabled with the ≈ "estimated" label and hint; dish type in the admin recipe nutrition section and yield group on the Nutrition review page, both editable; i18n bg/en/fi |
 | qa-test | Unit tests for the yield rules and exclusions; reader and migration integration tests; component tests for the estimated label; one E2E check on a seeded recipe |
 

@@ -11,11 +11,16 @@ namespace FridgeFork.Application.Nutrition;
 /// <param name="BaseServings"><c>Recipe.BaseServings</c>: the servings the amounts are written for.</param>
 /// <param name="FinalWeightGrams"><c>Recipe.FinalWeightGrams</c>: measured weight of the finished dish, or null.</param>
 /// <param name="Lines">Every ingredient line, optional ones included.</param>
+/// <param name="DishType">
+/// <c>Recipe.DishType</c>: how the estimated final weight is computed (final-weight plan section 2.4), or null when it is
+/// unresolved. Null means no estimate: the result is exactly as without the estimate rules.
+/// </param>
 public sealed record NutritionRecipeInput(
     Guid RecipeId,
     int BaseServings,
     int? FinalWeightGrams,
-    IReadOnlyList<NutritionLineInput> Lines);
+    IReadOnlyList<NutritionLineInput> Lines,
+    DishType? DishType = null);
 
 /// <summary>One ingredient line (<c>RecipeIngredient</c>), unscaled.</summary>
 /// <param name="Position">Display order, from 1.</param>
@@ -57,6 +62,13 @@ public sealed record NutritionLineInput(int Position, Guid ProductId, Quantity Q
 /// (<see cref="ConversionPath.PortionPerServing"/>, <see cref="ConversionQuality.Assumed"/>), instead of its unit weight
 /// or <see cref="DefaultAmountGrams"/>. Lines with a weight or a volume never use it.
 /// </param>
+/// <param name="YieldGroup">
+/// <c>ProductNutritionProfile.YieldGroup</c>, or null (always null when there is no profile): the food group of the
+/// product's weight yield factor (final-weight plan section 2.6). <see cref="Domain.Nutrition.YieldGroup.CookingLiquid"/>
+/// marks water, stock, broth, wine and beer, also on negligible products (water): the ingredient method leaves those lines
+/// out, the dish method counts them. A counted line without a group keeps the recipe from getting an estimated final
+/// weight.
+/// </param>
 public sealed record NutritionProductInput(
     Guid ProductId,
     NutritionMatchStatus MatchStatus,
@@ -68,7 +80,8 @@ public sealed record NutritionProductInput(
     Quantity? ReviewedTypicalPack,
     DateTime? ProfileUpdatedAt,
     decimal? DefaultAmountGrams = null,
-    decimal? PortionGramsPerServing = null)
+    decimal? PortionGramsPerServing = null,
+    YieldGroup? YieldGroup = null)
 {
     /// <summary>A product with no profile, no food, no weights and no pack.</summary>
     public static NutritionProductInput Unprofiled(Guid productId) =>

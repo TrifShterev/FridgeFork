@@ -1,0 +1,454 @@
+using FridgeFork.Application.Nutrition;
+using FridgeFork.Domain.Common;
+using FridgeFork.Domain.Nutrition;
+using static FridgeFork.Application.Tests.Nutrition.NutritionTestData;
+
+namespace FridgeFork.Application.Tests.Nutrition;
+
+/// <summary>
+/// The estimated final weight (final-weight plan, phase E1): when there is one, the ingredient method (Σ grams × factor),
+/// the dish method (all grams × dish factor), the exclusions, the plausibility bounds and the guarantee that nothing
+/// changes without a table and a dish type.
+/// </summary>
+public sealed class NutritionEstimatedWeightTests
+{
+    /// <summary>
+    /// The factors the tests rely on, as in cooking-yields.json (the committed file itself is checked by
+    /// <see cref="CookingYieldTableTests"/>).
+    /// </summary>
+    private static readonly CookingYieldTable Table = new(
+        [
+            new IngredientYieldFactor(YieldGroup.NoChange, CookingMethod.Any, 1.00m),
+            new IngredientYieldFactor(YieldGroup.RedMeat, CookingMethod.Oven, 0.72m),
+            new IngredientYieldFactor(YieldGroup.Mushrooms, CookingMethod.Oven, 0.82m),
+            new IngredientYieldFactor(YieldGroup.Vegetables, CookingMethod.Oven, 0.83m),
+            new IngredientYieldFactor(YieldGroup.Rice, CookingMethod.Cooked, 2.94m),
+            new IngredientYieldFactor(YieldGroup.Fish, CookingMethod.Steam, 0.80m),
+            new IngredientYieldFactor(YieldGroup.Eggs, CookingMethod.Boil, 0.98m),
+        ],
+        [
+            new DishYieldFactor(DishType.Bread, 0.90m),
+            new DishYieldFactor(DishType.NoCook, 1.00m),
+        ]);
+
+    private static NutritionProductInput Item(
+        int id,
+        YieldGroup? group,
+        decimal kcal = 100m,
+        NutritionMatchStatus status = NutritionMatchStatus.Confirmed) =>
+        Product(id, Food(1000 + id, Per100(kcal)), status) with { YieldGroup = group };
+
+    /// <summary>Water-like product: negligible, no food, so its line is Negligible but may still convert to grams.</summary>
+    private static NutritionProductInput Water(int id, YieldGroup? group = YieldGroup.CookingLiquid) =>
+        Product(id, null, negligible: true) with { YieldGroup = group };
+
+    private static NutritionProductInput Flr(int id = 20) => Item(id, YieldGroup.NoChange, 342m);
+
+    private static Quantity G(decimal grams) => Quantity.Of(grams, Unit.Gram);
+
+    private static (NutritionRecipeInput Recipe, NutritionProductInput[] Products) Build(
+        DishType? dishType,
+        params (NutritionProductInput Product, Quantity Quantity)[] lines)
+    {
+        var recipe = Recipe(4, null, [.. lines.Select((l, i) => Line(i + 1, l.Product, l.Quantity))]) with { DishType = dishType };
+        return (recipe, [.. lines.Select(l => l.Product).DistinctBy(p => p.ProductId)]);
+    }
+
+    private static NutritionResult Run(DishType? dishType, params (NutritionProductInput Product, Quantity Quantity)[] lines) =>
+        RunWith(Table, dishType, lines);
+
+    private static NutritionResult RunWith(
+        CookingYieldTable? table,
+        DishType? dishType,
+        params (NutritionProductInput Product, Quantity Quantity)[] lines)
+    {
+        var (recipe, products) = Build(dishType, lines);
+        return NutritionCalculator.Calculate(recipe, ProductMap(products), table);
+    }
+
+    private static void ShouldHaveNoEstimate(NutritionResult result)
+    {
+        result.EstimatedFinalWeightGrams.ShouldBeNull();
+        result.Per100G.ShouldBeNull();
+        result.Per100GSource.ShouldBeNull();
+    }
+
+    private static void ShouldBeEstimated(NutritionResult result, decimal grams)
+    {
+        result.EstimatedFinalWeightGrams.ShouldBe(grams);
+        result.Per100G.ShouldNotBeNull();
+        result.Per100GSource.ShouldBe(Per100GSource.Estimated);
+    }
+
+    /// <summary>A valid Oven recipe: 500 g red meat and 200 g vegetables, estimate 360 + 166 = 526 g.</summary>
+    private static (NutritionProductInput, Quantity)[] Roast() =>
+    [
+        (Item(1, YieldGroup.RedMeat, 250m), G(500m)),
+        (Item(2, YieldGroup.Vegetables, 40m), G(200m)),
+    ];
+
+    // ---------------------------------------------------------------- no-op without a table or a dish type
+
+    public static TheoryData<string> NoOpRecipes => new() { "high", "entered", "medium", "low", "unavailable" };
+
+    private static (NutritionRecipeInput Recipe, Dictionary<Guid, NutritionProductInput> Products) NoOpCase(string name)
+    {
+        var flour = Flour() with { YieldGroup = YieldGroup.NoChange };
+        var egg = Egg() with { YieldGroup = YieldGroup.Eggs };
+        var salt = Salt();
+        var unmapped = Product(7, null, NutritionMatchStatus.Unmatched);
+        var lines = new List<NutritionLineInput>
+        {
+            Line(1, flour, Quantity.Of(2m, Unit.TeaCup)),
+            Line(2, egg, Quantity.Range(2m, 3m, Unit.Piece)),
+            Line(3, salt, Quantity.ToTaste),
+            Line(4, flour, Quantity.Of(2m, Unit.Tablespoon), optional: true),
+        };
+        switch (name)
+        {
+            case "medium":
+                egg = Egg(NutritionMatchStatus.Suggested) with { YieldGroup = YieldGroup.Eggs };
+                break;
+            case "low":
+                lines.Add(Line(5, flour, G(10m)));
+                lines.Add(Line(6, unmapped, G(10m)));
+                break;
+            case "unavailable":
+                lines = [Line(1, unmapped, G(10m))];
+                break;
+        }
+
+        return (Recipe(4, name == "entered" ? 500 : null, [.. lines]), ProductMap(flour, egg, salt, unmapped));
+    }
+
+    [Theory]
+    [MemberData(nameof(NoOpRecipes))]
+    public void WithoutATableOrADishType_TheResultIsUnchanged(string name)
+    {
+        var (recipe, products) = NoOpCase(name);
+
+        var plain = NutritionCalculator.Calculate(recipe, products);
+        var noDishType = NutritionCalculator.Calculate(recipe, products, Table);
+        var noTable = NutritionCalculator.Calculate(recipe with { DishType = DishType.Bread }, products, null);
+
+        foreach (var result in new[] { plain, noDishType, noTable })
+        {
+            result.Status.ShouldBe(plain.Status);
+            result.Total.ShouldBe(plain.Total);
+            result.PerServing.ShouldBe(plain.PerServing);
+            result.Per100G.ShouldBe(plain.Per100G);
+            result.TotalGrams.ShouldBe(plain.TotalGrams);
+            result.Lines.ShouldBe(plain.Lines);
+            result.InputHash.ShouldBe(plain.InputHash);
+            result.EstimatedFinalWeightGrams.ShouldBeNull();
+            result.Per100GSource.ShouldBe(recipe.FinalWeightGrams > 0 ? Per100GSource.Entered : null);
+        }
+    }
+
+    [Theory]
+    [InlineData("high", NutritionStatus.High)]
+    [InlineData("medium", NutritionStatus.Medium)]
+    public void TheNoOpFixtures_DoGetAnEstimate_WhenBothAreGiven(string name, NutritionStatus status)
+    {
+        var (recipe, products) = NoOpCase(name);
+
+        var result = NutritionCalculator.Calculate(recipe with { DishType = DishType.Bread }, products, Table);
+
+        result.Status.ShouldBe(status);
+        result.EstimatedFinalWeightGrams.ShouldNotBeNull();
+        result.Per100GSource.ShouldBe(Per100GSource.Estimated);
+    }
+
+    // ---------------------------------------------------------------- an entered weight wins
+
+    [Fact]
+    public void AnEnteredFinalWeight_Wins_AndNoEstimateIsMade()
+    {
+        var (recipe, products) = Build(DishType.Oven, Roast());
+
+        var result = NutritionCalculator.Calculate(recipe with { FinalWeightGrams = 400 }, ProductMap(products), Table);
+
+        result.Total!.EnergyKcal.ShouldBe(1330m);
+        result.Per100G!.EnergyKcal.ShouldBe(332.5m); // 1330 x 100 / 400
+        result.Per100GSource.ShouldBe(Per100GSource.Entered);
+        result.EstimatedFinalWeightGrams.ShouldBeNull();
+    }
+
+    // ---------------------------------------------------------------- exclusions
+
+    [Fact]
+    public void TheRoast_IsAValidStartingPoint() => ShouldBeEstimated(Run(DishType.Oven, Roast()), 526m);
+
+    [Fact]
+    public void NoTable_GivesNoEstimate() => ShouldHaveNoEstimate(RunWith(null, DishType.Oven, Roast()));
+
+    [Fact]
+    public void AnEmptyTable_GivesNoEstimate() => ShouldHaveNoEstimate(RunWith(CookingYieldTable.Empty, DishType.Oven, Roast()));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(DishType.Soup)]
+    [InlineData(DishType.Stew)]
+    [InlineData(DishType.Sauce)]
+    [InlineData((DishType)99)]
+    public void TheseDishTypes_GiveNoEstimate(DishType? dishType) => ShouldHaveNoEstimate(Run(dishType, Roast()));
+
+    [Fact]
+    public void ALowStatus_GivesNoEstimate()
+    {
+        var unmapped = Product(9, null, NutritionMatchStatus.Unmatched);
+
+        var result = Run(DishType.Oven, [.. Roast(), (Item(3, YieldGroup.NoChange), G(10m)), (unmapped, G(10m))]);
+
+        result.Status.ShouldBe(NutritionStatus.Low);
+        ShouldHaveNoEstimate(result);
+    }
+
+    [Fact]
+    public void AnUnavailableStatus_GivesNoEstimate()
+    {
+        var unmapped = Product(9, null, NutritionMatchStatus.Unmatched);
+
+        var result = Run(DishType.Oven, [.. Roast(), (unmapped, G(10m)), (unmapped, G(10m)), (unmapped, G(10m))]);
+
+        result.Status.ShouldBe(NutritionStatus.Unavailable);
+        ShouldHaveNoEstimate(result);
+    }
+
+    [Theory]
+    [InlineData(DishType.Oven)]
+    [InlineData(DishType.Bread)]
+    public void ACalculatedLineWithoutAYieldGroup_GivesNoEstimate(DishType dishType) =>
+        ShouldHaveNoEstimate(Run(dishType, [.. Roast(), (Item(3, null), G(10m))]));
+
+    [Fact]
+    public void ANegligibleLineWithoutAYieldGroup_DoesNotBlockTheEstimate()
+    {
+        var result = Run(DishType.Oven, [.. Roast(), (Salt(), Quantity.ToTaste)]);
+
+        result.Lines[2].Outcome.ShouldBe(NutritionLineOutcome.Negligible);
+        ShouldBeEstimated(result, 526m);
+    }
+
+    [Fact]
+    public void AGroupWithoutAFactorForTheMethod_GivesNoEstimate() =>
+        ShouldHaveNoEstimate(Run(DishType.Grill, (Item(1, YieldGroup.Eggs), G(100m))));
+
+    [Fact]
+    public void FishSteamed_GetsAnEstimate() =>
+        ShouldBeEstimated(Run(DishType.Steam, (Item(1, YieldGroup.Fish), G(100m))), 80m);
+
+    // ---------------------------------------------------------------- plausibility bounds
+
+    /// <summary>One 1000 g line in an Oven recipe with a single factor, so estimate ÷ raw is exactly that factor.</summary>
+    private static NutritionResult WithYield(decimal factor) =>
+        RunWith(
+            new CookingYieldTable([new IngredientYieldFactor(YieldGroup.RedMeat, CookingMethod.Oven, factor)], []),
+            DishType.Oven,
+            (Item(1, YieldGroup.RedMeat), G(1000m)));
+
+    [Theory]
+    [InlineData(0.4, 400)]
+    [InlineData(3.0, 3000)]
+    public void AYieldRatioOnTheBound_IsAllowed(double factor, int expected) =>
+        ShouldBeEstimated(WithYield((decimal)factor), expected);
+
+    [Theory]
+    [InlineData(0.3999)]
+    [InlineData(3.0001)]
+    public void AYieldRatioBeyondTheBound_GivesNoEstimate(double factor) =>
+        ShouldHaveNoEstimate(WithYield((decimal)factor));
+
+    [Fact]
+    public void ExactlyNineHundredKcalPer100G_IsAllowed()
+    {
+        var result = Run(DishType.NoCook, (Item(1, YieldGroup.NoChange, 900m), G(100m)));
+
+        ShouldBeEstimated(result, 100m);
+        result.Per100G!.EnergyKcal.ShouldBe(900m);
+    }
+
+    [Fact]
+    public void AboveNineHundredKcalPer100G_GivesNoEstimate()
+    {
+        var result = Run(DishType.NoCook, (Item(1, YieldGroup.NoChange, 900.001m), G(100m)));
+
+        result.Total.ShouldNotBeNull();
+        ShouldHaveNoEstimate(result);
+    }
+
+    // ---------------------------------------------------------------- ingredient method
+
+    [Fact]
+    public void TheIngredientMethod_SumsGramsTimesTheFactorOfEachGroup()
+    {
+        var result = Run(DishType.Oven, [.. Roast(), (Item(3, YieldGroup.Mushrooms), G(100m))]);
+
+        ShouldBeEstimated(result, 608m); // 500 x 0.72 + 200 x 0.83 + 100 x 0.82
+    }
+
+    [Fact]
+    public void ACountedCookingLiquid_IsLeftOutOfTheWeight_ButKeepsItsEnergy()
+    {
+        var wine = Item(3, YieldGroup.CookingLiquid, 80m);
+
+        var result = Run(DishType.Oven, [.. Roast(), (wine, G(500m))]);
+
+        result.Lines[2].Outcome.ShouldBe(NutritionLineOutcome.Calculated);
+        result.Total!.EnergyKcal.ShouldBe(1730m); // 1250 + 80 + 400
+        ShouldBeEstimated(result, 526m);
+    }
+
+    [Fact]
+    public void ACountedCookingLiquid_IsNotPartOfTheRawWeightOfTheRatioCheck()
+    {
+        // With the 2000 g of stock in the raw weight the ratio would be 360 / 2500 = 0.144 and the estimate dropped.
+        var result = Run(DishType.Oven, (Item(1, YieldGroup.RedMeat), G(500m)), (Item(3, YieldGroup.CookingLiquid, 5m), G(2000m)));
+
+        ShouldBeEstimated(result, 360m);
+    }
+
+    [Fact]
+    public void NegligibleLines_AddNothingToTheIngredientMethod()
+    {
+        var result = Run(DishType.Oven, [.. Roast(), (Water(3), G(1000m)), (Salt(), G(5m))]);
+
+        result.Lines[2].Outcome.ShouldBe(NutritionLineOutcome.Negligible);
+        result.Lines[3].Outcome.ShouldBe(NutritionLineOutcome.Negligible);
+        ShouldBeEstimated(result, 526m);
+    }
+
+    [Fact]
+    public void BoiledRice_HasARatioAboveTwo_AndIsAccepted() =>
+        ShouldBeEstimated(Run(DishType.Boil, (Item(1, YieldGroup.Rice, 350m), G(200m))), 588m);
+
+    // ---------------------------------------------------------------- dish method
+
+    [Fact]
+    public void TheDishMethod_CountsEveryCalculatedGramAndTheNegligibleLiquids()
+    {
+        var result = Run(
+            DishType.Bread,
+            (Flr(), G(500m)),
+            (Item(3, YieldGroup.CookingLiquid, 40m), G(100m)), // counted liquid
+            (Water(4), G(300m))); // negligible liquid
+
+        ShouldBeEstimated(result, 810m); // (500 + 100 + 300) x 0.90
+    }
+
+    [Fact]
+    public void ANegligibleLiquidInMillilitres_CountsThroughItsDensity()
+    {
+        var water = Water(4) with { DensityGPerMl = 1m, DensitySource = DensitySource.Default };
+
+        var result = Run(DishType.Bread, (Flr(), G(500m)), (water, Quantity.Of(300m, Unit.Millilitre)));
+
+        ShouldBeEstimated(result, 720m); // (500 + 300) x 0.90
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(YieldGroup.NoChange)]
+    public void NegligibleWaterOutsideTheLiquidGroup_IsIgnored(YieldGroup? group) =>
+        ShouldBeEstimated(Run(DishType.Bread, (Flr(), G(500m)), (Water(4, group), G(300m))), 450m);
+
+    public static TheoryData<bool, string> LiquidsWithoutAnAmount => new()
+    {
+        { false, "toTaste" },
+        { false, "unspecified" },
+        { false, "nullAmount" },
+        { true, "toTaste" },
+        { true, "unspecified" },
+        { true, "nullAmount" },
+    };
+
+    [Theory]
+    [MemberData(nameof(LiquidsWithoutAnAmount))]
+    public void ALiquidWithoutItsOwnAmount_GivesNoEstimate_EvenWithADefaultAmount(bool negligible, string amount)
+    {
+        var liquid = (negligible ? Water(3) : Item(3, YieldGroup.CookingLiquid, 40m)) with { DefaultAmountGrams = 200m };
+        var quantity = amount switch
+        {
+            "toTaste" => Quantity.ToTaste,
+            "unspecified" => new Quantity(null, null, Unit.Unspecified),
+            _ => new Quantity(null, null, Unit.Gram),
+        };
+
+        var result = Run(DishType.Bread, (Flr(), G(500m)), (liquid, quantity));
+
+        result.Status.ShouldBeOneOf(NutritionStatus.High, NutritionStatus.Medium);
+        result.Lines[1].Outcome.ShouldBe(negligible ? NutritionLineOutcome.Negligible : NutritionLineOutcome.Calculated);
+        result.Lines[1].Conversion!.Grams.ShouldBe(200m);
+        ShouldHaveNoEstimate(result);
+    }
+
+    [Fact]
+    public void ANegligibleLiquidInMillilitresWithoutADensity_GivesNoEstimate()
+    {
+        var result = Run(DishType.Bread, (Flr(), G(500m)), (Water(4), Quantity.Of(300m, Unit.Millilitre)));
+
+        result.Lines[1].Outcome.ShouldBe(NutritionLineOutcome.Negligible);
+        result.Status.ShouldBe(NutritionStatus.High);
+        ShouldHaveNoEstimate(result);
+    }
+
+    [Fact]
+    public void ANoCookDish_WeighsItsRawIngredients()
+    {
+        var result = Run(DishType.NoCook, [.. Roast(), (Water(3), G(100m))]);
+
+        ShouldBeEstimated(result, 800m);
+    }
+
+    // ---------------------------------------------------------------- worked example, recipe 41354
+
+    private static NutritionResult BakedPorkNeck(YieldGroup wineGroup)
+    {
+        // Energies chosen so the recipe totals 3027.77 kcal: pork 1800, mushrooms 60, onion 88, carrot 26, oil 486,
+        // kashkaval 484.65, pepper 2, wine 81.12.
+        return Run(
+            DishType.Oven,
+            (Item(1, YieldGroup.RedMeat, 250m), G(720m)),
+            (Item(2, YieldGroup.Mushrooms, 30m), G(200m)),
+            (Item(3, YieldGroup.Vegetables, 40m), G(220m)),
+            (Item(4, YieldGroup.Vegetables, 40m), G(65m)),
+            (Item(5, YieldGroup.NoChange, 900m), G(54m)),
+            (Item(6, YieldGroup.NoChange, 484.65m), G(100m)),
+            (Item(7, YieldGroup.NoChange, 250m), G(0.8m)),
+            (Item(8, wineGroup, 80m), G(101.4m)));
+    }
+
+    [Fact]
+    public void Recipe41354_BakedPorkNeck_WeighsAbout1074G_And282KcalPer100G()
+    {
+        var result = BakedPorkNeck(YieldGroup.CookingLiquid);
+
+        result.Status.ShouldBe(NutritionStatus.High);
+        result.Total!.EnergyKcal.ShouldBe(3027.77m);
+        ShouldBeEstimated(result, 1073.750m);
+        result.Per100G!.EnergyKcal.ShouldBe(281.981m);
+    }
+
+    [Fact]
+    public void Recipe41354_WithTheWineAsNoChange_WeighsMore()
+    {
+        var result = BakedPorkNeck(YieldGroup.NoChange);
+
+        result.Total!.EnergyKcal.ShouldBe(3027.77m);
+        ShouldBeEstimated(result, 1175.150m); // 1073.75 + 101.4
+    }
+
+    // ---------------------------------------------------------------- rounding
+
+    [Fact]
+    public void TheEstimate_IsRoundedAwayFromZeroTo3Decimals_AndPer100GUsesTheRoundedValue()
+    {
+        var table = new CookingYieldTable([new IngredientYieldFactor(YieldGroup.RedMeat, CookingMethod.Oven, 0.5m)], []);
+
+        // 100.001 x 0.5 = 50.0005 -> 50.001 (to even would give 50.000).
+        var result = RunWith(table, DishType.Oven, (Item(1, YieldGroup.RedMeat, 400m), G(100.001m)));
+
+        ShouldBeEstimated(result, 50.001m);
+        result.Per100G!.EnergyKcal.ShouldBe(799.992m); // 400.004 / 0.50001; the unrounded 50.0005 g would give 800.000
+    }
+}

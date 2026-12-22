@@ -69,3 +69,107 @@ public enum NutritionTrigger
     Version = 3,
     Admin = 4,
 }
+
+/// <summary>
+/// A food group for weight yield factors (final-weight plan section 2.2; db/catalogue/cooking-yields.json).
+/// </summary>
+public enum YieldGroup
+{
+    /// <summary>No water loss or uptake: oils, sugar, flour, cheese, nuts, spices, ready sauces, canned food.</summary>
+    NoChange = 0,
+
+    /// <summary>Water, stock, broth, wine or beer used as the cooking liquid.</summary>
+    CookingLiquid = 1,
+    RedMeat = 2,
+    Poultry = 3,
+    MincedMeat = 4,
+    ProcessedMeat = 5,
+    Offal = 6,
+
+    /// <summary>Fish and seafood.</summary>
+    Fish = 7,
+    Eggs = 8,
+    Vegetables = 9,
+
+    /// <summary>Pepper, tomato, eggplant, zucchini.</summary>
+    FruitVegetables = 10,
+    Potatoes = 11,
+    Mushrooms = 12,
+    DryBeans = 13,
+    DryLentils = 14,
+    DryPeas = 15,
+    Rice = 16,
+
+    /// <summary>Egg-free pasta.</summary>
+    Pasta = 17,
+    EggPasta = 18,
+    Barley = 19,
+    Buckwheat = 20,
+    Millet = 21,
+    Quinoa = 22,
+    Oats = 23,
+
+    /// <summary>Bulgur and couscous.</summary>
+    WheatGrain = 24,
+    Fruit = 25,
+}
+
+/// <summary>The cooking method of an ingredient yield factor.</summary>
+public enum CookingMethod
+{
+    Boil = 1,
+    Steam = 2,
+
+    /// <summary>Bognár codes c (stew) and s (braise): cooked in little liquid, no sauce kept.</summary>
+    Braise = 3,
+    PanFry = 4,
+    Oven = 5,
+    Grill = 6,
+    DeepFry = 7,
+
+    /// <summary>Any cooking; used by the dry-starch and fruit rows.</summary>
+    Cooked = 8,
+
+    /// <summary>Cooked or raw; used by <see cref="YieldGroup.NoChange"/>.</summary>
+    Any = 9,
+}
+
+/// <summary>
+/// How a recipe's final weight is estimated (final-weight plan sections 2.2 to 2.4). Values 1 to 7 use the
+/// ingredient method and share their numbers with <see cref="CookingMethod"/>; 20 to 38 use one factor for
+/// the whole dish; 50 to 52 are liquid dishes with no estimate.
+/// </summary>
+public enum DishType
+{
+    Boil = 1,
+    Steam = 2,
+    Braise = 3,
+    PanFry = 4,
+    Oven = 5,
+    Grill = 6,
+    DeepFry = 7,
+
+    Bread = 20,
+    Cake = 21,
+    YeastCake = 22,
+    Biscuits = 23,
+    FlakyPastry = 24,
+    FilledPastry = 25,
+    Tart = 26,
+    Cheesecake = 27,
+    Pizza = 28,
+    Pancakes = 29,
+    Waffles = 30,
+    Doughnuts = 31,
+    StuffedVegetables = 32,
+    StuffedLeaves = 33,
+    MilkPudding = 34,
+    RicePudding = 35,
+    SemolinaPudding = 36,
+    Jam = 37,
+    NoCook = 38,
+
+    Soup = 50,
+    Stew = 51,
+    Sauce = 52,
+}
