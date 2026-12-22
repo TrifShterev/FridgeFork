@@ -13,8 +13,8 @@ using Microsoft.EntityFrameworkCore;
 namespace FridgeFork.Importer.Nutrition;
 
 /// <summary>
-/// <c>classify-dish-types [--ai] [--dry-run]</c> (final-weight plan section 2.4): the rules over every recipe that is not soft-deleted, then
-/// with --ai the model for the unsure ones. Admin labels are never touched. Idempotent; AI answers are saved slice by slice.
+/// <c>classify-dish-types [--ai] [--ai-scope all|high-medium] [--dry-run]</c> (final-weight plan section 2.4): the rules over every recipe
+/// that is not soft-deleted, then with --ai the model for the unsure ones (with high-medium: only those whose nutrition is High or Medium). Admin labels are never touched. Idempotent; AI answers are saved slice by slice.
 /// </summary>
 internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classifier, TextWriter log)
 {
@@ -41,7 +41,7 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
         public Label<DishType> Next { get; set; }
     }
 
-    public async Task<int> RunAsync(FridgeForkDbContext db, bool ai, bool dryRun, CancellationToken ct)
+    public async Task<int> RunAsync(FridgeForkDbContext db, bool ai, bool highMediumOnly, bool dryRun, CancellationToken ct)
     {
         var rows = await ReadAsync(db, ct);
         foreach (var row in rows)
@@ -62,6 +62,14 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
         }
 
         var unsure = rows.Where(r => LabelPolicy.NeedsAi(r.Next)).ToList();
+        if (ai && highMediumOnly)
+        {
+            var scope = await HighOrMediumAsync(db, ct);
+            var all = unsure.Count;
+            unsure = unsure.Where(r => scope.Contains(r.RecipeId)).ToList();
+            await log.WriteLineAsync(string.Create(Inv, $"AI scope high-medium: {unsure.Count:N0} of {all:N0} unsure recipes have High or Medium nutrition; the rest are not sent."));
+        }
+
         var stopped = false;
         if (ai && dryRun)
         {
@@ -75,6 +83,12 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
         await PrintAsync(db, rows, ct);
         return stopped ? 1 : 0;
     }
+
+    private static async Task<HashSet<Guid>> HighOrMediumAsync(FridgeForkDbContext db, CancellationToken ct) =>
+        (await db.RecipeNutrition.AsNoTracking()
+            .Where(n => n.Status == NutritionStatus.High || n.Status == NutritionStatus.Medium)
+            .Select(n => n.RecipeId)
+            .ToListAsync(ct)).ToHashSet();
 
     private static async Task<List<Row>> ReadAsync(FridgeForkDbContext db, CancellationToken ct)
     {
@@ -173,9 +187,11 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
             throw new InvalidOperationException("--ai needs the classifier service.");
         }
 
+        var sent = 0;
         var labelled = 0;
         var unknown = 0;
         var failed = 0;
+        var reasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
         try
         {
             foreach (var slice in rows.Chunk(Slice))
@@ -208,6 +224,7 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
                     return new DishTypeInput(p.Key, r.Title, r.Course?.ToString(), r.Category, names, texts.Count > 0 ? texts : Texts(steps, r.RecipeId, Language.En));
                 }).ToList();
 
+                sent += inputs.Count;
                 var result = await classifier.ClassifyAsync(inputs, ct);
                 var toSave = new List<Row>();
                 foreach (var label in result.Items)
@@ -228,14 +245,26 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
                 }
 
                 failed += result.Failures.Count;
+                foreach (var failure in result.Failures)
+                {
+                    reasons[failure.Reason.ToString()] = reasons.GetValueOrDefault(failure.Reason.ToString()) + 1;
+                }
+
                 labelled += await SaveAsync(db, toSave, ct);
-                await log.WriteLineAsync(string.Create(Inv, $"  AI: {labelled:N0} labelled, {unknown:N0} unknown, {failed:N0} failed so far."));
+                await log.WriteLineAsync(string.Create(Inv, $"  AI: {labelled:N0} labelled, {unknown:N0} unknown, {failed:N0} failed so far ({sent:N0} sent)."));
             }
         }
         catch (AiBudgetExceededException ex)
         {
             await log.WriteLineAsync($"AI budget exceeded; stopping. Run again to resume: {ex.Message}");
             return true;
+        }
+        finally
+        {
+            if (reasons.Count > 0)
+            {
+                await log.WriteLineAsync("  AI failures by reason: " + string.Join(", ", reasons.Select(r => string.Create(Inv, $"{r.Key} {r.Value:N0}"))));
+            }
         }
 
         return false;
@@ -251,10 +280,7 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
 
         await log.WriteLineAsync("  rules that fired: " + string.Join(", ", rows.GroupBy(r => r.Rule.Rule).OrderByDescending(g => g.Count()).Select(g => string.Create(Inv, $"{g.Key} {g.Count():N0}"))));
 
-        var candidates = (await db.RecipeNutrition.AsNoTracking()
-            .Where(n => n.Status == NutritionStatus.High || n.Status == NutritionStatus.Medium)
-            .Select(n => n.RecipeId)
-            .ToListAsync(ct)).ToHashSet();
+        var candidates = await HighOrMediumAsync(db, ct);
         var relevant = rows.Where(r => candidates.Contains(r.RecipeId)).ToList();
         if (relevant.Count > 0)
         {

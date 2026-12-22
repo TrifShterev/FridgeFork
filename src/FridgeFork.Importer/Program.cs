@@ -461,10 +461,13 @@ foreach (var command in new[] { classifyYieldGroups, classifyDishTypes })
     root.Subcommands.Add(command);
 }
 
+var lbScope = new Option<string>("--ai-scope") { Description = "With --ai: 'all' (default) sends every unsure recipe; 'high-medium' only those whose nutrition status is High or Medium.", DefaultValueFactory = _ => "all" };
+lbScope.AcceptOnlyFromAmong("all", "high-medium");
+classifyDishTypes.Options.Add(lbScope);
 classifyYieldGroups.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ClassifyYieldGroupsAsync(parse.GetValue(mnTarget), parse.GetValue(lbAi), parse.GetValue(lbDry), ct));
 classifyDishTypes.SetAction(async (parse, ct) =>
-    await new PipelineRunner(ImporterSettings.Load()).ClassifyDishTypesAsync(parse.GetValue(mnTarget), parse.GetValue(lbAi), parse.GetValue(lbDry), ct));
+    await new PipelineRunner(ImporterSettings.Load()).ClassifyDishTypesAsync(parse.GetValue(mnTarget), parse.GetValue(lbAi), parse.GetValue(lbScope) == "high-medium", parse.GetValue(lbDry), ct));
 
 var dtOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/dish-types.json under the repository root." };
 var exportDishTypes = new Command("export-dish-types", "Write the AI and admin recipe dish types to a deterministic JSON file keyed by Recipe.ExternalId (Rule labels are re-derivable and left out).");

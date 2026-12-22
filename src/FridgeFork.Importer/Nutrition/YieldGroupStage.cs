@@ -190,14 +190,17 @@ internal sealed class YieldGroupStage(Staging staging, IYieldGroupClassifier? cl
             throw new InvalidOperationException("--ai needs the classifier service.");
         }
 
+        var sent = 0;
         var labelled = 0;
         var unknown = 0;
         var failed = 0;
+        var reasons = new SortedDictionary<string, int>(StringComparer.Ordinal);
         try
         {
             foreach (var slice in rows.Chunk(Slice))
             {
                 var byKey = slice.ToDictionary(r => r.ProductId.ToString("D", Inv), StringComparer.Ordinal);
+                sent += byKey.Count;
                 var result = await classifier.ClassifyAsync(
                     byKey.Select(p => new YieldGroupInput(p.Key, p.Value.Bg ?? p.Value.En ?? "?", p.Value.En, p.Value.Category, p.Value.Food, null)).ToList(), ct);
                 var toSave = new List<Row>();
@@ -219,15 +222,27 @@ internal sealed class YieldGroupStage(Staging staging, IYieldGroupClassifier? cl
                 }
 
                 failed += result.Failures.Count;
+                foreach (var failure in result.Failures)
+                {
+                    reasons[failure.Reason.ToString()] = reasons.GetValueOrDefault(failure.Reason.ToString()) + 1;
+                }
+
                 var changed = await SaveAsync(db, toSave, ct);
                 labelled += changed.Count;
-                await log.WriteLineAsync(string.Create(Inv, $"  AI: {labelled:N0} labelled, {unknown:N0} unknown, {failed:N0} failed so far."));
+                await log.WriteLineAsync(string.Create(Inv, $"  AI: {labelled:N0} labelled, {unknown:N0} unknown, {failed:N0} failed so far ({sent:N0} sent)."));
             }
         }
         catch (AiBudgetExceededException ex)
         {
             await log.WriteLineAsync($"AI budget exceeded; stopping. Run again to resume: {ex.Message}");
             return true;
+        }
+        finally
+        {
+            if (reasons.Count > 0)
+            {
+                await log.WriteLineAsync("  AI failures by reason: " + string.Join(", ", reasons.Select(r => string.Create(Inv, $"{r.Key} {r.Value:N0}"))));
+            }
         }
 
         return false;

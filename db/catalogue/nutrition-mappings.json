@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-22T11:41:24.3528566Z",
+    "exportedAtUtc": "2026-12-22T15:36:54.1035054Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 8214
   },
@@ -75,7 +75,10 @@
     },
     {
       "externalId": "en:ackee",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:acorn squash",
@@ -2114,7 +2117,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:arbol chile",
@@ -7664,7 +7670,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describe borage flowers.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:41.8070305Z"
+      "reviewedAt": "2026-12-21T11:59:41.8070305Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:borlotti beans",
@@ -8532,7 +8541,10 @@
         "gPerMl": 0.2670,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:14.1474973Z"
+      "reviewedAt": "2026-12-21T11:12:14.1474973Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:broccoli and red bell pepper mix",
@@ -10252,7 +10264,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates do not describe calendula blossoms.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:43.2833657Z"
+      "reviewedAt": "2026-12-21T11:59:43.2833657Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:calendula blossoms",
@@ -10261,7 +10276,10 @@
       "aiConfidence": "low",
       "aiReason": "Neither orange blossom nor the listed cooked flowers describes calendula blossoms.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:43.3467324Z"
+      "reviewedAt": "2026-12-21T11:59:43.3467324Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:calf's liver",
@@ -10325,7 +10343,10 @@
       "aiConfidence": "low",
       "aiReason": "Neither candidate describes camellia leaves.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:43.4038541Z"
+      "reviewedAt": "2026-12-21T11:59:43.4038541Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:campanelle",
@@ -10761,7 +10782,10 @@
     },
     {
       "externalId": "en:cannabis",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:canned luncheon meat",
@@ -11418,7 +11442,10 @@
         "gPerMl": 0.7420,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:19.2501857Z"
+      "reviewedAt": "2026-12-21T11:12:19.2501857Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:carnaroli or arborio rice",
@@ -11668,7 +11695,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes cassava root.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:08.0749662Z"
+      "reviewedAt": "2026-12-21T11:59:08.0749662Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:casserole dish",
@@ -11893,7 +11923,10 @@
       "aiConfidence": "low",
       "aiReason": "Cavolo nero is a leafy kale, and none of the candidates describes it well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:08.2074504Z"
+      "reviewedAt": "2026-12-21T11:59:08.2074504Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:cavolo nero or kale",
@@ -12349,7 +12382,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates describe other flowers, not chamomile.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:49.960784Z"
+      "reviewedAt": "2026-12-21T11:59:49.960784Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:chamomile tea",
@@ -13153,7 +13189,10 @@
     },
     {
       "externalId": "en:chicharrón",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "ProcessedMeat",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:chicharrónes espumas",
@@ -16165,7 +16204,10 @@
         "gPerMl": 0.2120,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:24.415968Z"
+      "reviewedAt": "2026-12-21T11:12:24.415968Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:chuck blade steak",
@@ -16983,7 +17025,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates describe potato wedges, not citrus wedges.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:53.6368475Z"
+      "reviewedAt": "2026-12-21T11:59:53.6368475Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:clam",
@@ -18567,7 +18612,10 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:23.8409585Z"
+      "reviewedAt": "2026-12-21T10:47:23.8409585Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:colored sugar",
@@ -19794,7 +19842,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T16:36:35.9596683Z"
+      "reviewedAt": "2026-12-21T16:36:35.9596683Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:cornichon or dill sprig",
@@ -21262,7 +21313,10 @@
       "aiConfidence": "low",
       "aiReason": "Crudités are fresh raw vegetables, not dry vegetable soup.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:58:48.2764362Z"
+      "reviewedAt": "2026-12-21T11:58:48.2764362Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:crudités and toast points",
@@ -21716,7 +21770,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:cumin apple chip",
@@ -22339,7 +22396,10 @@
         "gPerMl": 0.6880,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:48.0196378Z"
+      "reviewedAt": "2026-12-20T11:21:48.0196378Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:dark sweet cherry",
@@ -26136,14 +26196,20 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:36.4056243Z"
+      "reviewedAt": "2026-12-21T11:12:36.4056243Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:fiddlehead fern stems",
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:18:28.6393714Z"
+      "reviewedAt": "2026-12-21T17:18:28.6393714Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:fideos",
@@ -27011,11 +27077,17 @@
       "aiConfidence": "low",
       "aiReason": "The product does not specify an edible flower type that matches a candidate well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:56.5248168Z"
+      "reviewedAt": "2026-12-20T12:48:56.5248168Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "en:flower petal",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:flower pot",
@@ -27830,7 +27902,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates are pickled salads, not fresh frisée.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T15:30:43.5936297Z"
+      "reviewedAt": "2026-12-20T15:30:43.5936297Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:frisée",
@@ -27853,7 +27928,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes frisée leaves.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:05.2949768Z"
+      "reviewedAt": "2026-12-21T12:00:05.2949768Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:frisée lettuce",
@@ -27876,7 +27954,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates are pickled salads, not fresh frisée or mâche.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:05.3525787Z"
+      "reviewedAt": "2026-12-21T12:00:05.3525787Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:frisée-apple salad",
@@ -28305,7 +28386,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T15:13:58.7356241Z"
+      "reviewedAt": "2026-12-21T15:13:58.7356241Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:gala apple",
@@ -28326,7 +28410,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:galette dough",
@@ -28759,7 +28846,10 @@
       "aiConfidence": "low",
       "aiReason": "Neither candidate describes a geranium leaf.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:06.2282163Z"
+      "reviewedAt": "2026-12-21T12:00:06.2282163Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:ghee or butter",
@@ -28929,7 +29019,10 @@
       "aiConfidence": "low",
       "aiReason": "Giardiniera is pickled vegetables, which is not represented by the dry soup candidate.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:57:08.6307607Z"
+      "reviewedAt": "2026-12-21T11:57:08.6307607Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:giblets",
@@ -31051,7 +31144,10 @@
       "aiConfidence": "high",
       "aiReason": "The candidate specifically describes raw green chili.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:01.6569897Z"
+      "reviewedAt": "2026-12-21T10:47:01.6569897Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:green crème de menthe",
@@ -31357,7 +31453,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw green plantains.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:30.3147389Z"
+      "reviewedAt": "2026-12-21T10:47:30.3147389Z",
+      "yieldGroup": "Potatoes",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:green salad with olives",
@@ -32337,7 +32436,10 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:34.6937685Z"
+      "reviewedAt": "2026-12-20T11:21:34.6937685Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:guacamole, salsa, sour cream",
@@ -33747,7 +33849,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:15.3592257Z"
+      "reviewedAt": "2026-12-20T11:26:15.3592257Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:hearts of palm",
@@ -33759,7 +33864,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:10.6765076Z"
+      "reviewedAt": "2026-12-20T11:26:10.6765076Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:heath bar",
@@ -34365,7 +34473,10 @@
     },
     {
       "externalId": "en:hoja santa",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:hokkaido milk bread",
@@ -35254,7 +35365,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes huacatay leaves well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:10.3999287Z"
+      "reviewedAt": "2026-12-21T12:00:10.3999287Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:hubbard squash",
@@ -35295,7 +35409,10 @@
       "aiConfidence": "low",
       "aiReason": "Huitlacoche is corn fungus, not ordinary corn or a corn-based porridge.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:10.4559353Z"
+      "reviewedAt": "2026-12-21T12:00:10.4559353Z",
+      "yieldGroup": "Mushrooms",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:hungarian hot paprika",
@@ -36537,7 +36654,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates describe other edible flowers, not jasmine flowers.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:11.4961287Z"
+      "reviewedAt": "2026-12-21T12:00:11.4961287Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:jasmine or medium-grain rice",
@@ -36732,7 +36852,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:48.5535452Z"
+      "reviewedAt": "2026-12-21T11:12:48.5535452Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:jägermeister",
@@ -37532,7 +37655,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:34:41.585622Z"
+      "reviewedAt": "2026-12-21T17:34:41.585622Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:kombu",
@@ -38136,7 +38262,10 @@
       "aiConfidence": "low",
       "aiReason": "Neither candidate describes lambs-quarters, an edible leafy vegetable.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:12.7284406Z"
+      "reviewedAt": "2026-12-21T12:00:12.7284406Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:lard or butter",
@@ -39454,7 +39583,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes a lily bud.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:14.27036Z"
+      "reviewedAt": "2026-12-21T12:00:14.27036Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:lima bean",
@@ -40326,7 +40458,10 @@
       "aiConfidence": "low",
       "aiReason": "A lotus leaf is not adequately described by a leafy vegetable or leaf extract.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:14.9785357Z"
+      "reviewedAt": "2026-12-21T12:00:14.9785357Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:lotus root",
@@ -40338,7 +40473,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:54.0890324Z"
+      "reviewedAt": "2026-12-21T11:12:54.0890324Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:louisiana hot sauce",
@@ -40922,7 +41060,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:38:25.2312446Z"
+      "reviewedAt": "2026-12-21T17:38:25.2312446Z",
+      "yieldGroup": "Potatoes",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:maldive fish",
@@ -41041,7 +41182,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically identifies raw mamey sapote.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:36.7076011Z"
+      "reviewedAt": "2026-12-21T10:47:36.7076011Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:mandarin orange",
@@ -41379,7 +41523,10 @@
       "aiConfidence": "low",
       "aiReason": "A maple leaf is not described by any of the edible leaf candidates.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:12.959897Z"
+      "reviewedAt": "2026-12-21T11:59:12.959897Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:maple sugar",
@@ -42244,7 +42391,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes a meatloaf mixture.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:58:49.9179448Z"
+      "reviewedAt": "2026-12-21T11:58:49.9179448Z",
+      "yieldGroup": "MincedMeat",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:medieval sweet dough",
@@ -42313,7 +42463,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:43:14.1301664Z"
+      "reviewedAt": "2026-12-21T17:43:14.1301664Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:mentaiko",
@@ -42414,7 +42567,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates are pickled salads, not a fresh mesclun leaf mix.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:44:41.6569711Z"
+      "reviewedAt": "2026-12-20T11:44:41.6569711Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:mesquite meal",
@@ -43700,7 +43856,10 @@
         "sourceFoodId": "2709194"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T15:32:20.1495687Z"
+      "reviewedAt": "2026-12-21T15:32:20.1495687Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:mixed crunchy vegetable",
@@ -44193,7 +44352,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T17:44:36.8206701Z"
+      "reviewedAt": "2026-12-21T17:44:36.8206701Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:monkfish fillet",
@@ -44856,7 +45018,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T17:45:26.7445708Z"
+      "reviewedAt": "2026-12-21T17:45:26.7445708Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:mâche",
@@ -45026,7 +45191,10 @@
       "aiConfidence": "low",
       "aiReason": "Neither orange blossom nor the listed cooked blossoms describes nasturtium blossom.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:23.0111651Z"
+      "reviewedAt": "2026-12-21T12:00:23.0111651Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:nasturtium flower",
@@ -45053,7 +45221,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes nasturtium leaves well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:23.0767652Z"
+      "reviewedAt": "2026-12-21T12:00:23.0767652Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:natural oil",
@@ -45175,7 +45346,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes neem leaves well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:23.1450012Z"
+      "reviewedAt": "2026-12-21T12:00:23.1450012Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:negro chile",
@@ -45499,7 +45673,10 @@
     },
     {
       "externalId": "en:nopal",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:nopales",
@@ -45515,7 +45692,10 @@
         "gPerMl": 0.3580,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:00.2147049Z"
+      "reviewedAt": "2026-12-21T11:13:00.2147049Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:nori and chili oil",
@@ -46773,7 +46953,10 @@
     },
     {
       "externalId": "en:orchid",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:orecchiette",
@@ -47261,7 +47444,10 @@
         "gPerMl": 0.8000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:30.0420574Z"
+      "reviewedAt": "2026-12-21T10:46:30.0420574Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:pan juices",
@@ -47270,7 +47456,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates do not describe pan juices.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:25.7959607Z"
+      "reviewedAt": "2026-12-21T12:00:25.7959607Z",
+      "yieldGroup": "CookingLiquid",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "en:panang curry paste",
@@ -49622,7 +49811,10 @@
       "aiConfidence": "low",
       "aiReason": "Canned red sweet pepper is the closest match for preserved Peppadews.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:04.5982437Z"
+      "reviewedAt": "2026-12-21T11:13:04.5982437Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:pepper cress",
@@ -49640,7 +49832,10 @@
         "gPerMl": 0.2080,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:41.0167038Z"
+      "reviewedAt": "2026-12-21T10:47:41.0167038Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:pepper jack cheese",
@@ -49907,7 +50102,10 @@
     },
     {
       "externalId": "en:perilla",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:pernod",
@@ -50566,7 +50764,10 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:41.8853998Z"
+      "reviewedAt": "2026-12-20T11:21:41.8853998Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:pico de gallo or salsa",
@@ -50830,7 +51031,10 @@
         "gPerMl": 0.8000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:41.807371Z"
+      "reviewedAt": "2026-12-21T10:47:41.807371Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:pimento pepper",
@@ -50984,7 +51188,10 @@
     },
     {
       "externalId": "en:pine needle",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "en:pine nut crust",
@@ -51782,7 +51989,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:58.8224395Z"
+      "reviewedAt": "2026-12-20T11:25:58.8224395Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:plantain chip",
@@ -51807,7 +52017,10 @@
       "aiConfidence": "low",
       "aiReason": "A plantain leaf is not well represented by the leafy vegetable or extract candidates.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:29.0871859Z"
+      "reviewedAt": "2026-12-21T12:00:29.0871859Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:plastic soda bottle",
@@ -53855,7 +54068,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:00:17.7700064Z"
+      "reviewedAt": "2026-12-21T18:00:17.7700064Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:purple cabbage",
@@ -54019,7 +54235,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:00:30.171581Z"
+      "reviewedAt": "2026-12-21T18:00:30.171581Z",
+      "yieldGroup": "ProcessedMeat",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:pâté or liverwurst",
@@ -54711,7 +54930,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:01:08.5707291Z"
+      "reviewedAt": "2026-12-21T18:01:08.5707291Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:ras el hanout spice blend",
@@ -55075,7 +55297,10 @@
       "aiConfidence": "low",
       "aiReason": "Raw chili matches the pepper type, though the candidate specifies green rather than red.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:11.1779678Z"
+      "reviewedAt": "2026-12-21T11:13:11.1779678Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:red chard",
@@ -55271,7 +55496,10 @@
       "aiConfidence": "low",
       "aiReason": "This is the closest fresh chili candidate, although it is green rather than red.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:11.3485114Z"
+      "reviewedAt": "2026-12-21T11:13:11.3485114Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:red currant",
@@ -55405,7 +55633,10 @@
       "aiConfidence": "low",
       "aiReason": "This is the only chili candidate, though it does not specify red habanero.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:11.4270698Z"
+      "reviewedAt": "2026-12-21T11:13:11.4270698Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:red heirloom tomato",
@@ -55921,7 +56152,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates are ground pepper or prepared chile dishes, not fresh Thai bird chiles.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:32.4327889Z"
+      "reviewedAt": "2026-12-21T12:00:32.4327889Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:red thai chile",
@@ -57379,7 +57613,10 @@
     },
     {
       "externalId": "en:roasted peperonata",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:roasted poblano and caper salsa",
@@ -57897,7 +58134,10 @@
     },
     {
       "externalId": "en:rosebuds",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:rosemary agrodolce",
@@ -59385,7 +59625,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:05:25.316015Z"
+      "reviewedAt": "2026-12-21T18:05:25.316015Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:sausage casing",
@@ -61225,14 +61468,20 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:shiso gravlax",
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:shiso leaf",
@@ -61255,7 +61504,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the listed leaves describes shiso well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:57:09.5132895Z"
+      "reviewedAt": "2026-12-21T11:57:09.5132895Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:shito",
@@ -66385,7 +66637,10 @@
       "aiConfidence": "low",
       "aiReason": "A sweet gherkin is pickled, while the only candidate is raw cucumber.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:44.4567817Z"
+      "reviewedAt": "2026-12-21T12:00:44.4567817Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:sweet italian sausage",
@@ -67281,7 +67536,10 @@
     },
     {
       "externalId": "en:tamarillo",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:tamarind",
@@ -67610,7 +67868,10 @@
         "gPerMl": 0.4330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:22.6857347Z"
+      "reviewedAt": "2026-12-21T11:13:22.6857347Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:taro root",
@@ -67619,7 +67880,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the listed roots describes taro root well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:58:51.6994181Z"
+      "reviewedAt": "2026-12-21T11:58:51.6994181Z",
+      "yieldGroup": "Potatoes",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:tarragon and aleppo-style pepper",
@@ -68240,7 +68504,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates are prepared chile rellenos, not fresh Thai bird chile.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T15:30:39.1900615Z"
+      "reviewedAt": "2026-12-20T15:30:39.1900615Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:thai bird chili",
@@ -68254,7 +68521,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw green chili, the closest match for Thai bird chili.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:49.2306412Z"
+      "reviewedAt": "2026-12-20T11:21:49.2306412Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:thai chile",
@@ -68680,7 +68950,10 @@
       "aiConfidence": "low",
       "aiReason": "A ti leaf is not well described by the available leaf-vegetable or leaf-extract candidates.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:46.2356167Z"
+      "reviewedAt": "2026-12-21T12:00:46.2356167Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:tia maria",
@@ -68873,7 +69146,10 @@
         "sourceFoodId": "2706332"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:16:18.1383217Z"
+      "reviewedAt": "2026-12-21T12:16:18.1383217Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:toffee",
@@ -69665,7 +69941,10 @@
         "sourceFoodId": "170404"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:treviso radicchio",
@@ -70075,7 +70354,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates do not describe turbot; salmon is a different fish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:47.4139153Z"
+      "reviewedAt": "2026-12-21T12:00:47.4139153Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:turkey bacon",
@@ -70784,7 +71066,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:umeboshi plum",
@@ -72625,7 +72910,10 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:57.167958Z"
+      "reviewedAt": "2026-12-21T10:47:57.167958Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:velveeta cheese",
@@ -72870,7 +73158,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidate is violet-named candy, while the product names violets.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:49.6985804Z"
+      "reviewedAt": "2026-12-21T12:00:49.6985804Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:vital wheat gluten flour",
@@ -72954,7 +73245,10 @@
         "gPerMl": 0.3330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:55.6916238Z"
+      "reviewedAt": "2026-12-20T11:21:55.6916238Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:walnut bread",
@@ -76008,7 +76302,10 @@
     },
     {
       "externalId": "en:xuxu",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:xylitol",
@@ -76092,7 +76389,10 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:59.5578822Z"
+      "reviewedAt": "2026-12-21T10:47:59.5578822Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:yellow american mustard",
@@ -76641,7 +76941,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes yellowtail fish.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:56.0288006Z"
+      "reviewedAt": "2026-12-21T12:00:56.0288006Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:yogurt",
@@ -76773,7 +77076,10 @@
       "aiConfidence": "low",
       "aiReason": "Yuca fries are prepared food, not the yuca root normally used as an ingredient.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:44:38.0492908Z"
+      "reviewedAt": "2026-12-20T11:44:38.0492908Z",
+      "yieldGroup": "Potatoes",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:yuca flour",
@@ -76821,7 +77127,10 @@
         "sourceFoodId": "167746"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "en:yuzu juice",
@@ -77795,7 +78104,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the listed gourds is a good match for snake gourd.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:58:53.8274562Z"
+      "reviewedAt": "2026-12-21T11:58:53.8274562Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "аншоа",
@@ -79342,7 +79654,10 @@
     },
     {
       "externalId": "борови връхчета",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "боровинки",
@@ -80349,7 +80664,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidate is a prepared cereal, not elderflowers.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:44:38.8994247Z"
+      "reviewedAt": "2026-12-20T11:44:38.8994247Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "бял винен оцет",
@@ -80661,7 +80979,10 @@
     },
     {
       "externalId": "валериана",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "ванилен крем",
@@ -81353,7 +81674,10 @@
         "gPerMl": 0.3330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:13.4668908Z"
+      "reviewedAt": "2026-12-20T11:26:13.4668908Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "вратни пържоли",
@@ -81530,7 +81854,10 @@
       "aiConfidence": "low",
       "aiReason": "The product does not identify an animal or specify a prepared head-meat product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:58:52.6812725Z"
+      "reviewedAt": "2026-12-21T11:58:52.6812725Z",
+      "yieldGroup": "Offal",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "глазура",
@@ -81582,7 +81909,10 @@
         "gPerMl": 0.2290,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:42.1603768Z"
+      "reviewedAt": "2026-12-21T11:10:42.1603768Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "глухарчета",
@@ -81600,7 +81930,10 @@
         "gPerMl": 0.2290,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:49:16.3134014Z"
+      "reviewedAt": "2026-12-20T12:49:16.3134014Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "глюкоза",
@@ -82794,7 +83127,10 @@
     },
     {
       "externalId": "девисил",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "декорация",
@@ -83004,7 +83340,10 @@
     },
     {
       "externalId": "дивесил",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "дивеч",
@@ -84002,7 +84341,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:30.3236481Z"
+      "reviewedAt": "2026-12-21T11:11:30.3236481Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "жаби",
@@ -84014,7 +84356,10 @@
       },
       "matchScore": 95,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:06.2425991Z"
+      "reviewedAt": "2026-12-21T11:11:06.2425991Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "жарено месо",
@@ -85780,14 +86125,20 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "змиорки",
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "зрял боб",
@@ -85907,7 +86258,10 @@
     },
     {
       "externalId": "индрише",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "инка",
@@ -86439,7 +86793,10 @@
     },
     {
       "externalId": "калоферче",
-      "isNegligible": true
+      "isNegligible": true,
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "камамбер",
@@ -86574,7 +86931,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "капелете",
@@ -87008,7 +87368,10 @@
         "gPerMl": 1.0000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:30:13.6317592Z"
+      "reviewedAt": "2026-12-20T11:30:13.6317592Z",
+      "yieldGroup": "ProcessedMeat",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "кафе",
@@ -88897,7 +89260,10 @@
       "aiConfidence": "low",
       "aiReason": "The product names roots generally, without identifying a particular root in the candidate list.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:57.1328603Z"
+      "reviewedAt": "2026-12-20T12:48:57.1328603Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "корени за супа",
@@ -90070,7 +90436,10 @@
       "aiConfidence": "high",
       "aiReason": "This is the canned kyopoolu product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:43.3649962Z"
+      "reviewedAt": "2026-12-20T11:21:43.3649962Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "кюфтета",
@@ -91004,7 +91373,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the candidates describes fenugreek leaves.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:21.0285504Z"
+      "reviewedAt": "2026-12-21T11:10:21.0285504Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "листа от глухарче",
@@ -91013,7 +91385,10 @@
       "aiConfidence": "low",
       "aiReason": "None of the listed leaves describes dandelion leaves.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:58:55.3918747Z"
+      "reviewedAt": "2026-12-21T11:58:55.3918747Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "листа от мента",
@@ -91168,7 +91543,10 @@
         "gPerMl": 0.4920,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:50.3971538Z"
+      "reviewedAt": "2026-12-20T11:21:50.3971538Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "лук",
@@ -92116,7 +92494,10 @@
         "gPerMl": 0.8580,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:20.5330095Z"
+      "reviewedAt": "2026-12-20T11:26:20.5330095Z",
+      "yieldGroup": "Potatoes",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "мантъ",
@@ -93506,7 +93887,10 @@
       "aiConfidence": "low",
       "aiReason": "Lamb's lettuce is one salad green, not a mixed salad.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:44:38.5622472Z"
+      "reviewedAt": "2026-12-20T11:44:38.5622472Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "минерална вода",
@@ -93757,7 +94141,10 @@
       "aiConfidence": "low",
       "aiReason": "Nori is one possible seaweed match, but the product name does not specify a seaweed type.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:16.5376277Z"
+      "reviewedAt": "2026-12-21T11:11:16.5376277Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "моркови",
@@ -94145,7 +94532,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "нектарина",
@@ -95192,7 +95582,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:05.1034021Z"
+      "reviewedAt": "2026-12-20T11:26:05.1034021Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "оцен",
@@ -96103,7 +96496,10 @@
       "aiConfidence": "low",
       "aiReason": "Peperoncino is a chilli pepper, which none of these bell peppers or pepper spices describes well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T15:30:37.3687682Z"
+      "reviewedAt": "2026-12-20T15:30:37.3687682Z",
+      "yieldGroup": "FruitVegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "песто",
@@ -97407,7 +97803,10 @@
         "sourceFoodId": "167754"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "поркотали",
@@ -100248,7 +100647,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates describe rose hips or rose wine, not rose itself.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:44:42.7619809Z"
+      "reviewedAt": "2026-12-20T11:44:42.7619809Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "розава есенция",
@@ -100264,7 +100666,10 @@
       "aiConfidence": "low",
       "aiReason": "Roses are not rose hips, rose apples, or rose products listed among the candidates.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:59:05.2270977Z"
+      "reviewedAt": "2026-12-21T11:59:05.2270977Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "розмарин",
@@ -100890,7 +101295,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates list specific leaves, but none clearly represents salad leaves generally.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:14:00.5875498Z"
+      "reviewedAt": "2026-12-21T11:14:00.5875498Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "салвия",
@@ -100939,7 +101347,10 @@
       "aiConfidence": "low",
       "aiReason": "Samardala is an herb, and neither pork shoulder candidate describes it.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:19.8524303Z"
+      "reviewedAt": "2026-12-21T11:10:19.8524303Z",
+      "yieldGroup": "ProcessedMeat",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "сардела",
@@ -100995,7 +101406,10 @@
       "aiConfidence": "low",
       "aiReason": "Green cabbage is the closest general match for satin cabbage.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:23.349818Z"
+      "reviewedAt": "2026-12-21T11:11:23.349818Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "сафрид",
@@ -103248,7 +103662,10 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:11.8989335Z"
+      "reviewedAt": "2026-12-20T11:26:11.8989335Z",
+      "yieldGroup": "NoChange",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "слънчогледови семена",
@@ -107194,7 +107611,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates describe truffle-flavored pate or candy, not the culinary fungus.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:14:00.9664961Z"
+      "reviewedAt": "2026-12-21T11:14:00.9664961Z",
+      "yieldGroup": "Mushrooms",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "трюфели",
@@ -107296,7 +107716,10 @@
       "aiConfidence": "low",
       "aiReason": "The candidates are stews and do not describe purslane, the Bulgarian name's usual meaning.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:10.336673Z"
+      "reviewedAt": "2026-12-20T12:48:10.336673Z",
+      "yieldGroup": "ProcessedMeat",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "Low"
     },
     {
       "externalId": "тъмен ром",
@@ -107387,7 +107810,10 @@
         "gPerMl": 0.3330,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:30:15.7156036Z"
+      "reviewedAt": "2026-12-20T11:30:15.7156036Z",
+      "yieldGroup": "Vegetables",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "уасаби",
@@ -107439,7 +107865,10 @@
       "aiConfidence": "low",
       "aiReason": "Roach is a different fish and does not describe European bleak well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:58:57.7208894Z"
+      "reviewedAt": "2026-12-21T11:58:57.7208894Z",
+      "yieldGroup": "Fish",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "украса",
@@ -107714,7 +108143,10 @@
       "aiConfidence": "low",
       "aiReason": "Physalis is ground cherry, not one of the true cherry candidates.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T15:30:39.9561676Z"
+      "reviewedAt": "2026-12-20T15:30:39.9561676Z",
+      "yieldGroup": "Fruit",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "фикс",
@@ -109946,7 +110378,10 @@
       "status": "NoMatch",
       "method": "Admin",
       "isNegligible": true,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "yieldGroup": "Mushrooms",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "черен хайвер",
@@ -112037,7 +112472,10 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw pheasant with meat and skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:42.6762501Z"
+      "reviewedAt": "2026-12-21T10:46:42.6762501Z",
+      "yieldGroup": "Poultry",
+      "yieldGroupSource": "Ai",
+      "yieldGroupConfidence": "High"
     },
     {
       "externalId": "ярешко месо",

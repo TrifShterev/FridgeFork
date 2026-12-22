@@ -498,7 +498,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return await new Nutrition.YieldGroupStage(_staging, classifier, Console.Out).RunAsync(db, ai, dryRun, ct);
     }
 
-    public async Task<int> ClassifyDishTypesAsync(string? target, bool ai, bool dryRun, CancellationToken ct)
+    public async Task<int> ClassifyDishTypesAsync(string? target, bool ai, bool highMediumOnly, bool dryRun, CancellationToken ct)
     {
         await using var provider = ai && !dryRun ? BuildAi() : null;
         await using var db = OpenTarget(target);
@@ -509,7 +509,7 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         }
 
         var classifier = provider?.GetRequiredService<Application.Translation.Nutrition.IDishTypeClassifier>();
-        return await new Nutrition.DishTypeStage(_staging, classifier, Console.Out).RunAsync(db, ai, dryRun, ct);
+        return await new Nutrition.DishTypeStage(_staging, classifier, Console.Out).RunAsync(db, ai, highMediumOnly, dryRun, ct);
     }
 
     public async Task<int> ExportDishTypesAsync(string? target, string? outPath, CancellationToken ct)
