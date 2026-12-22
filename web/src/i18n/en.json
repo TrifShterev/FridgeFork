@@ -2640,7 +2640,8 @@
       "quinoa": "Quinoa",
       "oats": "Oats",
       "wheatGrain": "Bulgur and couscous",
-      "fruit": "Fruit"
+      "fruit": "Fruit",
+      "meal": "Meal (cornmeal, semolina)"
     },
     "estimateSkip": {
       "noTable": "The table of cooking yields is not available.",
@@ -2650,13 +2651,14 @@
       "statusTooLow": "Not every ingredient is counted, so the raw weight is incomplete.",
       "missingYieldGroup": "A counted product has no yield group.",
       "missingFactor": "There is no yield factor for one of the food groups with this cooking method.",
-      "noCookDryStarch": "The dish is not cooked but contains dry grains, pasta or pulses, which must be boiled or soaked first.",
+      "noCookDryStarch": "The dish is not cooked but contains dry grains, semolina, cornmeal, pasta or pulses, which must be cooked or soaked first.",
       "liquidWithoutAmount": "A liquid ingredient has no amount.",
       "notConvertible": "An ingredient amount cannot be converted to grams.",
       "nonPositive": "The estimated weight came out as zero or less.",
       "ratioOutOfRange": "The estimated weight is implausible compared with the raw ingredients.",
-      "kcalTooHigh": "The estimate gives more than 900 kcal per 100 g, which is implausible.",
-      "enteredWeight": "An entered final weight is used instead of an estimate."
+      "kcalTooHigh": "The estimate gives 900 or more kcal per 100 g, which is implausible.",
+      "enteredWeight": "An entered final weight is used instead of an estimate.",
+      "mealCookedInLiquid": "A porridge-type dish: the cornmeal or semolina absorbs the cooking water, which the estimate cannot measure."
     },
     "labelSource": {
       "rule": "rule",

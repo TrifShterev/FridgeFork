@@ -573,7 +573,7 @@ describe('NutritionPage: bulk confirm', () => {
   });
 
   it('the dialog asks first; Cancel sends nothing; Confirm posts the ticked rows with their versions and shows the result', () => {
-    const items = rows(3);
+    const items = rows(3) as [NutritionReviewRowDto, NutritionReviewRowDto, NutritionReviewRowDto];
     const response: ConfirmNutritionBulkResponse = {
       confirmed: [
         { productId: items[0].productId, rowVersion: 'n0', status: 'confirmed' },
@@ -1062,10 +1062,10 @@ describe('NutritionPage: the default amount per line', () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 describe('NutritionPage: yield group', () => {
-  const labelled = (group: 'redMeat' | 'eggs', source: 'admin' | 'rule') =>
+  const labelled = (group: 'redMeat' | 'eggs' | 'meal', source: 'admin' | 'rule') =>
     [t('en', `admin.yieldGroup.${group}`), t('en', `admin.labelSource.${source}`), t('en', 'admin.labelConfidence.high')].join(' \u00b7 ');
 
-  const withGroup = (yieldGroup: 'redMeat' | 'eggs' | null, source: 'admin' | 'rule' = 'admin', rowVersion = 'rv-a') =>
+  const withGroup = (yieldGroup: 'redMeat' | 'eggs' | 'meal' | null, source: 'admin' | 'rule' = 'admin', rowVersion = 'rv-a') =>
     row('a', {
       rowVersion,
       profile: {
@@ -1104,7 +1104,7 @@ describe('NutritionPage: yield group', () => {
         expect([...$groups].map((g) => g.getAttribute('label'))).to.deep.equal(
           (['meatFish', 'eggs', 'vegetables', 'dryStarches', 'fruit', 'other'] as const).map((key) => t('en', `admin.nutrition.yieldGroup.group.${key}`)),
         );
-        expect([...$groups].map((g) => g.children.length)).to.deep.equal([6, 1, 4, 12, 1, 2]);
+        expect([...$groups].map((g) => g.children.length)).to.deep.equal([6, 1, 4, 13, 1, 2]);
       });
     dc('nutrition-review-yield-group-save').should('be.disabled');
   });
@@ -1146,6 +1146,30 @@ describe('NutritionPage: yield group', () => {
     cy.wait('@preview');
     dc('nutrition-preview-apply').click();
     cy.wait('@confirm').its('request.body').should('deep.equal', { rowVersion: 'rv-new' });
+  });
+
+  it('offers meal among the dry starches, saves { yieldGroup: "meal" } and shows its label', () => {
+    const before = withGroup(null);
+    stubShell([before]);
+    let saved = false;
+    cy.intercept({ method: 'GET', pathname: `${API}/products/p-a` }, (req) => {
+      req.reply({ body: detail(saved ? withGroup('meal') : before) });
+    }).as('detail');
+    cy.intercept(PUT, (req) => {
+      saved = true;
+      req.reply({ body: { product: withGroup('meal'), unitWeights: [], recipesMarkedStale: 0 } });
+    }).as('putYield');
+    mountPage(`${ROUTE.entry}?product=p-a`);
+    cy.wait('@detail');
+
+    dc('nutrition-review-yield-group-select')
+      .find(`optgroup[label="${t('en', 'admin.nutrition.yieldGroup.group.dryStarches')}"] option[value="meal"]`)
+      .should('have.text', t('en', 'admin.yieldGroup.meal'));
+    dc('nutrition-review-yield-group-select').select('meal');
+    dc('nutrition-review-yield-group-save').click();
+
+    cy.wait('@putYield').its('request.body').should('deep.equal', { yieldGroup: 'meal' });
+    dc('nutrition-review-yield-group-current').should('have.text', labelled('meal', 'admin'));
   });
 
   it('"Not set" sends { yieldGroup: null }', () => {

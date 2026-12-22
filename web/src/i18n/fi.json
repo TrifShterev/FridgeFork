@@ -2640,7 +2640,8 @@
       "quinoa": "Kvinoa",
       "oats": "Kaura",
       "wheatGrain": "Bulgur ja couscous",
-      "fruit": "Hedelmät"
+      "fruit": "Hedelmät",
+      "meal": "Ryyni (maissiryyni, mannaryyni)"
     },
     "estimateSkip": {
       "noTable": "Kypsennyskertoimien taulukko ei ole saatavilla.",
@@ -2650,13 +2651,14 @@
       "statusTooLow": "Kaikkia ainesosia ei ole laskettu mukaan, joten raakapaino on puutteellinen.",
       "missingYieldGroup": "Mukaan lasketulta tuotteelta puuttuu painonmuutosryhmä.",
       "missingFactor": "Jollekin ruoka-aineryhmälle ei ole kerrointa tällä kypsennystavalla.",
-      "noCookDryStarch": "Ruokaa ei kypsennetä, mutta siinä on kuivia viljoja, pastaa tai palkokasveja, jotka pitää ensin keittää tai liottaa.",
+      "noCookDryStarch": "Ruokaa ei kypsennetä, mutta siinä on kuivia viljoja, mannaryynejä, maissiryynejä, pastaa tai palkokasveja, jotka pitää ensin keittää tai liottaa.",
       "liquidWithoutAmount": "Nestemäiseltä ainesosalta puuttuu määrä.",
       "notConvertible": "Ainesosan määrää ei voi muuntaa grammoiksi.",
       "nonPositive": "Arvioitu paino on nolla tai sitä pienempi.",
       "ratioOutOfRange": "Arvioitu paino on epäuskottava raaka-aineisiin verrattuna.",
-      "kcalTooHigh": "Arvio antaa yli 900 kcal / 100 g, mikä on epäuskottavaa.",
-      "enteredWeight": "Arvion sijaan käytetään syötettyä valmiin ruoan painoa."
+      "kcalTooHigh": "Arvio antaa 900 kcal / 100 g tai enemmän, mikä on epäuskottavaa.",
+      "enteredWeight": "Arvion sijaan käytetään syötettyä valmiin ruoan painoa.",
+      "mealCookedInLiquid": "Puuromainen ruoka: maissi- tai mannaryyni imee keitinnesteen, jota arvio ei pysty mittaamaan."
     },
     "labelSource": {
       "rule": "sääntö",

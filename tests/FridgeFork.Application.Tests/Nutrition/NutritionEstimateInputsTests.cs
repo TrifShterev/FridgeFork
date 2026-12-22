@@ -17,10 +17,10 @@ public sealed class NutritionEstimateInputsTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>
-    /// The hash of <see cref="Scenario"/> as the code before phase E2 computed it (NutritionInputHash at commit a9e2db9).
-    /// A recipe without a dish type must keep it, or every stored result goes stale.
+    /// The hash of <see cref="Scenario"/> without a dish type at calculation version 4. The table and the yield groups are
+    /// not part of it, so changing them must not make a recipe without a dish type stale.
     /// </summary>
-    private const string PreE2Hash = "d3c949810ccbadfb4b84e351f34c4ea2b5f5d7e99b843fd186b20f7a1d4333ad";
+    private const string NoDishTypeHash = "7f40f5cdedb6314d4c43c7cdc76a617f7e495e69bbd8157e7efab6f65536496a";
 
     private static readonly IngredientYieldFactor[] Ingredients =
     [
@@ -69,10 +69,10 @@ public sealed class NutritionEstimateInputsTests
     [InlineData(false, YieldGroup.NoChange)]
     [InlineData(true, YieldGroup.NoChange)]
     [InlineData(true, YieldGroup.Eggs)]
-    public void WithoutADishType_TheHashIsThePreE2Hash(bool withTable, YieldGroup? group)
+    public void WithoutADishType_TheTableAndGroups_DoNotChangeTheHash_AtTheSameVersion(bool withTable, YieldGroup? group)
     {
-        Hash(withTable ? Table : null, dishType: null, group, group).ShouldBe(PreE2Hash);
-        Hash(withTable ? CookingYieldTable.Empty : null, dishType: null, group, group).ShouldBe(PreE2Hash);
+        Hash(withTable ? Table : null, dishType: null, group, group).ShouldBe(NoDishTypeHash);
+        Hash(withTable ? CookingYieldTable.Empty : null, dishType: null, group, group).ShouldBe(NoDishTypeHash);
     }
 
     // ---------------------------------------------------------------- hash with a dish type
@@ -82,7 +82,7 @@ public sealed class NutritionEstimateInputsTests
     {
         var bread = Hash(Table, DishType.Bread);
 
-        bread.ShouldNotBe(PreE2Hash);
+        bread.ShouldNotBe(NoDishTypeHash);
         Hash(Table, DishType.Oven).ShouldNotBe(bread);
         Hash(Table, DishType.Bread).ShouldBe(bread);
     }
@@ -234,7 +234,7 @@ public sealed class NutritionEstimateInputsTests
 
         var table = CookingYieldTableLoader.Load();
 
-        table.IngredientFactors.Count.ShouldBe(77);
+        table.IngredientFactors.Count.ShouldBe(88);
         table.DishFactors.Count.ShouldBe(19);
     }
 }

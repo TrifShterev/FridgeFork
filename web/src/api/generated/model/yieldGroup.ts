@@ -36,4 +36,5 @@ export const YieldGroup = {
   oats: 'oats',
   wheatGrain: 'wheatGrain',
   fruit: 'fruit',
+  meal: 'meal',
 } as const;

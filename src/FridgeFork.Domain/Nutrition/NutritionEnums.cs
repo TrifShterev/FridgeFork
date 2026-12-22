@@ -112,6 +112,9 @@ public enum YieldGroup
     /// <summary>Bulgur and couscous.</summary>
     WheatGrain = 24,
     Fruit = 25,
+
+    /// <summary>Cornmeal, polenta, grits, semolina and similar meals cooked into porridge. Has no yield factor.</summary>
+    Meal = 26,
 }
 
 /// <summary>The cooking method of an ingredient yield factor.</summary>

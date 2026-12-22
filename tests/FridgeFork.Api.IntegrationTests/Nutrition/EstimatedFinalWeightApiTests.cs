@@ -8,8 +8,10 @@ using FridgeFork.Api.IntegrationTests.Spins;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Nutrition;
 using FridgeFork.Application.Nutrition;
+using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
+using FridgeFork.Domain.Recipes;
 using FridgeFork.Infrastructure.Persistence;
 using FridgeFork.Infrastructure.Persistence.Stores;
 using Microsoft.Data.SqlClient;
@@ -322,6 +324,115 @@ public sealed class EstimatedFinalWeightApiTests(SqlServerFixture database) : Pl
         Text(entered, "per100GSource").ShouldBe("entered");
         Text(entered, "estimateSkipReason").ShouldBe("enteredWeight");
         IsNull(entered, "estimatedFinalWeightGrams").ShouldBeTrue();
+    }
+
+    // ---------------------------------------------------------------- porridge
+
+    private static readonly Guid Cornmeal = Guid.Parse("a0000101-0000-0000-0000-000000000000");
+
+    private static readonly Guid Water = Guid.Parse("a0000102-0000-0000-0000-000000000000");
+
+    private static readonly Guid Kachamak = Guid.Parse("b0000101-0000-0000-0000-000000000000");
+
+    /// <summary>The usual seed plus a kachamak: 200 g cornmeal (Meal) boiled in 800 ml of water (a negligible cooking liquid).</summary>
+    private static async Task SeedKachamakAsync(FridgeForkDbContext db)
+    {
+        await SeedAsync(db);
+        foreach (var (id, bg, en) in new[] { (Cornmeal, "Царевично брашно", "Cornmeal"), (Water, "Вода", "Water") })
+        {
+            db.Products.Add(new Product
+            {
+                Id = id,
+                Category = ProductCategory.Pantry,
+                Status = ProductStatus.Active,
+                CreatedAt = T0,
+                UpdatedAt = T0,
+                Translations =
+                [
+                    new ProductTranslation { ProductId = id, Lang = Language.Bg, Name = bg, Status = TranslationStatus.Source, UpdatedAt = T0 },
+                    new ProductTranslation { ProductId = id, Lang = Language.En, Name = en, Status = TranslationStatus.Reviewed, UpdatedAt = T0 },
+                ],
+            });
+        }
+
+        db.Recipes.Add(new Domain.Recipes.Recipe
+        {
+            Id = Kachamak,
+            Slug = "kachamak",
+            BaseServings = 4,
+            Minutes = 30,
+            Difficulty = Difficulty.Easy,
+            Course = Course.Main,
+            Cuisine = "bulgarian",
+            ClassificationStatus = ClassificationStatus.Confirmed,
+            Origin = Origin.Catalogue,
+            Visibility = Visibility.Public,
+            CreatedAt = T0,
+            UpdatedAt = T0,
+            Translations =
+            [
+                new RecipeTranslation { RecipeId = Kachamak, Lang = Language.Bg, Title = "Качамак", Status = TranslationStatus.Source, UpdatedAt = T0 },
+                new RecipeTranslation { RecipeId = Kachamak, Lang = Language.En, Title = "Kachamak", Status = TranslationStatus.Reviewed, UpdatedAt = T0 },
+            ],
+            Ingredients =
+            [
+                new RecipeIngredient { Id = Guid.NewGuid(), RecipeId = Kachamak, Position = 1, ProductId = Cornmeal, Quantity = Quantity.Of(200, Unit.Gram) },
+                new RecipeIngredient { Id = Guid.NewGuid(), RecipeId = Kachamak, Position = 2, ProductId = Water, Quantity = Quantity.Of(800, Unit.Millilitre) },
+            ],
+        });
+        var food = new FoodNutrition
+        {
+            Source = await db.NutritionSources.SingleAsync(Token),
+            SourceFoodId = "cornmeal",
+            State = FoodState.Raw,
+            EnergyKcal = 360m,
+            ProteinG = 8m,
+            CarbohydrateG = 77m,
+            FatG = 2m,
+            ImportedAt = T0,
+            UpdatedAt = T0,
+        };
+        db.FoodNutrition.Add(food);
+        await db.SaveChangesAsync(Token);
+        db.ProductNutritionProfiles.AddRange(
+            new ProductNutritionProfile
+            {
+                ProductId = Cornmeal,
+                FoodNutritionId = food.Id,
+                MatchStatus = NutritionMatchStatus.Confirmed,
+                YieldGroup = YieldGroup.Meal,
+                YieldGroupSource = LabelSource.Rule,
+                YieldGroupConfidence = LabelConfidence.High,
+                UpdatedAt = T0,
+            },
+            new ProductNutritionProfile
+            {
+                ProductId = Water,
+                MatchStatus = NutritionMatchStatus.Confirmed,
+                IsNegligible = true,
+                YieldGroup = YieldGroup.CookingLiquid,
+                YieldGroupSource = LabelSource.Rule,
+                YieldGroupConfidence = LabelConfidence.High,
+                UpdatedAt = T0,
+            });
+        await db.SaveChangesAsync(Token);
+    }
+
+    [Fact]
+    public async Task APorridge_HasNoEstimate_BecauseTheMealIsCookedInLiquid()
+    {
+        await StartAsync(SeedKachamakAsync, On);
+        var admin = (await SignedInAsync(RoleLevel.Admin)).Session.AccessToken;
+        await SetDishAsync(admin, Kachamak, "boil");
+        await RecalculateAsync(Kachamak);
+
+        var view = await OkAsync(HttpMethod.Get, RecipeUrl(Kachamak), admin);
+
+        Text(view, "estimateSkipReason").ShouldBe("mealCookedInLiquid");
+        IsNull(view, "estimatedFinalWeightGrams").ShouldBeTrue();
+        IsNull(view, "per100GSource").ShouldBeTrue();
+        (await RowAsync(Kachamak)).EstimatedFinalWeightGrams.ShouldBeNull();
+        (await ProfileAsync(Cornmeal)).YieldGroup.ShouldBe(YieldGroup.Meal);
     }
 
     // ---------------------------------------------------------------- yield group

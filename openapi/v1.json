@@ -21897,7 +21897,7 @@
                 "type": "null"
               },
               {
-                "description": "Why there is no estimate (live): `enteredWeight` (an entered final weight wins), `noTable`,\n`noDishType`, `lowConfidenceDishType`, `liquidDish` (soup, stew, sauce), `statusTooLow` (Low or\nUnavailable), `missingYieldGroup`, `noCookDryStarch`, `missingFactor`, `liquidWithoutAmount`,\n`notConvertible`, `nonPositive`, `ratioOutOfRange` or `kcalTooHigh`. Null when there is an\nestimate or the inputs cannot be read.",
+                "description": "Why there is no estimate (live): `enteredWeight` (an entered final weight wins), `noTable`,\n`noDishType`, `lowConfidenceDishType`, `liquidDish` (soup, stew, sauce), `statusTooLow` (Low or\nUnavailable), `missingYieldGroup`, `noCookDryStarch` (a no-cook dish with a dry grain, pulse, pasta or\nmeal), `mealCookedInLiquid` (a cooked dish with cornmeal, polenta, semolina or grits and a water or stock line: a\nporridge), `missingFactor`, `liquidWithoutAmount`, `notConvertible`, `nonPositive`,\n`ratioOutOfRange` or `kcalTooHigh` (900 kcal per 100 g or more). Null when there is an estimate or the inputs\ncannot be read.",
                 "$ref": "#/components/schemas/EstimateSkipReason"
               }
             ]
@@ -28127,7 +28127,8 @@
           "nonPositive",
           "ratioOutOfRange",
           "kcalTooHigh",
-          "enteredWeight"
+          "enteredWeight",
+          "mealCookedInLiquid"
         ],
         "type": "string"
       },
@@ -40087,7 +40088,8 @@
           "quinoa",
           "oats",
           "wheatGrain",
-          "fruit"
+          "fruit",
+          "meal"
         ],
         "type": "string"
       }

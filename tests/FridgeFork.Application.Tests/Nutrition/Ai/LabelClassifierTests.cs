@@ -235,6 +235,45 @@ public sealed class LabelClassifierTests
         FakeYieldGroupRules.Classify(product).YieldGroup.ShouldBe("Poultry");
     }
 
+    [Theory]
+    [InlineData("царевично брашно", null)]
+    [InlineData("царевичен грис", null)]
+    [InlineData("грис", null)]
+    [InlineData("полента", null)]
+    [InlineData("x", "Semolina")]
+    [InlineData("x", "Cornmeal")]
+    [InlineData("x", "Polenta")]
+    [InlineData("x", "Grits")]
+    public void TheFakeYieldGroups_GiveMeal_ForPorridgeMeals(string bg, string? en) =>
+        FakeYieldGroupRules.Classify(new YieldGroupItemPayload("p", bg, en ?? "", "", "", ""))
+            .YieldGroup.ShouldBe(nameof(YieldGroup.Meal));
+
+    [Theory]
+    [InlineData("пшенично брашно", "Wheat flour")]
+    [InlineData("царевично нишесте", "Cornstarch")]
+    [InlineData("x", "Masa harina")]
+    [InlineData("готова полента", "Ready polenta")]
+    [InlineData("консервирана полента", "Canned polenta")]
+    [InlineData("паста от грис", "Semolina pasta")]
+    [InlineData("царевичен хляб", "Cornmeal bread")]
+    [InlineData("грисов пудинг", "Semolina pudding")]
+    public void TheFakeYieldGroups_DoNotGiveMeal_ForFloursAndMadeFoods(string bg, string en) =>
+        FakeYieldGroupRules.Classify(new YieldGroupItemPayload("p", bg, en, "", "", ""))
+            .YieldGroup.ShouldNotBe(nameof(YieldGroup.Meal));
+
+    [Fact]
+    public async Task TheYieldGroupPrompt_DescribesMeal_AndKeepsSemolinaOutOfNoChange()
+    {
+        var client = new ScriptedAiClient((_, _) => AiTestDoubles.Completed("""{"products":[]}"""));
+
+        await Groups(client).ClassifyAsync([Product("a")], Token);
+
+        var lines = client.Requests.ShouldHaveSingleItem().SystemInstruction.Split('\n');
+        lines.ShouldContain(l => l.StartsWith("- \"Meal\":", StringComparison.Ordinal));
+        var noChange = lines.Single(l => l.StartsWith("- \"NoChange\":", StringComparison.Ordinal));
+        noChange.ShouldNotContain("semolina", Case.Insensitive);
+    }
+
     // ---------------------------------------------------------------- routing
 
     [Theory]

@@ -62,14 +62,17 @@ namespace FridgeFork.Application.Nutrition;
 /// (so without them the result is exactly as before); the status is not High or Medium; the dish type is
 /// <see cref="DishType.Soup"/>, <see cref="DishType.Stew"/> or <see cref="DishType.Sauce"/>; a counted line's product has
 /// no <see cref="NutritionProductInput.YieldGroup"/>; the dish type is <see cref="DishType.NoCook"/> and a counted line's
-/// group is a dry starch (<see cref="CookingYieldTable.IsDryStarch"/>: it is boiled or soaked first, so ×1.00 is wrong;
-/// negligible lines do not count); a (group, method) has no factor after the Cooked/Any fallbacks; the
-/// estimate is 0 or less; estimate ÷ raw weight is outside <see cref="MinEstimatedYieldRatio"/> to
-/// <see cref="MaxEstimatedYieldRatio"/>; or the estimate gives more than <see cref="MaxKcalPer100GEstimated"/> kcal per
-/// 100 g.</item>
+/// group is a dry starch (<see cref="CookingYieldTable.IsDryStarch"/>, <see cref="YieldGroup.Meal"/> included: it is
+/// boiled or soaked first, so ×1.00 is wrong; negligible lines do not count); the dish type uses the ingredient method,
+/// a counted line is <see cref="YieldGroup.Meal"/> and any line (counted, negligible or optional, with or without an
+/// amount) is <see cref="YieldGroup.CookingLiquid"/> (a porridge: the meal absorbs the water the method leaves out); a
+/// (group, method) has no factor after the Cooked/Any fallbacks; the estimate is 0 or less; estimate ÷ raw weight is
+/// outside <see cref="MinEstimatedYieldRatio"/> to <see cref="MaxEstimatedYieldRatio"/>; or the estimate gives
+/// <see cref="MaxKcalPer100GEstimated"/> kcal per 100 g or more.</item>
 /// <item><b>Ingredient method</b> (dish types 1 to 7, the cooking method with the same number): Σ counted grams × the
-/// factor of the line's group and that method. <see cref="YieldGroup.CookingLiquid"/> lines are left out of the estimate
-/// and the raw weight (Bognár measures without the cooking water); uncounted (negligible) lines add nothing.</item>
+/// factor of the line's group and that method (<see cref="YieldGroup.Meal"/> takes <see cref="YieldGroup.NoChange"/>'s
+/// 1.00). <see cref="YieldGroup.CookingLiquid"/> lines are left out of the estimate and the raw weight (Bognár measures
+/// without the cooking water); uncounted (negligible) lines add nothing.</item>
 /// <item><b>Dish method</b> (dish types 20 to 38): (Σ counted grams, liquids included, + the grams of negligible
 /// <see cref="YieldGroup.CookingLiquid"/> lines such as water) × the dish factor. In a dough or a no-cook dish the liquids
 /// are ingredients, so a <see cref="YieldGroup.CookingLiquid"/> line (counted or negligible) without its own amount, or
@@ -90,11 +93,14 @@ public static class NutritionCalculator
     /// <see cref="ConversionPath.FryingOilPerServing"/>), and a product bought whole counts per serving in pieces or
     /// without an amount (<see cref="NutritionProductInput.PortionGramsPerServing"/>,
     /// <see cref="ConversionPath.PortionPerServing"/>); both <see cref="ConversionQuality.Assumed"/>.</item>
+    /// <item>4: the estimated final weight (final-weight plan, phases E1 to E3): a recipe with a dish type and yield
+    /// groups gets an estimated cooked weight and per-100 g values from it. Bumped in phase E4 (decision F9) so every
+    /// recipe is recalculated once; the E4 review fixes (the <see cref="YieldGroup.Meal"/> group, the porridge rule
+    /// <see cref="EstimateSkipReason.MealCookedInLiquid"/>, the ≥ <see cref="MaxKcalPer100GEstimated"/> limit) ship in the
+    /// same version.</item>
     /// </list>
-    /// The estimated final weight (final-weight plan, phase E1) did not bump the version: it changes nothing for a recipe
-    /// without a dish type, and no recipe has one yet. Version 4 comes with the full recalculation (phase E4).
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>Frying fat counted per serving, ml (the product owner's 20–30 ml a portion, midpoint).</summary>
     public const decimal FryingOilMlPerServing = 25m;
@@ -144,7 +150,10 @@ public static class NutritionCalculator
     /// </summary>
     public const decimal MaxEstimatedYieldRatio = 3.0m;
 
-    /// <summary>Estimated final weight: the highest believable energy per 100 g of the estimated dish, kcal.</summary>
+    /// <summary>
+    /// Estimated final weight: an estimate giving this many kcal per 100 g or more is dropped (900 is essentially pure
+    /// fat, so no real dish reaches it).
+    /// </summary>
     public const decimal MaxKcalPer100GEstimated = 900m;
 
     /// <summary>
@@ -387,6 +396,16 @@ public static class NutritionCalculator
             return Skip(EstimateSkipReason.NoCookDryStarch);
         }
 
+        // Kachamak, semolina porridge: the meal absorbs the cooking water, which the ingredient method leaves out. Any
+        // liquid line counts, with or without an amount. Dish-method types are not affected: their factor covers the
+        // whole dough or batter, liquids included.
+        if (CookingYieldTable.IsIngredientMethod(type)
+            && work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && w.Product.YieldGroup == YieldGroup.Meal)
+            && work.Any(w => w.Product.YieldGroup == YieldGroup.CookingLiquid))
+        {
+            return Skip(EstimateSkipReason.MealCookedInLiquid);
+        }
+
         decimal raw = 0m, estimate = 0m;
         if (CookingYieldTable.IsIngredientMethod(type))
         {
@@ -460,7 +479,7 @@ public static class NutritionCalculator
             return Skip(EstimateSkipReason.RatioOutOfRange);
         }
 
-        return totalEnergy * 100m / estimate > MaxKcalPer100GEstimated
+        return totalEnergy * 100m / estimate >= MaxKcalPer100GEstimated
             ? Skip(EstimateSkipReason.KcalTooHigh)
             : (estimate, null);
 

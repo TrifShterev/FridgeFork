@@ -144,9 +144,11 @@ public sealed class SetRecipeDishTypeCommandValidator : AbstractValidator<SetRec
 /// <param name="EstimateSkipReason">
 /// Why there is no estimate (live): <c>enteredWeight</c> (an entered final weight wins), <c>noTable</c>,
 /// <c>noDishType</c>, <c>lowConfidenceDishType</c>, <c>liquidDish</c> (soup, stew, sauce), <c>statusTooLow</c> (Low or
-/// Unavailable), <c>missingYieldGroup</c>, <c>noCookDryStarch</c>, <c>missingFactor</c>, <c>liquidWithoutAmount</c>,
-/// <c>notConvertible</c>, <c>nonPositive</c>, <c>ratioOutOfRange</c> or <c>kcalTooHigh</c>. Null when there is an
-/// estimate or the inputs cannot be read.
+/// Unavailable), <c>missingYieldGroup</c>, <c>noCookDryStarch</c> (a no-cook dish with a dry grain, pulse, pasta or
+/// meal), <c>mealCookedInLiquid</c> (a cooked dish with cornmeal, polenta, semolina or grits and a water or stock line: a
+/// porridge), <c>missingFactor</c>, <c>liquidWithoutAmount</c>, <c>notConvertible</c>, <c>nonPositive</c>,
+/// <c>ratioOutOfRange</c> or <c>kcalTooHigh</c> (900 kcal per 100 g or more). Null when there is an estimate or the inputs
+/// cannot be read.
 /// </param>
 /// <param name="Per100GSource">
 /// Which weight per 100 g would use after a recalculation (live): <c>entered</c>, <c>estimated</c>, or null when per

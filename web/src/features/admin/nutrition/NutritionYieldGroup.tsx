@@ -14,7 +14,7 @@ const GROUPS = [
   { key: 'vegetables', values: ['vegetables', 'fruitVegetables', 'potatoes', 'mushrooms'] },
   {
     key: 'dryStarches',
-    values: ['dryBeans', 'dryLentils', 'dryPeas', 'rice', 'pasta', 'eggPasta', 'barley', 'buckwheat', 'millet', 'quinoa', 'oats', 'wheatGrain'],
+    values: ['dryBeans', 'dryLentils', 'dryPeas', 'rice', 'pasta', 'eggPasta', 'barley', 'buckwheat', 'millet', 'quinoa', 'oats', 'wheatGrain', 'meal'],
   },
   { key: 'fruit', values: ['fruit'] },
   { key: 'other', values: ['noChange', 'cookingLiquid'] },

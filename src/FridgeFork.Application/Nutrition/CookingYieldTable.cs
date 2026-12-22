@@ -14,7 +14,8 @@ namespace FridgeFork.Application.Nutrition;
 /// <list type="bullet">
 /// <item><b>Ingredient factors</b> per (<see cref="YieldGroup"/>, <see cref="CookingMethod"/>), looked up with
 /// <see cref="TryGetIngredientFactor"/>: the exact row, then the group's <see cref="CookingMethod.Cooked"/> row (dry
-/// starches, fruit), then its <see cref="CookingMethod.Any"/> row (<see cref="YieldGroup.NoChange"/>).</item>
+/// starches, fruit), then its <see cref="CookingMethod.Any"/> row (<see cref="YieldGroup.NoChange"/>).
+/// <see cref="YieldGroup.Meal"/> has no rows of its own and is looked up as <see cref="YieldGroup.NoChange"/>.</item>
 /// <item><b>Dish factors</b> per <see cref="DishType"/> (baked goods and whole dishes, 20 to 38), looked up with
 /// <see cref="TryGetDishFactor"/>.</item>
 /// </list>
@@ -35,8 +36,9 @@ public sealed class CookingYieldTable
 
     /// <summary>
     /// Builds a table from rows. Throws <see cref="ArgumentException"/> on an undefined enum value, a factor that is not
-    /// positive, a duplicate (group, method) or dish type, or a dish row for a dish type that is not a dish-method type
-    /// (20 to 38).
+    /// positive, a duplicate (group, method) or dish type, a dish row for a dish type that is not a dish-method type
+    /// (20 to 38), or an ingredient row for <see cref="YieldGroup.Meal"/> (it always factors like
+    /// <see cref="YieldGroup.NoChange"/>, so a row of its own would be ignored).
     /// </summary>
     public CookingYieldTable(IEnumerable<IngredientYieldFactor> ingredientFactors, IEnumerable<DishYieldFactor> dishFactors)
     {
@@ -51,6 +53,11 @@ public sealed class CookingYieldTable
             if (!Enum.IsDefined(row.Group) || !Enum.IsDefined(row.Method))
             {
                 throw new ArgumentException($"Ingredient factor with an undefined group or method: {row.Group}/{row.Method}.", nameof(ingredientFactors));
+            }
+
+            if (row.Group == YieldGroup.Meal)
+            {
+                throw new ArgumentException($"Ingredient factor {row.Group}/{row.Method}: Meal has no factors of its own; it uses NoChange's.", nameof(ingredientFactors));
             }
 
             CheckFactor(row.Factor, $"{row.Group}/{row.Method}", nameof(ingredientFactors));
@@ -153,10 +160,17 @@ public sealed class CookingYieldTable
     /// <summary>
     /// The ingredient factor of <paramref name="group"/> cooked by <paramref name="method"/>: the exact row; else, for a
     /// method other than <see cref="CookingMethod.Any"/>, the group's <see cref="CookingMethod.Cooked"/> row; else the
-    /// group's <see cref="CookingMethod.Any"/> row. False when none exists (Fish + Steam has a row; Eggs + Grill has none).
+    /// group's <see cref="CookingMethod.Any"/> row. False when none exists. <see cref="YieldGroup.Meal"/> is looked up exactly as <see cref="YieldGroup.NoChange"/>:
+    /// coatings, doughs and polenta baked without added liquid keep their weight (1.00). Meal cooked in water is the
+    /// calculator's <see cref="EstimateSkipReason.MealCookedInLiquid"/> rule, not a factor.
     /// </summary>
     public bool TryGetIngredientFactor(YieldGroup group, CookingMethod method, out decimal factor)
     {
+        if (group == YieldGroup.Meal)
+        {
+            group = YieldGroup.NoChange;
+        }
+
         if (_ingredient.TryGetValue((group, method), out factor))
         {
             return true;
@@ -183,14 +197,17 @@ public sealed class CookingYieldTable
     public static bool IsLiquidDish(DishType dishType) => dishType is DishType.Soup or DishType.Stew or DishType.Sauce;
 
     /// <summary>
-    /// True for the dry starches whose factor includes the water they take up when boiled or soaked: dry beans, lentils
-    /// and peas, rice, pasta, egg pasta, barley, buckwheat, millet, quinoa, oats and wheat grain (bulgur, couscous). A
-    /// <see cref="DishType.NoCook"/> recipe with such a line gets no estimate (plan section 2.5): the grain is cooked or
-    /// soaked first, so its raw weight × 1.00 understates the dish.
+    /// True for the dry starches that are boiled or soaked before they are eaten: dry beans, lentils and peas, rice,
+    /// pasta, egg pasta, barley, buckwheat, millet, quinoa, oats and wheat grain (bulgur, couscous), whose factors include
+    /// the water they take up, and <see cref="YieldGroup.Meal"/> (cornmeal, polenta, semolina, grits), which factors like
+    /// <see cref="YieldGroup.NoChange"/>. A <see cref="DishType.NoCook"/> recipe with such a line gets no estimate (plan
+    /// section 2.5): raw semolina or bulgur in a no-cook dish is soaked or cooked first, so its raw weight × 1.00
+    /// understates the dish. Used only for that rule (and the importer's coverage report that mirrors it).
     /// </summary>
     public static bool IsDryStarch(YieldGroup group) => group is YieldGroup.DryBeans or YieldGroup.DryLentils
         or YieldGroup.DryPeas or YieldGroup.Rice or YieldGroup.Pasta or YieldGroup.EggPasta or YieldGroup.Barley
-        or YieldGroup.Buckwheat or YieldGroup.Millet or YieldGroup.Quinoa or YieldGroup.Oats or YieldGroup.WheatGrain;
+        or YieldGroup.Buckwheat or YieldGroup.Millet or YieldGroup.Quinoa or YieldGroup.Oats or YieldGroup.WheatGrain
+        or YieldGroup.Meal;
 
     private static string ComputeFingerprint(List<IngredientYieldFactor> ingredientRows, List<DishYieldFactor> dishRows)
     {

@@ -194,6 +194,15 @@
                                   "n":  3
                               },
                               {
+                                  "group":  "RedMeat",
+                                  "method":  "Steam",
+                                  "factor":  0.65,
+                                  "table":  "T6",
+                                  "row":  "Pork (chuck, neck, shoulder), boiled",
+                                  "n":  15,
+                                  "nearest":  true
+                              },
+                              {
                                   "group":  "Poultry",
                                   "method":  "Boil",
                                   "factor":  0.70,
@@ -241,6 +250,15 @@
                                   "table":  "T9",
                                   "row":  "Escallop of chicken (breast), deep fried",
                                   "n":  3
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "Steam",
+                                  "factor":  0.70,
+                                  "table":  "T9",
+                                  "row":  "Chicken, whole, boiled, with skin (with waste)",
+                                  "n":  10,
+                                  "nearest":  true
                               },
                               {
                                   "group":  "MincedMeat",
@@ -340,6 +358,15 @@
                                   "table":  "T12",
                                   "row":  "Meat loaf in slices (Frankfurter style), deep fried",
                                   "n":  3
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "Steam",
+                                  "factor":  0.80,
+                                  "table":  "T12",
+                                  "row":  "Mild cure bacon, without bones, boiled",
+                                  "n":  1,
+                                  "nearest":  true
                               },
                               {
                                   "group":  "Offal",
@@ -475,6 +502,42 @@
                                   "nearest":  true
                               },
                               {
+                                  "group":  "Eggs",
+                                  "method":  "Braise",
+                                  "factor":  0.90,
+                                  "table":  "T2",
+                                  "row":  "Egg, boiled (edible part)",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "Grill",
+                                  "factor":  0.91,
+                                  "table":  "T2",
+                                  "row":  "Scrambled eggs, fry in pan",
+                                  "n":  6,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "DeepFry",
+                                  "factor":  0.91,
+                                  "table":  "T2",
+                                  "row":  "Scrambled eggs, fry in pan",
+                                  "n":  6,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "Steam",
+                                  "factor":  0.90,
+                                  "table":  "T2",
+                                  "row":  "Egg, boiled (edible part)",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
                                   "group":  "Vegetables",
                                   "method":  "Boil",
                                   "factor":  0.95,
@@ -525,6 +588,15 @@
                                   "nearest":  true
                               },
                               {
+                                  "group":  "Vegetables",
+                                  "method":  "DeepFry",
+                                  "factor":  0.83,
+                                  "table":  "T17",
+                                  "row":  "Onion, transparent, roasted (fry in pan)",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
                                   "group":  "FruitVegetables",
                                   "method":  "Boil",
                                   "factor":  1.06,
@@ -565,6 +637,24 @@
                                   "factor":  0.76,
                                   "table":  "T19",
                                   "row":  "Fruit vegetables, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "Steam",
+                                  "factor":  1.06,
+                                  "table":  "T19",
+                                  "row":  "Flower vegetables, boiled",
+                                  "n":  2,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "DeepFry",
+                                  "factor":  0.76,
+                                  "table":  "T19",
+                                  "row":  "Fruit vegetables, stew (paprika 0.74, zucchini 0.73, egg-plants 0.80)",
                                   "n":  3,
                                   "nearest":  true
                               },
@@ -663,6 +753,15 @@
                               {
                                   "group":  "Mushrooms",
                                   "method":  "Grill",
+                                  "factor":  0.82,
+                                  "table":  "T24",
+                                  "row":  "Mushroom, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Mushrooms",
+                                  "method":  "DeepFry",
                                   "factor":  0.82,
                                   "table":  "T24",
                                   "row":  "Mushroom, stew",

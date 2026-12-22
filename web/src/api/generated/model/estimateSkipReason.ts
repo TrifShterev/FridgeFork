@@ -24,4 +24,5 @@ export const EstimateSkipReason = {
   ratioOutOfRange: 'ratioOutOfRange',
   kcalTooHigh: 'kcalTooHigh',
   enteredWeight: 'enteredWeight',
+  mealCookedInLiquid: 'mealCookedInLiquid',
 } as const;

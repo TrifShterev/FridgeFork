@@ -168,10 +168,27 @@ Revision 2 has three kinds of dish type:
 - The recipe's nutrition status is Low or Unavailable, because then not all lines are counted and the raw weight is incomplete.
 - The dish is a soup, stew, braise with sauce or sauce (§2.3a).
 - In a dough or no-cook dish, a water or liquid line has no amount ("water as needed").
-- A no-cook dish with a dry grain, pasta or pulse line (it is boiled or soaked first, so ×1.00 is wrong).
+- A no-cook dish with a dry grain, pasta, pulse or meal line (it is boiled or soaked first, so ×1.00 is wrong).
+- A cooked dish of the ingredient method (boil to deep-fry) with a counted Meal line (cornmeal, polenta, semolina, grits) and any water or other cooking-liquid line, whether or not that line has an amount. This is a porridge such as kachamak: the meal absorbs the cooking water, which the ingredient method leaves out (kachamak came out at 303 kcal per 100 g against about 240 real). Dish-method types (bread, cakes, puddings and so on) are not affected, because their dish factor already covers the whole dough or batter, liquids included.
 - A counted line's product has no yield group (§2.6).
 - The dish type is unresolved, or the AI label has low confidence.
-- The result is implausible: an estimated weight outside 0.4–3.0 of the raw weight (rice and pasta dishes legitimately exceed 2), or more than 900 kcal per 100 g.
+- The result is implausible: an estimated weight outside 0.4–3.0 of the raw weight (rice and pasta dishes legitimately exceed 2), or 900 kcal per 100 g or more (900 is essentially pure fat).
+
+The Meal group has no row in `cooking-yields.json`: in every other case it factors exactly like NoChange (1.00), so coatings, doughs and polenta baked without added liquid keep their weight.
+
+**E4 review fixes.** Besides the Meal group, the porridge rule and the ≥ 900 limit above, 11 "nearest" rows were added to `cooking-yields.json` for (group, method) pairs Bognár does not measure, each copied from the closest measured method of the same group:
+
+| Added row | Copied from |
+|---|---|
+| Eggs / Braise, Eggs / Steam | Eggs / Boil 0.90 |
+| Eggs / Grill, Eggs / DeepFry | Eggs / PanFry 0.91 |
+| Vegetables / DeepFry | Vegetables / PanFry 0.83 |
+| FruitVegetables / Steam | FruitVegetables / Boil 1.06 |
+| FruitVegetables / DeepFry | FruitVegetables / Braise 0.76 |
+| ProcessedMeat / Steam | ProcessedMeat / Boil 0.80 |
+| RedMeat / Steam | RedMeat / Boil 0.65 |
+| Mushrooms / DeepFry | Mushrooms / Braise 0.82 |
+| Poultry / Steam | Poultry / Boil 0.70 |
 
 On the dev catalogue, about 13,700 of the 27,038 recipes (High + Medium) are candidates. Soups and stews come off that, and E2 will report the real count.
 

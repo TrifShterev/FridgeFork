@@ -302,7 +302,7 @@ describe('RecipeNutritionSection: dish type and estimated weight', () => {
     dc('admin-nutrition-skip-reason').should('have.text', t('en', 'admin.estimateSkip.lowConfidenceDishType'));
   });
 
-  (['liquidDish', 'statusTooLow', 'missingYieldGroup', 'enteredWeight'] as const).forEach((reason) => {
+  (['liquidDish', 'statusTooLow', 'missingYieldGroup', 'enteredWeight', 'mealCookedInLiquid'] as const).forEach((reason) => {
     it(`explains the skip reason ${reason}`, () => {
       mountSection(adminNutrition({ estimateSkipReason: reason }));
 

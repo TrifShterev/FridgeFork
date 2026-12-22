@@ -1,9 +1,9 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-22T16:36:40.7086048Z",
+    "exportedAtUtc": "2026-12-22T19:17:10.2889763Z",
     "note": "AI and admin recipe dish types (final-weight plan section 2.4), keyed by Recipe.ExternalId. Rule labels are not exported.",
-    "recipes": 1354
+    "recipes": 1355
   },
   "recipes": [
     {
@@ -7757,6 +7757,12 @@
       "dishType": "Grill",
       "source": "Ai",
       "confidence": "Low"
+    },
+    {
+      "externalId": "epi:9301",
+      "dishType": "Biscuits",
+      "source": "Admin",
+      "confidence": "High"
     },
     {
       "externalId": "epi:9309",

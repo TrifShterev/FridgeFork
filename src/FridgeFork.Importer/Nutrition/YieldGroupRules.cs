@@ -37,6 +37,12 @@ internal static class YieldGroupRules
         @"|\bsauce\b|puree|purée|vinegar|\boil\b|\bbutter\b(?! lettuce)|\bghee\b|\blard\b|shortening|margarine|\bsuet\b|\bfat\b|\bflour\b|starch|semolina|cornmeal|polenta|\bsugar\b(?!\s*snap)|syrup|molasses|\bnectar\b|powder|extract|essence|canned|tinned|pickled|sauerkraut|\bjuice\b|\bzest\b|\bpeel\b|chips|crisps|\bjam\b|jelly|preserves?\b|\bseeds?\b|seasoning|\bspices?\b|breadcrumbs|\bpanko\b|\bbread\b|baguette|\bpita\b|tortilla|biscuit|cookie|biscotti|\bcake\b|\bdough\b|pastry|\bfilo\b|phyllo|ice cream|turkish delight|chocolate|cocoa|vanilla|coffee|espresso|\btea\b|\bhoney\b|\bmilk\b|buttermilk|\bcream\b|cheese|yog[h]?urt|mozzarella|parmesan|ricotta|mascarpone|cr[eè]me|mayonnaise|mustard(?! greens?)|ketchup|rose water|coconut water|flower water|blossom water|\byeast\b|\bsalt\b(?!\s*pork)|black pepper|white pepper|cayenne|peppercorn|paprika|pepper flakes|ground pepper|lemon pepper|cinnamon|cumin|turmeric|curry|allspice|\banise\b|saffron|nutmeg|\bcloves?\b" +
         @"|\bwrappers?\b|опаковка за|кормичка|replacer|substitute|заместител|egg wash|замазка|caviar|\broe\b(?! meat| deer)|хайвер|gnocchi|ньоки|\bfries\b|tater tots|hash browns?|noisettes|замразени картофки|пържени картофи|potato rolls?\b|\bbran\b|трици|cereal|cracker|зърнени|закуски|\bstarter\b|закваска|квас|trahana|трахана|spread\b|намазка|ferment|ферментирал|liqueur|ликьор|compote|компот|limoncello|лимонтузу|campari|\bcider\b|сайдер|juniper|хвойн|grape leaves|лозови листа|lime lea|кафир|\bsalsa\b|салца|concentrate|концентрат|kimchi|кимчи|brandy|bitters|vodka|\bgin\b|whisk(e)?y|\brum\b|applejack|cura[cç]ao|бренди|ликьор|водка|уиски|sorbet|сорбе|gelato|pudding(?!.*black)|topping|gelatin|dressing|vinaigrette|aioli|дресинг|винегрет|glaze|relish|chutney|pesto|песто|skewers?|шишчета|roasting|roaster|peeler|basket|decorat|украса|chil[ei] (red )?flakes?|red chil[ei] flakes?|chili crisp|chipotle|чипотле|adobo|crushed tomato|peeled tomato|stewed tomato|fire-roasted|diced tomatoes (with|and)|corn flakes|grits|candy corn|taco shell|\broll\b|muesli|мюсли|\bink\b|\bsoup\b|\bсупа\b|granul|russian salad|руска салата|zabaglione|fruit leather|soda\b|elixir");
 
+    // Meals cooked into porridge (cornmeal, polenta, semolina, grits). Wheat flour and starch are not meals.
+    private static readonly Regex MealWords = Rx(@"\bгрис\b|качамак|kachamak|царевичен грис|царевично брашно|царевичен шрот|\bполента\b|\bsemolina\b|\bcorn ?meal\b|maize meal|\bpolenta\b|\bgrits\b");
+
+    // Ready, cooked, canned or made-up products that only name a meal. The ready and cooked words mirror the Cooked pattern below.
+    private static readonly Regex NotMeal = Rx(@"\bcooked\b|pre-?cooked|\bprepared\b|\bready\b|готов|готвен|сварен|\bварен|консерв|canned|tinned|\bboiled\b|bread|хляб|pasta|паста|макарон|спагети|noodle|gnocchi|ньоки|pudding|пудинг|halva|халва|\bcake\b|muffin|cracker|chips|чипс|tortilla|\bmix\b|\btube\b|\bsauce\b|\bсос\b|\bmasa\b|фиде|vermicelli");
+
     private static readonly Regex Paste = Rx(@"доматена паста|паста от|(къри|мисо|тахан|бадемова|фъстъчена|шоколадова|захарна|чили|харис|маслинова|боб[еа]на|сусамова|аншоа) паста|\bpaste\b");
     private static readonly Regex Dried = Rx(@"сушен|изсушен|\bсух(и|а)?\b|стафид|\bdried\b|\bdry\b|sun-dried|raisin");
     private static readonly Regex Cooked = Rx(@"сварен|варен[аи]?\b|консерв|готв?ен|\bcooked\b|canned|tinned|\bboiled\b|refried|\bbaked beans\b");
@@ -146,6 +152,12 @@ internal static class YieldGroupRules
         if (name.Split('\n').All(n => n.Trim() is "pepper" or "пипер" or "" or "peppers"))
         {
             return R(YieldGroup.NoChange, "pepper-spice");
+        }
+
+        // Before the "processed" words, which list the meals next to the flours.
+        if (Is(MealWords) && !Is(NotMeal))
+        {
+            return R(YieldGroup.Meal, "meal");
         }
 
         // Dry starches before the generic "processed" words would catch "wild rice seeds" and the like. Flours and sauces stay processed.

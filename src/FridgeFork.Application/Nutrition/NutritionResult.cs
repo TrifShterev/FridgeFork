@@ -68,9 +68,10 @@ public sealed record NutritionResult(
 /// Why the calculator made no estimated final weight (final-weight plan section 2.5). Shown to Admins only. Reported by
 /// <see cref="NutritionCalculator.Calculate"/> as the first check that applies, in this order: <see cref="EnteredWeight"/>,
 /// <see cref="NoTable"/>, <see cref="NoDishType"/>, <see cref="LiquidDish"/>, <see cref="StatusTooLow"/>,
-/// <see cref="MissingYieldGroup"/>, <see cref="NoCookDryStarch"/>, then the method's own checks
-/// (<see cref="MissingFactor"/>, <see cref="LiquidWithoutAmount"/>, <see cref="NotConvertible"/>, line by line), then
-/// <see cref="NonPositive"/>, <see cref="RatioOutOfRange"/> and <see cref="KcalTooHigh"/>.
+/// <see cref="MissingYieldGroup"/>, <see cref="NoCookDryStarch"/> (dish method) or <see cref="MealCookedInLiquid"/>
+/// (ingredient method), then the method's own checks (<see cref="MissingFactor"/>, <see cref="LiquidWithoutAmount"/>,
+/// <see cref="NotConvertible"/>, line by line), then <see cref="NonPositive"/>, <see cref="RatioOutOfRange"/> and
+/// <see cref="KcalTooHigh"/>. New values are appended; the numbers never change.
 /// </summary>
 public enum EstimateSkipReason
 {
@@ -114,11 +115,19 @@ public enum EstimateSkipReason
     /// <summary>Estimate ÷ raw weight is outside <see cref="NutritionCalculator.MinEstimatedYieldRatio"/> to <see cref="NutritionCalculator.MaxEstimatedYieldRatio"/>.</summary>
     RatioOutOfRange = 11,
 
-    /// <summary>The estimate gives more than <see cref="NutritionCalculator.MaxKcalPer100GEstimated"/> kcal per 100 g.</summary>
+    /// <summary>The estimate gives <see cref="NutritionCalculator.MaxKcalPer100GEstimated"/> kcal per 100 g or more (essentially pure fat).</summary>
     KcalTooHigh = 12,
 
     /// <summary>The recipe has an entered final weight; it always wins, so no estimate is made.</summary>
     EnteredWeight = 13,
+
+    /// <summary>
+    /// An ingredient-method dish (boil ... deep-fry) with a counted <see cref="YieldGroup.Meal"/> line (cornmeal, polenta,
+    /// semolina, grits) and any <see cref="YieldGroup.CookingLiquid"/> line, with or without an amount: a porridge such
+    /// as kachamak. The meal absorbs the cooking water, which the ingredient method leaves out, so the estimate would be
+    /// far too light.
+    /// </summary>
+    MealCookedInLiquid = 14,
 }
 
 /// <summary>Which final weight a recipe's per-100 g values are based on.</summary>

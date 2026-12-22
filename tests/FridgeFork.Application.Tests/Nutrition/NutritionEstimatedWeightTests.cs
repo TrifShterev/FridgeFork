@@ -266,12 +266,21 @@ public sealed class NutritionEstimatedWeightTests
         ShouldHaveNoEstimate(WithYield((decimal)factor));
 
     [Fact]
-    public void ExactlyNineHundredKcalPer100G_IsAllowed()
+    public void ExactlyNineHundredKcalPer100G_GivesNoEstimate()
     {
         var result = Run(DishType.NoCook, (Item(1, YieldGroup.NoChange, 900m), G(100m)));
 
+        result.Total.ShouldNotBeNull();
+        ShouldSkip(result, EstimateSkipReason.KcalTooHigh);
+    }
+
+    [Fact]
+    public void JustBelowNineHundredKcalPer100G_IsEstimated()
+    {
+        var result = Run(DishType.NoCook, (Item(1, YieldGroup.NoChange, 899.999m), G(100m)));
+
         ShouldBeEstimated(result, 100m);
-        result.Per100G!.EnergyKcal.ShouldBe(900m);
+        result.Per100G!.EnergyKcal.ShouldBe(899.999m);
     }
 
     [Fact]
@@ -411,7 +420,7 @@ public sealed class NutritionEstimatedWeightTests
     private static readonly YieldGroup[] Starches =
     [
         YieldGroup.DryBeans, YieldGroup.DryLentils, YieldGroup.DryPeas, YieldGroup.Rice, YieldGroup.Pasta, YieldGroup.EggPasta,
-        YieldGroup.Barley, YieldGroup.Buckwheat, YieldGroup.Millet, YieldGroup.Quinoa, YieldGroup.Oats, YieldGroup.WheatGrain,
+        YieldGroup.Barley, YieldGroup.Buckwheat, YieldGroup.Millet, YieldGroup.Quinoa, YieldGroup.Oats, YieldGroup.WheatGrain, YieldGroup.Meal,
     ];
 
     public static TheoryData<YieldGroup> DryStarches => [.. Starches];
@@ -433,7 +442,7 @@ public sealed class NutritionEstimatedWeightTests
         ShouldHaveNoEstimate(Run(DishType.NoCook, [.. Roast(), (Item(3, group), G(100m))]));
 
     [Fact]
-    public void OnlyTheTwelveDryStarchGroups_AreDryStarches() =>
+    public void OnlyTheThirteenDryStarchGroups_AreDryStarches() =>
         Enum.GetValues<YieldGroup>().Where(CookingYieldTable.IsDryStarch).ShouldBe(Starches, ignoreOrder: true);
 
     [Fact]
@@ -624,6 +633,118 @@ public sealed class NutritionEstimatedWeightTests
     [Fact]
     public void Skip_KcalTooHigh() =>
         ShouldSkip(Run(DishType.NoCook, (Item(1, YieldGroup.NoChange, 900.001m), G(100m))), EstimateSkipReason.KcalTooHigh);
+
+    // ---------------------------------------------------------------- meal cooked in liquid (porridge)
+
+    private static NutritionProductInput Meal(int id = 30) => Item(id, YieldGroup.Meal, 360m);
+
+    public static TheoryData<string> Liquids => new()
+    {
+        "waterWithAmount",
+        "waterToTaste",
+        "waterUnspecified",
+        "optionalWater",
+        "countedStock",
+    };
+
+    private static NutritionResult Porridge(DishType dishType, string liquid)
+    {
+        var (recipe, products) = Build(dishType, (Meal(), G(200m)));
+        var product = liquid == "countedStock" ? Item(31, YieldGroup.CookingLiquid, 5m) : Water(31);
+        var quantity = liquid switch
+        {
+            "waterToTaste" => Quantity.ToTaste,
+            "waterUnspecified" => Quantity.Unspecified,
+            _ => G(800m),
+        };
+        recipe = recipe with { Lines = [.. recipe.Lines, Line(2, product, quantity, optional: liquid == "optionalWater")] };
+
+        return NutritionCalculator.Calculate(recipe, ProductMap([.. products, product]), Table);
+    }
+
+    [Theory]
+    [MemberData(nameof(Liquids))]
+    public void Skip_MealCookedInLiquid(string liquid)
+    {
+        var result = Porridge(DishType.Boil, liquid);
+
+        result.Status.ShouldBeOneOf(NutritionStatus.High, NutritionStatus.Medium);
+        result.Total.ShouldNotBeNull();
+        ShouldSkip(result, EstimateSkipReason.MealCookedInLiquid);
+    }
+
+    [Theory]
+    [InlineData(DishType.Boil)]
+    [InlineData(DishType.Steam)]
+    [InlineData(DishType.Braise)]
+    [InlineData(DishType.PanFry)]
+    [InlineData(DishType.Oven)]
+    [InlineData(DishType.Grill)]
+    [InlineData(DishType.DeepFry)]
+    public void EveryIngredientMethod_SkipsAPorridge(DishType dishType) =>
+        ShouldSkip(Porridge(dishType, "waterWithAmount"), EstimateSkipReason.MealCookedInLiquid);
+
+    [Fact]
+    public void BoiledMealWithoutALiquid_IsEstimated() =>
+        ShouldBeEstimated(Run(DishType.Boil, (Meal(), G(200m))), 200m);
+
+    [Fact]
+    public void AnOvenRecipeWithAMealCoatingAndNoLiquid_CountsTheMealAtFactorOne() =>
+        ShouldBeEstimated(Run(DishType.Oven, [.. Roast(), (Meal(), G(30m))]), 556m);
+
+    [Fact]
+    public void ANegligibleOnlyMealLine_WithWater_DoesNotTriggerThePorridgeRule()
+    {
+        var result = Run(DishType.Oven, [.. Roast(), (Water(3, YieldGroup.Meal), G(10m)), (Water(4), G(500m))]);
+
+        result.Lines[2].Outcome.ShouldBe(NutritionLineOutcome.Negligible);
+        ShouldBeEstimated(result, 526m);
+    }
+
+    [Theory]
+    [InlineData(DishType.Bread, 900)] // (200 + 800) x 0.90
+    [InlineData(DishType.Cake, 900)]
+    [InlineData(DishType.SemolinaPudding, 880)] // (200 + 800) x 0.88
+    public void ADishMethodRecipeWithMealAndWater_UsesTheDishFactor(DishType dishType, int expected)
+    {
+        var table = new CookingYieldTable(
+            [],
+            [
+                new DishYieldFactor(DishType.Bread, 0.90m),
+                new DishYieldFactor(DishType.Cake, 0.90m),
+                new DishYieldFactor(DishType.SemolinaPudding, 0.88m),
+            ]);
+
+        ShouldBeEstimated(RunWith(table, dishType, (Meal(), G(200m)), (Water(31), G(800m))), expected);
+    }
+
+    [Fact]
+    public void Skip_MissingYieldGroup_ComesBeforeThePorridgeRule() =>
+        ShouldSkip(
+            Run(DishType.Boil, (Meal(), G(200m)), (Water(31), G(800m)), (Item(2, null), G(10m))),
+            EstimateSkipReason.MissingYieldGroup);
+
+    [Fact]
+    public void Skip_StatusTooLow_ComesBeforeThePorridgeRule() =>
+        ShouldSkip(
+            Run(DishType.Boil, (Meal(), G(10m)), (Water(31), G(800m)), (Unmapped(), G(10m))),
+            EstimateSkipReason.StatusTooLow);
+
+    [Fact]
+    public void Skip_LiquidDish_ComesBeforeThePorridgeRule() =>
+        ShouldSkip(Porridge(DishType.Soup, "waterWithAmount"), EstimateSkipReason.LiquidDish);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ANoCookDishWithMeal_IsANoCookDryStarch_WithOrWithoutWater(bool water)
+    {
+        (NutritionProductInput, Quantity)[] lines = water
+            ? [(Meal(), G(200m)), (Water(31), G(800m))]
+            : [(Meal(), G(200m))];
+
+        ShouldSkip(Run(DishType.NoCook, lines), EstimateSkipReason.NoCookDryStarch);
+    }
 
     // ---------------------------------------------------------------- the stored write
 

@@ -162,6 +162,22 @@ public sealed class FinalWeightLabelStageTests(ImporterDatabaseFixture database)
         (await DishesAsync()).ShouldContain("Rules: 0 recipes changed");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClassifyYieldGroups_GivesMeal_AndKeepsAnAdminGroup(bool ai)
+    {
+        var rule = await AddProductAsync("rule", "царевично брашно", "Cornmeal", ProductCategory.Pantry, YieldGroup.NoChange, LabelSource.Rule);
+        var admin = await AddProductAsync("admin", "царевичен грис", "Semolina", ProductCategory.Pantry, YieldGroup.NoChange, LabelSource.Admin);
+
+        (await GroupsAsync(ai)).Code.ShouldBe(0);
+
+        var relabelled = await ProfileAsync(rule);
+        (relabelled.YieldGroup, relabelled.YieldGroupSource).ShouldBe((YieldGroup.Meal, LabelSource.Rule));
+        var kept = await ProfileAsync(admin);
+        (kept.YieldGroup, kept.YieldGroupSource).ShouldBe((YieldGroup.NoChange, LabelSource.Admin));
+    }
+
     [Fact]
     public async Task DryRun_WritesNothing_ButAReport()
     {

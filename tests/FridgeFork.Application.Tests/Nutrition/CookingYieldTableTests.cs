@@ -31,7 +31,7 @@ public sealed class CookingYieldTableTests
     {
         var table = Committed();
 
-        table.IngredientFactors.Count.ShouldBe(77);
+        table.IngredientFactors.Count.ShouldBe(88);
         table.DishFactors.Count.ShouldBe(19);
     }
 
@@ -52,13 +52,60 @@ public sealed class CookingYieldTableTests
 
     [Theory]
     [InlineData(YieldGroup.Rice, CookingMethod.Any)] // an Any lookup does not use the Cooked row
-    [InlineData(YieldGroup.Eggs, CookingMethod.Grill)]
+    [InlineData(YieldGroup.Mushrooms, CookingMethod.Steam)]
+    [InlineData(YieldGroup.MincedMeat, CookingMethod.Steam)]
     [InlineData(YieldGroup.CookingLiquid, CookingMethod.Boil)]
     [InlineData(YieldGroup.CookingLiquid, CookingMethod.Oven)]
     [InlineData(YieldGroup.CookingLiquid, CookingMethod.Cooked)]
     [InlineData(YieldGroup.CookingLiquid, CookingMethod.Any)]
     public void TheCommittedFile_HasNoIngredientFactor(YieldGroup group, CookingMethod method) =>
         Committed().TryGetIngredientFactor(group, method, out _).ShouldBeFalse();
+
+    [Theory]
+    [InlineData(YieldGroup.Eggs, CookingMethod.Braise, 0.90)]
+    [InlineData(YieldGroup.Eggs, CookingMethod.Steam, 0.90)]
+    [InlineData(YieldGroup.Eggs, CookingMethod.Grill, 0.91)]
+    [InlineData(YieldGroup.Eggs, CookingMethod.DeepFry, 0.91)]
+    [InlineData(YieldGroup.Vegetables, CookingMethod.DeepFry, 0.83)]
+    [InlineData(YieldGroup.FruitVegetables, CookingMethod.Steam, 1.06)]
+    [InlineData(YieldGroup.FruitVegetables, CookingMethod.DeepFry, 0.76)]
+    [InlineData(YieldGroup.ProcessedMeat, CookingMethod.Steam, 0.80)]
+    [InlineData(YieldGroup.RedMeat, CookingMethod.Steam, 0.65)]
+    [InlineData(YieldGroup.Mushrooms, CookingMethod.DeepFry, 0.82)]
+    [InlineData(YieldGroup.Poultry, CookingMethod.Steam, 0.70)]
+    public void TheCommittedFile_GivesTheNearestMethodFactor(YieldGroup group, CookingMethod method, double expected)
+    {
+        Committed().TryGetIngredientFactor(group, method, out var factor).ShouldBeTrue();
+
+        factor.ShouldBe((decimal)expected);
+    }
+
+    // ---------------------------------------------------------------- meal (no rows of its own)
+
+    [Fact]
+    public void Meal_HasTheNoChangeFactor_ForEveryMethod()
+    {
+        var table = Committed();
+
+        foreach (var method in Enum.GetValues<CookingMethod>())
+        {
+            table.TryGetIngredientFactor(YieldGroup.Meal, method, out var meal).ShouldBeTrue(method.ToString());
+            table.TryGetIngredientFactor(YieldGroup.NoChange, method, out var noChange).ShouldBeTrue(method.ToString());
+            meal.ShouldBe(noChange, method.ToString());
+            meal.ShouldBe(1.00m, method.ToString());
+        }
+    }
+
+    [Fact]
+    public void AMealRow_IsRefusedByTheConstructor() =>
+        Should.Throw<ArgumentException>(() => new CookingYieldTable(
+            [new IngredientYieldFactor(YieldGroup.Meal, CookingMethod.Any, 1.00m)],
+            []));
+
+    [Fact]
+    public void AMealRow_IsAFormatExceptionInParse() =>
+        Should.Throw<FormatException>(() =>
+            CookingYieldTable.Parse(Json("""{ "group": "Meal", "method": "Boil", "factor": 1.0 }""")));
 
     [Theory]
     [InlineData(DishType.Bread, 0.90)]
