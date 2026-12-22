@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-22T08:53:28.6524511Z",
+    "exportedAtUtc": "2026-12-22T10:44:42.4398145Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 8214
   },
@@ -2980,7 +2980,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate explicitly describes pork ribs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:25.3645349Z"
+      "reviewedAt": "2026-12-21T10:46:25.3645349Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:baby back rib",
@@ -2994,7 +2995,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes pork ribs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:56.5992423Z"
+      "reviewedAt": "2026-12-21T10:46:56.5992423Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:baby back ribs",
@@ -3008,7 +3010,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes pork ribs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:31.8246934Z"
+      "reviewedAt": "2026-12-20T11:21:31.8246934Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:baby beet",
@@ -4303,7 +4306,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:08.4054769Z"
+      "reviewedAt": "2026-12-21T11:12:08.4054769Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:bay leaf, thyme, or rosemary",
@@ -4604,7 +4608,8 @@
         "sourceFoodId": "169493"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef chuck",
@@ -4622,7 +4627,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:13.1562175Z"
+      "reviewedAt": "2026-12-20T11:21:13.1562175Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef chuck roast",
@@ -4636,7 +4642,8 @@
       "aiConfidence": "high",
       "aiReason": "This is raw beef chuck roast, matching the product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:13.8513328Z"
+      "reviewedAt": "2026-12-20T11:21:13.8513328Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef chuck steak",
@@ -4654,7 +4661,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:55.8415782Z"
+      "reviewedAt": "2026-12-20T11:21:55.8415782Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef demiglace",
@@ -4688,7 +4696,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the matching beef cut, though several candidates vary only by grade or trimming.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:08.7118738Z"
+      "reviewedAt": "2026-12-21T11:12:08.7118738Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef eye round",
@@ -4702,7 +4711,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw beef eye of round.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:04.391629Z"
+      "reviewedAt": "2026-12-20T11:22:04.391629Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef hanger steak",
@@ -4720,7 +4730,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:08.7883643Z"
+      "reviewedAt": "2026-12-21T11:12:08.7883643Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef hot dog",
@@ -4761,7 +4772,8 @@
       "aiConfidence": "low",
       "aiReason": "This raw short-loin beef entry is the closest match to unspecified beef loin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:51.8884809Z"
+      "reviewedAt": "2026-12-21T11:10:51.8884809Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef marrow bone",
@@ -4854,7 +4866,8 @@
       "aiConfidence": "high",
       "aiReason": "This describes raw beef rib eye with lean and fat, matching the usual cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:02.8626374Z"
+      "reviewedAt": "2026-12-20T11:22:02.8626374Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef rib roast",
@@ -4868,7 +4881,8 @@
       "aiConfidence": "low",
       "aiReason": "This raw bone-in rib roast is the closest match, though its candidate description specifies lean meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:06.460567Z"
+      "reviewedAt": "2026-12-20T12:49:06.460567Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef rib-eye",
@@ -4882,7 +4896,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw beef rib-eye with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:11.8281554Z"
+      "reviewedAt": "2026-12-21T10:47:11.8281554Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef rib-eye roast",
@@ -4896,7 +4911,8 @@
       "aiConfidence": "low",
       "aiReason": "This rib-eye roast entry includes lean and fat, though it specifies a bone-in cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:14.4758411Z"
+      "reviewedAt": "2026-12-20T12:49:14.4758411Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef rib-eye steak",
@@ -4910,7 +4926,8 @@
       "aiConfidence": "low",
       "aiReason": "This describes a raw rib-eye steak with lean and fat, matching a typical steak cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:09.1060967Z"
+      "reviewedAt": "2026-12-21T11:12:09.1060967Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef roast",
@@ -4926,7 +4943,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:18.6601314Z"
+      "reviewedAt": "2026-12-20T11:26:18.6601314Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef rump roast",
@@ -4958,7 +4976,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate matches beef short ribs with lean and fat, though it specifies boneless ribs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:32:32.0186706Z"
+      "reviewedAt": "2026-12-20T11:32:32.0186706Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef short ribs",
@@ -4972,7 +4991,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate matches beef short ribs with lean and fat, though it specifies boneless ribs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:32:42.5573735Z"
+      "reviewedAt": "2026-12-20T11:32:42.5573735Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef sirloin",
@@ -4988,7 +5008,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:19.277739Z"
+      "reviewedAt": "2026-12-20T11:26:19.277739Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef stew meat",
@@ -5004,7 +5025,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:09.19384Z"
+      "reviewedAt": "2026-12-21T11:12:09.19384Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef stock cube",
@@ -5086,7 +5108,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes raw beef short loin, also known as strip steak.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:11.94658Z"
+      "reviewedAt": "2026-12-21T10:47:11.94658Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef strip steak",
@@ -5104,7 +5127,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:12.1108606Z"
+      "reviewedAt": "2026-12-21T10:47:12.1108606Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef suet",
@@ -5150,7 +5174,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a raw beef tenderloin roast, matching the plain cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:40.4135764Z"
+      "reviewedAt": "2026-12-20T11:21:40.4135764Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef tenderloin steak",
@@ -5166,7 +5191,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:06.1989301Z"
+      "reviewedAt": "2026-12-20T11:26:06.1989301Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef top loin steak",
@@ -5180,7 +5206,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes a raw top loin steak with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:25.6739913Z"
+      "reviewedAt": "2026-12-21T10:46:25.6739913Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef top round",
@@ -5194,7 +5221,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a plain raw top-round beef cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:40.4984344Z"
+      "reviewedAt": "2026-12-20T11:21:40.4984344Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef top-round steak",
@@ -5208,7 +5236,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate matches top-round steak, with other options differing mainly in grade or trimming.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:09.664316Z"
+      "reviewedAt": "2026-12-21T11:12:09.664316Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beef tri-tip roast",
@@ -5222,7 +5251,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate names raw beef tri-tip roast with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:12.3238531Z"
+      "reviewedAt": "2026-12-21T10:47:12.3238531Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:beefsteak tomato",
@@ -5778,7 +5808,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:19.4609479Z"
+      "reviewedAt": "2026-12-20T11:26:19.4609479Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:bison back ribs",
@@ -5796,7 +5827,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:10.3429852Z"
+      "reviewedAt": "2026-12-21T11:12:10.3429852Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:bison short ribs",
@@ -5814,7 +5846,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:10.4207654Z"
+      "reviewedAt": "2026-12-21T11:12:10.4207654Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:bitter",
@@ -7106,7 +7139,8 @@
       "aiConfidence": "low",
       "aiReason": "This beef shoulder top blade steak is the closest match for a blade steak.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:12.0437266Z"
+      "reviewedAt": "2026-12-21T11:12:12.0437266Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:blanc vermouth",
@@ -8462,7 +8496,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:23.0958963Z"
+      "reviewedAt": "2026-12-20T11:21:23.0958963Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:broccoflower",
@@ -9067,7 +9102,8 @@
         "gPerMl": 1.0170,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:17.9543063Z"
+      "reviewedAt": "2026-12-21T10:47:17.9543063Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:buffalo meat",
@@ -9081,7 +9117,8 @@
       "aiConfidence": "low",
       "aiReason": "This is raw bison meat, though the candidate specifies a particular cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:14.7671901Z"
+      "reviewedAt": "2026-12-21T11:12:14.7671901Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:buffalo mozzarella",
@@ -10217,7 +10254,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes veal liver.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:26.0136834Z"
+      "reviewedAt": "2026-12-21T10:46:26.0136834Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:california chiles",
@@ -16109,7 +16147,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw boneless chuck under-blade steak, matching the cut broadly.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:24.493536Z"
+      "reviewedAt": "2026-12-21T11:12:24.493536Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:chuck eye steak or skirt steak",
@@ -16127,7 +16166,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:59.6466304Z"
+      "reviewedAt": "2026-12-21T10:46:59.6466304Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:chuck roast",
@@ -16141,7 +16181,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a raw boneless beef chuck roast.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:47.6648188Z"
+      "reviewedAt": "2026-12-20T11:21:47.6648188Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:chuck steak",
@@ -16159,7 +16200,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:22.2570862Z"
+      "reviewedAt": "2026-12-21T10:47:22.2570862Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:chuka soba noodles",
@@ -21167,7 +21209,8 @@
       "aiConfidence": "low",
       "aiReason": "A crown roast is cut from the pork loin, making this the closest cut match.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:29.5121611Z"
+      "reviewedAt": "2026-12-21T11:12:29.5121611Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:crudités",
@@ -22600,7 +22643,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes a raw Denver-cut beef steak.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:26.1134939Z"
+      "reviewedAt": "2026-12-21T10:47:26.1134939Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:dessert goblet",
@@ -24406,7 +24450,8 @@
       "aiConfidence": "low",
       "aiReason": "This cooked duckling meat is the closest match, though the candidate specifies a cut and preparation.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:45.8809597Z"
+      "reviewedAt": "2026-12-21T11:11:45.8809597Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:dukkah",
@@ -25459,7 +25504,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate explicitly describes raw eye-of-round beef roast with the lean trimmed.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:35.6417397Z"
+      "reviewedAt": "2026-12-21T11:12:35.6417397Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:fabric",
@@ -26104,7 +26150,8 @@
         "sourceFoodId": "169542"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:filet mignon steak",
@@ -26122,7 +26169,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:54.9773699Z"
+      "reviewedAt": "2026-12-21T11:10:54.9773699Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:filé powder",
@@ -26482,7 +26530,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:21:52.0902599Z"
+      "reviewedAt": "2026-12-20T12:21:52.0902599Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:flank steak or skirt steak",
@@ -26500,7 +26549,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:37.0411095Z"
+      "reviewedAt": "2026-12-21T11:12:37.0411095Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:flat parsley",
@@ -26657,7 +26707,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:49:14.7197236Z"
+      "reviewedAt": "2026-12-20T12:49:14.7197236Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:flavoring",
@@ -29437,7 +29488,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:19.8799728Z"
+      "reviewedAt": "2026-12-20T11:26:19.8799728Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:goat butter",
@@ -31569,7 +31621,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the only beef mince candidate and suits ground beef chuck.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:23.169946Z"
+      "reviewedAt": "2026-12-20T11:21:23.169946Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground beef or lamb",
@@ -31583,7 +31636,8 @@
       "aiConfidence": "low",
       "aiReason": "This specifically matches ground lamb, but the product may instead be ground beef.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:42.9341906Z"
+      "reviewedAt": "2026-12-21T11:12:42.9341906Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground beef or turkey",
@@ -31597,7 +31651,8 @@
       "aiConfidence": "low",
       "aiReason": "This matches the ground-turkey option in the product name.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:43.0156939Z"
+      "reviewedAt": "2026-12-21T11:12:43.0156939Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground beef sirloin",
@@ -31611,7 +31666,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the matching sirloin cut, though it does not specify ground meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:43.0962001Z"
+      "reviewedAt": "2026-12-21T11:12:43.0962001Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground bison",
@@ -31625,7 +31681,8 @@
       "aiConfidence": "low",
       "aiReason": "This is generic raw ground bison; the product does not specify grass-fed meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:55.5755022Z"
+      "reviewedAt": "2026-12-21T11:10:55.5755022Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground buffalo",
@@ -31733,7 +31790,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the beef mince entry and best fits ground chuck.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:26.8579733Z"
+      "reviewedAt": "2026-12-20T11:21:26.8579733Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground chuck steak",
@@ -31747,7 +31805,8 @@
       "aiConfidence": "low",
       "aiReason": "Lean beef steak mince is the closest beef mince entry, though chuck and its fat level are unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:43.4316423Z"
+      "reviewedAt": "2026-12-21T11:12:43.4316423Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground cinnamon",
@@ -31876,7 +31935,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:32:44.0862739Z"
+      "reviewedAt": "2026-12-20T11:32:44.0862739Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground mahleb",
@@ -31948,7 +32008,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:32:30.248372Z"
+      "reviewedAt": "2026-12-20T11:32:30.248372Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground pork belly",
@@ -31966,7 +32027,8 @@
         "gPerMl": 0.7500,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:43.6627368Z"
+      "reviewedAt": "2026-12-21T11:12:43.6627368Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground red chile",
@@ -32030,7 +32092,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw turkey breast, the right meat despite not specifying ground form.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:03.5232635Z"
+      "reviewedAt": "2026-12-20T11:22:03.5232635Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground turmeric",
@@ -32066,7 +32129,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:41.2030559Z"
+      "reviewedAt": "2026-12-20T11:21:41.2030559Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:ground white pepper",
@@ -33042,7 +33106,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:12:44.8045428Z"
+      "reviewedAt": "2026-12-21T11:12:44.8045428Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:hanger steak",
@@ -33060,7 +33125,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:47:56.0182643Z"
+      "reviewedAt": "2026-12-20T12:47:56.0182643Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:hard apple cider",
@@ -37713,7 +37779,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes lamb fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:35.089427Z"
+      "reviewedAt": "2026-12-21T10:47:35.089427Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb bones",
@@ -37736,7 +37803,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw lamb breast.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:29.0641503Z"
+      "reviewedAt": "2026-12-21T10:46:29.0641503Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb chop, chicken breast, or shrimp",
@@ -37768,7 +37836,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw lamb leg steak with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:35.169868Z"
+      "reviewedAt": "2026-12-21T10:47:35.169868Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb loin chop",
@@ -37782,7 +37851,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw lamb loin chop with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:29.1464439Z"
+      "reviewedAt": "2026-12-21T10:46:29.1464439Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb neck bones",
@@ -37823,7 +37893,8 @@
       "aiConfidence": "low",
       "aiReason": "This raw frenched lamb rack is the closest match for lamb rack.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:47:56.2828769Z"
+      "reviewedAt": "2026-12-20T12:47:56.2828769Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb rib chop",
@@ -37837,7 +37908,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is a raw lamb rib chop with bone and lean meat and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:29.5196426Z"
+      "reviewedAt": "2026-12-20T11:21:29.5196426Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb rib chops",
@@ -37851,7 +37923,8 @@
       "aiConfidence": "high",
       "aiReason": "This describes raw lamb rib chops with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:03.7598778Z"
+      "reviewedAt": "2026-12-20T11:22:03.7598778Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb roast",
@@ -37863,7 +37936,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:50.005383Z"
+      "reviewedAt": "2026-12-21T11:12:50.005383Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb sausage",
@@ -37891,7 +37965,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the only lamb cutlet option, though it describes the cooked version rather than a raw shoulder chop.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:12.1317621Z"
+      "reviewedAt": "2026-12-20T12:49:12.1317621Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb shoulder chop",
@@ -37905,7 +37980,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw lamb shoulder chop including lean and fat, a plausible usual form.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:09.840696Z"
+      "reviewedAt": "2026-12-20T12:49:09.840696Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb shoulder roast",
@@ -37919,7 +37995,8 @@
       "aiConfidence": "high",
       "aiReason": "This is lamb intended for roasting, matching the raw lamb roast entry.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:35.2466161Z"
+      "reviewedAt": "2026-12-21T10:47:35.2466161Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lamb stew meat",
@@ -37942,7 +38019,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw lamb tenderloin; the other raw tenderloin entries are similarly suitable.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:56.5187998Z"
+      "reviewedAt": "2026-12-21T11:10:56.5187998Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lambrusco",
@@ -38273,7 +38351,8 @@
       "aiConfidence": "low",
       "aiReason": "This describes a whole lamb leg, although it specifies a particular trim and origin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:11.0080757Z"
+      "reviewedAt": "2026-12-20T12:48:11.0080757Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:lemon aioli",
@@ -42870,7 +42949,8 @@
       "aiConfidence": "low",
       "aiReason": "Ground beef is the closest match, but lamb is not represented.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:56.8634546Z"
+      "reviewedAt": "2026-12-21T11:12:56.8634546Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:mincemeat",
@@ -43343,7 +43423,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:37.9769263Z"
+      "reviewedAt": "2026-12-21T10:47:37.9769263Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:minute tapioca",
@@ -45103,7 +45184,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:49:21.1246197Z"
+      "reviewedAt": "2026-12-20T12:49:21.1246197Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:new york strip roast",
@@ -45130,7 +45212,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:49:09.9153808Z"
+      "reviewedAt": "2026-12-20T12:49:09.9153808Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:nicoise olive",
@@ -46822,7 +46905,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:25.9316587Z"
+      "reviewedAt": "2026-12-20T11:21:25.9316587Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:oxtail or beef short rib",
@@ -46840,7 +46924,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:52.2120393Z"
+      "reviewedAt": "2026-12-21T11:11:52.2120393Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:oyster cracker",
@@ -52149,7 +52234,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:00.5323764Z"
+      "reviewedAt": "2026-12-20T11:26:00.5323764Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork blade chop",
@@ -52163,7 +52249,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes a raw bone-in pork loin blade chop.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:42.7259039Z"
+      "reviewedAt": "2026-12-21T10:47:42.7259039Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork breakfast sausage",
@@ -52189,7 +52276,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:05.8263758Z"
+      "reviewedAt": "2026-12-20T11:26:05.8263758Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork butt roast",
@@ -52203,7 +52291,8 @@
       "aiConfidence": "high",
       "aiReason": "Pork roast, lean, is the closest available match for a raw pork butt roast.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:42.8043109Z"
+      "reviewedAt": "2026-12-21T10:47:42.8043109Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork confit",
@@ -52244,7 +52333,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes a raw pork roast, matching the meat and cut style.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:42.8905991Z"
+      "reviewedAt": "2026-12-21T10:47:42.8905991Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork fatback",
@@ -52281,7 +52371,8 @@
       "aiConfidence": "low",
       "aiReason": "This boneless pork loin chop is the closest match to a pork loin chop.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:06.8483078Z"
+      "reviewedAt": "2026-12-20T12:49:06.8483078Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork loin roast",
@@ -52295,16 +52386,19 @@
       "aiConfidence": "low",
       "aiReason": "Boneless lean pork loin roast is the closest available cut, though the exact cut is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:56.8578732Z"
+      "reviewedAt": "2026-12-20T12:48:56.8578732Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork neck bone",
-      "status": "NoMatch",
+      "status": "Confirmed",
       "method": "Admin",
-      "aiConfidence": "low",
-      "aiReason": "Neither candidate describes pork neck or a pork bone.",
+      "food": {
+        "source": "ncpha",
+        "sourceFoodId": "630"
+      },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:00:29.614965Z"
+      "reviewedAt": "2026-12-22T10:23:14.4850367Z"
     },
     {
       "externalId": "en:pork or chicken",
@@ -52327,7 +52421,8 @@
       "aiConfidence": "low",
       "aiReason": "The lamb candidate is the closest available match for the pork-or-lamb alternative.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:07.859319Z"
+      "reviewedAt": "2026-12-21T11:13:07.859319Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork rack",
@@ -52338,7 +52433,8 @@
         "sourceFoodId": "167853"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork rib chop",
@@ -52352,7 +52448,8 @@
       "aiConfidence": "high",
       "aiReason": "A bone-in pork loin rib chop with lean and fat is the closest match.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:17.6312533Z"
+      "reviewedAt": "2026-12-20T11:21:17.6312533Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork rib rack",
@@ -52363,7 +52460,8 @@
         "sourceFoodId": "167853"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork rib roast",
@@ -52377,7 +52475,8 @@
       "aiConfidence": "high",
       "aiReason": "This describes a bone-in pork loin center-rib roast with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:59.2424144Z"
+      "reviewedAt": "2026-12-20T11:21:59.2424144Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork rind or almond meal",
@@ -52402,7 +52501,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:53.5022438Z"
+      "reviewedAt": "2026-12-21T11:11:53.5022438Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork roll",
@@ -52414,7 +52514,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:07.9373204Z"
+      "reviewedAt": "2026-12-21T11:13:07.9373204Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork sausage",
@@ -52440,7 +52541,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw pork shoulder blade steaks.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:42.9858301Z"
+      "reviewedAt": "2026-12-21T10:47:42.9858301Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork shoulder chop",
@@ -52454,7 +52556,8 @@
       "aiConfidence": "high",
       "aiReason": "This is an uncooked pork shoulder chop, matching the raw pork chop entry.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:43.1131301Z"
+      "reviewedAt": "2026-12-21T10:47:43.1131301Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork shoulder roast",
@@ -52468,7 +52571,8 @@
       "aiConfidence": "low",
       "aiReason": "Lean pork roast is the closest uncooked pork roast option.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:30:17.2460864Z"
+      "reviewedAt": "2026-12-20T11:30:17.2460864Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork shoulder steak",
@@ -52482,7 +52586,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes raw pork shoulder blade steaks with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:39.4141075Z"
+      "reviewedAt": "2026-12-20T11:21:39.4141075Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork skin",
@@ -52505,7 +52610,8 @@
       "aiConfidence": "high",
       "aiReason": "This directly describes pork ribs in raw form.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:54.6864793Z"
+      "reviewedAt": "2026-12-20T11:21:54.6864793Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork sparerib",
@@ -52519,7 +52625,8 @@
       "aiConfidence": "high",
       "aiReason": "This is an exact match for raw pork spareribs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:46.2447732Z"
+      "reviewedAt": "2026-12-20T11:21:46.2447732Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork spareribs",
@@ -52533,7 +52640,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw pork spareribs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:29.6710708Z"
+      "reviewedAt": "2026-12-20T11:21:29.6710708Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork tasso",
@@ -52556,7 +52664,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is pork fillet, matching pork tenderloin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:43.2104055Z"
+      "reviewedAt": "2026-12-21T10:47:43.2104055Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork top sirloin roast",
@@ -52570,7 +52679,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes a lean raw pork roast.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:43.2866065Z"
+      "reviewedAt": "2026-12-21T10:47:43.2866065Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:pork, chicken, or beef",
@@ -52661,7 +52771,8 @@
       "aiConfidence": "low",
       "aiReason": "This porterhouse entry fits, but a nearly identical candidate is also listed.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:56.6104804Z"
+      "reviewedAt": "2026-12-20T12:48:56.6104804Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:portuguese roll",
@@ -54153,7 +54264,8 @@
       "aiConfidence": "high",
       "aiReason": "This entry specifically describes a fully frenched rack of lamb.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:32.5520413Z"
+      "reviewedAt": "2026-12-20T11:21:32.5520413Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:raclette",
@@ -56252,7 +56364,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw rib-eye cut with lean and fat, though the listed cut and grade are specific.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:14.1611773Z"
+      "reviewedAt": "2026-12-20T12:49:14.1611773Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:rib eye steak",
@@ -56266,7 +56379,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate is a raw rib eye steak, though it specifies bone-in and select grade.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:11.6333372Z"
+      "reviewedAt": "2026-12-20T12:49:11.6333372Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:rib racks",
@@ -56280,7 +56394,8 @@
       "aiConfidence": "low",
       "aiReason": "The candidate describes a raw lamb rib rack, but the product does not specify the animal.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:12.4745818Z"
+      "reviewedAt": "2026-12-21T11:13:12.4745818Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:rib steak",
@@ -56294,7 +56409,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw rib-eye steak candidate, though the product does not specify bone-in or grade.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:12.5505848Z"
+      "reviewedAt": "2026-12-21T11:13:12.5505848Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:rib-eye roast",
@@ -56308,7 +56424,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw rib-eye roast, but the candidates vary in cut details and fat inclusion.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:12.6384902Z"
+      "reviewedAt": "2026-12-21T11:13:12.6384902Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:rib-eye steak",
@@ -57988,7 +58105,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:55.8494548Z"
+      "reviewedAt": "2026-12-21T11:11:55.8494548Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:runner bean",
@@ -61073,7 +61191,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw beef chuck short ribs with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:27.250591Z"
+      "reviewedAt": "2026-12-20T11:21:27.250591Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:short-grain brown rice",
@@ -61522,7 +61641,8 @@
       "aiConfidence": "low",
       "aiReason": "Lean beef is the closest general match for a sirloin flap steak.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:03.0757745Z"
+      "reviewedAt": "2026-12-21T11:11:03.0757745Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:sirloin steak",
@@ -61540,7 +61660,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:27.4032423Z"
+      "reviewedAt": "2026-12-20T11:21:27.4032423Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:sirloin tip",
@@ -61554,7 +61675,8 @@
       "aiConfidence": "low",
       "aiReason": "This beef bottom-sirloin cut is the closest match for a sirloin tip.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:17.272775Z"
+      "reviewedAt": "2026-12-21T11:13:17.272775Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:skate fillet",
@@ -61644,7 +61766,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:59.2885922Z"
+      "reviewedAt": "2026-12-21T11:11:59.2885922Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:skirt steak",
@@ -61658,7 +61781,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw inside skirt steak, though the cut and trimming details are unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:21:50.9419077Z"
+      "reviewedAt": "2026-12-20T12:21:50.9419077Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:skor bar",
@@ -63609,7 +63733,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a plain raw pork sparerib cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:48.9946392Z"
+      "reviewedAt": "2026-12-20T11:21:48.9946392Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:sparkling cider",
@@ -64640,7 +64765,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:51.8724325Z"
+      "reviewedAt": "2026-12-21T10:47:51.8724325Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:stew meat",
@@ -64658,7 +64784,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:47:51.9485001Z"
+      "reviewedAt": "2026-12-21T10:47:51.9485001Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:stewed tomato",
@@ -65167,7 +65294,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:22.3276656Z"
+      "reviewedAt": "2026-12-20T11:21:22.3276656Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:striped bass",
@@ -66691,7 +66819,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes raw T-bone steak with lean and fat, but cut details vary.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:15.2916005Z"
+      "reviewedAt": "2026-12-20T12:49:15.2916005Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:tabbouleh",
@@ -69130,7 +69259,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:25.3046229Z"
+      "reviewedAt": "2026-12-21T11:13:25.3046229Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:top of the rib",
@@ -69144,7 +69274,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the closest candidate for a pork rib cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:25.3843797Z"
+      "reviewedAt": "2026-12-21T11:13:25.3843797Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:top round steak",
@@ -69158,7 +69289,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a raw beef top round steak and is not limited to a particular grade.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:35.8990428Z"
+      "reviewedAt": "2026-12-21T10:46:35.8990428Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:top sirloin or strip loin roast",
@@ -69181,7 +69313,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw top sirloin steak.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:42.3680171Z"
+      "reviewedAt": "2026-12-20T11:21:42.3680171Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:topping of choice",
@@ -69372,7 +69505,8 @@
       "aiConfidence": "low",
       "aiReason": "This matches the specified cut, but the trimming and grade variants are uncertain.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:25.5394163Z"
+      "reviewedAt": "2026-12-21T11:13:25.5394163Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:tri-tip beef roast",
@@ -69386,7 +69520,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw tri-tip roast across grades.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:00.4642783Z"
+      "reviewedAt": "2026-12-20T11:22:00.4642783Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:tri-tip steak",
@@ -69400,7 +69535,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically identifies tri-tip steak, although it describes it cooked.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:36.2527287Z"
+      "reviewedAt": "2026-12-21T10:46:36.2527287Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:tripel ale",
@@ -69786,7 +69922,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:12:01.7878863Z"
+      "reviewedAt": "2026-12-21T11:12:01.7878863Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:turkey breast, mayonnaise, pickle, carrot, cilantro",
@@ -70087,7 +70224,8 @@
       "aiConfidence": "low",
       "aiReason": "A turkey wing is one plausible turkey part, but the part is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:26.6870549Z"
+      "reviewedAt": "2026-12-21T11:13:26.6870549Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:turkey pepperoni",
@@ -70214,7 +70352,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw turkey thigh with meat and skin; the product does not specify whether the skin is included.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:10.3862886Z"
+      "reviewedAt": "2026-12-20T12:49:10.3862886Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:turkey wing",
@@ -70228,7 +70367,8 @@
       "aiConfidence": "high",
       "aiReason": "This is raw turkey wing with skin, the closest match for an unspecified turkey wing.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:47.1879631Z"
+      "reviewedAt": "2026-12-20T11:21:47.1879631Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:turkish apricot",
@@ -71387,7 +71527,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:30:14.3197449Z"
+      "reviewedAt": "2026-12-20T11:30:14.3197449Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal bone",
@@ -71410,7 +71551,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the matching raw veal breast cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:49.4622989Z"
+      "reviewedAt": "2026-12-20T11:21:49.4622989Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal chop",
@@ -71426,7 +71568,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:16.7606041Z"
+      "reviewedAt": "2026-12-20T11:26:16.7606041Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal cutlet",
@@ -71440,7 +71583,8 @@
       "aiConfidence": "high",
       "aiReason": "This is a raw boneless veal cutlet, suitable when the cutlet goes into a recipe.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:00.6154465Z"
+      "reviewedAt": "2026-12-20T11:22:00.6154465Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal cutlets",
@@ -71454,7 +71598,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw veal cutlets.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:56.6043496Z"
+      "reviewedAt": "2026-12-21T10:47:56.6043496Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal demi-glace",
@@ -71503,7 +71648,8 @@
         "sourceFoodId": "2705909"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:24:09.8623984Z"
+      "reviewedAt": "2026-12-21T18:24:09.8623984Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal rib chop",
@@ -71524,7 +71670,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:27.9741672Z"
+      "reviewedAt": "2026-12-21T11:13:27.9741672Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal scallop",
@@ -71565,7 +71712,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes veal shank with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:33.1623889Z"
+      "reviewedAt": "2026-12-20T11:21:33.1623889Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal shanks",
@@ -71579,7 +71727,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes raw veal shank with lean and fat, a general match for veal shanks.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:28.0593279Z"
+      "reviewedAt": "2026-12-21T11:13:28.0593279Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal shoulder",
@@ -71593,7 +71742,8 @@
       "aiConfidence": "low",
       "aiReason": "This describes whole veal shoulder, including both arm and blade.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:43:00.6605718Z"
+      "reviewedAt": "2026-12-20T11:43:00.6605718Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal shoulder clod roast",
@@ -71607,7 +71757,8 @@
       "aiConfidence": "high",
       "aiReason": "Raw veal roast matches the veal shoulder roast.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:47:56.762393Z"
+      "reviewedAt": "2026-12-21T10:47:56.762393Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal shoulder roast",
@@ -71621,7 +71772,8 @@
       "aiConfidence": "high",
       "aiReason": "The product is a raw veal roast, matching the veal roast entry.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:07.5354516Z"
+      "reviewedAt": "2026-12-20T11:22:07.5354516Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal stew meat",
@@ -71669,7 +71821,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:28.1405908Z"
+      "reviewedAt": "2026-12-21T11:13:28.1405908Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:veal top-round steak",
@@ -71687,7 +71840,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:13:28.2332778Z"
+      "reviewedAt": "2026-12-21T11:13:28.2332778Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:vegan butter",
@@ -72298,7 +72452,8 @@
         "sourceFoodId": "734"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T18:29:51.5392321Z"
+      "reviewedAt": "2026-12-21T18:29:51.5392321Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "en:venison sausage",
@@ -76810,7 +76965,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:51.2147595Z"
+      "reviewedAt": "2026-12-20T11:25:51.2147595Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешка глава",
@@ -76846,7 +77002,8 @@
         "gPerMl": 0.7500,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:21.2833712Z"
+      "reviewedAt": "2026-12-20T11:21:21.2833712Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешка плешка",
@@ -76860,7 +77017,8 @@
       "aiConfidence": "high",
       "aiReason": "This is raw lamb shoulder, matching the product's cut and state.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:07.8909661Z"
+      "reviewedAt": "2026-12-20T11:21:07.8909661Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки бут",
@@ -76874,7 +77032,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a whole raw lamb leg, though it specifies origin and trimming.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:22:02.3506155Z"
+      "reviewedAt": "2026-12-20T12:22:02.3506155Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки бял дроб",
@@ -76886,7 +77045,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:05.3588531Z"
+      "reviewedAt": "2026-12-21T11:11:05.3588531Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки врат",
@@ -76900,7 +77060,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is raw lamb neck with lean and fat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:19.7224269Z"
+      "reviewedAt": "2026-12-21T10:46:19.7224269Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки глави",
@@ -76932,7 +77093,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw lamb fore-shank is the closest match for lamb shank.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:47:56.4199342Z"
+      "reviewedAt": "2026-12-20T12:47:56.4199342Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки джолани",
@@ -76946,7 +77108,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw lamb fore-shank is a close match, though the product does not specify which shank cut.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:10.4356568Z"
+      "reviewedAt": "2026-12-21T11:11:10.4356568Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки дреболии",
@@ -76957,7 +77120,8 @@
         "sourceFoodId": "172531"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки дроб",
@@ -76971,7 +77135,8 @@
       "aiConfidence": "low",
       "aiReason": "This is raw lamb liver; the two raw lamb liver candidates are equally suitable, so I chose the first.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:32.0472623Z"
+      "reviewedAt": "2026-12-20T11:42:32.0472623Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки комплект",
@@ -76982,7 +77147,8 @@
         "sourceFoodId": "731"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T15:34:11.2779004Z"
+      "reviewedAt": "2026-12-20T15:34:11.2779004Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки котлети",
@@ -76996,7 +77162,8 @@
       "aiConfidence": "low",
       "aiReason": "This is lamb cutlet, though the candidate describes it roasted rather than raw.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:15.8910869Z"
+      "reviewedAt": "2026-12-20T12:49:15.8910869Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки крачета",
@@ -77016,7 +77183,8 @@
         "sourceFoodId": "172619"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:17:54.5735936Z"
+      "reviewedAt": "2026-12-21T12:17:54.5735936Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки пържоли",
@@ -77032,7 +77200,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:56.5633423Z"
+      "reviewedAt": "2026-12-20T11:25:56.5633423Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки ребра",
@@ -77046,7 +77215,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a raw lamb rib entry with lean and fat, though its trim specification is particular.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:12.8453393Z"
+      "reviewedAt": "2026-12-20T12:49:12.8453393Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки ребърца",
@@ -77060,7 +77230,8 @@
       "aiConfidence": "high",
       "aiReason": "This describes raw lamb ribs with lean and fat included.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:19.8044921Z"
+      "reviewedAt": "2026-12-21T10:46:19.8044921Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки сърца",
@@ -77072,7 +77243,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:10.5155445Z"
+      "reviewedAt": "2026-12-21T11:11:10.5155445Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки черва",
@@ -77083,7 +77255,8 @@
         "sourceFoodId": "172619"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:18:52.0701116Z"
+      "reviewedAt": "2026-12-21T12:18:52.0701116Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки черен дроб",
@@ -77095,7 +77268,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:16.8372974Z"
+      "reviewedAt": "2026-12-20T11:26:16.8372974Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешки чревца",
@@ -77113,7 +77287,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:42.751469Z"
+      "reviewedAt": "2026-12-21T10:46:42.751469Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешко було",
@@ -77124,7 +77299,8 @@
         "sourceFoodId": "169493"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешко бутче",
@@ -77138,7 +77314,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes a whole lamb leg, though it specifies an imported product.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:56.9958822Z"
+      "reviewedAt": "2026-12-20T12:48:56.9958822Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешко месо",
@@ -77150,7 +77327,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:24:32.6474626Z"
+      "reviewedAt": "2026-12-20T11:24:32.6474626Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешко сърце",
@@ -77162,7 +77340,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:05.4351297Z"
+      "reviewedAt": "2026-12-21T11:11:05.4351297Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "агнешко шкембе",
@@ -77180,7 +77359,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:20.2428395Z"
+      "reviewedAt": "2026-12-21T11:10:20.2428395Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "азиатска подправка",
@@ -78460,7 +78640,8 @@
       "aiConfidence": "low",
       "aiReason": "This raw bison candidate matches the animal, though it is a whole cut rather than minced meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:10.9821157Z"
+      "reviewedAt": "2026-12-21T11:11:10.9821157Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "биволско мляко",
@@ -79757,7 +79938,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a rabbit product, but the candidates describe rabbit equally well.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:05.8346551Z"
+      "reviewedAt": "2026-12-21T11:11:05.8346551Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "буркани",
@@ -79858,7 +80040,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:16.9110004Z"
+      "reviewedAt": "2026-12-20T11:26:16.9110004Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "бърбън",
@@ -79981,7 +80164,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw beef lung is a plausible generic match, though the animal is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:05.9136572Z"
+      "reviewedAt": "2026-12-21T11:11:05.9136572Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "бял кувертюр",
@@ -80255,7 +80439,8 @@
       "aiConfidence": "low",
       "aiReason": "Skinless chicken breast is a plausible white meat, but the product does not specify chicken or skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:11.7211334Z"
+      "reviewedAt": "2026-12-21T11:11:11.7211334Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "валериана",
@@ -80955,7 +81140,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate specifically describes raw lamb neck chops, though the product does not specify the animal.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:12.1509992Z"
+      "reviewedAt": "2026-12-21T11:11:12.1509992Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "вряла вода",
@@ -81230,7 +81416,8 @@
         "gPerMl": 0.9380,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:03.2204457Z"
+      "reviewedAt": "2026-12-20T11:21:03.2204457Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "говежди бульон",
@@ -81260,7 +81447,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:54.9577436Z"
+      "reviewedAt": "2026-12-20T11:25:54.9577436Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "говеждо бонфиле",
@@ -81276,7 +81464,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:56.0060311Z"
+      "reviewedAt": "2026-12-20T11:25:56.0060311Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "говеждо месо",
@@ -81288,7 +81477,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:58.0501976Z"
+      "reviewedAt": "2026-12-20T11:25:58.0501976Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "говеждо филе",
@@ -81302,7 +81492,8 @@
       "aiConfidence": "high",
       "aiReason": "Beef tenderloin is the closest match for beef fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:50.0423054Z"
+      "reviewedAt": "2026-12-20T11:21:50.0423054Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "горгонзола",
@@ -82215,7 +82406,8 @@
         "gPerMl": 0.8540,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:12.7068937Z"
+      "reviewedAt": "2026-12-21T11:11:12.7068937Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "гъска",
@@ -82227,7 +82419,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:11.229878Z"
+      "reviewedAt": "2026-12-20T11:26:11.229878Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "гъше месо",
@@ -82241,7 +82434,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes raw domesticated goose meat without skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:06.0822782Z"
+      "reviewedAt": "2026-12-21T11:11:06.0822782Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "гъши дроб",
@@ -82500,7 +82694,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw wild boar.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:19.9622047Z"
+      "reviewedAt": "2026-12-21T10:46:19.9622047Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "див заек",
@@ -82514,7 +82709,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes hare.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:18.4381229Z"
+      "reviewedAt": "2026-12-21T10:46:18.4381229Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "див лук",
@@ -82571,7 +82767,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw wild duck with meat and skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:20.0487181Z"
+      "reviewedAt": "2026-12-21T10:46:20.0487181Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "дивесил",
@@ -82589,7 +82786,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a game meat candidate, but the product does not specify an animal.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:12.7934712Z"
+      "reviewedAt": "2026-12-21T11:11:12.7934712Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "дивечова кайма",
@@ -82947,7 +83145,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes domestic rabbit.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:44.2174408Z"
+      "reviewedAt": "2026-12-21T10:46:44.2174408Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "домашен квас",
@@ -83211,7 +83410,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:11.3037034Z"
+      "reviewedAt": "2026-12-20T11:26:11.3037034Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "дробчета",
@@ -83227,7 +83427,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:13.5523456Z"
+      "reviewedAt": "2026-12-20T11:26:13.5523456Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "дулсе де лече",
@@ -83372,7 +83573,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:20.3556334Z"
+      "reviewedAt": "2026-12-21T11:10:20.3556334Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "екстракт от ванилия",
@@ -83979,7 +84181,8 @@
       "aiConfidence": "low",
       "aiReason": "Rabbit is the right meat, but this candidate does not specify that it is minced.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:20.4504878Z"
+      "reviewedAt": "2026-12-21T11:10:20.4504878Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "заешки бут",
@@ -84038,7 +84241,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw domesticated rabbit meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:12.3786644Z"
+      "reviewedAt": "2026-12-20T11:21:12.3786644Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "заквасена сметана",
@@ -85691,7 +85895,8 @@
       "aiConfidence": "low",
       "aiReason": "Mixed pork-and-beef mince is a plausible match, but the meat type is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T09:56:56.5121743Z"
+      "reviewedAt": "2026-12-20T09:56:56.5121743Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "кайма смес",
@@ -87506,7 +87711,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:14.5734164Z"
+      "reviewedAt": "2026-12-21T11:11:14.5734164Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "козунак",
@@ -88107,7 +88313,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw horse meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:43.2143748Z"
+      "reviewedAt": "2026-12-20T11:21:43.2143748Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "контра филе",
@@ -88139,7 +88346,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:30:17.7943262Z"
+      "reviewedAt": "2026-12-20T11:30:17.7943262Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "конфитюр",
@@ -88744,7 +88952,8 @@
       "aiConfidence": "low",
       "aiReason": "Pork cutlet is a common meaning of cutlets, and this candidate describes raw pork chops.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:06.8609105Z"
+      "reviewedAt": "2026-12-21T11:11:06.8609105Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "котлети от акула",
@@ -93236,7 +93445,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:30:16.1994871Z"
+      "reviewedAt": "2026-12-20T11:30:16.1994871Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "многолистно тесто",
@@ -94063,7 +94273,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is sheep meat, the plain form of mutton.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:15.2363731Z"
+      "reviewedAt": "2026-12-20T11:21:15.2363731Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "овче кис. мляко",
@@ -94089,7 +94300,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:14.0175696Z"
+      "reviewedAt": "2026-12-20T11:26:14.0175696Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "овче мляко",
@@ -95233,7 +95445,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the only duck leg candidate, though it describes the cooked form.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:15.5946773Z"
+      "reviewedAt": "2026-12-20T12:49:15.5946773Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патешки воденички",
@@ -95265,7 +95478,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the only raw duck breast candidate, though it specifies wild duck.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:32:31.4645197Z"
+      "reviewedAt": "2026-12-20T11:32:31.4645197Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патешки дроб",
@@ -95293,7 +95507,8 @@
       "aiConfidence": "low",
       "aiReason": "A raw chicken wing is the closest listed match to an uncooked duck wing.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:17.8299018Z"
+      "reviewedAt": "2026-12-21T11:11:17.8299018Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патешки маншони",
@@ -95316,7 +95531,8 @@
       "aiConfidence": "low",
       "aiReason": "Chicken hearts are the closest listed match for duck hearts.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:17.910613Z"
+      "reviewedAt": "2026-12-21T11:11:17.910613Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патешки фенер",
@@ -95366,7 +95582,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the only duck leg candidate, though it describes cooked duck.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:32:43.504834Z"
+      "reviewedAt": "2026-12-20T11:32:43.504834Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патешко магре",
@@ -95377,7 +95594,8 @@
         "sourceFoodId": "2706137"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:38:34.836816Z"
+      "reviewedAt": "2026-12-21T12:38:34.836816Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патешко месо",
@@ -95391,7 +95609,8 @@
       "aiConfidence": "high",
       "aiReason": "This is raw domesticated duck meat without skin, the plain meat form.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:28.9635266Z"
+      "reviewedAt": "2026-12-20T11:21:28.9635266Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патица",
@@ -95403,7 +95622,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:57.9026486Z"
+      "reviewedAt": "2026-12-20T11:25:57.9026486Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "патладжани",
@@ -95710,7 +95930,8 @@
         "sourceFoodId": "172400"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "петле",
@@ -95721,7 +95942,8 @@
         "sourceFoodId": "172400"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T09:59:35.4228164Z"
+      "reviewedAt": "2026-12-21T09:59:35.4228164Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "петмез",
@@ -96915,7 +97137,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:58.9716381Z"
+      "reviewedAt": "2026-12-20T11:25:58.9716381Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "порокалова кора",
@@ -97930,7 +98153,8 @@
       "aiConfidence": "high",
       "aiReason": "This is raw ground turkey.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:10.967332Z"
+      "reviewedAt": "2026-12-20T11:21:10.967332Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешка шунка",
@@ -97962,7 +98186,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw turkey leg with meat and skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:31.6786782Z"
+      "reviewedAt": "2026-12-20T11:21:31.6786782Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешки бутчета",
@@ -97976,7 +98201,8 @@
       "aiConfidence": "low",
       "aiReason": "This candidate describes raw turkey drumsticks with meat and skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:47:55.4724783Z"
+      "reviewedAt": "2026-12-20T12:47:55.4724783Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешки гърди",
@@ -97988,7 +98214,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:54.4973537Z"
+      "reviewedAt": "2026-12-20T11:25:54.4973537Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешки пържоли",
@@ -98006,7 +98233,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:49:10.6946267Z"
+      "reviewedAt": "2026-12-20T12:49:10.6946267Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешки фенер",
@@ -98034,7 +98262,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw turkey liver.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:54.6204119Z"
+      "reviewedAt": "2026-12-21T10:46:54.6204119Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешко бяло месо",
@@ -98046,7 +98275,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:22.1605717Z"
+      "reviewedAt": "2026-12-21T11:11:22.1605717Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешко месо",
@@ -98060,7 +98290,8 @@
       "aiConfidence": "low",
       "aiReason": "This is plain turkey meat with skin; the whole-turkey entry is similarly suitable.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:30:12.2075026Z"
+      "reviewedAt": "2026-12-20T11:30:12.2075026Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуешко филе",
@@ -98081,7 +98312,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:24:32.4936668Z"
+      "reviewedAt": "2026-12-20T11:24:32.4936668Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пуканки",
@@ -98520,7 +98752,8 @@
       "aiConfidence": "high",
       "aiReason": "The product is quail meat, and this candidate describes meat with skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:26.0814687Z"
+      "reviewedAt": "2026-12-20T11:21:26.0814687Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пъдпъдъчи яйца",
@@ -98840,7 +99073,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:09.5056778Z"
+      "reviewedAt": "2026-12-20T11:21:09.5056778Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пържоли",
@@ -98858,7 +99092,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:23:33.2654181Z"
+      "reviewedAt": "2026-12-20T12:23:33.2654181Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "пърленки",
@@ -99295,7 +99530,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:21.5865759Z"
+      "reviewedAt": "2026-12-21T11:10:21.5865759Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "ревен",
@@ -99481,7 +99717,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:50.6366787Z"
+      "reviewedAt": "2026-12-20T11:21:50.6366787Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "рибен бульон",
@@ -100590,7 +100827,8 @@
         "sourceFoodId": "172950"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:37:57.0209315Z"
+      "reviewedAt": "2026-12-20T12:37:57.0209315Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинска мас",
@@ -100624,7 +100862,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:48.1483083Z"
+      "reviewedAt": "2026-12-21T10:46:48.1483083Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинска плешка",
@@ -100636,7 +100875,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:47.9335874Z"
+      "reviewedAt": "2026-12-20T11:25:47.9335874Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинска рибица",
@@ -100647,7 +100887,8 @@
         "sourceFoodId": "2705877"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T12:42:07.9507604Z"
+      "reviewedAt": "2026-12-21T12:42:07.9507604Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинска флейка",
@@ -100661,7 +100902,8 @@
       "aiConfidence": "high",
       "aiReason": "This is raw boneless pork loin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:09.5862212Z"
+      "reviewedAt": "2026-12-20T11:21:09.5862212Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинска шунка",
@@ -100695,7 +100937,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:23.5039551Z"
+      "reviewedAt": "2026-12-21T11:11:23.5039551Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински бульон",
@@ -100716,7 +100959,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:04.4234058Z"
+      "reviewedAt": "2026-12-20T11:26:04.4234058Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински бъбрек",
@@ -100730,7 +100974,8 @@
       "aiConfidence": "high",
       "aiReason": "This entry specifically describes raw pork kidneys.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:48.2249904Z"
+      "reviewedAt": "2026-12-21T10:46:48.2249904Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински бъбреци",
@@ -100744,7 +100989,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw pork kidneys.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:48.3014724Z"
+      "reviewedAt": "2026-12-21T10:46:48.3014724Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински бял дроб",
@@ -100758,7 +101004,8 @@
       "aiConfidence": "high",
       "aiReason": "The Finnish name and English label identify pork liver, matching this candidate.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:22:01.9071662Z"
+      "reviewedAt": "2026-12-20T11:22:01.9071662Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински врат",
@@ -100770,21 +101017,20 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:08.2821683Z"
+      "reviewedAt": "2026-12-20T11:26:08.2821683Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински вратни пържоли",
       "status": "Confirmed",
-      "method": "Ai",
+      "method": "Admin",
       "food": {
-        "source": "fineli",
-        "sourceFoodId": "11512"
+        "source": "ncpha",
+        "sourceFoodId": "630"
       },
-      "matchScore": 42,
-      "aiConfidence": "low",
-      "aiReason": "The pork chop candidate is the closest plain raw pork cut, though it does not specify neck.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:23.5793537Z"
+      "reviewedAt": "2026-12-22T10:22:16.2667956Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински гърди",
@@ -100796,7 +101042,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:01.0063748Z"
+      "reviewedAt": "2026-12-20T11:26:01.0063748Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински далаци",
@@ -100810,7 +101057,8 @@
       "aiConfidence": "low",
       "aiReason": "The English name points to pork shanks, which best match this raw ham-shank entry.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:13.2210311Z"
+      "reviewedAt": "2026-12-20T12:49:13.2210311Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински джолан",
@@ -100822,7 +101070,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:56.0801766Z"
+      "reviewedAt": "2026-12-20T11:25:56.0801766Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински джолани",
@@ -100836,7 +101085,8 @@
       "aiConfidence": "high",
       "aiReason": "This is an exact match for a pork knuckle or ham hock.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:42.8477967Z"
+      "reviewedAt": "2026-12-20T11:21:42.8477967Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински дроб",
@@ -100850,7 +101100,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a pork liver entry; other candidates also describe raw pork liver.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:48:22.8749182Z"
+      "reviewedAt": "2026-12-20T12:48:22.8749182Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински език",
@@ -100862,7 +101113,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:09.3911267Z"
+      "reviewedAt": "2026-12-20T11:26:09.3911267Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински кокали",
@@ -100912,7 +101164,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:21.2803371Z"
+      "reviewedAt": "2026-12-21T10:46:21.2803371Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински котлети",
@@ -100996,7 +101249,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:53.7989264Z"
+      "reviewedAt": "2026-12-20T11:25:53.7989264Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински ребърца",
@@ -101012,7 +101266,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:04.5044603Z"
+      "reviewedAt": "2026-12-20T11:26:04.5044603Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински сърца",
@@ -101026,7 +101281,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw pork heart.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:43.5544251Z"
+      "reviewedAt": "2026-12-20T11:21:43.5544251Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински уши",
@@ -101052,7 +101308,8 @@
       "aiConfidence": "low",
       "aiReason": "Boneless raw pork loin is the closest general match, though the cut details are not specified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:14.8397129Z"
+      "reviewedAt": "2026-12-20T11:42:14.8397129Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински черва",
@@ -101071,7 +101328,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:14.3108868Z"
+      "reviewedAt": "2026-12-20T11:26:14.3108868Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свински шол",
@@ -101089,7 +101347,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:19.0326637Z"
+      "reviewedAt": "2026-12-21T10:46:19.0326637Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско бон филе",
@@ -101129,7 +101388,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:05.2701511Z"
+      "reviewedAt": "2026-12-20T11:26:05.2701511Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско було",
@@ -101156,7 +101416,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:23.7324403Z"
+      "reviewedAt": "2026-12-21T11:11:23.7324403Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско каре",
@@ -101168,7 +101429,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:20.755423Z"
+      "reviewedAt": "2026-12-20T11:26:20.755423Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско контра филе",
@@ -101182,7 +101444,8 @@
       "aiConfidence": "high",
       "aiReason": "Pork sirloin is the closest match for pork striploin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:48.3788394Z"
+      "reviewedAt": "2026-12-21T10:46:48.3788394Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско контрафиле",
@@ -101196,7 +101459,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the closest match for boneless pork loin, rather than the more specific tenderloin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:50.750888Z"
+      "reviewedAt": "2026-12-20T11:21:50.750888Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско месо",
@@ -101208,7 +101472,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T09:56:58.94333Z"
+      "reviewedAt": "2026-12-20T09:56:58.94333Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско рагу",
@@ -101233,7 +101498,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:58.7444358Z"
+      "reviewedAt": "2026-12-20T11:25:58.7444358Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско филе",
@@ -101245,7 +101511,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:25:53.3168491Z"
+      "reviewedAt": "2026-12-20T11:25:53.3168491Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "свинско шкембе",
@@ -101257,7 +101524,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:20.4382225Z"
+      "reviewedAt": "2026-12-20T11:26:20.4382225Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "селски хляб",
@@ -105089,7 +105357,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:44.2305557Z"
+      "reviewedAt": "2026-12-20T11:21:44.2305557Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "сърце",
@@ -105105,7 +105374,8 @@
         "gPerMl": 0.6040,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:11:09.372162Z"
+      "reviewedAt": "2026-12-21T11:11:09.372162Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "сьомга",
@@ -105376,7 +105646,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate is beef mince, matching minced beef.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:03.9776927Z"
+      "reviewedAt": "2026-12-20T11:21:03.9776927Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки бульон",
@@ -105399,7 +105670,8 @@
       "aiConfidence": "low",
       "aiReason": "Beef brisket is the closest candidate to the stated brisket cut, though the species differs.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:25.386077Z"
+      "reviewedAt": "2026-12-21T11:11:25.386077Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки гърди",
@@ -105415,7 +105687,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:25:54.6460944Z"
+      "reviewedAt": "2026-12-20T11:25:54.6460944Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки джолан",
@@ -105429,7 +105702,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate describes raw beef shank.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:21:14.6764676Z"
+      "reviewedAt": "2026-12-20T11:21:14.6764676Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки дроб",
@@ -105447,7 +105721,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:21:37.8066189Z"
+      "reviewedAt": "2026-12-20T11:21:37.8066189Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки език",
@@ -105459,7 +105734,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:03.6418402Z"
+      "reviewedAt": "2026-12-20T11:26:03.6418402Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки или говежди шницели",
@@ -105473,7 +105749,8 @@
       "aiConfidence": "low",
       "aiReason": "The breaded fried beef schnitzel is the closest match, though the product’s preparation is unspecified.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:25.4696375Z"
+      "reviewedAt": "2026-12-21T11:11:25.4696375Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки кокал",
@@ -105553,7 +105830,8 @@
       "aiConfidence": "high",
       "aiReason": "This is the raw, ungraded beef shoulder-tender medallion entry.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:21.5131452Z"
+      "reviewedAt": "2026-12-21T10:46:21.5131452Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки мозък",
@@ -105567,7 +105845,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate specifically describes raw beef brain.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:19.2242252Z"
+      "reviewedAt": "2026-12-21T10:46:19.2242252Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки наденички",
@@ -105602,7 +105881,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the broad raw beef-ribs entry; other options specify narrower rib cuts.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:15.6699563Z"
+      "reviewedAt": "2026-12-20T12:49:15.6699563Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки салам",
@@ -105634,7 +105914,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T12:48:10.26137Z"
+      "reviewedAt": "2026-12-20T12:48:10.26137Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки стекове",
@@ -105652,7 +105933,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:19.3042697Z"
+      "reviewedAt": "2026-12-21T10:46:19.3042697Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки суджук",
@@ -105680,7 +105962,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes raw beef tripe.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:49.8933567Z"
+      "reviewedAt": "2026-12-21T10:46:49.8933567Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешки шницели",
@@ -105701,7 +105984,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:12.481936Z"
+      "reviewedAt": "2026-12-20T11:26:12.481936Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешко бонфиле",
@@ -105717,7 +106001,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T11:10:44.4072009Z"
+      "reviewedAt": "2026-12-21T11:10:44.4072009Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешко месо",
@@ -105729,7 +106014,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T10:01:05.6179268Z"
+      "reviewedAt": "2026-12-20T10:01:05.6179268Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешко плешка",
@@ -105743,7 +106029,8 @@
       "aiConfidence": "high",
       "aiReason": "This candidate directly describes raw beef chuck and shoulder.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:42.2944756Z"
+      "reviewedAt": "2026-12-21T10:46:42.2944756Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешко сърце",
@@ -105755,7 +106042,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:35.3840947Z"
+      "reviewedAt": "2026-12-21T11:11:35.3840947Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешко филе",
@@ -105769,7 +106057,8 @@
       "aiConfidence": "low",
       "aiReason": "The veal fillet candidate is the closest available match to beef fillet.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:42:12.6674353Z"
+      "reviewedAt": "2026-12-20T11:42:12.6674353Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "телешко шкембе",
@@ -105781,7 +106070,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:09.5200372Z"
+      "reviewedAt": "2026-12-20T11:26:09.5200372Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "тесто",
@@ -106561,7 +106851,8 @@
       "aiConfidence": "low",
       "aiReason": "This is a general raw turkey meat-and-skin entry, though the product wording is ambiguous.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:10:22.755142Z"
+      "reviewedAt": "2026-12-21T11:10:22.755142Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "трюфел",
@@ -106931,7 +107222,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:14.4059394Z"
+      "reviewedAt": "2026-12-20T11:26:14.4059394Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "фанта",
@@ -109238,7 +109530,8 @@
         "gPerMl": 0.5210,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:01.2308374Z"
+      "reviewedAt": "2026-12-20T11:26:01.2308374Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "черен кимион",
@@ -110386,7 +110679,8 @@
         "gPerMl": 0.5620,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-21T10:46:56.3688953Z"
+      "reviewedAt": "2026-12-21T10:46:56.3688953Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "шилешко месо",
@@ -110398,7 +110692,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:10.6029537Z"
+      "reviewedAt": "2026-12-20T11:26:10.6029537Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "шипков мармалад",
@@ -110444,7 +110739,8 @@
         "gPerMl": 0.5830,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:26:03.715748Z"
+      "reviewedAt": "2026-12-20T11:26:03.715748Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "шницели",
@@ -110458,7 +110754,8 @@
       "aiConfidence": "low",
       "aiReason": "This is the first plain schnitzel option, though the product does not specify the meat.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T12:49:15.8172535Z"
+      "reviewedAt": "2026-12-20T12:49:15.8172535Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "шоко крем",
@@ -111368,7 +111665,8 @@
         "sourceFoodId": "2705908"
       },
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T13:54:33.1848784Z"
+      "reviewedAt": "2026-12-21T13:54:33.1848784Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "яребица",
@@ -111382,7 +111680,8 @@
       "aiConfidence": "low",
       "aiReason": "Raw pheasant with meat and skin is a broad match, though the product does not specify a cut or skin.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:28.2151499Z"
+      "reviewedAt": "2026-12-21T11:11:28.2151499Z",
+      "portionGramsPerServing": 180.000
     },
     {
       "externalId": "яребици",
