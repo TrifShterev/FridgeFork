@@ -1,7 +1,7 @@
 {
   "header": {
     "formatVersion": 1,
-    "exportedAtUtc": "2026-12-21T23:57:53.3954195Z",
+    "exportedAtUtc": "2026-12-22T08:53:28.6524511Z",
     "note": "Reviewed (Confirmed) product to food mappings, densities and unit weights, keyed by Product.ExternalId. Foods are identified by source code and source food id. Suggested (machine) data is never exported.",
     "products": 8214
   },
@@ -52868,6 +52868,14 @@
       "aiConfidence": "low",
       "aiReason": "This is the closest general chicken entry, though it does not specify a young whole bird.",
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 450.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T12:49:14.8882122Z"
     },
     {
@@ -70009,7 +70017,8 @@
       "aiConfidence": "low",
       "aiReason": "Chicken is one named option, but no plain turkey candidate is listed.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:13:26.119789Z"
+      "reviewedAt": "2026-12-21T11:13:26.119789Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "en:turkey or chicken stock",
@@ -77766,7 +77775,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:17.4699079Z"
+      "reviewedAt": "2026-12-20T11:26:17.4699079Z",
+      "portionGramsPerServing": 175.000
     },
     {
       "externalId": "бакла",
@@ -83079,7 +83089,8 @@
       "aiConfidence": "high",
       "aiReason": "The general chicken entry best matches unspecified homemade chicken.",
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T10:46:20.1419445Z"
+      "reviewedAt": "2026-12-21T10:46:20.1419445Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "домашно пюре",
@@ -87757,7 +87768,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-20T11:26:01.7401536Z"
+      "reviewedAt": "2026-12-20T11:26:01.7401536Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "коктейлни череши",
@@ -92910,7 +92922,8 @@
       },
       "matchScore": 100,
       "isNegligible": false,
-      "reviewedAt": "2026-12-21T11:11:16.3790782Z"
+      "reviewedAt": "2026-12-21T11:11:16.3790782Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "месо от рак",
@@ -92947,7 +92960,8 @@
         "gPerMl": 0.7000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:58:11.8404085Z"
+      "reviewedAt": "2026-12-20T09:58:11.8404085Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "миди",
@@ -95955,7 +95969,8 @@
         "gPerMl": 0.7000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T11:24:31.0295218Z"
+      "reviewedAt": "2026-12-20T11:24:31.0295218Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "пилешка кайма",
@@ -96078,6 +96093,14 @@
       },
       "matchScore": 100,
       "isNegligible": false,
+      "unitWeights": [
+        {
+          "unit": "Piece",
+          "gramsPerUnit": 30.000,
+          "source": "Admin",
+          "status": "Confirmed"
+        }
+      ],
       "reviewedAt": "2026-12-20T11:26:08.1938111Z"
     },
     {
@@ -96307,7 +96330,8 @@
         "gPerMl": 0.7000,
         "source": "Portion"
       },
-      "reviewedAt": "2026-12-20T09:59:47.8591267Z"
+      "reviewedAt": "2026-12-20T09:59:47.8591267Z",
+      "portionGramsPerServing": 200.000
     },
     {
       "externalId": "пилешко филе",
