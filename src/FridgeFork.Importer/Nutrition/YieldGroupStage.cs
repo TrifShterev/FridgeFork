@@ -20,7 +20,7 @@ internal sealed class YieldGroupStage(Staging staging, IYieldGroupClassifier? cl
     private const int Slice = 500;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    private sealed class Row
+    internal sealed class Row
     {
         public required Guid ProductId { get; init; }
 
@@ -94,7 +94,7 @@ internal sealed class YieldGroupStage(Staging staging, IYieldGroupClassifier? cl
         return groups;
     }
 
-    private static async Task<List<Row>> ReadAsync(FridgeForkDbContext db, CancellationToken ct)
+    internal static async Task<List<Row>> ReadAsync(FridgeForkDbContext db, CancellationToken ct)
     {
         var products = await (from p in db.ProductNutritionProfiles.AsNoTracking()
                               join x in db.Products.AsNoTracking() on p.ProductId equals x.Id
@@ -183,6 +183,10 @@ internal sealed class YieldGroupStage(Staging staging, IYieldGroupClassifier? cl
         return changed;
     }
 
+    /// <summary>What the model sees of a product.</summary>
+    internal static YieldGroupInput ToInput(string key, Row row) =>
+        new(key, row.Bg ?? row.En ?? "?", row.En, row.Category, row.Food, null);
+
     private async Task<bool> AskAsync(FridgeForkDbContext db, List<Row> rows, CancellationToken ct)
     {
         if (classifier is null)
@@ -202,7 +206,7 @@ internal sealed class YieldGroupStage(Staging staging, IYieldGroupClassifier? cl
                 var byKey = slice.ToDictionary(r => r.ProductId.ToString("D", Inv), StringComparer.Ordinal);
                 sent += byKey.Count;
                 var result = await classifier.ClassifyAsync(
-                    byKey.Select(p => new YieldGroupInput(p.Key, p.Value.Bg ?? p.Value.En ?? "?", p.Value.En, p.Value.Category, p.Value.Food, null)).ToList(), ct);
+                    byKey.Select(p => ToInput(p.Key, p.Value)).ToList(), ct);
                 var toSave = new List<Row>();
                 foreach (var label in result.Items)
                 {

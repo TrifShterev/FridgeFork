@@ -22,7 +22,7 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
     private const int Slice = 250;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    private sealed class Row
+    internal sealed class Row
     {
         public required Guid RecipeId { get; init; }
 
@@ -84,13 +84,13 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
         return stopped ? 1 : 0;
     }
 
-    private static async Task<HashSet<Guid>> HighOrMediumAsync(FridgeForkDbContext db, CancellationToken ct) =>
+    internal static async Task<HashSet<Guid>> HighOrMediumAsync(FridgeForkDbContext db, CancellationToken ct) =>
         (await db.RecipeNutrition.AsNoTracking()
             .Where(n => n.Status == NutritionStatus.High || n.Status == NutritionStatus.Medium)
             .Select(n => n.RecipeId)
             .ToListAsync(ct)).ToHashSet();
 
-    private static async Task<List<Row>> ReadAsync(FridgeForkDbContext db, CancellationToken ct)
+    internal static async Task<List<Row>> ReadAsync(FridgeForkDbContext db, CancellationToken ct)
     {
         var recipes = await db.Recipes.AsNoTracking()
             .Where(r => r.DeletedAt == null)
@@ -180,6 +180,32 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
         return changed;
     }
 
+    /// <summary>What the model sees of each recipe, keyed by the dictionary's keys and in its order.</summary>
+    internal static async Task<List<DishTypeInput>> BuildInputsAsync(FridgeForkDbContext db, Dictionary<string, Row> byKey, CancellationToken ct)
+    {
+        var ids = byKey.Values.Select(r => r.RecipeId).ToList();
+        var steps = await ReadStepsAsync(db, ids, ct);
+        var ingredients = (await (from i in db.RecipeIngredients.AsNoTracking()
+                                  join p in db.Products.AsNoTracking() on i.ProductId equals p.Id
+                                  where ids.Contains(i.RecipeId)
+                                  from t in p.Translations
+                                  where t.Lang == Language.Bg || t.Lang == Language.En
+                                  select new { i.RecipeId, i.Position, t.Lang, t.Name }).ToListAsync(ct))
+            .ToLookup(i => i.RecipeId);
+
+        return byKey.Select(p =>
+        {
+            var r = p.Value;
+            var names = ingredients[r.RecipeId]
+                .GroupBy(i => i.Position)
+                .OrderBy(g => g.Key)
+                .Select(g => g.OrderBy(i => i.Lang).First().Name)
+                .ToList();
+            var texts = Texts(steps, r.RecipeId, Language.Bg);
+            return new DishTypeInput(p.Key, r.Title, r.Course?.ToString(), r.Category, names, texts.Count > 0 ? texts : Texts(steps, r.RecipeId, Language.En));
+        }).ToList();
+    }
+
     private async Task<bool> AskAsync(FridgeForkDbContext db, List<Row> rows, CancellationToken ct)
     {
         if (classifier is null)
@@ -202,27 +228,7 @@ internal sealed class DishTypeStage(Staging staging, IDishTypeClassifier? classi
                     continue;
                 }
 
-                var ids = byKey.Values.Select(r => r.RecipeId).ToList();
-                var steps = await ReadStepsAsync(db, ids, ct);
-                var ingredients = (await (from i in db.RecipeIngredients.AsNoTracking()
-                                          join p in db.Products.AsNoTracking() on i.ProductId equals p.Id
-                                          where ids.Contains(i.RecipeId)
-                                          from t in p.Translations
-                                          where t.Lang == Language.Bg || t.Lang == Language.En
-                                          select new { i.RecipeId, i.Position, t.Lang, t.Name }).ToListAsync(ct))
-                    .ToLookup(i => i.RecipeId);
-
-                var inputs = byKey.Select(p =>
-                {
-                    var r = p.Value;
-                    var names = ingredients[r.RecipeId]
-                        .GroupBy(i => i.Position)
-                        .OrderBy(g => g.Key)
-                        .Select(g => g.OrderBy(i => i.Lang).First().Name)
-                        .ToList();
-                    var texts = Texts(steps, r.RecipeId, Language.Bg);
-                    return new DishTypeInput(p.Key, r.Title, r.Course?.ToString(), r.Category, names, texts.Count > 0 ? texts : Texts(steps, r.RecipeId, Language.En));
-                }).ToList();
+                var inputs = await BuildInputsAsync(db, byKey, ct);
 
                 sent += inputs.Count;
                 var result = await classifier.ClassifyAsync(inputs, ct);

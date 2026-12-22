@@ -512,6 +512,21 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return await new Nutrition.DishTypeStage(_staging, classifier, Console.Out).RunAsync(db, ai, highMediumOnly, dryRun, ct);
     }
 
+    public async Task<int> CompareLabelsAsync(string? target, string model, string? outDir, CancellationToken ct)
+    {
+        await using var provider = BuildAi();
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var classifiers = await provider.GetRequiredService<Application.Translation.Nutrition.ILabelClassifierPinning>().CreateAsync(model, ct);
+        var output = Path.GetFullPath(outDir ?? Path.Combine(_staging.Root, "compare"));
+        return await new Nutrition.CompareLabelsStage(classifiers, Console.Out).RunAsync(db, output, ct);
+    }
+
     public async Task<int> ExportDishTypesAsync(string? target, string? outPath, CancellationToken ct)
     {
         await using var db = OpenTarget(target);

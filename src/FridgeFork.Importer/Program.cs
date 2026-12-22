@@ -469,6 +469,16 @@ classifyYieldGroups.SetAction(async (parse, ct) =>
 classifyDishTypes.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ClassifyDishTypesAsync(parse.GetValue(mnTarget), parse.GetValue(lbAi), parse.GetValue(lbScope) == "high-medium", parse.GetValue(lbDry), ct));
 
+var clModel = new Option<string>("--model") { Description = "Model slug from the AI model catalogue; every call goes to it (no fallback).", Required = true };
+var clOut = new Option<string>("--out") { Description = "Report folder. Default: .local/importer/compare." };
+var compareLabels = new Command("compare-labels", "Ask one pinned model for the dish types and yield groups of the items the AI was asked for, and write a side-by-side report. Writes no labels. Paid unless Ai:Provider is Fake; stops above USD 5.");
+compareLabels.Options.Add(mnTarget);
+compareLabels.Options.Add(clModel);
+compareLabels.Options.Add(clOut);
+compareLabels.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).CompareLabelsAsync(parse.GetValue(mnTarget), parse.GetValue(clModel)!, parse.GetValue(clOut), ct));
+root.Subcommands.Add(compareLabels);
+
 var dtOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/dish-types.json under the repository root." };
 var exportDishTypes = new Command("export-dish-types", "Write the AI and admin recipe dish types to a deterministic JSON file keyed by Recipe.ExternalId (Rule labels are re-derivable and left out).");
 exportDishTypes.Options.Add(mnTarget);
