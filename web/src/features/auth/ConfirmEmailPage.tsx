@@ -59,8 +59,10 @@ export function ConfirmEmailPage() {
       {
         onSuccess: () => {
           setOutcome('confirmed');
-          // The header, banner and capabilities read the user from the cache.
-          void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
+          // The header, banner and capabilities read the user from the cache. Cancel first: on a page load the first
+          // GET /me may still be in flight, and with no data yet invalidating would reuse its pre-confirmation answer.
+          const queryKey = getGetCurrentUserQueryKey();
+          void queryClient.cancelQueries({ queryKey }).then(() => queryClient.invalidateQueries({ queryKey }));
         },
         onError: () => {
           setOutcome('invalid');
