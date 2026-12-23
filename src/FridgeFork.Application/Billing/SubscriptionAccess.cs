@@ -229,10 +229,19 @@ public sealed partial class SubscriptionAccess(
     /// Sends the cancellation confirmation. It names the plan the account keeps until <paramref name="accessUntilUtc"/>:
     /// normally the subscription's tier, but after a scheduled Premium → Pro move the subscription is already Pro while the
     /// account stays Premium until then, so it says Premium. In every other case (a role set by hand, a subscription that
-    /// has not started, no consent) the subscription's tier is named. When looking up that plan or sending fails, no e-mail
-    /// goes out and the failure is logged, never thrown.
+    /// has not started, no consent) the subscription's tier is named. While the free trial still runs, the e-mail says that
+    /// the trial is cancelled and nothing will be charged. That is a promise, so three things must hold: our row is in the
+    /// trial (<see cref="BillingPlans.InFreeTrial"/>), no failed payment is open, and the provider's answer to the
+    /// cancellation (<paramref name="providerStatus"/>) still says trialing. The last one covers a trial ended early at the
+    /// provider whose invoice we have not heard about yet. Otherwise the usual text is sent. When looking up that plan or
+    /// sending fails, no e-mail goes out and the failure is logged, never thrown.
     /// </summary>
-    public async Task SendCancellationAsync(Subscription subscription, DateTime accessUntilUtc, Language language, CancellationToken cancellationToken)
+    public async Task SendCancellationAsync(
+        Subscription subscription,
+        ProviderSubscriptionStatus providerStatus,
+        DateTime accessUntilUtc,
+        Language language,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
         var baseUrl = app.NormalizedBaseUrl();
@@ -248,6 +257,9 @@ public sealed partial class SubscriptionAccess(
                 && await users.FindAsync(subscription.UserId, cancellationToken) is { } holder
                     ? await GivenTierAsync(subscription, holder.Level, cancellationToken)
                     : null;
+            var freeTrial = providerStatus == ProviderSubscriptionStatus.Trialing
+                && BillingPlans.InFreeTrial(subscription, timeProvider.GetUtcNow().UtcDateTime)
+                && BillingPlans.OpenPaymentFailure(subscription) is null;
             await email.SendAsync(
                 CancellationConfirmedEmail.Create(
                     account.Email,
@@ -256,7 +268,8 @@ public sealed partial class SubscriptionAccess(
                     accessUntilUtc,
                     BillingPlans.ContractRef(subscription.Id),
                     options.Withdrawal.ResolveTimeZone(),
-                    baseUrl),
+                    baseUrl,
+                    freeTrial),
                 cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

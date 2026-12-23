@@ -66,7 +66,7 @@ public sealed class SubscriptionPlanChanges(
 
                 var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
                 await access.SendCancellationAsync(
-                    subscription, subscription.CurrentPeriodEnd ?? now, consent?.Language ?? Language.En, cancellationToken);
+                    subscription, snapshot.Status, subscription.CurrentPeriodEnd ?? now, consent?.Language ?? Language.En, cancellationToken);
             }
         }
         else

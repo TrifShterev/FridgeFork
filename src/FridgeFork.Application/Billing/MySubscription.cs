@@ -231,7 +231,7 @@ public sealed class CancelMySubscriptionHandler(
                         ["accessUntil"] = Utc.From(accessUntil),
                     })),
                 cancellationToken);
-            await access.SendCancellationAsync(subscription, accessUntil, language, cancellationToken);
+            await access.SendCancellationAsync(subscription, snapshot.Status, accessUntil, language, cancellationToken);
         }
 
         var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
@@ -369,7 +369,7 @@ public static class SubscriptionMapping
     public static SubscriptionStatus ResumedStatus(Subscription s, DateTime nowUtc)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return s.TrialEndsAt is { } trialEnd && trialEnd > nowUtc && (s.CurrentPeriodEnd is null || s.CurrentPeriodEnd <= trialEnd)
+        return BillingPlans.InFreeTrial(s, nowUtc)
             ? SubscriptionStatus.Trialing
             : s.ServiceStartedAt is null ? SubscriptionStatus.PendingStart : SubscriptionStatus.Active;
     }
