@@ -3603,7 +3603,8 @@
         "donePro": "You're on Pro now.",
         "error": "We couldn't change your plan. Please try again.",
         "bodySubscriberFree": "This stops your subscription from renewing. You keep your plan until the end of the period you have paid for, then you are on Free. Saved recipes and menus above the Free limit are hidden, not deleted.",
-        "bodySubscriberPro": "Premium changes to Pro at your next renewal. You keep Premium until the end of the period you have paid for."
+        "bodySubscriberPro": "Premium changes to Pro at your next renewal. You keep Premium until the end of the period you have paid for.",
+        "doneSubscriberPro": "Premium changes to Pro at your next renewal. You keep Premium until then."
       },
       "managedByCompany": "Your plan is managed by {{company}}.",
       "subscribe": "Subscribe to {{plan}}"
@@ -5117,6 +5118,7 @@
       "withdrawal-not-eligible": "This subscription cannot be withdrawn from online. Contact us.",
       "no-subscription": "There is no subscription to do this with.",
       "subscription-not-renewing": "This subscription does not renew (you paid for a full year). It ends on its end date.",
+      "subscription-canceled": "This subscription is already canceled. Resume it first, then switch to Pro.",
       "plan-managed-by-subscription": "The plan is managed by the subscription.",
       "refund-exceeds-remaining": "That is more than what is left to refund.",
       "payment-not-refundable": "This payment cannot be refunded.",

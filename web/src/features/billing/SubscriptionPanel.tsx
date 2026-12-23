@@ -39,7 +39,8 @@ function isRenewNotice(value: string): value is keyof typeof RENEW_NOTICE_KEY {
 }
 
 export interface SubscriptionPanelProps {
-  data: MySubscriptionResponse;
+  /** Undefined while it is not known (loading or failed): the panel then claims nothing about a subscription. */
+  data: MySubscriptionResponse | undefined;
   /** `?renew=` of the address: why the prepaid renewal link did not lead to a payment. */
   renewNotice?: string | null;
 }
@@ -55,7 +56,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { subscription, payments, refunds } = data;
+  const { subscription, payments, refunds } = data ?? { subscription: null, payments: [], refunds: [] };
   const money = (amount: number, currency: string) => formatMoney(lang, amount, currency);
 
   const change = (kind: 'cancel' | 'resume') => {
@@ -245,11 +246,11 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
             }}
           />
         </>
-      ) : (
+      ) : data ? (
         <p className={styles.muted} data-cy="billing-subscription-none">
           {t('billing.subscription.none')}
         </p>
-      )}
+      ) : null}
 
       {payments.length > 0 ? (
         <div data-cy="billing-payments">

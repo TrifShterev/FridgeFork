@@ -18,6 +18,7 @@ import { DowngradePlan } from '../../api/generated/model/downgradePlan';
 import { PlanChoice } from '../../api/generated/model/planChoice';
 import { RoleLevel } from '../../api/generated/model/roleLevel';
 import { RequestedPlan } from '../../api/generated/model/requestedPlan';
+import { SubscriptionStatus } from '../../api/generated/model/subscriptionStatus';
 import { isApiError } from '../../api/problem';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
@@ -73,10 +74,16 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const subscriptionData = subscriptionQuery.data;
   // A running subscription gives the plan: it is changed here (cancel, resume, withdraw), not asked for by hand.
   const live = isLiveSubscription(subscriptionData?.subscription ?? null);
+  // A cancelled subscription never renews, so there is no next renewal to move to Pro at.
+  const canceled = subscriptionData?.subscription?.status === SubscriptionStatus.cancelAtPeriodEnd;
   const renewNotice = searchParams.get('renew');
   const hasBilling = subscriptionData !== undefined && (subscriptionData.subscription !== null || subscriptionData.payments.length > 0 || subscriptionData.refunds.length > 0);
   const [downgradeTo, setDowngradeTo] = useState<DowngradePlan | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The downgrade whose button was clicked and waits for the subscription. */
+  const [awaiting, setAwaiting] = useState<DowngradePlan | null>(null);
+  /** The load error on screen while its retry runs: the query drops its own error as soon as it loads again. */
+  const [retrying, setRetrying] = useState<string | null>(null);
   // Display only (which plans and buttons to offer); what a plan allows always comes from capabilities.
   // A company member's plan is set by the company: no plan change and no request (the server refuses both, 403 plan-managed-by-company).
   const managedBy = user.company?.name ?? null;
@@ -88,16 +95,54 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const [choice, setChoice] = useState<PaidChoice>(wantsPremium ? PlanChoice.premiumYearly : PlanChoice.proYearly);
   const requested = user.requestedPlan;
   const pending = requested !== RequestedPlan.none;
+  const mayChoose = !isStaff && !isPremium && managedBy === null;
+  const loadError =
+    subscriptionData !== undefined
+      ? null
+      : (retrying ??
+        (subscriptionQuery.isError
+          ? t(isApiError(subscriptionQuery.error) && subscriptionQuery.error.kind === 'network' ? 'errors.network' : 'errors.generic')
+          : null));
+
+  const retryLoad = async (shown: string) => {
+    setRetrying(shown);
+    await subscriptionQuery.refetch();
+    setRetrying(null);
+  };
+
+  // The dialog says what happens to a subscriber or to anyone else, so it opens only once the subscription is known.
+  const openDowngrade = async (plan: DowngradePlan) => {
+    if (awaiting !== null) return;
+    setError(null);
+    if (subscriptionData === undefined) {
+      setAwaiting(plan);
+      // Joins a first load still in flight and retries a failed one.
+      const { data, error: failure } = await subscriptionQuery.refetch();
+      setAwaiting(null);
+      if (data === undefined) {
+        setError(isApiError(failure) && failure.kind === 'network' ? t('errors.network') : t('account.plan.downgrade.error'));
+        return;
+      }
+      // Cancelled in the meantime: the button goes away and the panel below offers Resume.
+      if (plan === DowngradePlan.pro && data.subscription?.status === SubscriptionStatus.cancelAtPeriodEnd) return;
+    }
+    setDowngradeTo(plan);
+  };
 
   const confirmDowngrade = () => {
     if (downgradeTo === null) return;
     const plan = downgradeTo;
+    // Read now: the refetch after the change must not decide what the toast says.
+    const done = live
+      ? plan === DowngradePlan.free ? 'billing.subscription.cancelDone' : 'account.plan.downgrade.doneSubscriberPro'
+      : plan === DowngradePlan.free ? 'account.plan.downgrade.doneFree' : 'account.plan.downgrade.donePro';
     setError(null);
     downgrade.mutate(
       { data: { plan } },
       {
         onSuccess: () => {
-          // The server ended our other sessions and changed the role: a new token carries the new level.
+          // Without a subscription the server has changed the role and ended our other sessions: a new token carries the
+          // new level. A subscriber keeps the role until the renewal; the same refresh and refetches do no harm.
           void refreshAccessToken().then(() => {
             void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
             void queryClient.invalidateQueries({ queryKey: getGetMySubscriptionQueryKey() });
@@ -106,7 +151,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             void queryClient.invalidateQueries({ queryKey: getGetMyScanQuotaQueryKey() });
             setDowngradeTo(null);
             toast.show({
-              message: t(plan === DowngradePlan.free ? 'account.plan.downgrade.doneFree' : 'account.plan.downgrade.donePro'),
+              message: t(done),
               tone: 'success',
               'data-cy': 'account-plan-toast',
             });
@@ -117,6 +162,11 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
           if (isApiError(failure) && failure.problem.code === 'plan-not-applicable') setError(t('account.plan.notApplicable'));
           else if (isApiError(failure) && failure.problem.code === 'plan-managed-by-company') setError(t('company.errors.plan-managed-by-company'));
           else if (isApiError(failure) && failure.problem.code === 'subscription-not-renewing') setError(t('billing.errors.subscription-not-renewing'));
+          else if (isApiError(failure) && failure.problem.code === 'subscription-canceled') {
+            // Canceled elsewhere since this page loaded it.
+            setError(t('billing.errors.subscription-canceled'));
+            void queryClient.invalidateQueries({ queryKey: getGetMySubscriptionQueryKey() });
+          }
           else setError(isApiError(failure) && failure.kind === 'network' ? t('errors.network') : t('account.plan.downgrade.error'));
         },
       },
@@ -170,12 +220,13 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
 
         {isPro && !isStaff && managedBy === null ? (
           <div className={styles.actions}>
-            {isPremium ? (
+            {isPremium && !canceled ? (
               <Button
                 variant="outline"
                 size="md"
+                loading={awaiting === DowngradePlan.pro}
                 onClick={() => {
-                  setDowngradeTo(DowngradePlan.pro);
+                  void openDowngrade(DowngradePlan.pro);
                 }}
                 data-cy="account-plan-switch-pro"
               >
@@ -185,8 +236,9 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             <Button
               variant="outline"
               size="md"
+              loading={awaiting === DowngradePlan.free}
               onClick={() => {
-                setDowngradeTo(DowngradePlan.free);
+                void openDowngrade(DowngradePlan.free);
               }}
               data-cy="account-plan-cancel"
             >
@@ -224,10 +276,32 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
       </section>
 
       {hasBilling || renewNotice ? (
-        <SubscriptionPanel data={subscriptionData ?? { subscription: null, payments: [], refunds: [], checkoutEnabled }} renewNotice={renewNotice} />
+        <SubscriptionPanel data={subscriptionData} renewNotice={renewNotice} />
       ) : null}
 
-      {!isStaff && !isPremium && managedBy === null && !live ? (
+      {/* One alert at a time: a failed click has already said so in the card above, and its button retries. */}
+      {mayChoose && loadError !== null && error === null ? (
+        <div className={styles.card}>
+          <p className={authStyles.formError} role="alert" data-cy="account-plan-load-error">
+            {loadError}
+          </p>
+          <div className={styles.actions}>
+            <Button
+              variant="outline"
+              size="md"
+              loading={retrying !== null}
+              onClick={() => {
+                void retryLoad(loadError);
+              }}
+              data-cy="account-plan-load-retry"
+            >
+              {t('errors.retry')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {mayChoose && subscriptionData !== undefined && !live ? (
         <section className={styles.card} aria-labelledby="account-plan-choose-title" data-cy="account-plan-choose">
           <h2 id="account-plan-choose-title" className={styles.h2}>
             {t(checkoutEnabled ? 'account.plan.chooseCheckout' : 'account.plan.choose')}

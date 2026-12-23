@@ -33,9 +33,22 @@
 }
 
 .tab[aria-selected="true"] {
-  background: var(--ff-color-berry-tint);
-  color: var(--ff-color-berry-deep);
+  background: var(--ff-color-berry);
+  color: var(--ff-color-on-berry);
   box-shadow: none;
+}
+
+/* The focus ring sits inside the berry fill: an outer berry ring would merge with it and be clipped by the strip. */
+.tab[aria-selected="true"]:focus-visible {
+  outline-color: var(--ff-color-on-berry);
+  outline-offset: calc(-1 * (var(--ff-focus-ring-width) + var(--ff-space-1) / 2));
+}
+
+@media (hover: hover) {
+  .tab[aria-selected="false"]:hover {
+    background: var(--ff-color-surface-card);
+    color: var(--ff-color-ink);
+  }
 }
 
 .panel:focus-visible {

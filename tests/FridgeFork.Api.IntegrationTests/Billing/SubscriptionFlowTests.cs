@@ -228,6 +228,48 @@ public sealed class SubscriptionFlowTests(SqlServerFixture database) : BillingTe
     }
 
     [Fact]
+    public async Task ACancelledPremiumSubscription_CannotBeMovedToPro()
+    {
+        await StartBillingAsync();
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "premiumYearly");
+        var bearer = await RefreshedTokenAsync(session);
+        using (var cancel = await App.PostAsync(Mine + "/cancel", null, bearer))
+        {
+            (await JsonOfAsync(cancel)).GetProperty("status").GetString().ShouldBe("cancelAtPeriodEnd");
+        }
+
+        using var toPro = await App.SendAsync(HttpMethod.Put, "/api/v1/me/plan", new { plan = "pro" }, bearer);
+
+        var problem = await toPro.ShouldBeProblemAsync(HttpStatusCode.Conflict, "conflict");
+        problem.GetProperty("code").GetString().ShouldBe("subscription-canceled");
+        var stored = await StoredSubscriptionAsync(user.Id);
+        stored.Tier.ShouldBe(BillingTier.Premium);
+        stored.Status.ShouldBe(SubscriptionStatus.CancelAtPeriodEnd);
+        (await PlanChangeAuditsAsync(stored.Id)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task AnActivePremiumSubscription_MovesToPro_AndKeepsPremiumUntilTheRenewal()
+    {
+        await StartBillingAsync();
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "premiumYearly");
+
+        using var toPro = await App.SendAsync(HttpMethod.Put, "/api/v1/me/plan", new { plan = "pro" }, await RefreshedTokenAsync(session));
+
+        toPro.StatusCode.ShouldBe(HttpStatusCode.NoContent, await toPro.Content.ReadAsStringAsync(Token));
+        var stored = await StoredSubscriptionAsync(user.Id);
+        stored.Tier.ShouldBe(BillingTier.Pro);
+        stored.Status.ShouldBe(SubscriptionStatus.Active);
+        (await RolesOfAsync(user.Id)).ShouldContain(Roles.Premium);
+        (await PlanChangeAuditsAsync(stored.Id)).ShouldBe(1);
+    }
+
+    private Task<int> PlanChangeAuditsAsync(Guid subscriptionId) =>
+        DbAsync(db => db.AuditLogs.CountAsync(a => a.Action == "billing.plan-change-scheduled" && a.TargetId == subscriptionId.ToString(), Token));
+
+    [Fact]
     public async Task TheExport_ContainsTheBillingRecords()
     {
         await StartBillingAsync();

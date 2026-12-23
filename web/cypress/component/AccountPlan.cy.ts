@@ -8,14 +8,18 @@ import {
   ADMIN_USER,
   COMPANY_ADMIN_USER,
   COMPANY_MEMBER_USER,
+  heldReply,
   money,
   NEW_USER,
   PLANS,
   PRO_USER,
   PREMIUM_USER,
+  PRO_SUBSCRIPTION,
   problemResponse,
   stubPlans,
   stubProviders,
+  stubSubscriptionAnswers,
+  type SubscriptionAnswer,
 } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
@@ -24,13 +28,18 @@ import { endSession, mountConnected, USER } from '../support/mountConnected';
 const PLAN_REQUEST = '/api/v1/me/plan-request';
 const RADIO_SELECTOR = '[data-cy="account-plan-options"] input[type="radio"]';
 
-function mountPlan(user: CurrentUserDto, lang: Lang = 'en', plans = PLANS) {
+function mountPlan(user: CurrentUserDto, lang: Lang = 'en', plans = PLANS, query = '') {
   stubPlans(plans);
   stubProviders([]);
-  return mountConnected(lang, createElement(AccountPage), { user, route: { path: '/:lang/account', entry: `/${lang}/account?tab=plan` } });
+  return mountConnected(lang, createElement(AccountPage), { user, route: { path: '/:lang/account', entry: `/${lang}/account?tab=plan${query}` } });
 }
 
 const FREE_USER: CurrentUserDto = { ...USER, requestedPlan: 'none', planRequestedAt: null };
+
+// No subscription unless a test says otherwise (a later intercept wins): the "Choose a plan" section needs that answer.
+beforeEach(() => {
+  stubSubscriptionAnswers({ subscription: null });
+});
 
 afterEach(() => {
   endSession();
@@ -329,5 +338,165 @@ describe('Account Plan tab: checkout wording, the trial notes and the "active un
     dc('account-plan-until').should('be.visible').and('contain.text', '2027');
     dc('account-plan-until').invoke('text').should('match', /^Your plan is active until .*2027\.$/);
     dc('account-plan-until').should('not.contain.text', 'Pro is active');
+  });
+});
+
+// Whether to offer plans depends on GET /me/subscription: a subscriber must never be offered one, not even while it loads.
+describe('Account Plan tab: "Choose a plan" waits for the subscription', () => {
+  /** True once the section has been in the page at any moment, however briefly. Call before mounting. */
+  function watchSection() {
+    const seen = { shown: false };
+    cy.document().then((doc) => {
+      new MutationObserver(() => {
+        if (doc.querySelector('[data-cy="account-plan-choose"]')) seen.shown = true;
+      }).observe(doc.body, { subtree: true, childList: true });
+    });
+    return seen;
+  }
+
+  function mountWith(user: CurrentUserDto, ...answers: SubscriptionAnswer[]) {
+    const gets = stubSubscriptionAnswers(...answers);
+    mountPlan(user);
+    return gets;
+  }
+
+  const sent = (gets: { count: number }, count: number) =>
+    cy.wrap(gets, { log: false }).should((value) => expect(value.count, 'GET /me/subscription count').to.equal(count));
+
+  /** The rest of the tab is on screen, plans loaded, while the subscription is still on its way. */
+  function assertLoading(gets: { count: number }) {
+    sent(gets, 1);
+    cy.wait('@getPlans');
+    dc('account-plan-status').should('be.visible');
+    // Read at once, not retried: the section renders with the status line, and a retry would outlast the held request.
+    cy.document().then((doc) => {
+      expect(doc.querySelector('[data-cy="account-plan-choose"]'), '"Choose a plan" while the subscription loads').to.equal(null);
+      expect(doc.querySelector('[data-cy="account-plan-load-error"]'), 'load error while loading').to.equal(null);
+    });
+  }
+
+  it('a Pro subscriber never sees the section, not while the answer is on its way and not after', () => {
+    const first = heldReply();
+    const seen = watchSection();
+    const gets = mountWith(PRO_USER, { subscription: PRO_SUBSCRIPTION, after: first.after });
+
+    assertLoading(gets);
+    first.release();
+    dc('billing-subscription').should('exist');
+
+    dc('account-plan-choose').should('not.exist');
+    cy.wrap(seen).should((value) => expect(value.shown, 'the section was shown at some moment').to.equal(false));
+  });
+
+  (
+    [
+      ['a Pro account', PRO_USER, 2],
+      ['a Free account', FREE_USER, 4],
+    ] as const
+  ).forEach(([name, user, cards]) => {
+    it(`${name} without a subscription gets the section after the answer, not before`, () => {
+      const first = heldReply();
+      const gets = mountWith(user, { subscription: null, after: first.after });
+
+      assertLoading(gets);
+      first.release();
+
+      dc('account-plan-choose').should('be.visible');
+      cy.get(RADIO_SELECTOR).should('have.length', cards);
+      dc('account-plan-load-error').should('not.exist');
+      sent(gets, 1);
+    });
+  });
+
+  (
+    [
+      ['a 4xx', 'refused', 'errors.generic'],
+      ['a network failure', 'offline', 'errors.network'],
+    ] as const
+  ).forEach(([name, answer, key]) => {
+    it(`${name}: no section, an error line and a retry button`, () => {
+      mountWith(PRO_USER, answer);
+
+      dc('account-plan-load-error').should('have.attr', 'role', 'alert');
+      dc('account-plan-load-error').should('contain.text', t('en', key));
+      dc('account-plan-load-retry').should('be.visible').and('have.text', t('en', 'errors.retry'));
+      dc('account-plan-choose').should('not.exist');
+    });
+  });
+
+  it('a retry that fails again is busy meanwhile with the error line kept, and can be tried once more', () => {
+    const second = heldReply();
+    const gets = mountWith(PRO_USER, 'refused', { refusedAfter: second.after });
+    dc('account-plan-load-error').should('contain.text', t('en', 'errors.generic'));
+
+    dc('account-plan-load-retry').click();
+
+    dc('account-plan-load-retry').should('have.attr', 'aria-busy', 'true');
+    dc('account-plan-load-error').should('contain.text', t('en', 'errors.generic'));
+    sent(gets, 2);
+    second.release();
+
+    dc('account-plan-load-retry').should('not.have.attr', 'aria-busy');
+    dc('account-plan-load-error').should('contain.text', t('en', 'errors.generic'));
+    dc('account-plan-choose').should('not.exist');
+    sent(gets, 2);
+  });
+
+  it('retry that finds a subscriber replaces the error with the subscription, without the section', () => {
+    const seen = watchSection();
+    const gets = mountWith(PRO_USER, 'refused', { subscription: PRO_SUBSCRIPTION });
+
+    dc('account-plan-load-retry').click();
+
+    dc('billing-subscription').should('exist');
+    dc('account-plan-load-error').should('not.exist');
+    dc('account-plan-load-retry').should('not.exist');
+    dc('account-plan-choose').should('not.exist');
+    cy.wrap(seen).should((value) => expect(value.shown, 'the section was shown at some moment').to.equal(false));
+    sent(gets, 2);
+  });
+
+  it('retry that finds no subscription replaces the error with the section', () => {
+    const gets = mountWith(FREE_USER, 'refused', { subscription: null });
+
+    dc('account-plan-load-retry').click();
+
+    dc('account-plan-choose').should('be.visible');
+    dc('account-plan-load-error').should('not.exist');
+    dc('account-plan-load-retry').should('not.exist');
+    sent(gets, 2);
+  });
+});
+
+// `?renew=` comes from a renewal link: its notice shows at once, but "no subscription" may be said only when that is known.
+describe('Account Plan tab: the renewal notice does not claim there is no subscription before it is known', () => {
+  const RENEW = '&renew=invalid';
+
+  function assertNoticeOnly() {
+    dc('billing-subscription-renew-notice').should('be.visible').and('have.text', t('en', 'billing.subscription.renewNotice.invalid'));
+    // Read at once: the panel renders the notice and this line together, and a retry would outlast a held request.
+    cy.document().then((doc) => {
+      expect(doc.querySelector('[data-cy="billing-subscription-none"]'), '"no subscription" while it is not known').to.equal(null);
+    });
+  }
+
+  it('while loading: the notice only; after the answer "no subscription" too', () => {
+    const first = heldReply();
+    stubSubscriptionAnswers({ subscription: null, after: first.after });
+    mountPlan(FREE_USER, 'en', PLANS, RENEW);
+
+    assertNoticeOnly();
+    first.release();
+
+    dc('billing-subscription-none').should('be.visible');
+    dc('billing-subscription-renew-notice').should('be.visible');
+  });
+
+  it('after a failed load: the notice and the load error, not "no subscription"', () => {
+    stubSubscriptionAnswers('refused');
+    mountPlan(FREE_USER, 'en', PLANS, RENEW);
+
+    dc('account-plan-load-error').should('be.visible');
+    assertNoticeOnly();
   });
 });

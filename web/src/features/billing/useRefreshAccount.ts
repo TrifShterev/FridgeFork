@@ -17,12 +17,13 @@ export function useRefreshAccount(): () => Promise<void> {
   const queryClient = useQueryClient();
   return useCallback(async () => {
     await refreshAccessToken();
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetSpinQuotaQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetMyScanQuotaQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetMySubscriptionQueryKey() }),
-    ]);
+    const queryKeys = [
+      getGetCurrentUserQueryKey(),
+      getGetDashboardQueryKey(),
+      getGetSpinQuotaQueryKey(),
+      getGetMyScanQuotaQueryKey(),
+      getGetMySubscriptionQueryKey(),
+    ];
+    await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }, [queryClient]);
 }

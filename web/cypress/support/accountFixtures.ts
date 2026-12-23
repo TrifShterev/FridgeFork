@@ -304,3 +304,73 @@ export const PNG_1X1_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 export {};
+
+// ---- GET /me/subscription ----
+
+export const PRO_SUBSCRIPTION = {
+  id: '11111111-1111-1111-1111-111111111111',
+  contractRef: '11111111-1111-1111-1111-111111111111',
+  plan: 'proYearly',
+  tier: 'pro',
+  period: 'yearly',
+  renewalMode: 'autoRenew',
+  paymentMethod: 'card',
+  status: 'active',
+  contractConcludedAt: '2026-12-01T10:00:00Z',
+  serviceStartsAt: null,
+  serviceStartedAt: '2026-12-01T10:00:00Z',
+  currentPeriodStart: '2026-12-01T10:00:00Z',
+  currentPeriodEnd: '2027-12-01T10:00:00Z',
+  renewsAt: '2027-12-01T10:00:00Z',
+  endsAt: null,
+  canceledAt: null,
+  withdrawalDeadline: '2026-12-15T21:59:59Z',
+  canWithdraw: false,
+  canCancel: true,
+  canResume: false,
+};
+export const PREMIUM_SUBSCRIPTION = { ...PRO_SUBSCRIPTION, plan: 'premiumYearly', tier: 'premium' };
+/** A Premium subscription the member has cancelled: it runs to the period end and does not renew. */
+export const CANCELLED_PREMIUM_SUBSCRIPTION = {
+  ...PREMIUM_SUBSCRIPTION,
+  status: 'cancelAtPeriodEnd',
+  renewsAt: null,
+  endsAt: '2027-12-01T10:00:00Z',
+  canceledAt: '2026-12-20T10:00:00Z',
+  canCancel: false,
+  canResume: true,
+};
+
+/** How one GET /me/subscription is answered: a subscription (or none), a 403 problem (at once or held), or a network failure. */
+export type SubscriptionAnswer = { subscription: unknown; after?: Promise<void> } | { refusedAfter: Promise<void> } | 'refused' | 'offline';
+
+/**
+ * Stubs GET /me/subscription, answering the calls in the order of `answers` (the last one repeats). Returns the number of
+ * GETs that have arrived.
+ */
+export function stubSubscriptionAnswers(...answers: SubscriptionAnswer[]) {
+  const gets = { count: 0 };
+  cy.intercept({ method: 'GET', pathname: '/api/v1/me/subscription' }, (req) => {
+    const answer = answers[Math.min(gets.count, answers.length - 1)];
+    gets.count += 1;
+    if (answer === 'offline') req.reply({ forceNetworkError: true });
+    else if (answer === 'refused' || answer === undefined) req.reply(problemResponse(403, 'forbidden'));
+    else if ('refusedAfter' in answer) return answer.refusedAfter.then(() => req.reply(problemResponse(403, 'forbidden')));
+    else {
+      const reply = () => req.reply({ body: { subscription: answer.subscription, payments: [], refunds: [], checkoutEnabled: true } });
+      if (answer.after) return answer.after.then(reply);
+      reply();
+    }
+    return undefined;
+  });
+  return gets;
+}
+
+/** A reply the test lets out by hand. */
+export function heldReply() {
+  let release: () => void = () => undefined;
+  const after = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { after, release: () => cy.then(() => release()) };
+}
