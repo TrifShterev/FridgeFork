@@ -1,6 +1,12 @@
 # FridgeFork — Deployment plan (web, Google Play, App Store)
 
-Written 2026-12-16 against `main` at `8b6aac0` (PR #19 merged).
+Written 2026-12-16. Last checked 2026-12-23 against `main` at `a7553b7` (PR #21 merged).
+
+Revision 4 (2026-12-23):
+- **the first version of the apps is published by the user as a private person**, not as a company account, §9.1;
+- the features merged since revision 3 are added: **nutrition** (PRs #20 and #21), with its data steps (§5.1), its background worker (§2) and its store declarations (§9);
+- how to fill a new database, and a new blocker: the reviewed catalogue exists only in the dev database (§5.1);
+- new tasks T0.10 and T1.7, §13.
 
 Revision 3, after the user's review:
 - a **stage** environment before production;
@@ -12,7 +18,7 @@ Revision 3, after the user's review:
 - the background workers are reduced to one start-up warm-up;
 - the work is broken into tasks, §13.
 
-Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-withdrawal-plan.md`, `docs/plans-pricing-update-plan.md`, `docs/billing/store-prices.md`, `docs/billing/stripe-sandbox-test.md`, `docs/snapmyfridge-gdpr-review.md`, `docs/design/kitchen/system/README.md`.
+Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-withdrawal-plan.md`, `docs/plans-pricing-update-plan.md`, `docs/billing/store-prices.md`, `docs/billing/stripe-sandbox-test.md`, `docs/snapmyfridge-gdpr-review.md`, `docs/smart-shopping-basket-plan.md` (§11), `docs/ai-model-management-plan.md`, `docs/allergen-labelling-plan.md`, `docs/nutrition-plan.md`, `docs/nutrition-final-weight-plan.md`, `docs/nutrition-recipe-review-plan.md`, `docs/design/kitchen/system/README.md`.
 
 ## 0. Where things stand
 
@@ -25,16 +31,19 @@ Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-
 | Sign-in providers | Google + Facebook built on the web (server redirect flow), hidden until keys are set | Provider apps and keys; **Apple** (not built); linking a provider to an existing account; native sign-in for the apps (§6) |
 | Phase 4 Launch | Not started | Production smoke spec, ZAP / Observatory / ASVS, OpenRouter spend alert, the launch switch |
 | SnapMyFridge | S0–S4 done | Beta in production (`SnapFridge:MinLevel=Admin`), real home-fridge photos, GDPR items (OpenRouter DPA, DPIA screening, breach runbook) |
-| Allergens | P1 done | P2 waits for the lawyer check (D5); BG/FI cereal and nut names |
-| Smart Basket | Phase 1 done, Admin switch ships OFF | Decide the switch at launch (§3) |
+| Allergens | P1 done; 8,214 products reviewed, `db/catalogue/allergens.json` committed | P2 waits for the lawyer check (D5); BG/FI cereal and nut names |
+| Nutrition | Done (PRs #20 and #21): kcal and macros per serving, estimated per 100 g; off by default | The review list for flagged recipes (in progress on `feature/nutrition-recipe-review`) and the admin's review; the data steps in §5.1; the launch switch (§12 #16) |
+| AI Management | Done (PR #15): the model per feature lives in each database | Seed and check it in each environment (§5.1) |
+| Smart Basket (Shop the Fork) | Phase 1 done with S-kaupat and eBag, Admin switch ships OFF | Check the shops in each environment (§5.1); decide the switch at launch (§3) |
 | Mobile design | The Kitchen system already covers the phone app (floating tab bar); 17 screens have a 390 px mockup | Native adaptation, missing screens, RN component kit (§7) |
 | Mobile (S5) | No app yet | §8–§10 |
 
-**Code gaps that block the first deploy** (all in Phase B, §5):
+**Code gaps that block the first deploy** (all in Phase B, §5; the last one before the stage data load):
 1. The ASP.NET Data Protection keys are not persisted (`AuthServiceCollectionExtensions.cs` only sets the application name). Every restart breaks reset links, 2FA challenge tokens, Business checkout links and external sign-in.
 2. Forwarded headers are not configured (see the note in `RateLimits.cs`). Behind Cloudflare every visitor shares one IP for rate limits and the login throttle.
 3. The background workers poll the database (§2).
 4. No production smoke spec (only `guest-smoke.cy.ts`).
+5. The reviewed catalogue exists only in the dev database (§5.1). A stage or production rebuilt from the import files would have every translation back in Draft and miss some fixes.
 
 ## 1. Environments: local → stage → production
 
@@ -63,7 +72,7 @@ Use flat hostnames (`stage-api.`, not `api.stage.`): Cloudflare's free Universal
 
 ### 1.1 Why production does not use the free Azure SQL offer
 
-The free offer allows up to 10 free databases per subscription. Each gets 32 GB of data (the local `FridgeFork` database is **566 MB**) and **100,000 vCore-seconds of compute a month**: about 28 hours at 1 vCore, or about 55 hours at the 0.5-vCore minimum. Billing counts every second the database is awake, and it only sleeps after a quiet period with no queries.
+The free offer allows up to 10 free databases per subscription. Each gets 32 GB of data (the local `FridgeFork` database uses about **720 MB**, measured 2026-12-23; it was 566 MB before nutrition) and **100,000 vCore-seconds of compute a month**: about 28 hours at 1 vCore, or about 55 hours at the 0.5-vCore minimum. Billing counts every second the database is awake, and it only sleeps after a quiet period with no queries.
 
 A public site — visitors, Googlebot crawling about 27,000 recipe pages, Stripe webhooks, scheduled jobs — keeps it awake almost all the time and uses the allowance within days. Then the database either **pauses until next month** (the site is down) or **continues with charges** at serverless rates (about €150–190 a month always-on at 0.5 vCore). A sleeping database also takes up to about a minute to wake.
 
@@ -73,13 +82,14 @@ Stage is used by a few testers behind Cloudflare Access, so it sleeps most of th
 
 | Production option | Monthly cost (approx.; check the Azure pricing calculator) | Notes |
 |---|---|---|
-| **Basic (5 DTU, 2 GB)** | about €5 | Always on, no cold starts. 566 MB fits, with room to grow. **Recommended to start** |
+| **Basic (5 DTU, 2 GB)** | about €5 | Always on, no cold starts. About 720 MB fits, with room to grow. **Recommended to start** |
 | S0 (10 DTU, 250 GB) | about €13–15 | The next step up when monitoring shows Basic is too slow |
 | Free offer + continue with charges | about €150–190 when always awake | Avoid for production |
 
 The catalogue index lives in the API's memory, so database load is small. Advice:
 - DTU tiers can be scaled up or down at any time and are billed by the hour. Scale up (e.g. to S2) for the initial importer load into production, then back down to Basic.
 - The catalogue warm-up at start-up is slower on Basic; with one always-on replica it runs only after a deploy or restart. Measure it during T3.1.
+- Watch the size: `RecipeNutritionHistory` and `AuditLogs` grow with every recalculation and edit, and the dev database grew by about 150 MB in one week of nutrition work.
 - Move to S0 when DTU usage stays high (alert at 80 %) or the 2 GB limit comes within reach.
 
 ### 1.2 Azure subscription set-up (task T0.3)
@@ -129,7 +139,7 @@ az group create --name rg-fridgefork-prod --location westeurope --tags app=fridg
 
 ## 2. Background workers → one start-up warm-up
 
-The API registers 8 hosted services (`Program.cs`); `AuthStartupCheck` only validates configuration once at start-up.
+The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `AuthStartupCheck` only validates configuration once at start-up.
 
 | # | Service | What it does | When | Verdict |
 |---|---|---|---|---|
@@ -140,12 +150,15 @@ The API registers 8 hosted services (`Program.cs`); `AuthStartupCheck` only vali
 | 5 | `FridgeScanRetentionWorker` | Deletes scan history older than 90 days | Daily | **Move to a scheduled job** |
 | 6 | `AiCallLogRetentionWorker` | Deletes AI call logs older than 400 days | Daily | **Move to a scheduled job** |
 | 7 | `RecipeImageBackfillWorker` | Stock-photo backfill | Already off outside Development | **Remove from production**; a dev-PC task, photos copied to R2 |
+| 8 | `NutritionRecalcWorker` (new, PR #20) | Recalculates recipes whose lines, servings or product data changed, and rows of an older calculator version | **Every 30 s** | **Stop the polling**: it would keep the stage database awake around the clock and use up the free offer. Run it when something changed, plus a daily job |
 
-**Target: one start-up warm-up, no recurring loops in the API.**
+**Target: one start-up warm-up, no polling loops in the API.**
 1. **Merge #1–#3 into one `StartupWarmup`.** Votes and comments already update the caches in place; the account soft-delete and erase handlers clear that account's cache entries directly. Safe because production stays at one replica (required anyway by the in-memory catalogue). If more replicas are ever needed, reintroduce a reload or move the caches to Redis.
-2. **Run #4–#6 from outside.** Add `POST /api/v1/ops/jobs/{billing|scan-retention|ai-log-retention}`, protected by the existing **ops key** (ops key only, not the admin policy). Each call runs the existing handlers once and returns their counts; the handlers already claim rows and retry failures. Trigger them with a **Cloudflare Worker Cron Trigger** (decided 2026-12-17): billing hourly, retention daily at 03:00 UTC. Alert when a job misses two runs.
+2. **Run #4–#6 from outside.** Add `POST /api/v1/ops/jobs/{billing|scan-retention|ai-log-retention|nutrition-recalc}`, protected by the existing **ops key** (ops key only, not the admin policy). Each call runs the existing handlers once and returns their counts; the handlers already claim rows and retry failures. Trigger them with a **Cloudflare Worker Cron Trigger** (decided 2026-12-17): billing hourly, retention daily at 03:00 UTC. Alert when a job misses two runs.
    - Hourly billing could start a prepaid renewal year up to an hour late, so the access check also accepts a paid year whose start time has passed (decided 2026-12-17).
 3. **Remove #7** from the production host.
+4. **#8 runs on demand** (proposed 2026-12-23, §12 #17). Saving a recipe, a product mapping or a dish type already marks the affected rows stale; the same save now also wakes the worker in-process, which drains the queue and goes back to sleep. It also drains once after start-up. `POST /api/v1/ops/jobs/nutrition-recalc` runs daily as a safety net. This is safe because there is one replica. Until it is built, set `Nutrition:RecalcEnabled=false` on stage and run `calc-nutrition --stale` from the importer after edits.
+   - A new calculator version makes every recipe stale (27,000 rows). Run `calc-nutrition --all` from the importer during the deploy instead of letting the API work through them on the Basic database.
 
 **Effect:** no feature changes, as long as account deletions clear the caches and the cron runs. Without polling, the stage database can sleep and stage can scale to zero.
 
@@ -198,8 +211,8 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 - Cloudflare DNS for `fridgefork.com`; SPF, DKIM and DMARC for Purelymail.
 - Azure subscription set up as in §1.2 (Basic support plan, resource groups, region policy, budgets, billing profile, MFA).
 - GitHub Environments `stage` and `production`, with a required reviewer on production.
-- **D-U-N-S number for Shterev TD** (needed by Apple and Google for organization accounts, and by Apple for Sign in with Apple).
-- Accountant: VAT OSS, B2B invoices, app-store payouts.
+- **App-store accounts as a private person** (§9.1). First ask Google Play support whether a personal account is right for this app; no D-U-N-S number is needed unless they say no.
+- Accountant: VAT OSS, B2B invoices, app-store payouts to a personal store account.
 - Google Cloud and Meta developer accounts for sign-in (§6.2).
 
 ### Phase B — code before the first deploy
@@ -209,23 +222,56 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 | B1 | Persist Data Protection keys (database, encrypted with a Key Vault key, one key ring per environment) | domain-data (table + migration) → application-api |
 | B2 | `UseForwardedHeaders` / `CF-Connecting-IP`, trusting Cloudflare's ranges | application-api |
 | B3 | Worker changes (§2) | application-api, domain-data |
-| B4 | Per-environment settings: `Launch`, `SnapFridge:MinLevel`, `Billing:*`, `Storage:Provider=R2`, `RecipeImages:Enabled=false`, `Cors`, `App:PublicWebBaseUrl`, `Auth:External:*` | application-api |
+| B4 | Per-environment settings: `Launch`, `SnapFridge:MinLevel`, `Billing:*`, `Storage:Provider=R2`, `RecipeImages:Enabled=false`, `Nutrition:*`, `ShoppingBasket:*`, `Cors`, `App:PublicWebBaseUrl`, `Auth:External:*` | application-api |
 | B5 | `prod-smoke.cy.ts`: `baseUrl`-driven, runs on stage and production, writes only through one smoke account | qa-test |
 | B6 | CodeQL, `dependabot.yml`, vulnerable-package and `npm audit` checks | orchestrator |
 | B7 | `deploy.yml`: build → stage automatically → production after approval; migrations bundle; OIDC to Azure | orchestrator |
+| B8 | `copy-catalogue`: carry the reviewed catalogue to a new database (§5.1) | domain-data |
 
 ### Phase C — stage
 1. Infrastructure per §1; migrations through the pipeline.
-2. Importer: catalogue, shop hints, allergens; photos to R2; test accounts; Cloudflare Access; smoke spec.
+2. Data as in §5.1; photos to R2; test accounts; Cloudflare Access; smoke spec.
 3. On stage: the checklist in `docs/billing/stripe-sandbox-test.md` on a real URL; the Business rehearsal (§3); SnapMyFridge with real AI; Google and Facebook sign-in (§6); the **OWASP ZAP baseline scan** (against stage, never production).
 
 ### Phase D — production
 1. **Infrastructure:** Azure SQL Basic, scaled up for the import and back down (§1.1); Container App min 1 / max 1; Key Vault; Log Analytics with alerts; backup retention including weekly long-term backups.
-2. **Data:** migrate; importer (catalogue, shop hints, allergens); photos to R2; `create-admin --role SuperAdmin`, then the admins; `/admin/go-live-status` at 100 % for EN and FI.
+2. **Data:** migrate; copy the catalogue as in §5.1; photos to R2; `create-admin --role SuperAdmin`, then the admins; `/admin/go-live-status` at 100 % for EN and FI; the nutrition counts match dev.
 3. **Closed check:** `Launch:Public=false`, smoke spec, `SnapFridge:MinLevel=Admin`.
 4. **Live Stripe:** `stripe-setup.ps1 -Live` (consumer and Business prices), tax registrations, webhook; one real €2.99 purchase and refund; then `Billing:CheckoutEnabled=true`.
 5. **Launch:** `Launch:Public=true`, `VITE_SEO_INDEXABLE=true`, GA4 ID, Google and Facebook sign-in keys, sitemap to Search Console, Mozilla Observatory, ASVS level 1, close monitoring in the first week.
 6. **GDPR before launch:** OpenRouter DPA, DPIA screening, breach runbook; Privacy lists Google, Meta and Apple as sign-in providers.
+
+### 5.1 Data for a new database (stage and production)
+
+**A rebuild from the import files does not reproduce the reviewed catalogue** (checked 2026-12-23):
+- `load` and `import-csv` write the translations as **Draft**. A fresh database would start at 0 % reviewed in `go-live-status`, not the 100 % of the dev database, and hide the recipes in those languages.
+- 470 Kaggle recipe lines were moved to the right product (rice → corn, greens → chard, and so on) by a script that uses the dev database's own row ids, so it does nothing elsewhere.
+- About 100 gotvach.bg lines with a wrong unit (g or ml stored as kg, litres or pieces) were fixed with direct SQL, plus a few single products. These scripts are only in the git-ignored `.local/nutrition-review/`.
+- Recipes edited by hand in the dev app are not exported either.
+
+**Recommended (§12 #18): copy the catalogue from the dev database.** A new importer verb, `copy-catalogue --to <target>` (T1.7), copies only the catalogue tables into an **empty, migrated** database of the same schema version:
+- **Copied:** products, catalogue recipes with their lines, steps, translations and review status, diets, allergens, shop hints, the nutrition foods, mappings and results, retailers, and photo references.
+- **Never copied (GDPR):** users, organizations, subscriptions, fridges, saved items, user recipes, comments, ratings, scans, audit and AI logs. Reviewer and editor ids are cleared.
+- It refuses a target that already has recipes, and prints row counts per table for both sides.
+
+Steps for each new database:
+
+| # | Step |
+|---|---|
+| 1 | Migrations, through the pipeline |
+| 2 | `calc-nutrition --stale` on dev, then `copy-catalogue` with a dry run first |
+| 3 | Copy the recipe photos to the environment's R2 bucket |
+| 4 | `create-admin --role SuperAdmin`, then the other accounts |
+| 5 | Start or restart the API; compare `go-live-status` and `nutrition-report` with dev |
+| 6 | **AI Management:** the API seeds the models on first use; as SuperAdmin, check that they equal the intended ones (`docs/ai-model-management-plan.md`, Deployment instructions) |
+| 7 | **Admin → Feature switches:** `smart-basket` and `nutrition` start **off** in a new database |
+| 8 | **Admin → Shops:** check S-kaupat and eBag (values in `docs/smart-shopping-basket-plan.md` §11) |
+
+**Alternative: rebuild from files.** Keep this as the disaster-recovery path. Set `$env:FRIDGEFORK_Ai__Provider = "Fake"` first, then: `load` → `import-shop-hints` → `import-csv` → `rematch-csv-lines --apply` → `import-allergens` → `import-nutrition-source` (Fineli, НЦОЗА, USDA) → `import-nutrition-mappings` → `import-servings` → `import-dish-types` → `classify-yield-groups` → `classify-dish-types` (rules only) → `calc-nutrition --all` → reload the catalogue. Afterwards every EN/FI translation must be approved again and the fixes above redone.
+
+**After the first load**, stage and production have their own data: later corrections go through the admin pages there, or through the `import-*` verbs with the committed files in `db/catalogue/`.
+
+**Back up now**, outside this PC: the dev `FridgeFork` database, `.local/importer/`, `.local/nutrition-sources/` and the photo storage. The dev database is the only copy of the reviewed catalogue.
 
 ## 6. Sign-in with Google, Facebook and Apple (web and mobile)
 
@@ -254,7 +300,8 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 - Valid OAuth redirect URIs for production and stage; iOS bundle ID; Android package and key hashes.
 - On iOS, Facebook's SDK uses **Limited Login** when the user declines tracking: the app gets an OpenID token (a JWT) instead of an access token, and the server must verify that JWT.
 
-**Apple (Apple Developer, needs the organization account)**
+**Apple (Apple Developer, with the individual membership of §9.1)**
+- Apple's help pages mention no organization-only limit for Sign in with Apple, but do not confirm it for individuals either. Check that the capability, the Services ID and the e-mail relay are offered right after enrolment (T4.1).
 - App ID with the Sign in with Apple capability (the iOS app).
 - A **Services ID** for the web, with the domains and return URLs (`{api}/api/v1/auth/external/apple/callback`, production and stage).
 - A **Sign in with Apple key** (`.p8`). The client secret is a JWT signed with it (at most 6 months valid), so the server generates it from the key, never stores a fixed one.
@@ -340,7 +387,7 @@ New mockups go on the same canvas, in `docs/design/kitchen/screens/`, as `*Mobil
 9. **No breaking changes to `/api/v1`** once an app ships: add a breaking-change check (e.g. `oasdiff`) to CI.
 
 ### R2 — app v1 scope
-- **In:** guest fridge → suggestions → recipe; sign-in by e-mail, Google, Facebook or Apple; My Kitchen (saved recipes and menus, cookbooks, planner, shopping list, extra fridges); SnapMyFridge with the native camera; Shop the Fork links (`Linking.openURL`); plans with in-app purchase; account (profile, connected sign-in methods, export, **deletion**, legal re-acceptance); bg/en/fi.
+- **In:** guest fridge → suggestions → recipe, with the diet and allergy note and the nutrition panel (when switched on); sign-in by e-mail, Google, Facebook or Apple; My Kitchen (saved recipes and menus, cookbooks, planner, shopping list, extra fridges); SnapMyFridge with the native camera; Shop the Fork links (`Linking.openURL`); plans with in-app purchase; account (profile, connected sign-in methods, export, **deletion**, legal re-acceptance); bg/en/fi.
 - **Out (web only):** Admin, CompanyAdmin, buying Business, recipe submission (later).
 
 ### R3 — testing
@@ -348,43 +395,68 @@ EAS build profiles `development` and `preview` → stage (Access service token),
 
 ## 9. Google Play
 
-1. **Organization** developer account ($25, D-U-N-S). Organization accounts are exempt from the "12 testers for 14 days" rule for new personal accounts.
-2. Payments profile, tax details, the **EU trader (DSA)** declaration (public address, e-mail, phone).
+1. **Personal** developer account ($25), see §9.1. New personal accounts must run a **closed test with at least 12 testers for 14 days in a row** before they may ask for production access.
+2. Payments profile in the user's own legal name, tax details, the **EU trader (DSA)** declaration. Google shows the legal name, country and developer e-mail, and the **full address** because the app earns money.
 3. Create the app with Play App Signing; upload an AAB targeting the API level Play requires that year. Add the Play App Signing SHA-1 to the Google Android OAuth client and the Facebook key hashes.
 4. Subscriptions: Pro and Premium, monthly and yearly base plans, each with a 7-day free-trial offer; prices from `docs/billing/store-prices.md`. **No Business.**
-5. Policy forms: **Data safety** (account data, sign-in providers, photos sent to OpenRouter, purchases, crash data), IARC rating, target audience (adults), camera permission, the **account-deletion web page**.
+5. Policy forms: the **Health apps declaration** (every app fills it in; calories, diets and meal planning point to "Nutrition and Weight Management"), **Data safety** (account data, sign-in providers, photos sent to OpenRouter, purchases, crash data), IARC rating, target audience (adults), camera permission, the **account-deletion web page**.
 6. Store listing in bg, en and fi, with the screenshots from §7.3.
-7. Internal testing (license testers for purchases) → closed testing → production with a staged rollout (10 % → 50 % → 100 %).
+7. Internal testing (license testers for purchases) → closed testing (12+ testers opted in for 14 days without a break) → apply for production access → production with a staged rollout (10 % → 50 % → 100 %).
+
+### 9.1 Who publishes the apps (decided 2026-12-23)
+
+**The first version is published by the user as a private person**, in both stores. No company account and no D-U-N-S number.
+
+| | Apple | Google Play |
+|---|---|---|
+| Is a toiminimi treated as a person? | **Yes, officially.** A sole proprietor or single-person business enrols as an **individual** | **Not stated.** Google offers *personal* and *organization* accounts and asks businesses to choose organization. Its help pages do not mention sole traders |
+| D-U-N-S | Not needed | Not needed for a personal account; required for an organization account |
+| Name shown in the store | The user's **personal legal name** as the seller; a trade name such as Shterev TD or FridgeFork is not accepted there | The legal name |
+| Shown publicly in the EU | Trader contact details: address or P.O. box, phone, e-mail | Legal name, country, e-mail and full address |
+| Extra work | None | 12 testers for 14 days (§9 step 7) |
+| Commission | The Small Business Program (15 %) is open to individual developers | No difference between the account types found in Google's help pages |
+
+**Risk to clear before opening the Google account (T0.9).** Google requires an **organization** account for health apps. Its examples are medical and human-subjects research apps, but its definition of health apps includes nutrition trackers, and FridgeFork now shows calories and plans meals. Ask Play Console support in writing: *"I am a Finnish sole trader. May a recipe app with meal planning and calories per serving be published from a personal account?"*
+- **Yes:** go on with the personal account.
+- **No:** open an organization account for Google only, with a D-U-N-S number for the toiminimi (free; Google says up to 30 days). Apple stays individual.
+
+**What this means for the rest of the plan:**
+- **The business does not change.** The web, Stripe, Business invoices, Azure and the Terms stay in the name of Shterev TD. Shterev TD is the user's **toiminimi** (confirmed 2026-12-23), so it and the user are the same legal person and the store income belongs to the same business; the accountant confirms the bookkeeping (T0.2).
+- **The Terms and Privacy stay as they are** (user decision, 2026-12-23): Shterev TD remains described as a company registered in Finland. A toiminimi counts as a company here, so no text changes.
+- **Privacy at home:** the published address is the one given to the stores. Decide before enrolling whether to use a business address. Apple's enrolment does not accept a P.O. box, although its public trader details may show one.
+- **Moving to a company later:** Apple converts an individual membership on request. Prefer that to transferring the app to a new account, because a transfer needs extra steps for Sign in with Apple users and subscriptions. For Google, confirm the current steps with support first.
+
+Sources, read 2026-12-23: [Apple D-U-N-S](https://developer.apple.com/help/account/membership/D-U-N-S/), [Apple enrolment](https://developer.apple.com/support/enrollment/), [Apple Small Business Program](https://developer.apple.com/app-store/small-business-program/), [Google account types](https://support.google.com/googleplay/android-developer/answer/13634885), [Google account information](https://support.google.com/googleplay/android-developer/answer/13628312), [Google testing rule](https://support.google.com/googleplay/android-developer/answer/14151465), [Google health apps](https://support.google.com/googleplay/android-developer/answer/13996367), [Health apps declaration](https://support.google.com/googleplay/android-developer/answer/14738291).
 
 ## 10. Apple App Store
 
-1. Apple Developer Program as an **organization** (€99 a year, D-U-N-S).
-2. **App Store Small Business Program** (15 % commission instead of 30 %).
-3. Paid Apps agreement, bank and tax details, DSA trader declaration.
+1. Apple Developer Program as an **individual** (€99 a year, no D-U-N-S), see §9.1. The seller name is the user's personal legal name.
+2. **App Store Small Business Program** (15 % commission instead of 30 %; open to individual developers).
+3. Paid Apps agreement, bank and tax details in the same legal name, DSA trader declaration (address, phone and e-mail are shown publicly in the EU).
 4. Bundle ID with Sign in with Apple, Push and Associated Domains; a subscription group for Pro and Premium (monthly and yearly, 7-day introductory offer); check every price point in `store-prices.md` exists.
 5. Build: `PrivacyInfo.xcprivacy`; camera and photo-library permission texts in bg, en and fi; `ITSAppUsesNonExemptEncryption=false`; the Xcode SDK Apple currently requires.
-6. App Privacy labels, age rating; keep the content-rights evidence ready (gotvach.bg terms, CC BY-SA attribution for Epicurious).
+6. App Privacy labels, age rating; keep the content-rights evidence ready (gotvach.bg terms, CC BY-SA attribution for Epicurious, food-data credits for Fineli CC BY 4.0, USDA and НЦОЗА).
 7. TestFlight: internal testers, then external (short beta review); sandbox purchases; all three sign-in providers.
-8. Review: a **demo account** on production with Premium (not an admin, no 2FA prompt); notes on the AI photo feature, reporting and blocking, account deletion (with Apple token revocation), Restore purchases, and Business being sold only to organizations.
+8. Review: a **demo account** on production with Premium (not an admin, no 2FA prompt); notes on the AI photo feature, nutrition values (estimates from public food tables, not medical advice), reporting and blocking, account deletion (with Apple token revocation), Restore purchases, and Business being sold only to organizations.
 9. Phased release.
 
 ## 11. Order of work
 
 ```
-Now:     D-U-N-S, Apple + Google + Meta accounts, accountant     (long lead times)
+Now:     Ask Google Play support (§9.1), Apple + Google + Meta accounts, accountant
 Step 1:  Pre-deploy code changes (Track 1)                         (S–M)
 Step 2:  Stage live → Stripe, Business, SnapMyFridge, Google/Facebook sign-in, ZAP (M)
 Step 3:  Production closed → live Stripe → public web launch       (M)
 Step 4:  Mobile design (Track 5) + Apple / linking / native sign-in (Track 4) — alongside step 3 (M–L)
 Step 5:  Mobile backend (Track 6) → RN app v1 against stage (Track 7) (L)
-Step 6:  TestFlight + Play testing → store review → release (Track 8) (M)
+Step 6:  TestFlight + Play closed test (12 testers, 14 days) → store review → release (Track 8) (M)
 ```
 
 The apps go live only after the public web launch: guest endpoints answer 403 while `Launch:Public` is `false`.
 
 ## 12. Decisions
 
-All decisions are made (the user took every recommendation on 2026-12-17 for #1–#9).
+#1–#15 are decided (the user took every recommendation on 2026-12-17 for #1–#9). **Open: #16, #17 and #18**, added 2026-12-23.
 
 1. ~~Stage hostnames~~ — **decided: `stage.`, `stage-api.`, `stage-img.fridgefork.com`** (covered by Cloudflare's free certificate).
 2. ~~AI on stage~~ — **decided: real OpenRouter** with its own key and a monthly credit cap (about €5).
@@ -400,8 +472,15 @@ All decisions are made (the user took every recommendation on 2026-12-17 for #1�
 12. ~~Dark mode in app v1~~ — **decided 2026-12-16: no.** Light only (`userInterfaceStyle: light`); revisit after v1.
 13. ~~Azure region~~ — **decided 2026-12-17: West Europe** (`westeurope`) for all resources (§1.2).
 14. ~~Azure support plan~~ — **decided 2026-12-17: Basic** (free) (§1.2).
+15. ~~Who publishes the apps~~ — **decided 2026-12-23: the user as a private person** for the first version, in both stores (§9.1). Replaces the organization accounts and the D-U-N-S number. Google may still require an organization account; ask support first.
+16. **Nutrition at launch** — open. Recommendation: switch it on for the public launch if the stage counts match dev and the flagged-recipe review is finished; otherwise launch with it off.
+17. **Nutrition recalculation without polling** — open. Recommendation: on demand plus a daily job (§2 item 4).
+18. **How the catalogue reaches stage and production** — open. Recommendation: copy the catalogue tables from the dev database (§5.1), not a rebuild from the import files.
+19. ~~Operator wording in the Terms and Privacy~~ — **decided 2026-12-23: keep "Shterev TD" and its description unchanged** (§9.1).
 
 ## 13. Tasks
+
+The same tasks, each with a description and a Claude Code prompt, are in `docs/deploy/clickup-tasks.csv` (ClickUp import) and `docs/deploy/clickup-tasks.md` (readable copy).
 
 Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, **M** a few days, **L** a week or more. Only one .NET agent works at a time; qa-test runs alone at the end of each wave.
 
@@ -409,15 +488,16 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
-| T0.1 | D-U-N-S number for Shterev TD | You | – | S (wait weeks) | Number issued |
-| T0.2 | Accountant: VAT OSS, B2B invoices with reverse charge, store payouts | You | – | S | Written answers on file |
+| T0.1 | *Fallback only:* D-U-N-S number for the toiminimi, if Google Play support asks for an organization account (§9.1) | You | T0.10 | S (up to 30 days) | Number issued, or not needed |
+| T0.2 | Accountant: VAT OSS, B2B invoices with reverse charge, store payouts to a personal store account booked in the toiminimi | You | – | S | Written answers on file |
 | T0.3 | Azure subscription set-up (§1.2): rename, resource providers, West Europe + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €40, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
 | T0.4 | Cloudflare: DNS, SPF/DKIM/DMARC for Purelymail, Access team | You | – | S | DNS live, test mail passes |
 | T0.5 | GitHub Environments `stage` and `production` (required reviewer) | You + orchestrator | – | S | Both exist with secret placeholders |
-| T0.6 | The decisions in §12 | You | – | S | **Done 2026-12-17**: all recorded in §12 |
+| T0.6 | The decisions in §12 | You | – | S | #1–#15 done; #16, #17 and #18 open |
 | T0.7 | GDPR: OpenRouter DPA, DPIA screening, breach runbook | You + orchestrator | – | M | Documents filed |
-| T0.8 | Apple Developer Program (organization) + Small Business Program | You | T0.1 | S (wait days) | Membership active |
-| T0.9 | Google Play Console (organization), payments, DSA declaration | You | T0.1 | S (wait days) | Account verified |
+| T0.8 | Apple Developer Program as an **individual** (§9.1) + Small Business Program | You | – | S (wait days) | Membership active |
+| T0.9 | Google Play Console **personal** account (§9.1), payments, DSA declaration; recruit 12+ Android testers | You | T0.10 | S (wait days) | Account verified; tester list ready |
+| T0.10 | Ask Google Play support whether a personal account fits a recipe app with calories and meal planning; choose the public address. (Shterev TD is a toiminimi: confirmed 2026-12-23) | You | – | S | Google's written answer on file; address chosen |
 
 ### Track 1 — Code before the first deploy
 
@@ -425,10 +505,11 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 |---|---|---|---|---|---|
 | T1.1 | Persist Data Protection keys (Key Vault-encrypted, per environment) | domain-data → application-api | – | M | Reset links, 2FA challenges, Business checkout links and external sign-in survive a restart (test) |
 | T1.2 | Real client IP behind Cloudflare (forwarded headers) | application-api | – | S | Rate limits and the throttle count per visitor (test) |
-| T1.3 | Workers: one start-up warm-up, cache clean-up on account deletion, ops job endpoints, backfill out of production; the access check accepts a paid prepaid year whose start has passed | application-api, domain-data | – | M | Only the warm-up runs in the API; each job endpoint runs once and reports counts; a renewal has no access gap (test) |
+| T1.3 | Workers: one start-up warm-up, cache clean-up on account deletion, ops job endpoints, backfill out of production, **nutrition recalculation on demand instead of every 30 s**; the access check accepts a paid prepaid year whose start has passed | application-api, domain-data | §12 #17 | M | No worker polls the database; each job endpoint runs once and reports counts; an edited recipe is recalculated without polling; a renewal has no access gap (test) |
 | T1.4 | Settings list per environment (incl. `Auth:External:*`) | application-api | T1.1–T1.3 | S | Documented for stage and production; no secrets in the repo |
 | T1.5 | `prod-smoke.cy.ts` | qa-test | – | S | Passes against Testing |
 | T1.6 | CodeQL, Dependabot, package audits | orchestrator | – | S | Green on a pull request |
+| T1.7 | `copy-catalogue` importer verb (§5.1): catalogue tables only, no personal data, empty target only, dry run; back up the dev database and the `.local` sources | domain-data; qa-test | §12 #18 | M | A copy into an empty test database has the same row counts, 100 % EN + FI and the same `nutrition-report` as dev, and no user data |
 
 ### Track 2 — Pipeline and stage
 
@@ -437,18 +518,18 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | T2.1 | `deploy.yml` (image once, migrations, stage auto, production on approval, Pages per environment, smoke); GitHub OIDC identity with Contributor per resource group | orchestrator | T0.3, T0.5, T1.5 | M | A merge to `main` updates stage |
 | T2.2 | Stage infrastructure (§1) in West Europe: SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS (`stage.`, `stage-api.`, `stage-img.`), Access, Stripe sandbox + webhook, OpenRouter key capped at about €5 a month, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4 | M | `stage-api/health/ready` 200 behind Access |
 | T2.3 | Cloudflare Worker Cron Trigger for the job endpoints (billing hourly, retention daily 03:00 UTC) + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
-| T2.4 | Stage data: migrate, importer, photos to R2, test accounts, Demo Kitchens org | domain-data | T2.1, T2.2 | S | `go-live-status` matches dev; test logins work |
-| T2.5 | Stage verification: smoke, Stripe checklist, Business rehearsal incl. a SEPA payment, SnapMyFridge, Google/Facebook sign-in, Shop the Fork supplier links (decides the launch switch), ZAP; fix findings | orchestrator + qa-test + you; fixes by owners | T2.4, T3.7 | M | All green; no high ZAP findings |
+| T2.4 | Stage data as in §5.1, photos to R2, shops, AI model check, test accounts, Demo Kitchens org | domain-data + you | T1.7, T2.1, T2.2 | M | `go-live-status` and `nutrition-report` match dev; test logins work |
+| T2.5 | Stage verification: smoke, Stripe checklist, Business rehearsal incl. a SEPA payment, SnapMyFridge, Google/Facebook sign-in, Shop the Fork supplier links (decides the launch switch), nutrition panel and cards (decides §12 #16), ZAP; fix findings | orchestrator + qa-test + you; fixes by owners | T2.4, T3.7 | M | All green; no high ZAP findings |
 
 ### Track 3 — Production and the public web launch
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
 | T3.1 | Production infrastructure: Basic database (DTU alert at 80 %; measure the warm-up), min 1 / max 1, Key Vault, logs, alerts, backups, DNS, R2, WAF, ingress only via Cloudflare; CanNotDelete lock on `rg-fridgefork-prod` | You (guided) + orchestrator | T2.5 | M | `/health/ready` 200, site closed |
-| T3.2 | Production data (database scaled up for the import, then back to Basic), SuperAdmin and admins | domain-data + you | T3.1 | S | EN + FI 100 %; admins log in with 2FA |
+| T3.2 | Production data as in §5.1 (database scaled up for the copy, then back to Basic), shops, AI model check, SuperAdmin and admins | domain-data + you | T3.1 | S | EN + FI 100 %; `nutrition-report` matches stage; admins log in with 2FA |
 | T3.3 | Closed check: smoke, "Coming soon", Snap for admins only | qa-test + orchestrator | T3.2 | S | Smoke green on production |
 | T3.4 | Live Stripe: `-Live`, tax registrations, webhook, invoice details, real purchase + refund, checkout on | You + orchestrator | T3.3, T0.2 | S | `Billing:CheckoutEnabled=true` |
-| T3.5 | Launch day: public, indexable, GA4, Search Console, Observatory, ASVS, spend alerts, first-week watch | orchestrator + you | T3.4, T0.7, T3.7 | S | Public; smoke green; alerts work |
+| T3.5 | Launch day: public, indexable, the `nutrition` and `smart-basket` switches as decided, GA4, Search Console, Observatory, ASVS, spend alerts, first-week watch | orchestrator + you | T3.4, T0.7, T3.7 | S | Public; smoke green; alerts work |
 | T3.6 | Business sales ops: Shop the Fork switch per the T2.5 result, wholesaler grants, onboarding-fee invoicing tool | You + orchestrator | T3.4, T2.5 | S | First Business customer onboarded end to end |
 | T3.7 | Google and Facebook provider apps (§6.2): consent screen, web clients, redirect URIs for stage and production, Meta app Live with data-deletion URL; keys into stage and production | You (guided) + orchestrator | T0.4 | S | Both buttons appear and sign in on stage, then production |
 
@@ -508,22 +589,22 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
-| T8.1 | Google Play app record: subscriptions, Data safety, rating, deletion page, listing; signing SHA-1 into the Google and Facebook clients | You (guided) | T0.9 | M | Record complete |
+| T8.1 | Google Play app record: subscriptions, Health apps declaration, Data safety, rating, deletion page, listing; signing SHA-1 into the Google and Facebook clients | You (guided) | T0.9 | M | Record complete |
 | T8.2 | App Store Connect record: subscription group, privacy labels, age rating | You (guided) | T0.8 | M | Ready for TestFlight |
-| T8.3 | Play internal → closed testing; TestFlight internal → external | You + qa-test | T7.9, T8.1, T8.2, T5.6 | M | Testers sign off |
+| T8.3 | Play internal → closed testing (**12+ testers for 14 days in a row**), then apply for production access; TestFlight internal → external | You + qa-test | T7.9, T8.1, T8.2, T5.6 | M (at least 2 weeks) | Testers sign off; Google grants production access |
 | T8.4 | Review submission (demo account, notes) → staged rollout / phased release | You + orchestrator | T8.3, T3.5 | M | Live on both stores |
 
 ### Dependencies at a glance
 
 ```
 T0.* (now) ───────────────────────────────────────────────────────────────┐
-T1.1 → T1.2 → T1.3 → T1.4  (one .NET agent at a time); T1.5, T1.6 alongside│
+T1.1 → T1.2 → T1.3 → T1.4 → T1.7  (one .NET agent); T1.5, T1.6 alongside  │
    └→ T2.1 → T2.2 → T2.3/T2.4 → T2.5 → T3.1 … T3.6   (T3.7 before T2.5)     │
                                   └→ Track 5 design (T5.1–T5.3)             │
                                   └→ Track 4 sign-in (T4.1–T4.8)            │
                                   └→ Track 6 mobile backend                 │
                                           └→ Track 7 app → T8.3 → T8.4      │
-T0.8 → T4.1, T8.2;  T0.9 → T8.1  ─────────────────────────────────────────┘
+T0.8 → T4.1, T8.2;  T0.10 → T0.9 → T8.1  ─────────────────────────────────┘
 ```
 
-**Critical path:** the D-U-N-S number (T0.1 → T0.8 → Apple sign-in and the iOS app) and the Track 1 code changes. Start T0.1–T0.5, Track 1 and the design work (T5.1–T5.3) now.
+**Critical path:** the Track 1 code changes and T1.7 (no stage data without it) for the web; for the apps, Google's answer (T0.10) and the 14-day closed test (T8.3). Start T0.2–T0.5, T0.8, T0.10, Track 1 and the design work (T5.1–T5.3) now.
