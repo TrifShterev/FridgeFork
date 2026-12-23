@@ -617,6 +617,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<SetNutritionNegligibleHandler>();
         services.TryAddScoped<SetNutritionDensityHandler>();
         services.TryAddScoped<SetNutritionDefaultAmountHandler>();
+        services.TryAddScoped<SetNutritionYieldGroupHandler>();
         services.TryAddScoped<SaveNutritionUnitWeightHandler>();
         services.TryAddScoped<DeleteNutritionUnitWeightHandler>();
         services.TryAddScoped<ResetNutritionMatchHandler>();
@@ -632,6 +633,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SetNutritionNegligibleCommand>, SetNutritionNegligibleCommandValidator>();
         services.TryAddSingleton<IValidator<SetNutritionDensityCommand>, SetNutritionDensityCommandValidator>();
         services.TryAddSingleton<IValidator<SetNutritionDefaultAmountCommand>, SetNutritionDefaultAmountCommandValidator>();
+        services.TryAddSingleton<IValidator<SetNutritionYieldGroupCommand>, SetNutritionYieldGroupCommandValidator>();
         services.TryAddSingleton<IValidator<SaveNutritionUnitWeightCommand>, SaveNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<DeleteNutritionUnitWeightCommand>, DeleteNutritionUnitWeightCommandValidator>();
         services.TryAddSingleton<IValidator<ConfirmNutritionBulkRequest>, ConfirmNutritionBulkRequestValidator>();
@@ -650,6 +652,9 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<RecipeNutritionAdminQuery>, RecipeNutritionAdminQueryValidator>();
         services.TryAddSingleton<IValidator<SetRecipeNutritionHiddenRequest>, SetRecipeNutritionHiddenRequestValidator>();
         services.TryAddSingleton<IValidator<SetRecipeNutritionHiddenCommand>, SetRecipeNutritionHiddenCommandValidator>();
+        services.TryAddScoped<SetRecipeDishTypeHandler>();
+        services.TryAddSingleton<IValidator<SetRecipeDishTypeRequest>, SetRecipeDishTypeRequestValidator>();
+        services.TryAddSingleton<IValidator<SetRecipeDishTypeCommand>, SetRecipeDishTypeCommandValidator>();
 
         // SuperAdmin → AI Management (/admin/ai). The ports come from elsewhere: IAiConfigStore, IAiUsageReader and
         // IAiModelTestStore from AddPersistence(); IAiRouteProvider, IAiModelDiscovery and IAiModelTester from AddAi();

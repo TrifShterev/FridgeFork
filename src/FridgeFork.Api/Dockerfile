@@ -40,6 +40,8 @@ COPY src/FridgeFork.Domain/         src/FridgeFork.Domain/
 COPY src/FridgeFork.Application/    src/FridgeFork.Application/
 COPY src/FridgeFork.Infrastructure/ src/FridgeFork.Infrastructure/
 COPY src/FridgeFork.Api/            src/FridgeFork.Api/
+# FridgeFork.Infrastructure embeds the final-weight yield factors from db/ (the rest of db/ stays out of the image).
+COPY db/catalogue/cooking-yields.json db/catalogue/
 # The packages live in the cache mount, not in a layer. The restore here is a no-op when the mount still holds them
 # (NuGet checks every expected package file) and refills it when it does not (a CI runner whose layer cache came back
 # without the mount), so `publish --no-restore` never meets a missing package.

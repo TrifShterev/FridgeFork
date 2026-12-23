@@ -59,6 +59,8 @@ RUN --mount=type=cache,id=fridgefork-nuget,sharing=locked,target=/root/.nuget/pa
 # 2. Build the API (the migrations bundle needs its design-time factory; OpenApiGenerateDocuments=false keeps the build from
 #    rewriting openapi/v1.json), bundle the migrations, publish the Importer.
 COPY src/ src/
+# FridgeFork.Infrastructure embeds the final-weight yield factors from db/ (the rest of db/ stays out of the image).
+COPY db/catalogue/cooking-yields.json db/catalogue/
 RUN --mount=type=cache,id=fridgefork-nuget,sharing=locked,target=/root/.nuget/packages \
     set -eu; \
     case "${TARGETARCH:-amd64}" in amd64) rid=linux-x64 ;; arm64) rid=linux-arm64 ;; *) echo "unsupported architecture" >&2; exit 1 ;; esac; \

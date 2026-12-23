@@ -26,6 +26,9 @@ public class RecipeNutrition
 
     public decimal? SaltG { get; set; }
 
+    /// <summary>The estimated weight of the finished dish in grams at the last calculation, or null. An entered <c>Recipe.FinalWeightGrams</c> wins over it.</summary>
+    public decimal? EstimatedFinalWeightGrams { get; set; }
+
     /// <summary>The servings the values were calculated for (snapshot).</summary>
     public int BaseServings { get; set; }
 

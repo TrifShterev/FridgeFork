@@ -18,6 +18,7 @@ public sealed class NutritionDisplayTests
         bool hidden = false,
         int baseServings = 4,
         int? finalWeight = null,
+        decimal? estimatedWeight = null,
         string? excludedJson = null,
         int linesTotal = 5,
         int linesCalculated = 5,
@@ -25,6 +26,7 @@ public sealed class NutritionDisplayTests
         new(2, status, status == NutritionStatus.Unavailable ? null : total ?? Total, baseServings, excludedJson, linesTotal, linesCalculated, false, needsReview, hidden, Stamp, sources ?? ["fineli"])
         {
             FinalWeightGrams = finalWeight,
+            EstimatedFinalWeightGrams = estimatedWeight,
         };
 
     private static string Name(int position, Guid productId) => $"name-{position}";
@@ -168,6 +170,41 @@ public sealed class NutritionDisplayTests
         var dto = Page(Record(finalWeight: 800))!;
         dto.Per100G.ShouldNotBeNull();
         dto.Per100G.EnergyKcal.ShouldBe(120);
+    }
+
+    [Theory]
+    [InlineData(800, null, 120, Per100GSource.Entered)]
+    [InlineData(800, 400.0, 120, Per100GSource.Entered)] // the entered weight beats the stored estimate
+    [InlineData(null, 400.0, 240, Per100GSource.Estimated)]
+    [InlineData(0, 400.0, 240, Per100GSource.Estimated)]
+    public void Per100G_Source_EnteredWins_ElseTheEstimate(int? entered, double? estimate, int kcal, Per100GSource source)
+    {
+        var dto = Page(Record(finalWeight: entered, estimatedWeight: (decimal?)estimate))!;
+
+        dto.Per100G!.EnergyKcal.ShouldBe(kcal);
+        dto.Per100GSource.ShouldBe(source);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(null, 0.0)]
+    [InlineData(null, -5.0)]
+    [InlineData(0, 0.0)]
+    public void Per100G_AndItsSource_AreBothNull_WithoutAUsableWeight(int? entered, double? estimate)
+    {
+        var dto = Page(Record(finalWeight: entered, estimatedWeight: (decimal?)estimate))!;
+
+        dto.Per100G.ShouldBeNull();
+        dto.Per100GSource.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Per100GSource_IsNull_WhenThereAreNoTotals_EvenWithAWeight()
+    {
+        var dto = NutritionDisplay.Build(Record(NutritionStatus.Unavailable, finalWeight: 800, estimatedWeight: 400m), 4, Name);
+
+        dto.Per100G.ShouldBeNull();
+        dto.Per100GSource.ShouldBeNull();
     }
 
     [Fact]

@@ -238,13 +238,15 @@ public sealed class GetNutritionReviewStatsHandler(ICurrentUser caller, INutriti
 /// Use case: preview a change before saving it. Runs the pure <see cref="NutritionCalculator"/> on up to 5 recipes that use
 /// the product (the detail's example recipes, chosen to cover its most frequent units), once with the stored data and once
 /// with the change applied to this product only, and returns both per-serving results and the product's lines. Writes
-/// nothing, audits nothing. 404 unknown product; 400 <c>foodId</c> unknown food.
+/// nothing, audits nothing. 404 unknown product; 400 <c>foodId</c> unknown food. Both runs get the
+/// <see cref="CookingYieldTable"/> singleton of <c>AddPersistence()</c> (null = no estimate, as before it existed).
 /// </summary>
 public sealed class PreviewNutritionChangeHandler(
     ICurrentUser caller,
     INutritionInputReader inputReader,
     INutritionReviewStore? store = null,
-    IFoodNutritionSearch? foods = null)
+    IFoodNutritionSearch? foods = null,
+    CookingYieldTable? yields = null)
 {
     public async Task<NutritionPreviewResponse> HandleAsync(PreviewNutritionCommand command, CancellationToken cancellationToken)
     {
@@ -283,8 +285,8 @@ public sealed class PreviewNutritionChangeHandler(
                 continue;
             }
 
-            var before = NutritionCalculator.Calculate(recipe, batch.Products);
-            var after = NutritionCalculator.Calculate(recipe, afterProducts);
+            var before = NutritionCalculator.Calculate(recipe, batch.Products, yields);
+            var after = NutritionCalculator.Calculate(recipe, afterProducts, yields);
             var linesBefore = before.Lines.Where(l => l.ProductId == command.ProductId).ToDictionary(l => l.Position);
             var linesAfter = after.Lines.Where(l => l.ProductId == command.ProductId).ToDictionary(l => l.Position);
             results.Add(new NutritionPreviewRecipeDto(
@@ -480,6 +482,29 @@ public sealed class SetNutritionDefaultAmountHandler(ICurrentUser caller, Nutrit
             actor, command.ProductId, command.Body.RowVersion,
             (product, _) => NutritionReviewChanges.DefaultAmount(product, command.Body.DefaultAmountGrams),
             cancellationToken);
+    }
+}
+
+/// <summary>
+/// Use case: set or clear the product's yield group for the estimated final weight (final-weight plan section 2.6). A value
+/// is stored as Source Admin, Confidence High; null clears the label. Audited (<c>nutrition.yield-group-updated</c>, also
+/// when nothing changed). When it changed, only the recipes using the product that have an effective dish type are marked
+/// stale (only their input hash covers yield groups). No rowVersion check; the answer carries the new one. 404 unknown
+/// product; 409 <c>nutrition-no-profile</c>.
+/// </summary>
+public sealed class SetNutritionYieldGroupHandler(ICurrentUser caller, NutritionReviewWriter writer)
+{
+    public Task<NutritionProductStateResponse> HandleAsync(SetNutritionYieldGroupCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireAdmin();
+        var yieldGroup = command.Body.YieldGroup;
+        if (yieldGroup is { } value && !Enum.IsDefined(value))
+        {
+            throw new ArgumentException("Unknown yield group.", nameof(command));
+        }
+
+        return writer.SetYieldGroupAsync(actor, command.ProductId, yieldGroup, cancellationToken);
     }
 }
 

@@ -20,6 +20,7 @@ internal sealed class RecipeNutritionConfiguration : IEntityTypeConfiguration<Re
         builder.Property(n => n.FibreG).HasPrecision(9, 3);
         builder.Property(n => n.SugarsG).HasPrecision(9, 3);
         builder.Property(n => n.SaltG).HasPrecision(9, 3);
+        builder.Property(n => n.EstimatedFinalWeightGrams).HasPrecision(9, 3);
         builder.Property(n => n.ExcludedJson).HasMaxLength(2048);
         builder.Property(n => n.HiddenByAdmin).HasDefaultValue(false);
 

@@ -52,7 +52,7 @@ internal static class E2eNutritionSeeder
             .Select(r => r.Id)
             .ToListAsync(ct);
         var run = await NutritionRecalculationService.RunAsync(
-            new NutritionInputReader(db), new RecipeNutritionStore(db), ids, NutritionTrigger.Import, dryRun: false, sink: null, ct);
+            new NutritionInputReader(db), new RecipeNutritionStore(db), CookingYieldTableLoader.Load(), ids, NutritionTrigger.Import, dryRun: false, sink: null, ct);
         db.ChangeTracker.Clear();
         return run.Calculated;
     }

@@ -22,6 +22,9 @@ public static class AiFeatureKeys
     public const string VerifyRecipeServings = "verify-recipe-servings";
     public const string BulkVerifyServings = "bulk-verify-servings";
 
+    public const string ClassifyDishTypes = "classify-dish-types";
+    public const string ClassifyYieldGroups = "classify-yield-groups";
+
     public static IReadOnlyList<string> All { get; } =
     [
         TranslateRecipes, TranslateProducts, TranslateUserRecipe, ClassifyRecipes, ClassifyProducts,
@@ -29,6 +32,7 @@ public static class AiFeatureKeys
         DetectFridgeProducts, BulkTranslate, BulkShopHints,
         DraftProductAllergens,
         MatchProductNutrition, VerifyRecipeServings, BulkVerifyServings,
+        ClassifyDishTypes, ClassifyYieldGroups,
     ];
 
     public static bool IsKnown(string? key) => key is not null && All.Contains(key, StringComparer.Ordinal);

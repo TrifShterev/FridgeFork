@@ -15,4 +15,10 @@ public static class NutritionAiFeatureKeys
 
     /// <summary>Batch: the servings verifier's bulk route. Primary <c>openai/gpt-6-luna-pro:batch</c>, NO fallback.</summary>
     public const string BulkVerifyServings = "bulk-verify-servings";
+
+    /// <summary>Sync: the dish-type classifier. Primary Gemma, fallback gpt-6-luna-pro (the classification defaults). Its batch runs on <c>bulk-shop-hints</c>.</summary>
+    public const string ClassifyDishTypes = "classify-dish-types";
+
+    /// <summary>Sync: the product yield-group classifier. Primary Gemma, fallback gpt-6-luna-pro. Its batch runs on <c>bulk-shop-hints</c>.</summary>
+    public const string ClassifyYieldGroups = "classify-yield-groups";
 }

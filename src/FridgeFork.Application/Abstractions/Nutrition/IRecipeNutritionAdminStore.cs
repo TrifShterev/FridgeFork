@@ -39,6 +39,56 @@ public interface IRecipeNutritionAdminStore
     /// <param name="change">The change.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<RecipeNutritionHiddenOutcome> SetHiddenAsync(RecipeNutritionHiddenChange change, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets or clears the recipe's dish type label (final-weight plan section 2.4, Admin override), in <b>one commit</b>
+    /// (one <c>SaveChangesAsync</c>, never <see cref="IAuditLogWriter"/>):
+    /// <list type="number">
+    /// <item>No recipe with that id (soft-deleted ones count as existing) → <see cref="RecipeDishTypeOutcome.RecipeNotFound"/>;
+    /// nothing written.</item>
+    /// <item>Write <c>Recipe.DishType</c>, <c>DishTypeSource</c> and <c>DishTypeConfidence</c> verbatim from the change
+    /// (all three null when clearing). No other <c>Recipes</c> column is touched (not <c>UpdatedAt</c>, not the
+    /// version/concurrency token).</item>
+    /// <item>When any of the three columns changed and the recipe has a <c>RecipeNutrition</c> row: <c>IsStale = 1</c>,
+    /// <c>StaleSince = At</c> (also when it was stale already). No other <c>RecipeNutrition</c> column is touched; a
+    /// recipe without a row is left alone (the queue finds it anyway).</item>
+    /// <item>Add <see cref="RecipeDishTypeChange.Audit"/> as an <c>AuditLog</c> row verbatim (<c>At</c> = the change's
+    /// <c>At</c>), also when nothing changed.</item>
+    /// </list>
+    /// Returns <see cref="RecipeDishTypeOutcome.Changed"/> or <see cref="RecipeDishTypeOutcome.Unchanged"/> (the three
+    /// columns already had those values).
+    /// </summary>
+    /// <param name="change">The change.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<RecipeDishTypeOutcome> SetDishTypeAsync(RecipeDishTypeChange change, CancellationToken cancellationToken);
+}
+
+/// <summary>An Admin's dish type for one recipe (see <see cref="IRecipeNutritionAdminStore.SetDishTypeAsync"/>).</summary>
+/// <param name="RecipeId">The recipe (from the URL).</param>
+/// <param name="DishType">The new dish type, or null to clear the label (the rules may fill it again later).</param>
+/// <param name="Source"><see cref="LabelSource.Admin"/> with a value; null when clearing.</param>
+/// <param name="Confidence"><see cref="LabelConfidence.High"/> with a value; null when clearing.</param>
+/// <param name="At">UTC time of the change (<c>StaleSince</c> and the audit row's <c>At</c>).</param>
+/// <param name="Audit">The <c>recipes.dish-type-updated</c> row to write in the same commit.</param>
+public sealed record RecipeDishTypeChange(
+    Guid RecipeId,
+    DishType? DishType,
+    LabelSource? Source,
+    LabelConfidence? Confidence,
+    DateTime At,
+    AuditEntry Audit);
+
+/// <summary>What <see cref="IRecipeNutritionAdminStore.SetDishTypeAsync"/> did.</summary>
+public enum RecipeDishTypeOutcome
+{
+    /// <summary>No recipe has that id. Nothing written.</summary>
+    RecipeNotFound = 0,
+
+    /// <summary>The label changed (and the nutrition row, when there is one, was marked stale). Audited.</summary>
+    Changed = 1,
+
+    /// <summary>The label already had these values (nothing marked stale). Still audited.</summary>
+    Unchanged = 2,
 }
 
 /// <summary>A recipe and its stored nutrition, for the admin view.</summary>
@@ -47,12 +97,18 @@ public interface IRecipeNutritionAdminStore
 /// <param name="BaseServings"><c>Recipe.BaseServings</c> now (the row keeps its own snapshot).</param>
 /// <param name="IsDeleted">The recipe is soft-deleted.</param>
 /// <param name="Nutrition">The stored row, or null when the recipe has none yet.</param>
+/// <param name="DishType"><c>Recipe.DishType</c> as stored (no low-confidence filter), or null.</param>
+/// <param name="DishTypeSource"><c>Recipe.DishTypeSource</c>, or null.</param>
+/// <param name="DishTypeConfidence"><c>Recipe.DishTypeConfidence</c>, or null.</param>
 public sealed record RecipeNutritionLookup(
     Guid RecipeId,
     string Slug,
     int BaseServings,
     bool IsDeleted,
-    RecipeNutritionRecord? Nutrition);
+    RecipeNutritionRecord? Nutrition,
+    DishType? DishType,
+    LabelSource? DishTypeSource,
+    LabelConfidence? DishTypeConfidence);
 
 /// <summary>The Admin hide/show of one recipe's nutrition.</summary>
 /// <param name="RecipeId">The recipe (from the URL).</param>
@@ -119,6 +175,13 @@ public sealed record RecipeNutritionRecord(
 {
     /// <summary><c>Recipe.FinalWeightGrams</c> now (per 100 g needs it), or null.</summary>
     public int? FinalWeightGrams { get; init; }
+
+    /// <summary>
+    /// <c>RecipeNutrition.EstimatedFinalWeightGrams</c> as stored (the calculator's estimate at the last calculation), or
+    /// null. Per 100 g uses it only when <see cref="FinalWeightGrams"/> is not above 0. Both projections fill it
+    /// (<c>IRecipeDetailReader</c> and <see cref="IRecipeNutritionAdminStore.GetAsync"/>).
+    /// </summary>
+    public decimal? EstimatedFinalWeightGrams { get; init; }
 
     /// <summary><c>StaleSince</c>, or null.</summary>
     public DateTime? StaleSince { get; init; }

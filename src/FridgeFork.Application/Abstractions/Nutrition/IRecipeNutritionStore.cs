@@ -44,6 +44,20 @@ public interface IRecipeNutritionStore
     Task<int> MarkStaleByProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Like <see cref="MarkStaleByProductsAsync"/>, but only for recipes that have an <b>effective dish type</b>: the
+    /// recipe's <c>DishType</c> is not null and the label is not an AI label with low confidence (<c>DishTypeSource = Ai</c>
+    /// and <c>DishTypeConfidence = Low</c> are excluded; the same rule as <see cref="NutritionLabel.Effective{T}"/>). Used
+    /// after a product's yield group changes: only those recipes' input hash covers the yield groups
+    /// (<see cref="NutritionInputHash"/>), so marking the others would only make the worker recalculate the same values.
+    /// Same semantics otherwise: set-based <c>ExecuteUpdate</c> through <c>RecipeIngredients.ProductId</c> (optional lines
+    /// included), <c>IsStale = 1</c> and <c>StaleSince</c> = now also on rows already stale (not counted), recipes without
+    /// a row left alone, returns the number of rows marked, an empty list marks nothing.
+    /// </summary>
+    /// <param name="productIds">Products whose yield group changed.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    Task<int> MarkStaleByProductsWithDishTypeAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Up to <paramref name="take"/> recipe ids that need a (re)calculation, in this order:
     /// <list type="number">
     /// <item>rows with <c>IsStale = 1</c> (the filtered index);</item>
@@ -85,6 +99,15 @@ public sealed record RecipeNutritionWrite(
     NutritionTrigger Trigger,
     DateTime CalculatedAt)
 {
+    /// <summary>
+    /// <see cref="NutritionResult.EstimatedFinalWeightGrams"/>: the estimated weight of the finished dish in grams (3
+    /// decimals, at most 999,999), or null when the calculator made none (always null when the recipe has an entered
+    /// final weight). Stored in <c>RecipeNutrition.EstimatedFinalWeightGrams</c> like every other column of the write
+    /// (overwritten on every full write; see <see cref="IRecipeNutritionStore.UpsertAsync"/>). The per-100 g source is
+    /// not stored: the entered weight lives on the recipe and wins (<see cref="NutritionDisplay"/>).
+    /// </summary>
+    public decimal? EstimatedFinalWeightGrams { get; init; }
+
     /// <summary>The write for <paramref name="result"/>.</summary>
     public static RecipeNutritionWrite From(NutritionResult result, NutritionTrigger trigger, DateTime calculatedAt)
     {
@@ -101,6 +124,10 @@ public sealed record RecipeNutritionWrite(
             result.LinesCalculated,
             result.NeedsReview,
             trigger,
-            calculatedAt);
+            calculatedAt)
+        {
+            // decimal(9,3) like the totals: an estimate that would not fit (only a data error gets near 1,000 kg) is not stored.
+            EstimatedFinalWeightGrams = result.EstimatedFinalWeightGrams is <= NutritionCalculator.MaxStoredValue and var grams ? grams : null,
+        };
     }
 }

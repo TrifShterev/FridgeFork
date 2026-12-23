@@ -69,6 +69,9 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
             else if (row.CalcVersion == write.CalcVersion && row.InputHash.AsSpan().SequenceEqual(write.InputHash))
             {
                 row.IsStale = IsStillStale(row, write);
+
+                // Determined by the hashed inputs; fills rows calculated before the column existed.
+                row.EstimatedFinalWeightGrams = write.EstimatedFinalWeightGrams;
             }
             else
             {
@@ -118,7 +121,19 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<int> MarkStaleByProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    public Task<int> MarkStaleByProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
+        MarkStaleAsync(db.RecipeNutrition, productIds, cancellationToken);
+
+    public Task<int> MarkStaleByProductsWithDishTypeAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
+        // The same rule as NutritionLabel.Effective: a low-confidence AI label counts as none.
+        MarkStaleAsync(
+            db.RecipeNutrition.Where(n => db.Recipes.Any(r => r.Id == n.RecipeId
+                && r.DishType != null
+                && !(r.DishTypeSource == LabelSource.Ai && r.DishTypeConfidence == LabelConfidence.Low))),
+            productIds,
+            cancellationToken);
+
+    private async Task<int> MarkStaleAsync(IQueryable<RecipeNutrition> scope, IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(productIds);
         if (productIds.Count == 0)
@@ -133,10 +148,10 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
         var marked = 0;
         foreach (var chunk in productIds.Distinct().Chunk(ChunkSize))
         {
-            marked += await db.RecipeNutrition
+            marked += await scope
                 .Where(n => !n.IsStale && db.RecipeIngredients.Any(i => i.RecipeId == n.RecipeId && chunk.Contains(i.ProductId)))
                 .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsStale, true).SetProperty(n => n.StaleSince, now), cancellationToken);
-            await db.RecipeNutrition
+            await scope
                 .Where(n => n.IsStale && n.StaleSince != now && db.RecipeIngredients.Any(i => i.RecipeId == n.RecipeId && chunk.Contains(i.ProductId)))
                 .ExecuteUpdateAsync(s => s.SetProperty(n => n.StaleSince, now), cancellationToken);
         }
@@ -196,6 +211,7 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
         row.FibreG = write.Total?.FibreG;
         row.SugarsG = write.Total?.SugarsG;
         row.SaltG = write.Total?.SaltG;
+        row.EstimatedFinalWeightGrams = write.EstimatedFinalWeightGrams;
         row.BaseServings = write.BaseServings;
         row.ExcludedJson = write.ExcludedJson;
         row.LinesTotal = write.LinesTotal;

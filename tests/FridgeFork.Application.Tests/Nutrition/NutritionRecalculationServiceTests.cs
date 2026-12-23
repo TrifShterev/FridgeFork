@@ -26,7 +26,7 @@ public sealed class NutritionRecalculationServiceTests
         };
 
         var run = await NutritionRecalculationService.RunAsync(
-            reader, store, [id], NutritionTrigger.Mapping, dryRun: false, sink: null, Token, new NutritionRecalculationHooks { Time = clock });
+            reader, store, CookingYieldTable.Empty, [id], NutritionTrigger.Mapping, dryRun: false, sink: null, Token, new NutritionRecalculationHooks { Time = clock });
 
         run.Calculated.ShouldBe(1);
         store.Upserts.ShouldHaveSingleItem().ShouldHaveSingleItem().CalculatedAt.ShouldBe(Start.UtcDateTime);
@@ -43,7 +43,7 @@ public sealed class NutritionRecalculationServiceTests
         var failed = new List<Guid>();
 
         var run = await NutritionRecalculationService.RunAsync(
-            reader, store, [good1, bad, good2], NutritionTrigger.Import, false, null, Token,
+            reader, store, CookingYieldTable.Empty, [good1, bad, good2], NutritionTrigger.Import, false, null, Token,
             new NutritionRecalculationHooks { OnFailed = (id, _) => failed.Add(id) });
 
         run.Calculated.ShouldBe(2);
@@ -62,7 +62,7 @@ public sealed class NutritionRecalculationServiceTests
         var store = new FakeNutritionStore();
         var sink = new ThrowingSink(b);
 
-        var run = await NutritionRecalculationService.RunAsync(reader, store, [a, b], NutritionTrigger.Import, false, sink, Token);
+        var run = await NutritionRecalculationService.RunAsync(reader, store, CookingYieldTable.Empty, [a, b], NutritionTrigger.Import, false, sink, Token);
 
         run.Requested.ShouldBe(2);
         run.Calculated.ShouldBe(1);
@@ -80,7 +80,7 @@ public sealed class NutritionRecalculationServiceTests
         var sink = new CountingSink();
 
         var run = await NutritionRecalculationService.RunAsync(
-            reader, store, [reader.Add(1), reader.Add(2)], NutritionTrigger.Import, dryRun: true, sink, Token,
+            reader, store, CookingYieldTable.Empty, [reader.Add(1), reader.Add(2)], NutritionTrigger.Import, dryRun: true, sink, Token,
             new NutritionRecalculationHooks { OnStored = _ => stored++ });
 
         run.Calculated.ShouldBe(2);
@@ -98,7 +98,7 @@ public sealed class NutritionRecalculationServiceTests
         var progress = new List<(int, int)>();
 
         var run = await NutritionRecalculationService.RunAsync(
-            reader, store, ids, NutritionTrigger.Import, false, null, Token,
+            reader, store, CookingYieldTable.Empty, ids, NutritionTrigger.Import, false, null, Token,
             new NutritionRecalculationHooks { OnProgress = (done, total) => progress.Add((done, total)) });
 
         run.Calculated.ShouldBe(1203);
@@ -114,7 +114,7 @@ public sealed class NutritionRecalculationServiceTests
         var a = reader.Add(1);
         var store = new FakeNutritionStore();
 
-        var run = await NutritionRecalculationService.RunAsync(reader, store, [a, a, Guid.NewGuid()], NutritionTrigger.Import, false, null, Token);
+        var run = await NutritionRecalculationService.RunAsync(reader, store, CookingYieldTable.Empty, [a, a, Guid.NewGuid()], NutritionTrigger.Import, false, null, Token);
 
         run.Calculated.ShouldBe(1);
         run.Missing.ShouldBe(1);
@@ -127,7 +127,7 @@ public sealed class NutritionRecalculationServiceTests
         var store = new FakeNutritionStore { Throws = _ => true };
 
         await Should.ThrowAsync<InvalidOperationException>(() => NutritionRecalculationService.RunAsync(
-            reader, store, [reader.Add(1)], NutritionTrigger.Import, false, null, Token));
+            reader, store, CookingYieldTable.Empty, [reader.Add(1)], NutritionTrigger.Import, false, null, Token));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class NutritionRecalculationServiceTests
         await cts.CancelAsync();
 
         await Should.ThrowAsync<OperationCanceledException>(() => NutritionRecalculationService.RunAsync(
-            reader, new FakeNutritionStore(), ids, NutritionTrigger.Import, false, null, cts.Token));
+            reader, new FakeNutritionStore(), CookingYieldTable.Empty, ids, NutritionTrigger.Import, false, null, cts.Token));
     }
 
     private sealed class ThrowingSink(Guid failFor) : INutritionResultSink

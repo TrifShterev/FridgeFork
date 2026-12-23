@@ -105,6 +105,28 @@ public interface INutritionReviewStore
     Task<NutritionReviewSaveResult> SaveAsync(NutritionReviewWrite write, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Admin: sets or clears the product's yield group label (final-weight plan section 2.6), in <b>one commit</b> (one
+    /// <c>SaveChangesAsync</c>; never <see cref="IAuditLogWriter"/>):
+    /// <list type="number">
+    /// <item>The product must exist (any status); otherwise <see cref="NutritionYieldGroupOutcome.NotFound"/>, nothing
+    /// written.</item>
+    /// <item>The product must have a <c>ProductNutritionProfiles</c> row; otherwise
+    /// <see cref="NutritionYieldGroupOutcome.NoProfile"/>, nothing written (a product without a profile is unmatched, so
+    /// its lines never count and its group could not matter).</item>
+    /// <item>Write <c>YieldGroup</c>, <c>YieldGroupSource</c> and <c>YieldGroupConfidence</c> verbatim from the change (all
+    /// three null when clearing). <b>No other column is touched, not even <c>UpdatedAt</c></b>: the profile's
+    /// <c>UpdatedAt</c> is part of every using recipe's input hash, and a yield group only matters to recipes with a dish
+    /// type (see <see cref="IRecipeNutritionStore.MarkStaleByProductsWithDishTypeAsync"/>). No <c>RowVersion</c> check
+    /// (a label is last-writer-wins); SQL Server still gives the row a new <c>RowVersion</c>, which the caller reads back.</item>
+    /// <item>Add <see cref="NutritionYieldGroupChange.Audit"/> as an <c>AuditLog</c> row verbatim (<c>At</c> =
+    /// <see cref="NutritionYieldGroupChange.At"/>), also when nothing changed.</item>
+    /// </list>
+    /// Returns <see cref="NutritionYieldGroupOutcome.Changed"/> or <see cref="NutritionYieldGroupOutcome.Unchanged"/> (the
+    /// three columns already had those values).
+    /// </summary>
+    Task<NutritionYieldGroupOutcome> SetYieldGroupAsync(NutritionYieldGroupChange change, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The N2 gate snapshot: the <paramref name="top"/> products by usage (usage &gt; 0 only; ties by <c>ProductId</c>),
     /// each with its calculator input (built exactly like <see cref="INutritionInputReader"/> builds a
     /// <see cref="NutritionProductInput"/>: profile (default amount per line included), food with source code and every
@@ -256,7 +278,9 @@ public sealed record NutritionReviewListItem(
 /// grams assumed for one recipe line of the product that has no amount (see
 /// <see cref="NutritionProductInput.DefaultAmountGrams"/>), or null. <c>PortionGramsPerServing</c> =
 /// <c>ProductNutritionProfile.PortionGramsPerServing</c>: edible grams per serving of a product bought whole (see
-/// <see cref="NutritionProductInput.PortionGramsPerServing"/>), or null. Both are last and defaulted only for source
+/// <see cref="NutritionProductInput.PortionGramsPerServing"/>), or null. <c>YieldGroup</c>, <c>YieldGroupSource</c> and
+/// <c>YieldGroupConfidence</c> = the profile's columns of the same names, as stored (the low-confidence filter is applied
+/// by <see cref="NutritionReviewProduct.ToInput"/>, not by the store). All five are last and defaulted only for source
 /// compatibility; the store must fill them.
 /// </summary>
 public sealed record NutritionProfileRecord(
@@ -274,7 +298,10 @@ public sealed record NutritionProfileRecord(
     DateTime UpdatedAt,
     byte[] RowVersion,
     decimal? DefaultAmountGrams = null,
-    decimal? PortionGramsPerServing = null);
+    decimal? PortionGramsPerServing = null,
+    YieldGroup? YieldGroup = null,
+    LabelSource? YieldGroupSource = null,
+    LabelConfidence? YieldGroupConfidence = null);
 
 /// <summary>
 /// A reference food in short: identity, flags, the primary (non-alias) name per language and the values per 100 g.
@@ -357,7 +384,10 @@ public sealed record NutritionReviewProduct(
     FoodDetailRecord? Food,
     IReadOnlyList<UnitWeightRecord> UnitWeights)
 {
-    /// <summary>The calculator's view of this product as stored now.</summary>
+    /// <summary>
+    /// The calculator's view of this product as stored now, the same as <c>INutritionInputReader</c> gives: the yield
+    /// group through <see cref="NutritionLabel.Effective{T}"/> (a low-confidence AI group is null).
+    /// </summary>
     public NutritionProductInput ToInput() => Profile is null
         ? NutritionProductInput.Unprofiled(ProductId) with
         {
@@ -375,7 +405,8 @@ public sealed record NutritionReviewProduct(
             ReviewedTypicalPack,
             Profile.UpdatedAt,
             Profile.DefaultAmountGrams,
-            Profile.PortionGramsPerServing);
+            Profile.PortionGramsPerServing,
+            NutritionLabel.Effective(Profile.YieldGroup, Profile.YieldGroupSource, Profile.YieldGroupConfidence));
 }
 
 /// <summary>How a product is used in recipes (see <see cref="INutritionReviewStore.GetUsageAsync"/>).</summary>
@@ -478,6 +509,37 @@ public enum NutritionReviewSaveOutcome
 
     /// <summary>No such product. Nothing written.</summary>
     NotFound = 1,
+}
+
+/// <summary>An Admin's yield group for one product (see <see cref="INutritionReviewStore.SetYieldGroupAsync"/>).</summary>
+/// <param name="ProductId">The product (from the URL).</param>
+/// <param name="YieldGroup">The new group, or null to clear the label (the rules may fill it again later).</param>
+/// <param name="Source"><see cref="LabelSource.Admin"/> with a value; null when clearing.</param>
+/// <param name="Confidence"><see cref="LabelConfidence.High"/> with a value; null when clearing.</param>
+/// <param name="At">UTC time of the change (the audit row's <c>At</c>).</param>
+/// <param name="Audit">The <c>nutrition.yield-group-updated</c> row to write in the same commit.</param>
+public sealed record NutritionYieldGroupChange(
+    Guid ProductId,
+    YieldGroup? YieldGroup,
+    LabelSource? Source,
+    LabelConfidence? Confidence,
+    DateTime At,
+    AuditEntry Audit);
+
+/// <summary>What <see cref="INutritionReviewStore.SetYieldGroupAsync"/> did.</summary>
+public enum NutritionYieldGroupOutcome
+{
+    /// <summary>No such product. Nothing written.</summary>
+    NotFound = 0,
+
+    /// <summary>The product has no nutrition profile row. Nothing written.</summary>
+    NoProfile = 1,
+
+    /// <summary>The label changed. Audited.</summary>
+    Changed = 2,
+
+    /// <summary>The label already had these values. Still audited.</summary>
+    Unchanged = 3,
 }
 
 /// <summary>The result of <see cref="INutritionReviewStore.SaveAsync"/>.</summary>

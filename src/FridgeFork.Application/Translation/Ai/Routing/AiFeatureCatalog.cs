@@ -75,6 +75,8 @@ public static class AiFeatureCatalog
         new(NutritionAiFeatureKeys.MatchProductNutrition, AiTask.MatchProductNutrition, AiExecutionMode.Sync, false, false, Small, true, AiCanaryKind.None),
         new(NutritionAiFeatureKeys.VerifyRecipeServings, AiTask.VerifyRecipeServings, AiExecutionMode.Sync, false, false, Medium, true, AiCanaryKind.None, FallbackAllowed: false),
         new(NutritionAiFeatureKeys.BulkVerifyServings, null, AiExecutionMode.Batch, false, false, Medium, true, AiCanaryKind.None, FallbackAllowed: false),
+        new(NutritionAiFeatureKeys.ClassifyDishTypes, AiTask.ClassifyDishTypes, AiExecutionMode.Sync, false, false, Large, true, AiCanaryKind.None),
+        new(NutritionAiFeatureKeys.ClassifyYieldGroups, AiTask.ClassifyYieldGroups, AiExecutionMode.Sync, false, false, Small, true, AiCanaryKind.None),
     ];
 
     public static AiFeatureInfo? Find(string? key) =>
@@ -92,7 +94,8 @@ public static class AiFeatureCatalog
     public static string BatchFeatureForTask(AiTask task) =>
         task switch
         {
-            AiTask.DraftShopHints or AiTask.DraftProductAllergens or AiTask.MatchProductNutrition => AiFeatureKeys.BulkShopHints,
+            AiTask.DraftShopHints or AiTask.DraftProductAllergens or AiTask.MatchProductNutrition
+                or AiTask.ClassifyDishTypes or AiTask.ClassifyYieldGroups => AiFeatureKeys.BulkShopHints,
             AiTask.VerifyRecipeServings => NutritionAiFeatureKeys.BulkVerifyServings,
             _ => AiFeatureKeys.BulkTranslate,
         };

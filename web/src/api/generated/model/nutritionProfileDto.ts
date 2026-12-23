@@ -6,9 +6,12 @@
  * OpenAPI spec version: v1
  */
 import type { DensitySource } from './densitySource';
+import type { LabelConfidence } from './labelConfidence';
+import type { LabelSource } from './labelSource';
 import type { NutritionAiConfidence } from './nutritionAiConfidence';
 import type { NutritionMatchMethod } from './nutritionMatchMethod';
 import type { NutritionMatchStatus } from './nutritionMatchStatus';
+import type { YieldGroup } from './yieldGroup';
 
 /**
  * A product's nutrition profile. A product without a stored profile shows the empty one (`unmatched`).
@@ -55,4 +58,7 @@ export interface NutritionProfileDto {
      * @nullable
      */
   updatedAt: string | null;
+  yieldGroup: null | YieldGroup;
+  yieldGroupSource: null | LabelSource;
+  yieldGroupConfidence: null | LabelConfidence;
 }

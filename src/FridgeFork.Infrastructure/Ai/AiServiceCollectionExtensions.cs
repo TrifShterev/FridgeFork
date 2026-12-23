@@ -207,6 +207,10 @@ public static partial class AiServiceCollectionExtensions
         services.TryAddSingleton<IProductAllergenDrafter, ProductAllergenDrafter>();
         services.TryAddSingleton<FridgeFork.Application.Translation.Nutrition.IProductNutritionMatcher, FridgeFork.Application.Translation.Nutrition.ProductNutritionMatcher>();
         services.TryAddSingleton<FridgeFork.Application.Translation.Nutrition.IRecipeServingsVerifier, FridgeFork.Application.Translation.Nutrition.RecipeServingsVerifier>();
+        services.TryAddSingleton<FridgeFork.Application.Translation.Nutrition.IDishTypeClassifier, FridgeFork.Application.Translation.Nutrition.DishTypeClassifier>();
+        services.TryAddSingleton<FridgeFork.Application.Translation.Nutrition.IYieldGroupClassifier, FridgeFork.Application.Translation.Nutrition.YieldGroupClassifier>();
+        // Label comparison runs: the two classifiers pinned to one catalogue model (the model-test path, no route change).
+        services.TryAddSingleton<FridgeFork.Application.Translation.Nutrition.ILabelClassifierPinning, LabelClassifierPinning>();
         services.TryAddSingleton<IRecipePhotoPicker, RecipePhotoPicker>();
         services.TryAddSingleton<IRecipeStructurer, RecipeStructurer>();
         services.TryAddSingleton<IFridgeVisionService, FridgeVisionService>();

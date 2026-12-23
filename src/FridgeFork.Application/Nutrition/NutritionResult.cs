@@ -7,8 +7,10 @@ namespace FridgeFork.Application.Nutrition;
 /// <para>
 /// <see cref="Total"/> is the whole recipe at <see cref="BaseServings"/>, rounded to 3 decimals (the stored precision);
 /// <see cref="PerServing"/> = total ÷ base servings; <see cref="Per100G"/> = total ÷ final weight × 100, only when the
-/// recipe has a final weight. All three are null when the status is <see cref="NutritionStatus.Unavailable"/>. Values are
-/// unrounded for display: use <see cref="NutritionRounding"/> for that.
+/// recipe has an entered final weight (<see cref="Nutrition.Per100GSource.Entered"/>) or an estimated one
+/// (<see cref="Nutrition.Per100GSource.Estimated"/>). All three are null when the status is
+/// <see cref="NutritionStatus.Unavailable"/>. Values are unrounded for display: use <see cref="NutritionRounding"/> for
+/// that.
 /// </para>
 /// </summary>
 /// <param name="RecipeId">The recipe.</param>
@@ -28,6 +30,18 @@ namespace FridgeFork.Application.Nutrition;
 /// <param name="Excluded">Required lines that are excluded, with the reason (the "doesn't include" list).</param>
 /// <param name="OptionalExcluded">Optional lines (never counted).</param>
 /// <param name="SourceCodes">Distinct <c>NutritionSource.Code</c>s of the foods used, sorted (for attribution).</param>
+/// <param name="EstimatedFinalWeightGrams">
+/// The estimated weight of the finished dish, g, rounded to 3 decimals (final-weight plan section 2), or null when the
+/// rules give none (see <see cref="NutritionCalculator"/>, "Estimated final weight"). Always null when an entered final
+/// weight exists: the entered weight wins and no estimate is made.
+/// </param>
+/// <param name="Per100GSource">
+/// Which weight <see cref="Per100G"/> is based on; null exactly when <see cref="Per100G"/> is null.
+/// </param>
+/// <param name="EstimateSkipReason">
+/// Why no estimated final weight was made (the admin explain view), or null exactly when
+/// <see cref="EstimatedFinalWeightGrams"/> has a value. Never stored: the admin endpoints recalculate live.
+/// </param>
 public sealed record NutritionResult(
     Guid RecipeId,
     int CalcVersion,
@@ -45,7 +59,86 @@ public sealed record NutritionResult(
     IReadOnlyList<NutritionLineResult> Lines,
     IReadOnlyList<NutritionExcludedLine> Excluded,
     IReadOnlyList<NutritionExcludedLine> OptionalExcluded,
-    IReadOnlyList<string> SourceCodes);
+    IReadOnlyList<string> SourceCodes,
+    decimal? EstimatedFinalWeightGrams = null,
+    Per100GSource? Per100GSource = null,
+    EstimateSkipReason? EstimateSkipReason = null);
+
+/// <summary>
+/// Why the calculator made no estimated final weight (final-weight plan section 2.5). Shown to Admins only. Reported by
+/// <see cref="NutritionCalculator.Calculate"/> as the first check that applies, in this order: <see cref="EnteredWeight"/>,
+/// <see cref="NoTable"/>, <see cref="NoDishType"/>, <see cref="LiquidDish"/>, <see cref="StatusTooLow"/>,
+/// <see cref="MissingYieldGroup"/>, <see cref="NoCookDryStarch"/> (dish method) or <see cref="MealCookedInLiquid"/>
+/// (ingredient method), then the method's own checks (<see cref="MissingFactor"/>, <see cref="LiquidWithoutAmount"/>,
+/// <see cref="NotConvertible"/>, line by line), then <see cref="NonPositive"/>, <see cref="RatioOutOfRange"/> and
+/// <see cref="KcalTooHigh"/>. New values are appended; the numbers never change.
+/// </summary>
+public enum EstimateSkipReason
+{
+    /// <summary>The calculation ran without a yield table (<see cref="CookingYieldTable"/>).</summary>
+    NoTable = 0,
+
+    /// <summary>The recipe has no dish type (unresolved).</summary>
+    NoDishType = 1,
+
+    /// <summary>
+    /// The recipe's dish type is an AI label with low confidence, so it counts as none
+    /// (<see cref="NutritionLabel.Effective{T}"/>). The calculator only sees effective labels and reports
+    /// <see cref="NoDishType"/>; the admin view refines it to this from the stored label.
+    /// </summary>
+    LowConfidenceDishType = 2,
+
+    /// <summary>A soup, stew or sauce: the cooking liquid stays in the dish (plan section 2.3a).</summary>
+    LiquidDish = 3,
+
+    /// <summary>The status is Low or Unavailable: not every line is counted, so the raw weight is incomplete.</summary>
+    StatusTooLow = 4,
+
+    /// <summary>A counted line's product has no (effective) yield group.</summary>
+    MissingYieldGroup = 5,
+
+    /// <summary>The yield table has no factor for a line's group and the dish's cooking method, or no dish factor.</summary>
+    MissingFactor = 6,
+
+    /// <summary>A no-cook dish with a dry grain, pasta or pulse line (it is boiled or soaked first).</summary>
+    NoCookDryStarch = 7,
+
+    /// <summary>A dough or no-cook dish with a water or liquid line that has no amount of its own ("water as needed").</summary>
+    LiquidWithoutAmount = 8,
+
+    /// <summary>A dough or no-cook dish with a negligible liquid line whose amount did not convert to grams.</summary>
+    NotConvertible = 9,
+
+    /// <summary>The estimate or the raw weight came to 0 g or less.</summary>
+    NonPositive = 10,
+
+    /// <summary>Estimate ÷ raw weight is outside <see cref="NutritionCalculator.MinEstimatedYieldRatio"/> to <see cref="NutritionCalculator.MaxEstimatedYieldRatio"/>.</summary>
+    RatioOutOfRange = 11,
+
+    /// <summary>The estimate gives <see cref="NutritionCalculator.MaxKcalPer100GEstimated"/> kcal per 100 g or more (essentially pure fat).</summary>
+    KcalTooHigh = 12,
+
+    /// <summary>The recipe has an entered final weight; it always wins, so no estimate is made.</summary>
+    EnteredWeight = 13,
+
+    /// <summary>
+    /// An ingredient-method dish (boil ... deep-fry) with a counted <see cref="YieldGroup.Meal"/> line (cornmeal, polenta,
+    /// semolina, grits) and any <see cref="YieldGroup.CookingLiquid"/> line, with or without an amount: a porridge such
+    /// as kachamak. The meal absorbs the cooking water, which the ingredient method leaves out, so the estimate would be
+    /// far too light.
+    /// </summary>
+    MealCookedInLiquid = 14,
+}
+
+/// <summary>Which final weight a recipe's per-100 g values are based on.</summary>
+public enum Per100GSource
+{
+    /// <summary>The final weight entered by an admin or the recipe's author (<c>Recipe.FinalWeightGrams</c>). Always wins.</summary>
+    Entered = 0,
+
+    /// <summary>The estimated final weight (<see cref="NutritionResult.EstimatedFinalWeightGrams"/>), shown with ≈.</summary>
+    Estimated = 1,
+}
 
 /// <summary>One line of the explain view.</summary>
 /// <param name="Position">Line position.</param>

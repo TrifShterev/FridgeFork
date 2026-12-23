@@ -9,9 +9,16 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
+export interface SelectOptionGroup {
+  label: string;
+  options: readonly SelectOption[];
+}
+
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'children'> {
   label: string;
   options: readonly SelectOption[];
+  /** Labelled `<optgroup>`s shown after `options`. */
+  groups?: readonly SelectOptionGroup[];
   hint?: string;
   /** Error text; also sets aria-invalid. */
   error?: string;
@@ -20,8 +27,16 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   'data-cy'?: string;
 }
 
+function renderOption(option: SelectOption) {
+  return (
+    <option key={option.value} value={option.value} disabled={option.disabled}>
+      {option.label}
+    </option>
+  );
+}
+
 /** Labelled native select (keyboard and screen-reader support for free), styled like Input. */
-export function Select({ label, options, hint, error, id, className, ref, required, 'data-cy': dataCy, ...rest }: SelectProps) {
+export function Select({ label, options, groups, hint, error, id, className, ref, required, 'data-cy': dataCy, ...rest }: SelectProps) {
   const autoId = useId();
   const selectId = id ?? autoId;
   const hintId = hint ? `${selectId}-hint` : undefined;
@@ -48,10 +63,11 @@ export function Select({ label, options, hint, error, id, className, ref, requir
         aria-describedby={describedBy}
         data-cy={dataCy}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.disabled}>
-            {option.label}
-          </option>
+        {options.map(renderOption)}
+        {groups?.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.options.map(renderOption)}
+          </optgroup>
         ))}
       </select>
       {hint ? (

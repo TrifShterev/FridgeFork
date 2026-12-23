@@ -2535,7 +2535,8 @@
         "stale": "Joku muu muutti tätä tuotetta. Nykyinen tila näytetään nyt: tarkista se ja yritä uudelleen.",
         "nothingToConfirm": "Ei vahvistettavaa: tälle tuotteelle ei ole ehdotettu elintarviketta.",
         "foodUnusable": "Tätä elintarviketta ei voi käyttää ravintoarvoihin (poistettu, merkitty tai ilman energiaa).",
-        "unavailable": "Ravintoarvojen tarkistus ei ole nyt käytettävissä. Yritä myöhemmin uudelleen."
+        "unavailable": "Ravintoarvojen tarkistus ei ole nyt käytettävissä. Yritä myöhemmin uudelleen.",
+        "noProfile": "Tuotteella ei ole vielä ravintoprofiilia. Yhdistä se ensin elintarvikkeeseen tai merkitse ”ei vastinetta”, ja aseta ryhmä sen jälkeen."
       },
       "bulkAll": {
         "suggestedButton": "Vahvista kaikki ehdotetut",
@@ -2563,7 +2564,127 @@
         "hint": "Käytetään riveille kuten \"maun mukaan\" tai \"paistamiseen\". Tällaiset reseptit ovat enintään Keskitasoa.",
         "invalid": "Syötä luku väliltä 0,1–1000.",
         "clear": "Tyhjennä"
+      },
+      "yieldGroup": {
+        "title": "Painonmuutosryhmä",
+        "none": "Ei asetettu",
+        "row": "Painonmuutosryhmä: {{label}}",
+        "select": "Vaihda ryhmä",
+        "hint": "Määrittää, miten tuotteen paino muuttuu kypsennettäessä.",
+        "notSet": "Ei asetettu",
+        "group": {
+          "meatFish": "Liha ja kala",
+          "eggs": "Kananmunat",
+          "vegetables": "Vihannekset",
+          "dryStarches": "Kuivat viljat ja palkokasvit",
+          "fruit": "Hedelmät",
+          "other": "Muut"
+        },
+        "save": "Tallenna ryhmä"
       }
+    },
+    "dishType": {
+      "boil": "Keitetty (valutettu)",
+      "steam": "Höyrytetty",
+      "braise": "Haudutettu (ilman kastiketta)",
+      "panFry": "Pannulla paistettu",
+      "oven": "Uunissa",
+      "grill": "Grillattu",
+      "deepFry": "Uppopaistettu",
+      "bread": "Leipä",
+      "cake": "Kakku, muffinit, sokerikakku",
+      "yeastCake": "Hiivakakku ja pulla",
+      "biscuits": "Keksit ja pikkuleivät",
+      "flakyPastry": "Lehtitaikinaleivonnaiset",
+      "filledPastry": "Täytetyt leivonnaiset, banitsa",
+      "tart": "Torttu, piirakka",
+      "cheesecake": "Paistettu juustokakku",
+      "pizza": "Pizza",
+      "pancakes": "Ohukaiset ja letut",
+      "waffles": "Vohvelit",
+      "doughnuts": "Munkit",
+      "stuffedVegetables": "Täytetyt kasvikset",
+      "stuffedLeaves": "Kääryleet",
+      "milkPudding": "Maitovanukas, kiisseli",
+      "ricePudding": "Riisivanukas",
+      "semolinaPudding": "Mannavanukas",
+      "jam": "Hillo",
+      "noCook": "Ei kypsennystä (salaatti, dippi, juoma, kylmä jälkiruoka)",
+      "soup": "Keitto",
+      "stew": "Pata",
+      "sauce": "Kastike"
+    },
+    "yieldGroup": {
+      "noChange": "Paino ei muutu",
+      "cookingLiquid": "Keitinneste",
+      "redMeat": "Punainen liha",
+      "poultry": "Siipikarja",
+      "mincedMeat": "Jauheliha",
+      "processedMeat": "Lihavalmisteet",
+      "offal": "Sisäelimet",
+      "fish": "Kala ja merenelävät",
+      "eggs": "Kananmunat",
+      "vegetables": "Vihannekset (juurekset, lehtivihannekset, sipuli, kaali)",
+      "fruitVegetables": "Hedelmävihannekset (paprika, tomaatti, munakoiso, kesäkurpitsa)",
+      "potatoes": "Perunat",
+      "mushrooms": "Sienet",
+      "dryBeans": "Kuivat pavut",
+      "dryLentils": "Kuivat linssit",
+      "dryPeas": "Kuivat herneet",
+      "rice": "Riisi",
+      "pasta": "Pasta (munaton)",
+      "eggPasta": "Munapasta",
+      "barley": "Ohra",
+      "buckwheat": "Tattari",
+      "millet": "Hirssi",
+      "quinoa": "Kvinoa",
+      "oats": "Kaura",
+      "wheatGrain": "Bulgur ja couscous",
+      "fruit": "Hedelmät",
+      "meal": "Ryyni (maissiryyni, mannaryyni)"
+    },
+    "estimateSkip": {
+      "noTable": "Kypsennyskertoimien taulukko ei ole saatavilla.",
+      "noDishType": "Reseptillä ei ole vielä ruokalajityyppiä.",
+      "lowConfidenceDishType": "Ruokalajityyppi on tekoälyn epävarma luokitus, joten sitä ei käytetä.",
+      "liquidDish": "Keitoissa, padoissa ja kastikkeissa neste jää ruokaan, joten painoa ei arvioida.",
+      "statusTooLow": "Kaikkia ainesosia ei ole laskettu mukaan, joten raakapaino on puutteellinen.",
+      "missingYieldGroup": "Mukaan lasketulta tuotteelta puuttuu painonmuutosryhmä.",
+      "missingFactor": "Jollekin ruoka-aineryhmälle ei ole kerrointa tällä kypsennystavalla.",
+      "noCookDryStarch": "Ruokaa ei kypsennetä, mutta siinä on kuivia viljoja, mannaryynejä, maissiryynejä, pastaa tai palkokasveja, jotka pitää ensin keittää tai liottaa.",
+      "liquidWithoutAmount": "Nestemäiseltä ainesosalta puuttuu määrä.",
+      "notConvertible": "Ainesosan määrää ei voi muuntaa grammoiksi.",
+      "nonPositive": "Arvioitu paino on nolla tai sitä pienempi.",
+      "ratioOutOfRange": "Arvioitu paino on epäuskottava raaka-aineisiin verrattuna.",
+      "kcalTooHigh": "Arvio antaa 900 kcal / 100 g tai enemmän, mikä on epäuskottavaa.",
+      "enteredWeight": "Arvion sijaan käytetään syötettyä valmiin ruoan painoa.",
+      "mealCookedInLiquid": "Puuromainen ruoka: maissi- tai mannaryyni imee keitinnesteen, jota arvio ei pysty mittaamaan."
+    },
+    "labelSource": {
+      "rule": "sääntö",
+      "ai": "tekoäly",
+      "admin": "ylläpitäjä"
+    },
+    "labelConfidence": {
+      "low": "matala varmuus",
+      "high": "korkea varmuus"
+    },
+    "dishTypeBlock": {
+      "title": "Ruokalajityyppi",
+      "none": "Ei asetettu",
+      "ignored": "Tämä tekoälyn luokitus on epävarma, joten sitä ei käytetä.",
+      "estimate": "Valmiin ruoan arvioitu paino: {{grams}} g",
+      "noEstimate": "Arviota ei ole saatavilla.",
+      "select": "Vaihda ruokalajityyppi",
+      "notSet": "Ei asetettu (säännöt päättävät)",
+      "group": {
+        "method": "Kypsennystapa (ainesosakohtaiset kertoimet)",
+        "dish": "Leivonnaiset ja ruokalajit (ruokalajin kerroin)",
+        "liquid": "Nestemäiset ruoat (ei arviota)"
+      },
+      "save": "Tallenna ruokalajityyppi",
+      "saved": "Ruokalajityyppi tallennettu.",
+      "help": "”Keitetty” tarkoittaa valutettua, kuten pastaa tai perunoita. Ruoka, jossa keitinneste säilyy, on pata tai keitto."
     }
   },
   "placeholder": {
@@ -5245,7 +5366,8 @@
       "perServing": "annosta kohden",
       "wholeRecipe_one": "koko reseptille ({{count}} annos)",
       "wholeRecipe_other": "koko reseptille ({{count}} annosta)",
-      "per100g": "100 g:aa kohden"
+      "per100g": "100 g:aa kohden",
+      "per100gEstimated": "100 g kohti (arvio)"
     },
     "notAvailable": "ei saatavilla",
     "belowHalf": "< {{value}} g",
@@ -5271,7 +5393,7 @@
     "macroShare": "Energian jakautuminen proteiiniin, hiilihydraatteihin ja rasvaan",
     "macroSummary": "Energian jakautuminen: proteiini {{protein}}, hiilihydraatit {{carbohydrate}}, rasva {{fat}}",
     "methodTitle": "Näin laskemme",
-    "methodBody": "Laskemme yhteen jokaisen aineksen energian ja ravintoaineet reseptin määrän ja ravintokoostumustaulukoiden perusteella ja jaamme annosten määrällä. Kypsennyshävikkiä, ilmoittamatonta paistorasvaa ja valinnaisia aineksia ei lasketa mukaan.",
+    "methodBody": "Laskemme yhteen jokaisen raaka-aineen energian ja ravintoaineet reseptin määrän ja ravintokoostumustaulukoiden perusteella; annoskohtaiset arvot saadaan jakamalla summa annosten määrällä. Kypsennyshävikkiä, ilmoittamatonta paistorasvaa ja valinnaisia aineksia ei lasketa mukaan. 100 g:n arvoissa käytetään tekijän ilmoittamaa valmiin ruoan painoa tai, jos sitä ei ole, tyypillisiin kypsennyksen painomuutoksiin perustuvaa arviota (Bognár, 2002), joka on merkitty ≈-merkillä. Keitoille, padoille ja kastikkeille arviota ei tehdä.",
     "disclaimer": "Arvot ovat arvioita yleistä tietoa varten, eivät lääketieteellistä tai ravitsemusneuvontaa. Merkit, annoskoot ja kypsennys muuttavat todellisia arvoja.",
     "sourcesTitle": "Ravintokoostumustiedot",
     "sources": {
@@ -5280,6 +5402,8 @@
       "ncpha": "НЦОЗА, Българска база данни за състав на храните (09.2021)",
       "admin": "FridgeForkin toimittajien lähteestä tarkistamat arvot"
     },
-    "menuPerPerson": "{{value}} kcal hengelle"
+    "menuPerPerson": "{{value}} kcal hengelle",
+    "per100gEstimated": "arvio",
+    "per100gEstimatedHint": "Arvio perustuu tyypillisiin kypsennyksen painomuutoksiin (Bognár, 2002). Annoskohtaiset arvot eivät muutu."
   }
 }

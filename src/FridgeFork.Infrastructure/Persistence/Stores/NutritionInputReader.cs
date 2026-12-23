@@ -26,15 +26,15 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
 
         var ids = recipeIds.Distinct().ToArray();
 
-        var recipes = new List<(Guid Id, int BaseServings, int? FinalWeightGrams)>();
+        var recipes = new List<(Guid Id, int BaseServings, int? FinalWeightGrams, DishType? DishType)>();
         var lines = new Dictionary<Guid, List<NutritionLineInput>>();
         foreach (var chunk in ids.Chunk(ChunkSize))
         {
             var rows = await db.Recipes.AsNoTracking()
                 .Where(r => chunk.Contains(r.Id))
-                .Select(r => new { r.Id, r.BaseServings, r.FinalWeightGrams })
+                .Select(r => new { r.Id, r.BaseServings, r.FinalWeightGrams, r.DishType, r.DishTypeSource, r.DishTypeConfidence })
                 .ToListAsync(cancellationToken);
-            recipes.AddRange(rows.Select(r => (r.Id, r.BaseServings, r.FinalWeightGrams)));
+            recipes.AddRange(rows.Select(r => (r.Id, r.BaseServings, r.FinalWeightGrams, NutritionLabel.Effective(r.DishType, r.DishTypeSource, r.DishTypeConfidence))));
 
             var lineRows = await db.RecipeIngredients.AsNoTracking()
                 .Where(i => chunk.Contains(i.RecipeId))
@@ -77,7 +77,8 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
                 r.Id,
                 r.BaseServings,
                 r.FinalWeightGrams,
-                lines.TryGetValue(r.Id, out var l) ? l.OrderBy(x => x.Position).ToList() : []))
+                lines.TryGetValue(r.Id, out var l) ? l.OrderBy(x => x.Position).ToList() : [],
+                r.DishType))
             .ToList();
 
         var productIds = recipeInputs.SelectMany(r => r.Lines).Select(l => l.ProductId).Distinct().ToArray();
@@ -98,7 +99,7 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
 
             var profiles = await db.ProductNutritionProfiles.AsNoTracking()
                 .Where(p => chunk.Contains(p.ProductId))
-                .Select(p => new { p.ProductId, p.MatchStatus, p.IsNegligible, p.DensityGPerMl, p.DensitySource, p.DefaultAmountGrams, p.PortionGramsPerServing, p.FoodNutritionId, p.UpdatedAt })
+                .Select(p => new { p.ProductId, p.MatchStatus, p.IsNegligible, p.DensityGPerMl, p.DensitySource, p.DefaultAmountGrams, p.PortionGramsPerServing, p.FoodNutritionId, p.UpdatedAt, p.YieldGroup, p.YieldGroupSource, p.YieldGroupConfidence })
                 .ToListAsync(ct);
 
             var weights = (await db.ProductUnitWeights.AsNoTracking()
@@ -139,7 +140,8 @@ public sealed class NutritionInputReader(FridgeForkDbContext db) : INutritionInp
                     pack,
                     profile.UpdatedAt,
                     profile.DefaultAmountGrams,
-                    profile.PortionGramsPerServing);
+                    profile.PortionGramsPerServing,
+                    NutritionLabel.Effective(profile.YieldGroup, profile.YieldGroupSource, profile.YieldGroupConfidence));
             }
         }
 

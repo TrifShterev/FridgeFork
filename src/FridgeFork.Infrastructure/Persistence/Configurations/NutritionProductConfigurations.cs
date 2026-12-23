@@ -17,6 +17,9 @@ internal sealed class ProductNutritionProfileConfiguration : IEntityTypeConfigur
         builder.Property(p => p.DensityGPerMl).HasPrecision(9, 4);
         builder.Property(p => p.DefaultAmountGrams).HasPrecision(9, 2);
         builder.Property(p => p.PortionGramsPerServing).HasPrecision(9, 3);
+        builder.Property(p => p.YieldGroup).HasConversion<byte?>();
+        builder.Property(p => p.YieldGroupSource).HasConversion<byte?>();
+        builder.Property(p => p.YieldGroupConfidence).HasConversion<byte?>();
         builder.Property(p => p.RowVersion).IsRowVersion();
         // ReviewedBy has no FK (like Product.AllergensReviewedBy); UserContentEraser clears it.
 

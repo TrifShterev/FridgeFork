@@ -51,6 +51,34 @@ namespace FridgeFork.Application.Nutrition;
 /// </list>
 /// <para><b>Plausibility</b> (any status but Unavailable) sets <see cref="NutritionResult.NeedsReview"/>; see
 /// <see cref="PlausibilityRule"/>.</para>
+/// <para><b>Per 100 g</b> (final-weight plan section 2): an entered <c>FinalWeightGrams</c> above 0 always wins
+/// (<see cref="Per100GSource.Entered"/>, no estimate is made). Otherwise the <b>estimated final weight</b> is used when
+/// there is one (<see cref="Per100GSource.Estimated"/>, <see cref="NutritionResult.EstimatedFinalWeightGrams"/>).
+/// "Counted" lines below are the <see cref="NutritionLineOutcome.Calculated"/> ones, at the grams this calculation gives
+/// them (frying fat at its per-serving grams). When there is no estimate, <see cref="NutritionResult.EstimateSkipReason"/>
+/// says why (the first check that applies; an entered weight is <see cref="EstimateSkipReason.EnteredWeight"/>).</para>
+/// <list type="bullet">
+/// <item><b>No estimate</b> when: no <see cref="CookingYieldTable"/> or no <see cref="NutritionRecipeInput.DishType"/>
+/// (so without them the result is exactly as before); the status is not High or Medium; the dish type is
+/// <see cref="DishType.Soup"/>, <see cref="DishType.Stew"/> or <see cref="DishType.Sauce"/>; a counted line's product has
+/// no <see cref="NutritionProductInput.YieldGroup"/>; the dish type is <see cref="DishType.NoCook"/> and a counted line's
+/// group is a dry starch (<see cref="CookingYieldTable.IsDryStarch"/>, <see cref="YieldGroup.Meal"/> included: it is
+/// boiled or soaked first, so ×1.00 is wrong; negligible lines do not count); the dish type uses the ingredient method,
+/// a counted line is <see cref="YieldGroup.Meal"/> and any line (counted, negligible or optional, with or without an
+/// amount) is <see cref="YieldGroup.CookingLiquid"/> (a porridge: the meal absorbs the water the method leaves out); a
+/// (group, method) has no factor after the Cooked/Any fallbacks; the estimate is 0 or less; estimate ÷ raw weight is
+/// outside <see cref="MinEstimatedYieldRatio"/> to <see cref="MaxEstimatedYieldRatio"/>; or the estimate gives
+/// <see cref="MaxKcalPer100GEstimated"/> kcal per 100 g or more.</item>
+/// <item><b>Ingredient method</b> (dish types 1 to 7, the cooking method with the same number): Σ counted grams × the
+/// factor of the line's group and that method (<see cref="YieldGroup.Meal"/> takes <see cref="YieldGroup.NoChange"/>'s
+/// 1.00). <see cref="YieldGroup.CookingLiquid"/> lines are left out of the estimate and the raw weight (Bognár measures
+/// without the cooking water); uncounted (negligible) lines add nothing.</item>
+/// <item><b>Dish method</b> (dish types 20 to 38): (Σ counted grams, liquids included, + the grams of negligible
+/// <see cref="YieldGroup.CookingLiquid"/> lines such as water) × the dish factor. In a dough or a no-cook dish the liquids
+/// are ingredients, so a <see cref="YieldGroup.CookingLiquid"/> line (counted or negligible) without its own amount, or
+/// whose grams did not convert, means no estimate.</item>
+/// <item>The raw weight for the ratio check is the same set of lines without factors.</item>
+/// </list>
 /// </summary>
 public static class NutritionCalculator
 {
@@ -65,9 +93,14 @@ public static class NutritionCalculator
     /// <see cref="ConversionPath.FryingOilPerServing"/>), and a product bought whole counts per serving in pieces or
     /// without an amount (<see cref="NutritionProductInput.PortionGramsPerServing"/>,
     /// <see cref="ConversionPath.PortionPerServing"/>); both <see cref="ConversionQuality.Assumed"/>.</item>
+    /// <item>4: the estimated final weight (final-weight plan, phases E1 to E3): a recipe with a dish type and yield
+    /// groups gets an estimated cooked weight and per-100 g values from it. Bumped in phase E4 (decision F9) so every
+    /// recipe is recalculated once; the E4 review fixes (the <see cref="YieldGroup.Meal"/> group, the porridge rule
+    /// <see cref="EstimateSkipReason.MealCookedInLiquid"/>, the ≥ <see cref="MaxKcalPer100GEstimated"/> limit) ship in the
+    /// same version.</item>
     /// </list>
     /// </summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>Frying fat counted per serving, ml (the product owner's 20–30 ml a portion, midpoint).</summary>
     public const decimal FryingOilMlPerServing = 25m;
@@ -106,15 +139,37 @@ public static class NutritionCalculator
     public const decimal MaxStoredValue = 999_999m;
 
     /// <summary>
-    /// Calculates <paramref name="recipe"/>. <paramref name="products"/> holds the products of its lines; a missing
-    /// product counts as one without a profile.
+    /// Estimated final weight: the lowest believable estimate ÷ raw weight; below it the estimate is dropped. The lowest
+    /// single factor in the table is 0.54 (deep-fried potatoes), so a lower ratio points to a data error.
     /// </summary>
-    public static NutritionResult Calculate(NutritionRecipeInput recipe, IReadOnlyDictionary<Guid, NutritionProductInput> products)
+    public const decimal MinEstimatedYieldRatio = 0.4m;
+
+    /// <summary>
+    /// Estimated final weight: the highest believable estimate ÷ raw weight. Rice and pasta dishes legitimately go above 2
+    /// (rice ×2.94, oats ×4.10 on their own), so this is wider than the original plan's 1.3.
+    /// </summary>
+    public const decimal MaxEstimatedYieldRatio = 3.0m;
+
+    /// <summary>
+    /// Estimated final weight: an estimate giving this many kcal per 100 g or more is dropped (900 is essentially pure
+    /// fat, so no real dish reaches it).
+    /// </summary>
+    public const decimal MaxKcalPer100GEstimated = 900m;
+
+    /// <summary>
+    /// Calculates <paramref name="recipe"/>. <paramref name="products"/> holds the products of its lines; a missing
+    /// product counts as one without a profile. <paramref name="yields"/> enables the estimated final weight (see the
+    /// class summary); without it, or without a dish type, the result is the same as before the estimate existed.
+    /// </summary>
+    public static NutritionResult Calculate(
+        NutritionRecipeInput recipe,
+        IReadOnlyDictionary<Guid, NutritionProductInput> products,
+        CookingYieldTable? yields = null)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         ArgumentNullException.ThrowIfNull(products);
 
-        var hash = NutritionInputHash.Compute(recipe, products);
+        var hash = NutritionInputHash.Compute(recipe, products, yields);
         var work = new List<LineWork>();
         var optional = new List<NutritionExcludedLine>();
         var excluded = new List<NutritionExcludedLine>();
@@ -226,6 +281,18 @@ public static class NutritionCalculator
         }
 
         NutrientValues? total = null, perServing = null, per100G = null;
+        decimal? estimatedFinalWeight = null;
+        Per100GSource? per100GSource = null;
+        EstimateSkipReason? skipReason;
+        if (recipe.FinalWeightGrams is > 0)
+        {
+            skipReason = EstimateSkipReason.EnteredWeight;
+        }
+        else
+        {
+            (estimatedFinalWeight, skipReason) = EstimateFinalWeight(recipe.DishType, yields, status, work, totalEnergy);
+        }
+
         if (status != NutritionStatus.Unavailable)
         {
             total = Round(rawTotal);
@@ -233,6 +300,12 @@ public static class NutritionCalculator
             if (recipe.FinalWeightGrams is > 0)
             {
                 per100G = Round(Divide(rawTotal, recipe.FinalWeightGrams.Value / 100m));
+                per100GSource = Per100GSource.Entered;
+            }
+            else if (estimatedFinalWeight is { } estimate)
+            {
+                per100G = Round(Divide(rawTotal, estimate / 100m));
+                per100GSource = Per100GSource.Estimated;
             }
 
             issues.AddRange(Plausibility(calculated, totalEnergy, totalGrams, recipe.BaseServings, ShareOf));
@@ -273,8 +346,149 @@ public static class NutritionCalculator
             lines,
             excluded,
             optional,
-            sources);
+            sources,
+            estimatedFinalWeight,
+            per100GSource,
+            skipReason);
     }
+
+    /// <summary>
+    /// The estimated final weight in grams (rounded to 3 decimals), or null with the reason when the rules give none. See
+    /// the class summary, "Per 100 g", and <see cref="EstimateSkipReason"/> for the order of the checks. Exactly one of
+    /// the two is null.
+    /// </summary>
+    private static (decimal? Estimate, EstimateSkipReason? Reason) EstimateFinalWeight(
+        DishType? dishType,
+        CookingYieldTable? yields,
+        NutritionStatus status,
+        List<LineWork> work,
+        decimal totalEnergy)
+    {
+        if (yields is null)
+        {
+            return Skip(EstimateSkipReason.NoTable);
+        }
+
+        if (dishType is not { } type)
+        {
+            return Skip(EstimateSkipReason.NoDishType);
+        }
+
+        if (CookingYieldTable.IsLiquidDish(type))
+        {
+            return Skip(EstimateSkipReason.LiquidDish);
+        }
+
+        if (status is not (NutritionStatus.High or NutritionStatus.Medium))
+        {
+            return Skip(EstimateSkipReason.StatusTooLow);
+        }
+
+        if (work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && w.Product.YieldGroup is null))
+        {
+            return Skip(EstimateSkipReason.MissingYieldGroup);
+        }
+
+        // A no-cook salad with rice, bulgur or lentils: the dry starch is boiled or soaked first, so ×1.00 is wrong.
+        if (type == DishType.NoCook
+            && work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && CookingYieldTable.IsDryStarch(w.Product.YieldGroup!.Value)))
+        {
+            return Skip(EstimateSkipReason.NoCookDryStarch);
+        }
+
+        // Kachamak, semolina porridge: the meal absorbs the cooking water, which the ingredient method leaves out. Any
+        // liquid line counts, with or without an amount. Dish-method types are not affected: their factor covers the
+        // whole dough or batter, liquids included.
+        if (CookingYieldTable.IsIngredientMethod(type)
+            && work.Any(w => w.Outcome == NutritionLineOutcome.Calculated && w.Product.YieldGroup == YieldGroup.Meal)
+            && work.Any(w => w.Product.YieldGroup == YieldGroup.CookingLiquid))
+        {
+            return Skip(EstimateSkipReason.MealCookedInLiquid);
+        }
+
+        decimal raw = 0m, estimate = 0m;
+        if (CookingYieldTable.IsIngredientMethod(type))
+        {
+            var method = (CookingMethod)(int)type;
+            foreach (var w in work.Where(w => w.Outcome == NutritionLineOutcome.Calculated))
+            {
+                var group = w.Product.YieldGroup!.Value;
+                if (group == YieldGroup.CookingLiquid)
+                {
+                    continue;
+                }
+
+                if (!yields.TryGetIngredientFactor(group, method, out var factor))
+                {
+                    return Skip(EstimateSkipReason.MissingFactor);
+                }
+
+                var grams = w.Conversion!.Grams!.Value;
+                raw += grams;
+                estimate += grams * factor;
+            }
+        }
+        else if (CookingYieldTable.IsDishMethod(type) && yields.TryGetDishFactor(type, out var dishFactor))
+        {
+            foreach (var w in work)
+            {
+                var isLiquid = w.Product.YieldGroup == YieldGroup.CookingLiquid;
+                if (w.Outcome == NutritionLineOutcome.Calculated)
+                {
+                    if (isLiquid && !HasOwnAmount(w.Line.Quantity))
+                    {
+                        return Skip(EstimateSkipReason.LiquidWithoutAmount);
+                    }
+
+                    raw += w.Conversion!.Grams!.Value;
+                }
+                else if (w.Outcome == NutritionLineOutcome.Negligible && isLiquid)
+                {
+                    // Negligible lines keep their conversion; only the dish method reads its grams (nutrients stay 0).
+                    if (!HasOwnAmount(w.Line.Quantity))
+                    {
+                        return Skip(EstimateSkipReason.LiquidWithoutAmount);
+                    }
+
+                    if (w.Conversion?.Grams is not { } liquidGrams)
+                    {
+                        return Skip(EstimateSkipReason.NotConvertible);
+                    }
+
+                    raw += liquidGrams;
+                }
+            }
+
+            estimate = raw * dishFactor;
+        }
+        else
+        {
+            // A dish-method type without a dish factor in the table (or a type that fits neither method).
+            return Skip(EstimateSkipReason.MissingFactor);
+        }
+
+        estimate = Math.Round(estimate, 3, MidpointRounding.AwayFromZero);
+        if (estimate <= 0m || raw <= 0m)
+        {
+            return Skip(EstimateSkipReason.NonPositive);
+        }
+
+        var ratio = estimate / raw;
+        if (ratio is < MinEstimatedYieldRatio or > MaxEstimatedYieldRatio)
+        {
+            return Skip(EstimateSkipReason.RatioOutOfRange);
+        }
+
+        return totalEnergy * 100m / estimate >= MaxKcalPer100GEstimated
+            ? Skip(EstimateSkipReason.KcalTooHigh)
+            : (estimate, null);
+
+        static (decimal?, EstimateSkipReason?) Skip(EstimateSkipReason reason) => (null, reason);
+    }
+
+    /// <summary>True when the line states an amount of its own (not "to taste", unspecified or a null amount).</summary>
+    private static bool HasOwnAmount(Quantity quantity) =>
+        UnitToGrams.FamilyOf(quantity.Unit) != UnitFamily.NoAmount && UnitToGrams.Midpoint(quantity) is not null;
 
     /// <summary>Why the product's mapping cannot be used, or null when it can.</summary>
     public static NutritionExclusionReason? MappingProblem(NutritionProductInput product)

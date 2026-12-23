@@ -30,6 +30,8 @@ web/cypress/videos/
 # Source data and documents (the E2E seed is self-contained)
 DataInit/
 db/
+# ...except the yield factors, which FridgeFork.Infrastructure embeds at build time
+!db/catalogue/cooking-yields.json
 *.pdf
 *.docx
 FridgeFork — Recipe Web App.html

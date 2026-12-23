@@ -9,6 +9,7 @@ using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Nutrition;
+using SkipReason = FridgeFork.Application.Nutrition.EstimateSkipReason;
 
 namespace FridgeFork.Application.Admin.Nutrition;
 
@@ -62,6 +63,41 @@ public sealed class SetRecipeNutritionHiddenCommandValidator : AbstractValidator
     }
 }
 
+/// <summary>The body of <c>PUT /api/v1/admin/nutrition/recipes/{id}/dish-type</c>.</summary>
+/// <param name="DishType">
+/// The recipe's dish type (how its estimated final weight is computed): a cooking method for the ingredient method
+/// (<c>boil</c>, <c>steam</c>, <c>braise</c>, <c>panFry</c>, <c>oven</c>, <c>grill</c>, <c>deepFry</c>), a whole-dish type
+/// (<c>bread</c> ... <c>noCook</c>) or a liquid dish that gets no estimate (<c>soup</c>, <c>stew</c>, <c>sauce</c>). Stored
+/// as an Admin label with high confidence. Null (or absent) clears the label, so the rules may fill it again later.
+/// </param>
+public sealed record SetRecipeDishTypeRequest(DishType? DishType);
+
+/// <summary>Rules for <see cref="SetRecipeDishTypeRequest"/>.</summary>
+public sealed class SetRecipeDishTypeRequestValidator : AbstractValidator<SetRecipeDishTypeRequest>
+{
+    public SetRecipeDishTypeRequestValidator()
+    {
+        RuleFor(r => r.DishType).IsInEnum().When(r => r.DishType is not null);
+    }
+}
+
+/// <summary>Input of the set-dish-type use case.</summary>
+/// <param name="RecipeId">The recipe (from the URL).</param>
+/// <param name="Lang">The response language (excluded-line names).</param>
+/// <param name="Body">The body.</param>
+public sealed record SetRecipeDishTypeCommand(Guid RecipeId, Language Lang, SetRecipeDishTypeRequest Body);
+
+/// <summary>Rules for <see cref="SetRecipeDishTypeCommand"/>.</summary>
+public sealed class SetRecipeDishTypeCommandValidator : AbstractValidator<SetRecipeDishTypeCommand>
+{
+    public SetRecipeDishTypeCommandValidator()
+    {
+        RuleFor(c => c.RecipeId).NotEmpty();
+        RuleFor(c => c.Lang).IsInEnum();
+        RuleFor(c => c.Body).NotNull().SetValidator(new SetRecipeDishTypeRequestValidator());
+    }
+}
+
 /// <summary>A recipe's stored nutrition as an Admin sees it.</summary>
 /// <param name="RecipeId">The recipe.</param>
 /// <param name="Slug">The recipe slug (link to the recipe page).</param>
@@ -90,6 +126,34 @@ public sealed class SetRecipeNutritionHiddenCommandValidator : AbstractValidator
 /// amount". Worked out from the current inputs (while <c>isStale</c> is true they may not match the
 /// stored values yet); empty when there are none or the inputs cannot be read.
 /// </param>
+/// <param name="DishType">
+/// The recipe's dish type label as stored (how the estimated final weight is computed), or null when unresolved. Editable
+/// with <c>PUT /api/v1/admin/nutrition/recipes/{id}/dish-type</c>.
+/// </param>
+/// <param name="DishTypeSource">Who set the label: <c>rule</c>, <c>ai</c> or <c>admin</c>; null without a label.</param>
+/// <param name="DishTypeConfidence">The label's confidence: <c>low</c> or <c>high</c>; null without a label.</param>
+/// <param name="EffectiveDishType">
+/// The dish type the calculator uses: <paramref name="DishType"/>, or null when it is an AI label with <c>low</c>
+/// confidence (it then counts as unresolved).
+/// </param>
+/// <param name="EstimatedFinalWeightGrams">
+/// The estimated weight of the finished dish in grams (1 decimal), worked out live from the current inputs (while
+/// <c>isStale</c> is true it may differ from what the stored values use), or null when there is no estimate (see
+/// <paramref name="EstimateSkipReason"/>) or the inputs cannot be read.
+/// </param>
+/// <param name="EstimateSkipReason">
+/// Why there is no estimate (live): <c>enteredWeight</c> (an entered final weight wins), <c>noTable</c>,
+/// <c>noDishType</c>, <c>lowConfidenceDishType</c>, <c>liquidDish</c> (soup, stew, sauce), <c>statusTooLow</c> (Low or
+/// Unavailable), <c>missingYieldGroup</c>, <c>noCookDryStarch</c> (a no-cook dish with a dry grain, pulse, pasta or
+/// meal), <c>mealCookedInLiquid</c> (a cooked dish with cornmeal, polenta, semolina or grits and a water or stock line: a
+/// porridge), <c>missingFactor</c>, <c>liquidWithoutAmount</c>, <c>notConvertible</c>, <c>nonPositive</c>,
+/// <c>ratioOutOfRange</c> or <c>kcalTooHigh</c> (900 kcal per 100 g or more). Null when there is an estimate or the inputs
+/// cannot be read.
+/// </param>
+/// <param name="Per100GSource">
+/// Which weight per 100 g would use after a recalculation (live): <c>entered</c>, <c>estimated</c>, or null when per
+/// 100 g would be off. The stored values' own source is <c>nutrition.per100GSource</c>.
+/// </param>
 public sealed record AdminRecipeNutritionResponse(
     Guid RecipeId,
     string Slug,
@@ -107,14 +171,30 @@ public sealed record AdminRecipeNutritionResponse(
     int LinesTotal,
     int LinesCalculated,
     RecipeNutritionDto? Nutrition,
-    IReadOnlyList<AdminNutritionAssumedLineDto> AssumedLines)
+    IReadOnlyList<AdminNutritionAssumedLineDto> AssumedLines,
+    DishType? DishType,
+    LabelSource? DishTypeSource,
+    LabelConfidence? DishTypeConfidence,
+    DishType? EffectiveDishType,
+    decimal? EstimatedFinalWeightGrams,
+    EstimateSkipReason? EstimateSkipReason,
+    Per100GSource? Per100GSource)
 {
     internal static AdminRecipeNutritionResponse From(
         RecipeNutritionLookup lookup,
         CatalogueIndex index,
         Language language,
-        IReadOnlyList<AdminNutritionAssumedLineDto> assumedLines)
+        RecipeNutritionLive live)
     {
+        var effective = NutritionLabel.Effective(lookup.DishType, lookup.DishTypeSource, lookup.DishTypeConfidence);
+
+        // The calculator sees only the effective label; a stored low-confidence AI label is why it found none.
+        var skipReason = live.Result?.EstimateSkipReason;
+        if (skipReason == SkipReason.NoDishType && lookup.DishType is not null && effective is null)
+        {
+            skipReason = SkipReason.LowConfidenceDishType;
+        }
+
         var row = lookup.Nutrition;
         var products = index.Snapshot?.Products;
         RecipeNutritionDto? dto = row is null
@@ -140,7 +220,14 @@ public sealed record AdminRecipeNutritionResponse(
             row?.LinesTotal ?? 0,
             row?.LinesCalculated ?? 0,
             dto,
-            assumedLines);
+            live.AssumedLines,
+            lookup.DishType,
+            lookup.DishTypeSource,
+            lookup.DishTypeConfidence,
+            effective,
+            live.Result?.EstimatedFinalWeightGrams is { } estimate ? Math.Round(estimate, 1, MidpointRounding.AwayFromZero) : null,
+            skipReason,
+            live.Result?.Per100GSource);
     }
 }
 
@@ -179,7 +266,8 @@ public sealed class GetAdminRecipeNutritionHandler(
     ICurrentUser caller,
     CatalogueIndex index,
     IRecipeNutritionAdminStore? store = null,
-    INutritionInputReader? inputs = null)
+    INutritionInputReader? inputs = null,
+    CookingYieldTable? yields = null)
 {
     public async Task<AdminRecipeNutritionResponse> HandleAsync(RecipeNutritionAdminQuery query, CancellationToken cancellationToken)
     {
@@ -188,8 +276,8 @@ public sealed class GetAdminRecipeNutritionHandler(
         var recipes = RecipeNutritionAdminSupport.Require(store);
         var lookup = await recipes.GetAsync(query.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", query.RecipeId.ToString());
-        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, index, query.RecipeId, query.Lang, cancellationToken);
-        return AdminRecipeNutritionResponse.From(lookup, index, query.Lang, assumed);
+        var live = await RecipeNutritionAdminSupport.LiveAsync(inputs, yields, index, query.RecipeId, query.Lang, cancellationToken);
+        return AdminRecipeNutritionResponse.From(lookup, index, query.Lang, live);
     }
 }
 
@@ -205,7 +293,8 @@ public sealed class SetRecipeNutritionHiddenHandler(
     CatalogueIndex index,
     TimeProvider timeProvider,
     IRecipeNutritionAdminStore? store = null,
-    INutritionInputReader? inputs = null)
+    INutritionInputReader? inputs = null,
+    CookingYieldTable? yields = null)
 {
     public async Task<AdminRecipeNutritionResponse> HandleAsync(SetRecipeNutritionHiddenCommand command, CancellationToken cancellationToken)
     {
@@ -246,8 +335,66 @@ public sealed class SetRecipeNutritionHiddenHandler(
 
         var after = await recipes.GetAsync(command.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
-        var assumed = await RecipeNutritionAdminSupport.AssumedLinesAsync(inputs, index, command.RecipeId, command.Lang, cancellationToken);
-        return AdminRecipeNutritionResponse.From(after, index, command.Lang, assumed);
+        var live = await RecipeNutritionAdminSupport.LiveAsync(inputs, yields, index, command.RecipeId, command.Lang, cancellationToken);
+        return AdminRecipeNutritionResponse.From(after, index, command.Lang, live);
+    }
+}
+
+/// <summary>
+/// Use case: an Admin sets or clears a recipe's dish type (final-weight plan section 2.4 and F7). Admin and above. A value
+/// is stored as <c>Source = Admin</c>, <c>Confidence = High</c>; null clears the label entirely (all three columns null),
+/// so the rules may fill it again later. Writes <c>recipes.dish-type-updated</c> (old and new values) in the same commit,
+/// also when nothing changed. When the label changed, the recipe's stored nutrition is marked stale in that commit and the
+/// recalculation worker picks it up (the input hash covers the effective dish type). 404 unknown recipe; 503 until the
+/// store exists. Returns the recipe's nutrition afterwards (the live estimate already uses the new dish type).
+/// </summary>
+public sealed class SetRecipeDishTypeHandler(
+    ICurrentUser caller,
+    CatalogueIndex index,
+    TimeProvider timeProvider,
+    IRecipeNutritionAdminStore? store = null,
+    INutritionInputReader? inputs = null,
+    CookingYieldTable? yields = null)
+{
+    public async Task<AdminRecipeNutritionResponse> HandleAsync(SetRecipeDishTypeCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = caller.RequireAdmin();
+        var recipes = RecipeNutritionAdminSupport.Require(store);
+        var dishType = command.Body.DishType;
+        if (dishType is { } value && !Enum.IsDefined(value))
+        {
+            throw new ArgumentException("Unknown dish type.", nameof(command));
+        }
+
+        var before = await recipes.GetAsync(command.RecipeId, cancellationToken)
+            ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+
+        LabelSource? source = dishType is null ? null : LabelSource.Admin;
+        LabelConfidence? confidence = dishType is null ? null : LabelConfidence.High;
+        var details = JsonSerializer.Serialize(new
+        {
+            dishType = dishType?.ToString(),
+            source = source?.ToString(),
+            confidence = confidence?.ToString(),
+            dishTypeBefore = before.DishType?.ToString(),
+            sourceBefore = before.DishTypeSource?.ToString(),
+            confidenceBefore = before.DishTypeConfidence?.ToString(),
+            effectiveBefore = NutritionLabel.Effective(before.DishType, before.DishTypeSource, before.DishTypeConfidence)?.ToString(),
+        });
+        var audit = new AuditEntry(actor.ActorId, AuditActions.RecipeDishTypeUpdated, "Recipe", command.RecipeId.ToString(), actor.Ip, details);
+        var outcome = await recipes.SetDishTypeAsync(
+            new RecipeDishTypeChange(command.RecipeId, dishType, source, confidence, timeProvider.GetUtcNow().UtcDateTime, audit),
+            cancellationToken);
+        if (outcome == RecipeDishTypeOutcome.RecipeNotFound)
+        {
+            throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+        }
+
+        var after = await recipes.GetAsync(command.RecipeId, cancellationToken)
+            ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
+        var live = await RecipeNutritionAdminSupport.LiveAsync(inputs, yields, index, command.RecipeId, command.Lang, cancellationToken);
+        return AdminRecipeNutritionResponse.From(after, index, command.Lang, live);
     }
 }
 
@@ -261,11 +408,14 @@ public static class RecipeNutritionAdminSupport
         store ?? throw new NutritionReviewUnavailableException("No IRecipeNutritionAdminStore is registered.");
 
     /// <summary>
-    /// The recipe's required lines that use a default amount per line (<see cref="ConversionQuality.Assumed"/>), from the
-    /// current inputs through the pure calculator; empty without a reader or when the recipe has none.
+    /// The recipe calculated live from the current inputs through the pure calculator (with the yield table, like the
+    /// stored run): the result (estimated final weight, skip reason, per-100 g source) and the required lines that use an
+    /// assumed amount (<see cref="ConversionQuality.Assumed"/>). <see cref="RecipeNutritionLive.None"/> without a reader or
+    /// when the recipe is not read.
     /// </summary>
-    internal static async Task<IReadOnlyList<AdminNutritionAssumedLineDto>> AssumedLinesAsync(
+    internal static async Task<RecipeNutritionLive> LiveAsync(
         INutritionInputReader? inputs,
+        CookingYieldTable? yields,
         CatalogueIndex index,
         Guid recipeId,
         Language language,
@@ -273,18 +423,24 @@ public static class RecipeNutritionAdminSupport
     {
         if (inputs is null)
         {
-            return [];
+            return RecipeNutritionLive.None;
         }
 
         var batch = await inputs.ReadAsync([recipeId], cancellationToken);
         var recipe = batch.Recipes.FirstOrDefault(r => r.RecipeId == recipeId);
         if (recipe is null)
         {
-            return [];
+            return RecipeNutritionLive.None;
         }
 
+        var result = NutritionCalculator.Calculate(recipe, batch.Products, yields);
+        return new RecipeNutritionLive(result, AssumedLines(result, index, language));
+    }
+
+    private static IReadOnlyList<AdminNutritionAssumedLineDto> AssumedLines(NutritionResult result, CatalogueIndex index, Language language)
+    {
         var products = index.Snapshot?.Products;
-        return [.. NutritionCalculator.Calculate(recipe, batch.Products).Lines
+        return [.. result.Lines
             .Where(l => l.Conversion is { Quality: ConversionQuality.Assumed, Grams: not null, Path: not null })
             .Select(l => new AdminNutritionAssumedLineDto(
                 l.Position,
@@ -296,4 +452,13 @@ public static class RecipeNutritionAdminSupport
                 l.Nutrients?.EnergyKcal is { } kcal ? Math.Round(kcal, 1, MidpointRounding.AwayFromZero) : null,
                 l.Conversion!.Path!.Value))];
     }
+}
+
+/// <summary>A recipe calculated live for the admin view (see <see cref="RecipeNutritionAdminSupport.LiveAsync"/>).</summary>
+/// <param name="Result">The calculator's result, or null when the inputs could not be read.</param>
+/// <param name="AssumedLines">The lines with an assumed amount (empty without a result).</param>
+internal sealed record RecipeNutritionLive(NutritionResult? Result, IReadOnlyList<AdminNutritionAssumedLineDto> AssumedLines)
+{
+    /// <summary>No live calculation.</summary>
+    public static RecipeNutritionLive None { get; } = new(null, []);
 }

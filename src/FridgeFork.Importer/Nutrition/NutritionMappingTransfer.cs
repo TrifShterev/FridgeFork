@@ -38,7 +38,10 @@ internal sealed record NutritionMappingProduct(
     List<NutritionUnitWeight>? UnitWeights,
     DateTime? ReviewedAt,
     decimal? DefaultAmountGrams = null,
-    decimal? PortionGramsPerServing = null);
+    decimal? PortionGramsPerServing = null,
+    string? YieldGroup = null,
+    string? YieldGroupSource = null,
+    string? YieldGroupConfidence = null);
 
 internal sealed class NutritionMappingImportSummary
 {
@@ -124,7 +127,9 @@ internal static class NutritionMappingTransfer
             var weights = (weightsByProduct.GetValueOrDefault(productId) ?? []).Where(w => w.Status == UnitWeightStatus.Confirmed || w.Source == UnitWeightSource.Admin).OrderBy(w => w.Unit).ToList();
             var negligibleKept = profile is { IsNegligible: true };
             var amountKept = profile is { DefaultAmountGrams: not null } || profile is { PortionGramsPerServing: not null };
-            if (!matchReviewed && !densityKept && !negligibleKept && !amountKept && weights.Count == 0)
+            // Ai and Admin yield groups; Rule ones are re-derived by classify-yield-groups.
+            var yieldKept = profile is { YieldGroup: not null, YieldGroupSource: LabelSource.Ai or LabelSource.Admin };
+            if (!matchReviewed && !densityKept && !negligibleKept && !amountKept && !yieldKept && weights.Count == 0)
             {
                 continue;
             }
@@ -154,7 +159,10 @@ internal static class NutritionMappingTransfer
                 weights.Count == 0 ? null : weights.Select(w => new NutritionUnitWeight(w.Unit.ToString(), w.GramsPerUnit, w.Source.ToString(), w.Status.ToString(), w.FoodPortionId is { } pid ? portions.GetValueOrDefault(pid) : null)).ToList(),
                 matchReviewed || densityKept || negligibleKept ? profile!.ReviewedAt : null,
                 profile?.DefaultAmountGrams,
-                profile?.PortionGramsPerServing));
+                profile?.PortionGramsPerServing,
+                yieldKept ? profile!.YieldGroup.ToString() : null,
+                yieldKept ? profile!.YieldGroupSource.ToString() : null,
+                yieldKept ? profile!.YieldGroupConfidence?.ToString() : null));
         }
 
         entries = [.. entries.OrderBy(e => e.ExternalId, StringComparer.Ordinal)];
@@ -276,6 +284,34 @@ internal static class NutritionMappingTransfer
                         profile.PortionGramsPerServing = portion;
                         profile.UpdatedAt = nowUtc;
                         changed = true;
+                    }
+                }
+
+                if (entry.YieldGroup is not null)
+                {
+                    if (!Enum.TryParse<YieldGroup>(entry.YieldGroup, out var group) || !Enum.IsDefined(group) || !Enum.TryParse<LabelSource>(entry.YieldGroupSource, out var groupSource))
+                    {
+                        summary.Unknown.Add($"yield group {entry.YieldGroup} of {entry.ExternalId}");
+                    }
+                    else
+                    {
+                        LabelConfidence? groupConfidence = Enum.TryParse<LabelConfidence>(entry.YieldGroupConfidence, out var parsed) ? parsed : null;
+                        var current = new Label<YieldGroup>(profile?.YieldGroup, profile?.YieldGroupSource, profile?.YieldGroupConfidence);
+                        var incoming = Label<YieldGroup>.Of(group, groupSource, groupConfidence);
+                        var next = LabelPolicy.AfterImport(current, incoming);
+                        if (next != current)
+                        {
+                            profile ??= Add(db, profiles, productId, nowUtc);
+                            profile.YieldGroup = next.Value;
+                            profile.YieldGroupSource = next.Source;
+                            profile.YieldGroupConfidence = next.Confidence;
+                            profile.UpdatedAt = nowUtc;
+                            changed = true;
+                        }
+                        else if (current.Source == LabelSource.Admin && current.Value != group)
+                        {
+                            summary.Conflicts.Add($"{entry.ExternalId}: Admin yield group {current.Value} vs file {group}");
+                        }
                     }
                 }
 

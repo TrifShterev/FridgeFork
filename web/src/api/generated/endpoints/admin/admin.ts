@@ -485,8 +485,20 @@ import type {
 } from '../../model/setNutritionNegligibleRequest';
 
 import type {
+  SetNutritionYieldGroupRequest
+} from '../../model/setNutritionYieldGroupRequest';
+
+import type {
   SetOrganizationFeatureRequest
 } from '../../model/setOrganizationFeatureRequest';
+
+import type {
+  SetRecipeDishTypeParams
+} from '../../model/setRecipeDishTypeParams';
+
+import type {
+  SetRecipeDishTypeRequest
+} from '../../model/setRecipeDishTypeRequest';
 
 import type {
   SetRecipeNutritionHiddenParams
@@ -7743,6 +7755,95 @@ export const useSetNutritionDefaultAmount = <TError = ErrorType<HttpValidationPr
       > => {
       return useMutation(getSetNutritionDefaultAmountMutationOptions(options), queryClient);
     }
+    export const getSetNutritionYieldGroupUrl = (id: string,) => {
+
+
+
+
+  return `/api/v1/admin/nutrition/products/${id}/yield-group`
+}
+
+/**
+ * `yieldGroup`: the product's food group for its cooking yield factor (`noChange`, `cookingLiquid`, `redMeat`, `poultry`, `mincedMeat`, ... `fruit`), stored with source `admin` and confidence `high`. Null (or absent) clears the label, so the rules may fill it again later. No `rowVersion` (a label is last-writer-wins); the answer carries the product's new `rowVersion`, so use it for the next review action. Audited (`nutrition.yield-group-updated`, old and new values, also when nothing changed). When the group changed, only the recipes using the product that have a dish type are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards. 404 unknown product; 409 `nutrition-no-profile` when the product has no nutrition profile yet.
+ * @summary Set or clear a product's yield group for the estimated final weight (Admin)
+ */
+export const setNutritionYieldGroup = async (id: string,
+    setNutritionYieldGroupRequest: SetNutritionYieldGroupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<NutritionProductStateResponse>(getSetNutritionYieldGroupUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setNutritionYieldGroupRequest)
+  }
+);}
+
+
+
+
+
+export const getSetNutritionYieldGroupMutationKey = () => ['setNutritionYieldGroup'] as const;
+
+export const getSetNutritionYieldGroupMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionYieldGroup>>, TError,SetNutritionYieldGroupMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setNutritionYieldGroup>>, TError,SetNutritionYieldGroupMutationVariables, TContext> => {
+
+const mutationKey = getSetNutritionYieldGroupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setNutritionYieldGroup>>, SetNutritionYieldGroupMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setNutritionYieldGroup(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetNutritionYieldGroupMutationResult = NonNullable<Awaited<ReturnType<typeof setNutritionYieldGroup>>>
+    export type SetNutritionYieldGroupMutationBody = BodyType<SetNutritionYieldGroupRequest>
+    export type SetNutritionYieldGroupMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetNutritionYieldGroupMutationVariables = {id: string;data: BodyType<SetNutritionYieldGroupRequest>}
+
+    /**
+ * @summary Set or clear a product's yield group for the estimated final weight (Admin)
+ */
+export const useSetNutritionYieldGroup = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setNutritionYieldGroup>>, TError,SetNutritionYieldGroupMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setNutritionYieldGroup>>,
+        TError,
+        SetNutritionYieldGroupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetNutritionYieldGroupMutationOptions(options), queryClient);
+    }
     export const getSaveNutritionUnitWeightUrl = (id: string,
     unit: Unit,) => {
 
@@ -8201,7 +8302,7 @@ export const useConfirmNutritionMatchesAll = <TError = ErrorType<HttpValidationP
 }
 
 /**
- * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Not behind the feature switch. 404 unknown recipe.
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.
  * @summary A recipe's stored nutrition, hidden values included (Admin)
  */
 export const getAdminRecipeNutrition = async (id: string,
@@ -8397,6 +8498,104 @@ export const useSetRecipeNutritionHidden = <TError = ErrorType<HttpValidationPro
         TContext
       > => {
       return useMutation(getSetRecipeNutritionHiddenMutationOptions(options), queryClient);
+    }
+    export const getSetRecipeDishTypeUrl = (id: string,
+    params?: SetRecipeDishTypeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/recipes/${id}/dish-type?${stringifiedParams}` : `/api/v1/admin/nutrition/recipes/${id}/dish-type`
+}
+
+/**
+ * `dishType`: a cooking method for the ingredient method (`boil`, `steam`, `braise`, `panFry`, `oven`, `grill`, `deepFry`), a whole-dish type (`bread` ... `noCook`) or a liquid dish that gets no estimate (`soup`, `stew`, `sauce`); stored with source `admin` and confidence `high`. Null (or absent) clears the label (source and confidence too), so the rules may fill it again later. Audited (`recipes.dish-type-updated`, old and new values, also when nothing changed). When the label changed, the recipe's stored nutrition is marked stale and recalculated shortly. Returns the recipe's nutrition afterwards: `estimatedFinalWeightGrams`, `estimateSkipReason` and `per100GSource` are worked out live with the new dish type; `nutrition` stays the stored values until the recalculation. 404 unknown recipe.
+ * @summary Set or clear a recipe's dish type for the estimated final weight (Admin)
+ */
+export const setRecipeDishType = async (id: string,
+    setRecipeDishTypeRequest: SetRecipeDishTypeRequest,
+    params?: SetRecipeDishTypeParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeNutritionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeDishTypeUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setRecipeDishTypeRequest)
+  }
+);}
+
+
+
+
+
+export const getSetRecipeDishTypeMutationKey = () => ['setRecipeDishType'] as const;
+
+export const getSetRecipeDishTypeMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRecipeDishType>>, TError,SetRecipeDishTypeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setRecipeDishType>>, TError,SetRecipeDishTypeMutationVariables, TContext> => {
+
+const mutationKey = getSetRecipeDishTypeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setRecipeDishType>>, SetRecipeDishTypeMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  setRecipeDishType(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetRecipeDishTypeMutationResult = NonNullable<Awaited<ReturnType<typeof setRecipeDishType>>>
+    export type SetRecipeDishTypeMutationBody = BodyType<SetRecipeDishTypeRequest>
+    export type SetRecipeDishTypeMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetRecipeDishTypeMutationVariables = {id: string;data: BodyType<SetRecipeDishTypeRequest>;params?: SetRecipeDishTypeParams}
+
+    /**
+ * @summary Set or clear a recipe's dish type for the estimated final weight (Admin)
+ */
+export const useSetRecipeDishType = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRecipeDishType>>, TError,SetRecipeDishTypeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setRecipeDishType>>,
+        TError,
+        SetRecipeDishTypeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetRecipeDishTypeMutationOptions(options), queryClient);
     }
     export const getGetFeatureSwitchUrl = (key: string,) => {
 

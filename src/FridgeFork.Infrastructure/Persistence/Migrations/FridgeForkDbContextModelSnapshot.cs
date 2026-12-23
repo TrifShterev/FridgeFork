@@ -1793,6 +1793,15 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte?>("YieldGroup")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte?>("YieldGroupConfidence")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte?>("YieldGroupSource")
+                        .HasColumnType("tinyint");
+
                     b.HasKey("ProductId");
 
                     b.HasIndex("FoodNutritionId")
@@ -1859,6 +1868,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(9,3)");
 
                     b.Property<decimal?>("EnergyKcal")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("EstimatedFinalWeightGrams")
                         .HasPrecision(9, 3)
                         .HasColumnType("decimal(9,3)");
 
@@ -2101,6 +2114,15 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .IsUnicode(false)
                         .HasColumnType("varchar(16)");
+
+                    b.Property<byte?>("DishType")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte?>("DishTypeConfidence")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte?>("DishTypeSource")
+                        .HasColumnType("tinyint");
 
                     b.Property<string>("ExternalId")
                         .HasMaxLength(64)

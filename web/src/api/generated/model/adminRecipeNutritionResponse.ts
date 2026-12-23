@@ -6,7 +6,12 @@
  * OpenAPI spec version: v1
  */
 import type { AdminNutritionAssumedLineDto } from './adminNutritionAssumedLineDto';
+import type { DishType } from './dishType';
+import type { EstimateSkipReason } from './estimateSkipReason';
+import type { LabelConfidence } from './labelConfidence';
+import type { LabelSource } from './labelSource';
 import type { NutritionStatus } from './nutritionStatus';
+import type { Per100GSource } from './per100GSource';
 import type { RecipeNutritionDto } from './recipeNutritionDto';
 
 /**
@@ -61,4 +66,17 @@ export interface AdminRecipeNutritionResponse {
      * stored values yet); empty when there are none or the inputs cannot be read.
      */
   assumedLines: AdminNutritionAssumedLineDto[];
+  dishType: null | DishType;
+  dishTypeSource: null | LabelSource;
+  dishTypeConfidence: null | LabelConfidence;
+  effectiveDishType: null | DishType;
+  /**
+     * The estimated weight of the finished dish in grams (1 decimal), worked out live from the current inputs (while
+     * `isStale` is true it may differ from what the stored values use), or null when there is no estimate (see
+     * EstimateSkipReason) or the inputs cannot be read.
+     * @nullable
+     */
+  estimatedFinalWeightGrams: number | null;
+  estimateSkipReason: null | EstimateSkipReason;
+  per100GSource: null | Per100GSource;
 }

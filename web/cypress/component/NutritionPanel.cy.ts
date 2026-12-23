@@ -9,7 +9,7 @@ import { NutritionPanel } from '../../src/ui/NutritionPanel/NutritionPanel';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { mountApp } from '../support/mountApp';
-import { excludedLine, HIGH, LOW, MEDIUM, values } from '../support/nutritionFixtures';
+import { ESTIMATED, excludedLine, HIGH, LOW, MEDIUM, values } from '../support/nutritionFixtures';
 
 function mountPanel(lang: Lang, nutrition: RecipeNutritionDto, shownServings = nutrition.wholeRecipeServings, width = 1000) {
   cy.viewport(width, 900);
@@ -253,5 +253,66 @@ describe('NutritionPanel: languages', () => {
       dc('nutrition-scope-whole-recipe').parent().should('contain.text', t(lang, 'nutrition.scope.wholeRecipe'));
       dc('nutrition-kcal').should('have.text', t(lang, 'nutrition.kcalValue', { value: '420' }));
     });
+  });
+});
+
+describe('NutritionPanel: per 100 g from an estimated weight', () => {
+  const nothingEstimated = () => {
+    dc('nutrition-per100g-estimated').should('not.exist');
+    dc('nutrition-per100g-hint').should('not.exist');
+    dc('nutrition-kcal').should('not.contain.text', '≈');
+    dc('nutrition-table').should('not.contain.text', '≈');
+  };
+
+  it('enables the scope; "≈", the tag, the hint and the caption show only in that scope', () => {
+    mountPanel('en', ESTIMATED);
+
+    dc('nutrition-scope-per-100g').should('be.enabled');
+    dc('nutrition-per-100g-hint').should('not.exist');
+    nothingEstimated();
+
+    dc('nutrition-scope-per-100g').check({ force: true });
+    dc('nutrition-kcal').should('contain.text', '≈').and('contain.text', t('en', 'nutrition.approximately')).and('contain.text', '140 kcal');
+    dc('nutrition-caption').should('have.text', t('en', 'nutrition.caption.per100gEstimated'));
+    dc('nutrition-per100g-estimated').should('have.text', t('en', 'nutrition.per100gEstimated'));
+    dc('nutrition-per100g-hint').should('have.text', t('en', 'nutrition.per100gEstimatedHint'));
+    dc('nutrition-value-energy').should('have.text', `≈ ${t('en', 'nutrition.kcalValue', { value: '140' })}`);
+    dc('nutrition-value-protein').should('have.text', `≈ ${t('en', 'nutrition.grams', { value: '6' })}`);
+    // "≈ < 0.5 g" would be noise.
+    dc('nutrition-value-fat').should('have.text', '< 0.5 g');
+
+    dc('nutrition-scope-whole-recipe').check({ force: true });
+    nothingEstimated();
+    dc('nutrition-caption').should('have.text', t('en', 'nutrition.caption.wholeRecipe', { count: 4 }));
+    dc('nutrition-scope-per-serving').check({ force: true });
+    nothingEstimated();
+    dc('nutrition-caption').should('have.text', t('en', 'nutrition.caption.perServing'));
+  });
+
+  (['bg', 'fi'] as const).forEach((lang) => {
+    it(`${lang}: the estimated caption, tag and hint follow the language`, () => {
+      mountPanel(lang, ESTIMATED);
+
+      dc('nutrition-scope-per-100g').check({ force: true });
+      dc('nutrition-caption').should('have.text', t(lang, 'nutrition.caption.per100gEstimated'));
+      dc('nutrition-per100g-estimated').should('have.text', t(lang, 'nutrition.per100gEstimated'));
+      dc('nutrition-per100g-hint').should('have.text', t(lang, 'nutrition.per100gEstimatedHint'));
+    });
+  });
+
+  it('an entered weight reads like any other value: no tag, hint or "≈"', () => {
+    mountPanel('en', HIGH);
+
+    dc('nutrition-scope-per-100g').check({ force: true });
+    dc('nutrition-caption').should('have.text', t('en', 'nutrition.caption.per100g'));
+    nothingEstimated();
+  });
+
+  it('without a weight the scope stays disabled with the old hint only', () => {
+    mountPanel('en', { ...HIGH, per100G: null, per100GSource: null });
+
+    dc('nutrition-scope-per-100g').should('be.disabled');
+    dc('nutrition-per-100g-hint').should('have.text', t('en', 'nutrition.per100gHint'));
+    nothingEstimated();
   });
 });

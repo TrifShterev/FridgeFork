@@ -18,7 +18,7 @@ public sealed class NutritionRecalcQueueTests
             Clock = new StepClock(Start);
             Options = new NutritionOptions { RecalcBatchSize = batch, RecalcIntervalSeconds = intervalSeconds, RecalcMaxBackoffMinutes = maxBackoffMinutes };
             Queue = new NutritionRecalcQueue(Options, Clock, NullLogger<NutritionRecalcQueue>.Instance);
-            Recalculator = new NutritionRecalculator(Reader, Store, new CatalogueIndex(TimeProvider.System), Clock, NullLogger<NutritionRecalculator>.Instance);
+            Recalculator = new NutritionRecalculator(Reader, Store, CookingYieldTable.Empty, new CatalogueIndex(TimeProvider.System), Clock, NullLogger<NutritionRecalculator>.Instance);
         }
 
         public StepClock Clock { get; }
@@ -192,6 +192,8 @@ public sealed class NutritionRecalcQueueTests
         public Task UpsertAsync(IReadOnlyList<FridgeFork.Application.Abstractions.Nutrition.RecipeNutritionWrite> writes, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task<int> MarkStaleByProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public Task<int> MarkStaleByProductsWithDishTypeAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) => Task.FromResult(0);
 
         public Task<IReadOnlyList<Guid>> ReadRecalculationQueueAsync(int currentVersion, int take, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("queue read failed");

@@ -1,0 +1,885 @@
+{
+    "formatVersion":  1,
+    "note":  "Weight yield factors (cooked edible weight / raw ready-to-cook weight). Transcribed by hand from Bognar (2002) Part 1, Tables 1-32. Factors exclude water used as a cooking medium and frying fat (Bognar Part 1, section I). \u0027nearest\u0027 marks a method the source has no row for; the named row is the closest method in the same table. Method \u0027Braise\u0027 covers Bognar codes c (stew, stewed in little liquid) and s (braise).",
+    "sources":  [
+                    {
+                        "id":  "bognar2002",
+                        "citation":  "Bognár A. (2002). Tables on weight yield of food and retention factors of food constituents for the calculation of nutrient composition of cooked foods (dishes). Berichte der Bundesforschungsanstalt für Ernährung, BFE-R--02-03. Karlsruhe.",
+                        "url":  "https://publikationen.bibliothek.kit.edu/9642002/1928"
+                    }
+                ],
+    "dishFactors":  [
+                        {
+                            "dishType":  "Bread",
+                            "factor":  0.90,
+                            "table":  "T31",
+                            "row":  "Wheat bread (white bread), bake in oven",
+                            "n":  2
+                        },
+                        {
+                            "dishType":  "Cake",
+                            "factor":  0.90,
+                            "table":  "T31",
+                            "row":  "Short cake (wheat flour 405), bake in oven",
+                            "n":  2
+                        },
+                        {
+                            "dishType":  "YeastCake",
+                            "factor":  0.88,
+                            "table":  "T31",
+                            "row":  "Yeast dough cake (wheat flour 405), bake in oven",
+                            "n":  2
+                        },
+                        {
+                            "dishType":  "Biscuits",
+                            "factor":  0.80,
+                            "table":  "T31",
+                            "row":  "Biscuits (short crust paste), bake in oven",
+                            "n":  5
+                        },
+                        {
+                            "dishType":  "FlakyPastry",
+                            "factor":  0.72,
+                            "table":  "T31",
+                            "row":  "Biscuits (flaky paste), bake in oven",
+                            "n":  5
+                        },
+                        {
+                            "dishType":  "FilledPastry",
+                            "factor":  0.87,
+                            "table":  "T31",
+                            "row":  "Cheese cake, bake in oven",
+                            "n":  2,
+                            "nearest":  true
+                        },
+                        {
+                            "dishType":  "Tart",
+                            "factor":  0.86,
+                            "table":  "T31",
+                            "row":  "Apple tart (wheat flour 405), bake in oven",
+                            "n":  2
+                        },
+                        {
+                            "dishType":  "Cheesecake",
+                            "factor":  0.87,
+                            "table":  "T31",
+                            "row":  "Cheese cake, bake in oven",
+                            "n":  2
+                        },
+                        {
+                            "dishType":  "Pizza",
+                            "factor":  0.86,
+                            "table":  "T31",
+                            "row":  "Pizza Margherita, bake in oven",
+                            "n":  3
+                        },
+                        {
+                            "dishType":  "Pancakes",
+                            "factor":  0.89,
+                            "table":  "T2",
+                            "row":  "Pancake with white flour, fry in pan",
+                            "n":  10
+                        },
+                        {
+                            "dishType":  "Waffles",
+                            "factor":  0.79,
+                            "table":  "T31",
+                            "row":  "Waffle (wheat flour 405), contact fry",
+                            "n":  2
+                        },
+                        {
+                            "dishType":  "Doughnuts",
+                            "factor":  0.74,
+                            "table":  "T31",
+                            "row":  "Doughnut (Berlin style), deep fry",
+                            "n":  null
+                        },
+                        {
+                            "dishType":  "StuffedVegetables",
+                            "factor":  0.79,
+                            "table":  "T22",
+                            "row":  "Paprika, filled, stew",
+                            "n":  3
+                        },
+                        {
+                            "dishType":  "StuffedLeaves",
+                            "factor":  0.96,
+                            "table":  "T22",
+                            "row":  "Stuffed cabbage leaf, with sauce, stew",
+                            "n":  3
+                        },
+                        {
+                            "dishType":  "MilkPudding",
+                            "factor":  0.95,
+                            "table":  "T1",
+                            "row":  "Vanilla blancmange, boil",
+                            "n":  3
+                        },
+                        {
+                            "dishType":  "RicePudding",
+                            "factor":  0.91,
+                            "table":  "T29",
+                            "row":  "Rice, round corn, polished, pudding",
+                            "n":  3
+                        },
+                        {
+                            "dishType":  "SemolinaPudding",
+                            "factor":  0.88,
+                            "table":  "T30",
+                            "row":  "Semolina pudding",
+                            "n":  5
+                        },
+                        {
+                            "dishType":  "Jam",
+                            "factor":  0.85,
+                            "table":  "T25",
+                            "row":  "Pome fruits, jam (fruit:sugar 1:1, \u003e 5 min)",
+                            "n":  1
+                        },
+                        {
+                            "dishType":  "NoCook",
+                            "factor":  1.00,
+                            "table":  null,
+                            "row":  "No cooking: no weight change",
+                            "n":  null
+                        }
+                    ],
+    "ingredientFactors":  [
+                              {
+                                  "group":  "RedMeat",
+                                  "method":  "Boil",
+                                  "factor":  0.65,
+                                  "table":  "T6",
+                                  "row":  "Pork (chuck, neck, shoulder), boiled",
+                                  "n":  15
+                              },
+                              {
+                                  "group":  "RedMeat",
+                                  "method":  "Oven",
+                                  "factor":  0.72,
+                                  "table":  "T6",
+                                  "row":  "Roast pork (leg, neck, shoulder), well done 80-90 °C, oven/grill",
+                                  "n":  6
+                              },
+                              {
+                                  "group":  "RedMeat",
+                                  "method":  "Grill",
+                                  "factor":  0.72,
+                                  "table":  "T6",
+                                  "row":  "Roast pork (leg, neck, shoulder), well done 80-90 °C, oven/grill",
+                                  "n":  6
+                              },
+                              {
+                                  "group":  "RedMeat",
+                                  "method":  "Braise",
+                                  "factor":  0.70,
+                                  "table":  "T6",
+                                  "row":  "Pot roast pork (leg, neck, shoulder), 80-89 °C, braise",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "RedMeat",
+                                  "method":  "PanFry",
+                                  "factor":  0.68,
+                                  "table":  "T6",
+                                  "row":  "Pork escallop (neck, shoulder), fried in pan",
+                                  "n":  21
+                              },
+                              {
+                                  "group":  "RedMeat",
+                                  "method":  "DeepFry",
+                                  "factor":  0.70,
+                                  "table":  "T6",
+                                  "row":  "Pork escallop (neck, shoulder), deep fried",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "RedMeat",
+                                  "method":  "Steam",
+                                  "factor":  0.65,
+                                  "table":  "T6",
+                                  "row":  "Pork (chuck, neck, shoulder), boiled",
+                                  "n":  15,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "Boil",
+                                  "factor":  0.70,
+                                  "table":  "T9",
+                                  "row":  "Chicken, whole, boiled, with skin (with waste)",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "Braise",
+                                  "factor":  0.70,
+                                  "table":  "T9",
+                                  "row":  "Chicken, whole, boiled, with skin (with waste)",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "Oven",
+                                  "factor":  0.75,
+                                  "table":  "T9",
+                                  "row":  "Roast chicken, whole or half, meat with skin (with waste), oven/grill",
+                                  "n":  50
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "Grill",
+                                  "factor":  0.75,
+                                  "table":  "T9",
+                                  "row":  "Roast chicken, whole or half, meat with skin (with waste), oven/grill",
+                                  "n":  50
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "PanFry",
+                                  "factor":  0.80,
+                                  "table":  "T9",
+                                  "row":  "Escallop of chicken (breast), pan fried",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "DeepFry",
+                                  "factor":  0.69,
+                                  "table":  "T9",
+                                  "row":  "Escallop of chicken (breast), deep fried",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Poultry",
+                                  "method":  "Steam",
+                                  "factor":  0.70,
+                                  "table":  "T9",
+                                  "row":  "Chicken, whole, boiled, with skin (with waste)",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "MincedMeat",
+                                  "method":  "Boil",
+                                  "factor":  0.87,
+                                  "table":  "T7",
+                                  "row":  "Small meat ball, boiled",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "MincedMeat",
+                                  "method":  "Braise",
+                                  "factor":  0.87,
+                                  "table":  "T7",
+                                  "row":  "Small meat ball, boiled",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "MincedMeat",
+                                  "method":  "Oven",
+                                  "factor":  0.79,
+                                  "table":  "T7",
+                                  "row":  "Roast meat loaf, oven",
+                                  "n":  5
+                              },
+                              {
+                                  "group":  "MincedMeat",
+                                  "method":  "PanFry",
+                                  "factor":  0.81,
+                                  "table":  "T7",
+                                  "row":  "Roast forcemeat ball (cevapcici), pan fried",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "MincedMeat",
+                                  "method":  "Grill",
+                                  "factor":  0.81,
+                                  "table":  "T7",
+                                  "row":  "Roast forcemeat ball (cevapcici), pan fried",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "MincedMeat",
+                                  "method":  "DeepFry",
+                                  "factor":  0.77,
+                                  "table":  "T7",
+                                  "row":  "Roast forcemeat ball (cevapcici), deep fried",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "Boil",
+                                  "factor":  0.80,
+                                  "table":  "T12",
+                                  "row":  "Mild cure bacon, without bones, boiled",
+                                  "n":  1
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "Braise",
+                                  "factor":  0.80,
+                                  "table":  "T12",
+                                  "row":  "Mild cure bacon, without bones, boiled",
+                                  "n":  1,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "PanFry",
+                                  "factor":  0.80,
+                                  "table":  "T12",
+                                  "row":  "Frying sausage, raw, pan fry/grill",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "Grill",
+                                  "factor":  0.80,
+                                  "table":  "T12",
+                                  "row":  "Frying sausage, raw, pan fry/grill",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "Oven",
+                                  "factor":  0.84,
+                                  "table":  "T12",
+                                  "row":  "Meat loaf in slices (Frankfurter style), fried in oven",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "DeepFry",
+                                  "factor":  0.86,
+                                  "table":  "T12",
+                                  "row":  "Meat loaf in slices (Frankfurter style), deep fried",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "ProcessedMeat",
+                                  "method":  "Steam",
+                                  "factor":  0.80,
+                                  "table":  "T12",
+                                  "row":  "Mild cure bacon, without bones, boiled",
+                                  "n":  1,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Offal",
+                                  "method":  "PanFry",
+                                  "factor":  0.82,
+                                  "table":  "T11",
+                                  "row":  "Liver of pork and chicken, pan fried",
+                                  "n":  2
+                              },
+                              {
+                                  "group":  "Offal",
+                                  "method":  "Grill",
+                                  "factor":  0.82,
+                                  "table":  "T11",
+                                  "row":  "Liver of pork and chicken, pan fried",
+                                  "n":  2,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Offal",
+                                  "method":  "Oven",
+                                  "factor":  0.82,
+                                  "table":  "T11",
+                                  "row":  "Liver of pork and chicken, pan fried",
+                                  "n":  2,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Offal",
+                                  "method":  "DeepFry",
+                                  "factor":  0.82,
+                                  "table":  "T11",
+                                  "row":  "Liver of pork and chicken, pan fried",
+                                  "n":  2,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Offal",
+                                  "method":  "Boil",
+                                  "factor":  0.80,
+                                  "table":  "T11",
+                                  "row":  "Tongue of veal, boiled",
+                                  "n":  null
+                              },
+                              {
+                                  "group":  "Offal",
+                                  "method":  "Braise",
+                                  "factor":  0.77,
+                                  "table":  "T11",
+                                  "row":  "Liver of beef with sauce, braised, liver part",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Fish",
+                                  "method":  "Boil",
+                                  "factor":  0.77,
+                                  "table":  "T13",
+                                  "row":  "Fish fillet (cod, red fish, pollack), boiled",
+                                  "n":  null
+                              },
+                              {
+                                  "group":  "Fish",
+                                  "method":  "Steam",
+                                  "factor":  0.80,
+                                  "table":  "T13",
+                                  "row":  "Fish fillet (cod, pollack), steamed",
+                                  "n":  null
+                              },
+                              {
+                                  "group":  "Fish",
+                                  "method":  "Braise",
+                                  "factor":  0.80,
+                                  "table":  "T13",
+                                  "row":  "Cod (whole), stewed (with waste)",
+                                  "n":  5
+                              },
+                              {
+                                  "group":  "Fish",
+                                  "method":  "PanFry",
+                                  "factor":  0.80,
+                                  "table":  "T13",
+                                  "row":  "Fish fillet (cod, red fish, pollack), fried (pan/deep/grill)",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "Fish",
+                                  "method":  "DeepFry",
+                                  "factor":  0.80,
+                                  "table":  "T13",
+                                  "row":  "Fish fillet (cod, red fish, pollack), fried (pan/deep/grill)",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "Fish",
+                                  "method":  "Grill",
+                                  "factor":  0.80,
+                                  "table":  "T13",
+                                  "row":  "Fish fillet (cod, red fish, pollack), fried (pan/deep/grill)",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "Fish",
+                                  "method":  "Oven",
+                                  "factor":  0.80,
+                                  "table":  "T13",
+                                  "row":  "Fish fillet (cod, red fish, pollack), fried (pan/deep/grill)",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "Boil",
+                                  "factor":  0.90,
+                                  "table":  "T2",
+                                  "row":  "Egg, boiled (edible part)",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "PanFry",
+                                  "factor":  0.91,
+                                  "table":  "T2",
+                                  "row":  "Scrambled eggs, fry in pan",
+                                  "n":  6
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "Oven",
+                                  "factor":  0.95,
+                                  "table":  "T1",
+                                  "row":  "Cheese soufflé, fry in oven",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "Braise",
+                                  "factor":  0.90,
+                                  "table":  "T2",
+                                  "row":  "Egg, boiled (edible part)",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "Grill",
+                                  "factor":  0.91,
+                                  "table":  "T2",
+                                  "row":  "Scrambled eggs, fry in pan",
+                                  "n":  6,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "DeepFry",
+                                  "factor":  0.91,
+                                  "table":  "T2",
+                                  "row":  "Scrambled eggs, fry in pan",
+                                  "n":  6,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Eggs",
+                                  "method":  "Steam",
+                                  "factor":  0.90,
+                                  "table":  "T2",
+                                  "row":  "Egg, boiled (edible part)",
+                                  "n":  10,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Vegetables",
+                                  "method":  "Boil",
+                                  "factor":  0.95,
+                                  "table":  "T17",
+                                  "row":  "Root and tuber vegetables, boiled",
+                                  "n":  4
+                              },
+                              {
+                                  "group":  "Vegetables",
+                                  "method":  "Steam",
+                                  "factor":  0.90,
+                                  "table":  "T17",
+                                  "row":  "Root and tuber vegetables, steamed",
+                                  "n":  2
+                              },
+                              {
+                                  "group":  "Vegetables",
+                                  "method":  "Braise",
+                                  "factor":  0.97,
+                                  "table":  "T17",
+                                  "row":  "Root and tuber vegetables, stew",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Vegetables",
+                                  "method":  "PanFry",
+                                  "factor":  0.83,
+                                  "table":  "T17",
+                                  "row":  "Onion, transparent, roasted (fry in pan)",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Vegetables",
+                                  "method":  "Oven",
+                                  "factor":  0.83,
+                                  "table":  "T17",
+                                  "row":  "Onion, transparent, roasted (fry in pan)",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Vegetables",
+                                  "method":  "Grill",
+                                  "factor":  0.83,
+                                  "table":  "T17",
+                                  "row":  "Onion, transparent, roasted (fry in pan)",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Vegetables",
+                                  "method":  "DeepFry",
+                                  "factor":  0.83,
+                                  "table":  "T17",
+                                  "row":  "Onion, transparent, roasted (fry in pan)",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "Boil",
+                                  "factor":  1.06,
+                                  "table":  "T19",
+                                  "row":  "Flower vegetables, boiled",
+                                  "n":  2,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "Braise",
+                                  "factor":  0.76,
+                                  "table":  "T19",
+                                  "row":  "Fruit vegetables, stew (paprika 0.74, zucchini 0.73, egg-plants 0.80)",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "Oven",
+                                  "factor":  0.76,
+                                  "table":  "T19",
+                                  "row":  "Fruit vegetables, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "Grill",
+                                  "factor":  0.76,
+                                  "table":  "T19",
+                                  "row":  "Fruit vegetables, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "PanFry",
+                                  "factor":  0.76,
+                                  "table":  "T19",
+                                  "row":  "Fruit vegetables, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "Steam",
+                                  "factor":  1.06,
+                                  "table":  "T19",
+                                  "row":  "Flower vegetables, boiled",
+                                  "n":  2,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "FruitVegetables",
+                                  "method":  "DeepFry",
+                                  "factor":  0.76,
+                                  "table":  "T19",
+                                  "row":  "Fruit vegetables, stew (paprika 0.74, zucchini 0.73, egg-plants 0.80)",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Potatoes",
+                                  "method":  "Boil",
+                                  "factor":  1.00,
+                                  "table":  "T21",
+                                  "row":  "Potato, without peel, boiled",
+                                  "n":  272
+                              },
+                              {
+                                  "group":  "Potatoes",
+                                  "method":  "Steam",
+                                  "factor":  0.98,
+                                  "table":  "T21",
+                                  "row":  "Potato, without peel, steamed",
+                                  "n":  242
+                              },
+                              {
+                                  "group":  "Potatoes",
+                                  "method":  "Braise",
+                                  "factor":  1.05,
+                                  "table":  "T21",
+                                  "row":  "Potato, without peel, stewed",
+                                  "n":  2
+                              },
+                              {
+                                  "group":  "Potatoes",
+                                  "method":  "Oven",
+                                  "factor":  0.77,
+                                  "table":  "T21",
+                                  "row":  "Roasted potatoes (fresh boiled potato), fry in pan",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Potatoes",
+                                  "method":  "PanFry",
+                                  "factor":  0.77,
+                                  "table":  "T21",
+                                  "row":  "Roasted potatoes (fresh boiled potato), fry in pan",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Potatoes",
+                                  "method":  "Grill",
+                                  "factor":  0.68,
+                                  "table":  "T21",
+                                  "row":  "Potato, with peel, baked, barbecue (edible part)",
+                                  "n":  4
+                              },
+                              {
+                                  "group":  "Potatoes",
+                                  "method":  "DeepFry",
+                                  "factor":  0.54,
+                                  "table":  "T21",
+                                  "row":  "French fries (fresh), deep fry",
+                                  "n":  13
+                              },
+                              {
+                                  "group":  "Mushrooms",
+                                  "method":  "Boil",
+                                  "factor":  0.82,
+                                  "table":  "T24",
+                                  "row":  "Mushroom, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Mushrooms",
+                                  "method":  "Braise",
+                                  "factor":  0.82,
+                                  "table":  "T24",
+                                  "row":  "Mushroom, stew",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Mushrooms",
+                                  "method":  "PanFry",
+                                  "factor":  0.82,
+                                  "table":  "T24",
+                                  "row":  "Mushroom, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Mushrooms",
+                                  "method":  "Oven",
+                                  "factor":  0.82,
+                                  "table":  "T24",
+                                  "row":  "Mushroom, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Mushrooms",
+                                  "method":  "Grill",
+                                  "factor":  0.82,
+                                  "table":  "T24",
+                                  "row":  "Mushroom, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Mushrooms",
+                                  "method":  "DeepFry",
+                                  "factor":  0.82,
+                                  "table":  "T24",
+                                  "row":  "Mushroom, stew",
+                                  "n":  3,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "DryBeans",
+                                  "method":  "Cooked",
+                                  "factor":  2.50,
+                                  "table":  "T20",
+                                  "row":  "Beans (white and red), dried, boiled/stewed",
+                                  "n":  10
+                              },
+                              {
+                                  "group":  "DryLentils",
+                                  "method":  "Cooked",
+                                  "factor":  2.73,
+                                  "table":  "T20",
+                                  "row":  "Lentils, dried, boiled/stewed",
+                                  "n":  6
+                              },
+                              {
+                                  "group":  "DryPeas",
+                                  "method":  "Cooked",
+                                  "factor":  2.45,
+                                  "table":  "T20",
+                                  "row":  "Peas, dried, boiled/stewed",
+                                  "n":  6
+                              },
+                              {
+                                  "group":  "Rice",
+                                  "method":  "Cooked",
+                                  "factor":  2.94,
+                                  "table":  "T29",
+                                  "row":  "Rice, long corn, polished, stewed (boiled 2.98, n 140)",
+                                  "n":  25
+                              },
+                              {
+                                  "group":  "Pasta",
+                                  "method":  "Cooked",
+                                  "factor":  2.10,
+                                  "table":  "T30",
+                                  "row":  "Noodles, hard wheat (egg-free pasta), boiled",
+                                  "n":  4
+                              },
+                              {
+                                  "group":  "EggPasta",
+                                  "method":  "Cooked",
+                                  "factor":  2.60,
+                                  "table":  "T30",
+                                  "row":  "Noodles, wheat flour with egg, boiled",
+                                  "n":  239
+                              },
+                              {
+                                  "group":  "Barley",
+                                  "method":  "Cooked",
+                                  "factor":  2.50,
+                                  "table":  "T29",
+                                  "row":  "Barley, pearl, boiled",
+                                  "n":  2
+                              },
+                              {
+                                  "group":  "Buckwheat",
+                                  "method":  "Cooked",
+                                  "factor":  3.60,
+                                  "table":  "T29",
+                                  "row":  "Buckwheat, boiled",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Millet",
+                                  "method":  "Cooked",
+                                  "factor":  2.40,
+                                  "table":  "T29",
+                                  "row":  "Millet, boiled",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Quinoa",
+                                  "method":  "Cooked",
+                                  "factor":  3.42,
+                                  "table":  "T29",
+                                  "row":  "Quinoa, stewed",
+                                  "n":  3
+                              },
+                              {
+                                  "group":  "Oats",
+                                  "method":  "Cooked",
+                                  "factor":  4.10,
+                                  "table":  "T29",
+                                  "row":  "Oats flakes, wholemeal, boiled without ingredients",
+                                  "n":  2
+                              },
+                              {
+                                  "group":  "WheatGrain",
+                                  "method":  "Cooked",
+                                  "factor":  1.78,
+                                  "table":  "T29",
+                                  "row":  "Wheat, whole, boiled/stewed (used for bulgur and couscous: nearest)",
+                                  "n":  6,
+                                  "nearest":  true
+                              },
+                              {
+                                  "group":  "Fruit",
+                                  "method":  "Cooked",
+                                  "factor":  0.88,
+                                  "table":  "T26",
+                                  "row":  "Stone fruits, without score, stewed",
+                                  "n":  4
+                              },
+                              {
+                                  "group":  "NoChange",
+                                  "method":  "Any",
+                                  "factor":  1.00,
+                                  "table":  null,
+                                  "row":  "No water loss assumed: oils and fats, sugar, flour, cheese, nuts, spices, sauces and other low-moisture or ready ingredients",
+                                  "n":  null
+                              }
+                          ]
+}

@@ -6,6 +6,7 @@ import type { RecipeNutritionDto } from '../../api/generated/model/recipeNutriti
 import { cx } from '../cx';
 import { ChevronDownIcon } from '../Icon/icons';
 import { formatNumber, formatPercent } from '../nutritionFormat';
+import { Tag } from '../Tag/Tag';
 import { useIsPhone } from '../useIsPhone';
 import { VisuallyHidden } from '../VisuallyHidden/VisuallyHidden';
 import { creditsFor, macroShares, NUTRIENTS, nutrientOf, scaleValues, type NutrientKey } from './nutritionMath';
@@ -55,7 +56,9 @@ export function NutritionPanel({ nutrition, lang, shownServings, className }: Nu
   const values: NutritionDisplayValuesDto =
     activeScope === 'perServing' ? nutrition.perServing : activeScope === 'wholeRecipe' ? wholeValues : (nutrition.per100G ?? nutrition.perServing);
 
-  const approximate = nutrition.status !== 'high';
+  // Per 100 g worked out from an estimated finished weight (an entered weight reads like any other value).
+  const estimatedPer100 = activeScope === 'per100g' && nutrition.per100GSource === 'estimated';
+  const approximate = estimatedPer100 || nutrition.status !== 'high';
   const kcal = values.energyKcal;
   const shares = macroShares(values);
   const credits = creditsFor(nutrition.sources);
@@ -68,7 +71,11 @@ export function NutritionPanel({ nutrition, lang, shownServings, className }: Nu
       ? t('nutrition.caption.perServing')
       : activeScope === 'wholeRecipe'
         ? t('nutrition.caption.wholeRecipe', { count: shownServings })
-        : t('nutrition.caption.per100g');
+        : estimatedPer100
+          ? t('nutrition.caption.per100gEstimated')
+          : t('nutrition.caption.per100g');
+  // The "≈" of an estimated table value is visual only: the caption already says "estimated".
+  const estimateMark = estimatedPer100 ? <span aria-hidden="true">≈ </span> : null;
 
   const listed = nutrition.excluded.slice(0, MAX_LISTED).map((line) => line.name);
   const unlisted = Math.max(nutrition.excludedCount, nutrition.excluded.length) - listed.length;
@@ -102,6 +109,11 @@ export function NutritionPanel({ nutrition, lang, shownServings, className }: Nu
         <p className={styles.caption} data-cy="nutrition-caption">
           {caption}
         </p>
+        {estimatedPer100 ? (
+          <Tag tone="notice" data-cy="nutrition-per100g-estimated">
+            {t('nutrition.per100gEstimated')}
+          </Tag>
+        ) : null}
       </div>
 
       <fieldset className={styles.scope} data-cy="nutrition-scope">
@@ -131,6 +143,12 @@ export function NutritionPanel({ nutrition, lang, shownServings, className }: Nu
       {!hasPer100 ? (
         <p id={ids.hint} className={styles.hint} data-cy="nutrition-per-100g-hint">
           {t('nutrition.per100gHint')}
+        </p>
+      ) : null}
+
+      {estimatedPer100 ? (
+        <p className={styles.hint} data-cy="nutrition-per100g-hint">
+          {t('nutrition.per100gEstimatedHint')}
         </p>
       ) : null}
 
@@ -198,9 +216,16 @@ export function NutritionPanel({ nutrition, lang, shownServings, className }: Nu
                         <VisuallyHidden>{t('nutrition.notAvailable')}</VisuallyHidden>
                       </>
                     ) : isGrams(value) ? (
-                      gramsText(value)
+                      <>
+                        {/* "≈ < 0.5 g" would be noise. */}
+                        {value.isBelowHalf ? null : estimateMark}
+                        {gramsText(value)}
+                      </>
                     ) : (
-                      t('nutrition.kcalValue', { value: formatNumber(lang, value) })
+                      <>
+                        {estimateMark}
+                        {t('nutrition.kcalValue', { value: formatNumber(lang, value) })}
+                      </>
                     )}
                   </td>
                 </tr>

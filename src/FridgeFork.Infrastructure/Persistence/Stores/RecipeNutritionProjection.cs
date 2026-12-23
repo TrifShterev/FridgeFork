@@ -29,6 +29,8 @@ internal sealed class RecipeNutritionRaw
 
     public decimal? SaltG { get; init; }
 
+    public decimal? EstimatedFinalWeightGrams { get; init; }
+
     public int BaseServings { get; init; }
 
     public string? ExcludedJson { get; init; }
@@ -68,6 +70,7 @@ internal static class RecipeNutritionProjection
                 FibreG = n.FibreG,
                 SugarsG = n.SugarsG,
                 SaltG = n.SaltG,
+                EstimatedFinalWeightGrams = n.EstimatedFinalWeightGrams,
                 BaseServings = n.BaseServings,
                 ExcludedJson = n.ExcludedJson,
                 LinesTotal = n.LinesTotal,
@@ -110,6 +113,7 @@ internal static class RecipeNutritionProjection
             n.IsStale, n.NeedsReview, n.HiddenByAdmin, n.CalculatedAt, sourceCodes)
         {
             FinalWeightGrams = finalWeightGrams,
+            EstimatedFinalWeightGrams = n.EstimatedFinalWeightGrams,
             StaleSince = n.StaleSince,
             HiddenAt = n.HiddenAt,
             HiddenBy = n.HiddenBy,

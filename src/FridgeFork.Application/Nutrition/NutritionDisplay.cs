@@ -22,7 +22,15 @@ namespace FridgeFork.Application.Nutrition;
 /// <c>perServing × servings</c> instead.
 /// </param>
 /// <param name="WholeRecipeServings">The servings <paramref name="WholeRecipe"/> is for.</param>
-/// <param name="Per100G">Per 100 g of the finished dish, or null when the recipe has no measured final weight (disable the "Per 100 g" scope with a hint).</param>
+/// <param name="Per100G">
+/// Per 100 g of the finished dish, or null when the recipe has neither an entered final weight nor an estimated one
+/// (disable the "Per 100 g" scope with a hint).
+/// </param>
+/// <param name="Per100GSource">
+/// Which weight <paramref name="Per100G"/> is based on: <c>entered</c> (weighed by an admin or the recipe's author; show
+/// the values as they are) or <c>estimated</c> (the estimated weight of the cooked dish; show "≈" and the "estimated"
+/// hint). Null exactly when <paramref name="Per100G"/> is null. An entered weight always wins.
+/// </param>
 /// <param name="BaseServings">The servings the calculation is for (the recipe's own when it was calculated).</param>
 /// <param name="ExcludedCount">Required lines left out of the totals (can exceed the <paramref name="Excluded"/> list, which is capped).</param>
 /// <param name="Excluded">Required lines left out, with the product name in the response language and the reason: "Doesn't include: …".</param>
@@ -50,6 +58,7 @@ public sealed record RecipeNutritionDto(
     NutritionDisplayValuesDto WholeRecipe,
     int WholeRecipeServings,
     NutritionDisplayValuesDto? Per100G,
+    Per100GSource? Per100GSource,
     int BaseServings,
     int ExcludedCount,
     IReadOnlyList<NutritionExcludedLineDto> Excluded,
@@ -162,9 +171,14 @@ public static class NutritionDisplay
         var total = record.Total ?? NutrientValues.Unknown;
         var perServing = Scale(total, 1m / baseServings);
         var whole = Scale(total, (decimal)shownServings / baseServings);
-        var per100G = record.FinalWeightGrams is > 0 && record.Total is not null
-            ? Scale(total, 100m / record.FinalWeightGrams.Value)
+        var (finalWeight, per100GSource) = FinalWeightOf(record);
+        var per100G = finalWeight is { } grams && record.Total is not null
+            ? Scale(total, 100m / grams)
             : null;
+        if (per100G is null)
+        {
+            per100GSource = null;
+        }
 
         var stored = NutritionExcludedJson.Deserialize(record.ExcludedJson);
         var excluded = stored.Where(e => e.Reason != NutritionExclusionReason.Optional)
@@ -183,6 +197,7 @@ public static class NutritionDisplay
             Values(whole),
             shownServings,
             per100G is null ? null : Values(per100G),
+            per100GSource,
             baseServings,
             Math.Max(excluded.Count, record.LinesTotal - record.LinesCalculated),
             excluded,
@@ -193,6 +208,24 @@ public static class NutritionDisplay
             record.NeedsReview,
             record.HiddenByAdmin,
             includeJsonLd ? JsonLd(perServingValues) : null);
+    }
+
+    /// <summary>
+    /// The weight per 100 g is based on (final-weight plan F5): the entered <c>Recipe.FinalWeightGrams</c> when above 0
+    /// (<see cref="Per100GSource.Entered"/>, it always wins), else the stored estimate when above 0
+    /// (<see cref="Per100GSource.Estimated"/>), else none.
+    /// </summary>
+    public static (decimal? Grams, Per100GSource? Source) FinalWeightOf(RecipeNutritionRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        if (record.FinalWeightGrams is > 0 and var entered)
+        {
+            return (entered, Per100GSource.Entered);
+        }
+
+        return record.EstimatedFinalWeightGrams is > 0m and var estimated
+            ? (estimated, Per100GSource.Estimated)
+            : (null, null);
     }
 
     /// <summary>The JSON-LD values of rounded per-serving values; null without energy.</summary>

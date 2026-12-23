@@ -13,7 +13,7 @@ import { dc } from '../support/dc';
 import { freezeAnimations } from '../support/freezeAnimations';
 import type { Lang } from '../support/i18n';
 import { mountApp } from '../support/mountApp';
-import { HIGH, LOW, MEDIUM } from '../support/nutritionFixtures';
+import { ESTIMATED, HIGH, LOW, MEDIUM } from '../support/nutritionFixtures';
 
 const GROUP = 'nutrition-visual';
 
@@ -69,6 +69,14 @@ describe('NutritionPanel visual baselines', () => {
     dc(GROUP).matchImage(MATCH);
   });
 
+  it('Per 100 g from an estimated weight: approximation marks, tag and hint', () => {
+    snapshotPanel('en', ESTIMATED, 520);
+    dc('nutrition-scope-per-100g').check({ force: true });
+    dc('nutrition-per100g-estimated').should('be.visible');
+    dc('nutrition-scope-per-100g').blur();
+    dc(GROUP).matchImage(MATCH);
+  });
+
   it('Finnish labels on a desktop', () => {
     snapshotPanel('fi', MEDIUM, 520);
     dc(GROUP).matchImage(MATCH);
@@ -111,6 +119,21 @@ describe('NutritionBadge visual baselines', () => {
       ),
     );
     dc('recipe-card-nutrition').should('be.visible');
+    // The card photo is lazy and decodes asynchronously: without this the screenshot can catch the empty tint.
+    dc(GROUP).find('img').scrollIntoView();
+    dc(GROUP).find('img').should(($img) => {
+      expect(($img[0] as HTMLImageElement).naturalWidth).to.be.greaterThan(0);
+    });
+    dc(GROUP).find('img').then(
+      ($img) =>
+        new Cypress.Promise<void>((resolve) => {
+          const img = $img[0] as HTMLImageElement;
+          void img.decode().then(() => {
+            // Two frames: the decoded picture has been painted.
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          });
+        }),
+    );
     freezeAnimations();
     dc(GROUP).matchImage(MATCH);
   });

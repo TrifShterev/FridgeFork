@@ -72,13 +72,45 @@ internal sealed class InMemoryReviewStore : INutritionReviewStore
         var p = write.Profile;
         var profile = new NutritionProfileRecord(
             p.FoodNutritionId, p.MatchStatus, p.MatchMethod, p.MatchScore, p.AiConfidence, p.AiReason, p.IsNegligible,
-            p.DensityGPerMl, p.DensitySource, p.ReviewedBy, p.ReviewedAt, write.NowUtc, version, p.DefaultAmountGrams, p.PortionGramsPerServing);
+            p.DensityGPerMl, p.DensitySource, p.ReviewedBy, p.ReviewedAt, write.NowUtc, version, p.DefaultAmountGrams, p.PortionGramsPerServing,
+            product.Profile?.YieldGroup, product.Profile?.YieldGroupSource, product.Profile?.YieldGroupConfidence);
         var weights = write.UnitWeights is null
             ? product.UnitWeights
             : [.. write.UnitWeights.Select(w => new UnitWeightRecord(w.Unit, w.GramsPerUnit, w.Source, w.Status, w.FoodPortionId, null))];
         var food = p.FoodNutritionId is { } id && Foods.TryGetValue(id, out var f) ? f : null;
         _products[write.ProductId] = product with { Profile = profile, Food = food, UnitWeights = weights };
         return Task.FromResult(new NutritionReviewSaveResult(NutritionReviewSaveOutcome.Saved, version));
+    }
+
+    public List<NutritionYieldGroupChange> YieldGroupChanges { get; } = [];
+
+    public Task<NutritionYieldGroupOutcome> SetYieldGroupAsync(NutritionYieldGroupChange change, CancellationToken cancellationToken)
+    {
+        if (!_products.TryGetValue(change.ProductId, out var product))
+        {
+            return Task.FromResult(NutritionYieldGroupOutcome.NotFound);
+        }
+
+        if (product.Profile is not { } profile)
+        {
+            return Task.FromResult(NutritionYieldGroupOutcome.NoProfile);
+        }
+
+        YieldGroupChanges.Add(change);
+        var changed = profile.YieldGroup != change.YieldGroup
+            || profile.YieldGroupSource != change.Source
+            || profile.YieldGroupConfidence != change.Confidence;
+        _products[change.ProductId] = product with
+        {
+            Profile = profile with
+            {
+                YieldGroup = change.YieldGroup,
+                YieldGroupSource = change.Source,
+                YieldGroupConfidence = change.Confidence,
+                RowVersion = NextVersion(),
+            },
+        };
+        return Task.FromResult(changed ? NutritionYieldGroupOutcome.Changed : NutritionYieldGroupOutcome.Unchanged);
     }
 
     public Task<NutritionCoverageSnapshot> ReadCoverageAsync(int top, CancellationToken cancellationToken) =>
@@ -115,6 +147,19 @@ internal sealed class FakeRecipeNutrition : IRecipeNutritionStore
 
         Marked.Add(productIds);
         return Task.FromResult(7);
+    }
+
+    public List<IReadOnlyCollection<Guid>> MarkedWithDishType { get; } = [];
+
+    public Task<int> MarkStaleByProductsWithDishTypeAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+    {
+        if (Throw)
+        {
+            throw new InvalidOperationException("db down");
+        }
+
+        MarkedWithDishType.Add(productIds);
+        return Task.FromResult(3);
     }
 
     public Task<IReadOnlyList<Guid>> ReadRecalculationQueueAsync(int currentVersion, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
