@@ -70,10 +70,16 @@ public sealed partial class SubscriptionAccess(
     /// <summary>
     /// Moves the end of the plan the subscription already gave (<c>ProExpiresAt</c>) to <paramref name="accessUntilUtc"/>:
     /// the exact period end when the renewal is stopped, period end + grace when it is turned back on
-    /// (<see cref="BillingOptions.AccessUntil"/>). Never grants anything: only an account whose <b>stored</b> level is the
-    /// subscription's tier (and that is not deleted, staff or a company member) is changed, and only when the expiry
-    /// differs. Organization subscriptions are left alone (<see cref="OrganizationBillingSync"/>). Audited as
-    /// <c>billing.access-end-changed</c>.
+    /// (<see cref="BillingOptions.AccessUntil"/>). Only the date moves: the account keeps its current level, never raised,
+    /// lowered or granted here. The account must be on this subscription's plan, that is its <b>stored</b> level is
+    /// <list type="bullet">
+    /// <item>the subscription's tier, or</item>
+    /// <item>above it and the tier that was bought (the linked <see cref="ImmediateStartConsent.Tier"/>): after a scheduled
+    /// Premium → Pro move the subscription is already Pro while the account stays Premium until the renewal.</item>
+    /// </list>
+    /// Any other level (e.g. set by hand) is left alone, as are accounts that are deleted, staff or company members, a
+    /// subscription that has not started, an account without an expiry or with the same one, and organization
+    /// subscriptions (<see cref="OrganizationBillingSync"/>). Audited as <c>billing.access-end-changed</c>.
     /// </summary>
     public async Task AdjustAccessEndAsync(Subscription subscription, DateTime accessUntilUtc, string reason, CancellationToken cancellationToken)
     {
@@ -84,14 +90,14 @@ public sealed partial class SubscriptionAccess(
         }
 
         var account = await users.FindAsync(subscription.UserId, cancellationToken);
-        var level = BillingPlans.LevelOf(subscription.Tier);
-        if (account is null || account.IsDeleted || account.IsOrganizationMember || account.Level != level
-            || account.ProExpiresAt is not { } before || before == accessUntilUtc)
+        if (account is null || account.IsDeleted || account.IsOrganizationMember
+            || account.ProExpiresAt is not { } before || before == accessUntilUtc
+            || !await IsOnPlanOfAsync(subscription, account.Level, cancellationToken))
         {
             return;
         }
 
-        _ = await users.SetRoleAsync(subscription.UserId, level, accessUntilUtc, clearPlanRequest: false, cancellationToken);
+        _ = await users.SetRoleAsync(subscription.UserId, account.Level, accessUntilUtc, clearPlanRequest: false, cancellationToken);
         await audit.WriteAsync(
             new AuditEntry(
                 null,
@@ -107,6 +113,23 @@ public sealed partial class SubscriptionAccess(
                     ["reason"] = reason,
                 })),
             cancellationToken);
+    }
+
+    /// <summary>
+    /// True when <paramref name="level"/> is what the subscription gave: its tier, or the higher tier that was bought while a
+    /// scheduled move to the lower one waits for the renewal. The consent is read only when the level is above the tier;
+    /// without one the answer is false. A bought tier is Pro or Premium, so Admin and above never match.
+    /// </summary>
+    private async Task<bool> IsOnPlanOfAsync(Subscription subscription, RoleLevel level, CancellationToken cancellationToken)
+    {
+        var tierLevel = BillingPlans.LevelOf(subscription.Tier);
+        if (level <= tierLevel)
+        {
+            return level == tierLevel;
+        }
+
+        var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
+        return consent is not null && level == BillingPlans.LevelOf(consent.Tier);
     }
 
     /// <summary>

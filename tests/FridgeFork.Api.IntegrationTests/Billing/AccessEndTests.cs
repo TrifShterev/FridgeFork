@@ -16,7 +16,7 @@ namespace FridgeFork.Api.IntegrationTests.Billing;
 
 /// <summary>
 /// Stripe sandbox findings H (the plan end follows the renewal: exactly the period or trial end once cancelled, + the grace
-/// while it renews), I (a refused billing country is a 400, not a 502), B (the provider customer's country), J-side reads
+/// while it renews; also when cancelled with <c>PUT /me/plan</c> or after a scheduled Premium → Pro move), I (a refused billing country is a 400, not a 502), B (the provider customer's country), J-side reads
 /// of <c>GET /me</c> (<c>trialUsedAt</c>).
 /// </summary>
 [Collection(DatabaseCollection.A)]
@@ -68,6 +68,36 @@ public sealed class AccessEndTests(SqlServerFixture database) : BillingTestBase(
         using var response = await App.PostAsync(Mine + "/resume", null, bearer);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Token));
     }
+
+    private async Task PutPlanAsync(string bearer, string plan)
+    {
+        using var response = await App.SendAsync(HttpMethod.Put, "/api/v1/me/plan", new { plan }, bearer);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync(Token));
+    }
+
+    /// <summary>
+    /// A paid Premium year with a scheduled move to Pro: the subscription tier is Pro, the account keeps Premium until the
+    /// renewal, and the plan end still has the grace. Returns one refreshed bearer (a refresh token is single-use).
+    /// </summary>
+    private async Task<(TestUser User, string Bearer, string ProviderSubscriptionId, DateTime PeriodEnd)> PremiumMovingToProAsync()
+    {
+        await StartBillingAsync(GraceSettings);
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "premiumYearly");
+        var bearer = await RefreshedTokenAsync(session);
+        await PutPlanAsync(bearer, "pro");
+
+        var subscription = await StoredSubscriptionAsync(user.Id);
+        subscription.Tier.ShouldBe(BillingTier.Pro);
+        subscription.Status.ShouldBe(SubscriptionStatus.Active);
+        await ShouldStillBePremiumAsync(user.Id);
+        var periodEnd = subscription.CurrentPeriodEnd.ShouldNotBeNull();
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd.AddDays(Grace));
+        return (user, bearer, subscription.ProviderSubscriptionId.ShouldNotBeNull(), periodEnd);
+    }
+
+    private async Task ShouldStillBePremiumAsync(Guid userId) =>
+        (await RolesOfAsync(userId)).ShouldBe(Roles.StoredRolesFor(RoleLevel.Premium), ignoreOrder: true);
 
     // ---------------------------------------------------------------- H, personal
 
@@ -173,6 +203,110 @@ public sealed class AccessEndTests(SqlServerFixture database) : BillingTestBase(
         var subscription = await StoredSubscriptionAsync(user.Id);
         subscription.Status.ShouldBe(SubscriptionStatus.CancelAtPeriodEnd);
         (await ProExpiresAtAsync(user.Id)).ShouldBe(subscription.CurrentPeriodEnd.ShouldNotBeNull(), "a cancelled subscription gets no late-payment grace");
+    }
+
+    [Fact]
+    public async Task APaidSubscription_CancelledThroughThePlanChange_EndsAtThePeriodEnd()
+    {
+        await StartBillingAsync(GraceSettings);
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "premiumMonthly");
+        var periodEnd = (await StoredSubscriptionAsync(user.Id)).CurrentPeriodEnd.ShouldNotBeNull();
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd.AddDays(Grace));
+        var rolesBefore = await RolesOfAsync(user.Id);
+
+        await PutPlanAsync(await RefreshedTokenAsync(session), "free");
+
+        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.CancelAtPeriodEnd);
+        (await RolesOfAsync(user.Id)).ShouldBe(rolesBefore, ignoreOrder: true);
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd, "a cancelled subscription ends exactly at the period end");
+        var audit = await App.AuditAsync("billing.access-end-changed");
+        audit.Count.ShouldBe(1);
+        audit[0].TargetId.ShouldBe(user.Id.ToString());
+    }
+
+    [Fact]
+    public async Task ATrial_CancelledThroughThePlanChange_EndsAtTheExactTrialEnd()
+    {
+        await StartBillingAsync(GraceSettings);
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "proYearly", "autoRenew", trial: true);
+        var trialEnd = (await StoredSubscriptionAsync(user.Id)).TrialEndsAt.ShouldNotBeNull();
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(trialEnd.AddDays(Grace));
+
+        await PutPlanAsync(await RefreshedTokenAsync(session), "free");
+
+        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.CancelAtPeriodEnd);
+        (await HasPaidRoleAsync(user.Id)).ShouldBeTrue("access continues until then");
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(trialEnd, "a cancelled trial ends exactly at the trial end");
+    }
+
+    [Theory]
+    [InlineData("subscriptionCancel")]
+    [InlineData("planFree")]
+    public async Task APremiumMovingToPro_WhenCancelled_EndsAtThePeriodEnd_AndKeepsPremium(string route)
+    {
+        var (user, bearer, _, periodEnd) = await PremiumMovingToProAsync();
+
+        if (route == "planFree")
+        {
+            await PutPlanAsync(bearer, "free");
+        }
+        else
+        {
+            await CancelAsync(bearer);
+        }
+
+        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.CancelAtPeriodEnd);
+        await ShouldStillBePremiumAsync(user.Id);
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd, "a cancelled subscription ends exactly at the period end");
+    }
+
+    [Fact]
+    public async Task APremiumMovingToPro_CancelThenResume_MovesThePlanEndBothWays_AndKeepsPremium()
+    {
+        var (user, bearer, _, periodEnd) = await PremiumMovingToProAsync();
+
+        await CancelAsync(bearer);
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd, "cancelled: exactly the period end");
+        await ShouldStillBePremiumAsync(user.Id);
+
+        await ResumeAsync(bearer);
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd.AddDays(Grace), "resumed: the grace returns");
+        await ShouldStillBePremiumAsync(user.Id);
+    }
+
+    [Fact]
+    public async Task APremiumMovingToPro_ProviderSideCancelAndResume_MovesThePlanEndBothWays_AndKeepsPremium()
+    {
+        var (user, _, providerSubscriptionId, periodEnd) = await PremiumMovingToProAsync();
+
+        await ProviderUpdatedAsync(providerSubscriptionId, "evt_cancel_moving", cancel: true);
+        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.CancelAtPeriodEnd);
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd, "cancelled: exactly the period end");
+        await ShouldStillBePremiumAsync(user.Id);
+
+        await ProviderUpdatedAsync(providerSubscriptionId, "evt_resume_moving", cancel: false);
+        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.Active);
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd.AddDays(Grace), "resumed: the grace returns");
+        await ShouldStillBePremiumAsync(user.Id);
+    }
+
+    [Fact]
+    public async Task ALateProviderUpdate_AfterCancellingThroughThePlanChange_LeavesThePlanEndAtThePeriodEnd()
+    {
+        await StartBillingAsync(GraceSettings);
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "proMonthly");
+        var subscription = await StoredSubscriptionAsync(user.Id);
+        var periodEnd = subscription.CurrentPeriodEnd.ShouldNotBeNull();
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd.AddDays(Grace));
+
+        await PutPlanAsync(await RefreshedTokenAsync(session), "free");
+        await ProviderUpdatedAsync(subscription.ProviderSubscriptionId!, "evt_late_cancel", cancel: true);
+
+        (await StoredSubscriptionAsync(user.Id)).Status.ShouldBe(SubscriptionStatus.CancelAtPeriodEnd);
+        (await ProExpiresAtAsync(user.Id)).ShouldBe(periodEnd);
     }
 
     [Fact]
