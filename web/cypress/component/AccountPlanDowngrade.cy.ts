@@ -210,6 +210,52 @@ describe('Account Plan: confirming a downgrade', () => {
     dc('account-plan-toast').should('contain.text', t('en', 'account.plan.downgrade.donePro'));
   });
 
+  // A subscriber keeps the plan to the end of the paid period, so the toast must not say the plan has changed already.
+  it('a Pro subscriber who cancels reads that the renewal is canceled, not that they are Free now', () => {
+    cy.intercept({ method: 'PUT', pathname: PLAN_URL }, { statusCode: 204 }).as('downgrade');
+    mountPlan(PRO_USER, { answers: [{ subscription: PRO_SUBSCRIPTION }] });
+
+    dc('account-plan-cancel').click();
+    dc('account-plan-downgrade-confirm').click();
+
+    cy.wait('@downgrade').its('request.body').should('deep.equal', { plan: 'free' });
+    dc('account-plan-toast')
+      .should('contain.text', t('en', 'billing.subscription.cancelDone'))
+      .and('not.contain.text', t('en', 'account.plan.downgrade.doneFree'));
+  });
+
+  it('a Premium subscriber who switches to Pro reads that it happens at the renewal, not that they are on Pro now', () => {
+    cy.intercept({ method: 'PUT', pathname: PLAN_URL }, { statusCode: 204 }).as('downgrade');
+    mountPlan(PREMIUM_USER, { answers: [{ subscription: PREMIUM_SUBSCRIPTION }] });
+
+    dc('account-plan-switch-pro').click();
+    dc('account-plan-downgrade-confirm').click();
+
+    cy.wait('@downgrade').its('request.body').should('deep.equal', { plan: 'pro' });
+    dc('account-plan-toast')
+      .should('contain.text', t('en', 'account.plan.downgrade.doneSubscriberPro'))
+      .and('not.contain.text', t('en', 'account.plan.downgrade.donePro'));
+  });
+
+  it('the toast follows what was true at the confirm, also when the subscription reads differently after the PUT', () => {
+    const reply = held();
+    cy.intercept({ method: 'PUT', pathname: PLAN_URL }, (req) => reply.after.then(() => req.reply({ statusCode: 204 }))).as('downgrade');
+    const { gets, client } = mountPlan(PRO_USER, { answers: [{ subscription: PRO_SUBSCRIPTION }, { subscription: null }] });
+
+    dc('account-plan-cancel').click();
+    dc('account-plan-downgrade-confirm').click();
+    dc('account-plan-downgrade-confirm').should('have.attr', 'aria-busy', 'true');
+    // The PUT is with the server: the subscription is read again and the page takes the new answer before the PUT's reply.
+    cy.then(() => client.invalidateQueries({ queryKey: getGetMySubscriptionQueryKey() }));
+    sent(gets, 2);
+    dc('account-plan-downgrade-dialog').should('contain.text', t('en', 'account.plan.downgrade.body'));
+    reply.release();
+
+    dc('account-plan-toast')
+      .should('contain.text', t('en', 'billing.subscription.cancelDone'))
+      .and('not.contain.text', t('en', 'account.plan.downgrade.doneFree'));
+  });
+
   it('a refusal (plan-not-applicable) keeps the page and shows why', () => {
     cy.intercept(
       { method: 'PUT', pathname: PLAN_URL },

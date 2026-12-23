@@ -3603,7 +3603,8 @@
         "donePro": "Olet nyt Prossa.",
         "error": "Pakettisi vaihtaminen ei onnistunut. Yritä uudelleen.",
         "bodySubscriberFree": "Tilauksesi ei uusiudu. Paketti pysyy voimassa maksamasi jakson loppuun, minkä jälkeen siirryt Ilmaiseen pakettiin. Ilmaisen paketin rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta.",
-        "bodySubscriberPro": "Premium vaihtuu Prohon seuraavan uusiutumisen yhteydessä. Premium pysyy voimassa maksamasi jakson loppuun."
+        "bodySubscriberPro": "Premium vaihtuu Prohon seuraavan uusiutumisen yhteydessä. Premium pysyy voimassa maksamasi jakson loppuun.",
+        "doneSubscriberPro": "Premium vaihtuu Prohon seuraavan uusiutumisen yhteydessä. Siihen asti sinulla on Premium."
       },
       "managedByCompany": "Yritys {{company}} hallinnoi tilaustasi.",
       "subscribe": "Tilaa {{plan}}"

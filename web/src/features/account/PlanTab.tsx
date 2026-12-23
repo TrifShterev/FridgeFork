@@ -111,12 +111,17 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const confirmDowngrade = () => {
     if (downgradeTo === null) return;
     const plan = downgradeTo;
+    // Read now: the refetch after the change must not decide what the toast says.
+    const done = live
+      ? plan === DowngradePlan.free ? 'billing.subscription.cancelDone' : 'account.plan.downgrade.doneSubscriberPro'
+      : plan === DowngradePlan.free ? 'account.plan.downgrade.doneFree' : 'account.plan.downgrade.donePro';
     setError(null);
     downgrade.mutate(
       { data: { plan } },
       {
         onSuccess: () => {
-          // The server ended our other sessions and changed the role: a new token carries the new level.
+          // Without a subscription the server has changed the role and ended our other sessions: a new token carries the
+          // new level. A subscriber keeps the role until the renewal; the same refresh and refetches do no harm.
           void refreshAccessToken().then(() => {
             void queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() });
             void queryClient.invalidateQueries({ queryKey: getGetMySubscriptionQueryKey() });
@@ -125,7 +130,7 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             void queryClient.invalidateQueries({ queryKey: getGetMyScanQuotaQueryKey() });
             setDowngradeTo(null);
             toast.show({
-              message: t(plan === DowngradePlan.free ? 'account.plan.downgrade.doneFree' : 'account.plan.downgrade.donePro'),
+              message: t(done),
               tone: 'success',
               'data-cy': 'account-plan-toast',
             });
