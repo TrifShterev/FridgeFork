@@ -69,8 +69,10 @@ export function GuestFridgeMerge() {
           }
         }
         if (uploaded > 0) {
-          void queryClient.invalidateQueries({ queryKey: getGetMyFridgeQueryKey() });
-          void queryClient.invalidateQueries({ queryKey: getPreviewShoppingListMissingQueryKey() });
+          // Cancel first: a first GET still in flight has no data yet, so invalidating would reuse its pre-merge answer.
+          for (const queryKey of [getGetMyFridgeQueryKey(), getPreviewShoppingListMissingQueryKey()]) {
+            void queryClient.cancelQueries({ queryKey }).then(() => queryClient.invalidateQueries({ queryKey }));
+          }
           toast.show({ message: t('fridge.merged', { count: uploaded }), tone: 'success', 'data-cy': 'fridge-merged' });
         }
       } finally {

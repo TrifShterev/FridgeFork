@@ -17,12 +17,19 @@ export function useRefreshAccount(): () => Promise<void> {
   const queryClient = useQueryClient();
   return useCallback(async () => {
     await refreshAccessToken();
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: getGetCurrentUserQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetDashboardQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetSpinQuotaQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetMyScanQuotaQueryKey() }),
-      queryClient.invalidateQueries({ queryKey: getGetMySubscriptionQueryKey() }),
-    ]);
+    const queryKeys = [
+      getGetCurrentUserQueryKey(),
+      getGetDashboardQueryKey(),
+      getGetSpinQuotaQueryKey(),
+      getGetMyScanQuotaQueryKey(),
+      getGetMySubscriptionQueryKey(),
+    ];
+    await Promise.all(
+      queryKeys.map(async (queryKey) => {
+        // Cancel first: a first GET still in flight has no data yet, so invalidating would reuse its old-plan answer.
+        await queryClient.cancelQueries({ queryKey });
+        await queryClient.invalidateQueries({ queryKey });
+      }),
+    );
   }, [queryClient]);
 }
