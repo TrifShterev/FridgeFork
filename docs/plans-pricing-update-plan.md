@@ -195,6 +195,8 @@ Search done 2026-12-13 across `src`, `web`, `tests`, `docs` and the blog. **The 
 ## 8. Legal
 
 > **2026-12-14, user decision:** the Terms and Privacy texts of version 2026-12-13 are accepted as they are. No lawyer review or signature is needed before `CheckoutEnabled=true`. The remaining launch gates are the native FI and BG copy review and the manual Stripe sandbox test (§11).
+>
+> **2026-12-23, user decision:** the Terms no longer mention the Bulgarian or the European prices, because the app may also be used outside the EU. They now say only that the price list of an account is set at registration. The prices themselves and the region rule (§3.3) do not change. The legal version stays 2026-12-13, because nothing is deployed and no customer has accepted it.
 
 - **Terms** "Plans and payments":
   - prices incl. VAT and regional prices;
