@@ -17,7 +17,7 @@ namespace FridgeFork.Api.Endpoints;
 /// and marks the recipes using the product for recalculation. The estimated-final-weight labels are the exception: the
 /// product's yield group (<c>nutrition.yield-group-updated</c>) and the recipe's dish type
 /// (<c>recipes.dish-type-updated</c>) are last-writer-wins labels without a <c>rowVersion</c>, and mark only the recipes
-/// whose input hash they change. Responses are <c>no-store</c>. Not behind the launch switch nor the public nutrition
+/// whose input hash they change. Flagged recipes are listed and accepted here too (<c>nutrition.recipe-review</c>). Responses are <c>no-store</c>. Not behind the launch switch nor the public nutrition
 /// switch.
 /// </summary>
 internal static class AdminNutritionEndpoints
@@ -47,6 +47,93 @@ internal static class AdminNutritionEndpoints
 
     private static void MapRecipes(RouteGroupBuilder nutrition)
     {
+        nutrition.MapGet("/recipes", async Task<Results<Ok<RecipeNutritionReviewPageResponse>, ValidationProblem>> (
+                [FromQuery(Name = "status"), EnumParameter(typeof(RecipeReviewStatusFilter))] string? status,
+                [FromQuery(Name = "reason"), EnumParameter(typeof(RecipeReviewReasonFilter))] string? reason,
+                [FromQuery(Name = "review"), EnumParameter(typeof(RecipeReviewStateFilter))] string? review,
+                [FromQuery(Name = "q")] string? q,
+                [FromQuery(Name = "page")] int? page,
+                [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
+                ListRecipeNutritionReviewHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var parsedStatus = EnumParameter.Parse<RecipeReviewStatusFilter>(status, "status", errors);
+                var parsedReason = EnumParameter.Parse<RecipeReviewReasonFilter>(reason, "reason", errors);
+                var parsedReview = EnumParameter.Parse<RecipeReviewStateFilter>(review, "review", errors);
+                var language = EnumParameter.Parse<Language>(lang, "lang", errors);
+                if (EnumParameter.Problem(
+                        context,
+                        errors,
+                        ("status", typeof(RecipeReviewStatusFilter)),
+                        ("reason", typeof(RecipeReviewReasonFilter)),
+                        ("review", typeof(RecipeReviewStateFilter)),
+                        ("lang", typeof(Language))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                var query = new RecipeNutritionReviewQuery(
+                    parsedStatus, parsedReason, parsedReview, q, page, language ?? context.GetRequestLanguage());
+                if (await ValidationFilter<RecipeNutritionReviewQuery>.CheckAsync(context, query) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(query, cancellationToken));
+            })
+            .WithName("ListRecipeNutritionReview")
+            .WithSummary("Recipes whose nutrition a plausibility rule flagged (Admin)")
+            .WithDescription(
+                "Recipes that are not deleted and on which a plausibility rule fired at the last calculation, High first, then " +
+                "by slug. `status`: `highAndMedium` (default), `high`, `medium`, `low`, `unavailable` or `all`. " +
+                "`reason`: `any` (default), `energyPerServing`, `energyDensity`, `dominantLine` or `outOfRange`. " +
+                "`review`: `needsReview` (default: hidden from the public), `accepted` or `all`. `q` (max 100 chars " +
+                "plain text) searches the title in `lang` (`bg`, `en`, `fi`; default the request language) and the slug. " +
+                "`page` from 1, 50 rows a page. `reasons` are data, not sentences: the rule, its value and, for " +
+                "`dominantLine`, the product with its name in `lang`; the value and product are null while the recipe waits " +
+                "for a recalculation that changes the reasons. 503 `nutrition-review-unavailable` until the persistence ports " +
+                "exist.");
+
+        nutrition.MapPut("/recipes/{id:guid}/review", async Task<Results<Ok<AdminRecipeNutritionResponse>, ValidationProblem>> (
+                Guid id,
+                [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
+                SetRecipeNutritionReviewRequest body,
+                SetRecipeNutritionReviewHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                var language = EnumParameter.Parse<Language>(lang, "lang", errors);
+                if (EnumParameter.Problem(context, errors, ("lang", typeof(Language))) is { } unknownValue)
+                {
+                    return unknownValue;
+                }
+
+                var command = new SetRecipeNutritionReviewCommand(id, language ?? context.GetRequestLanguage(), body);
+                if (await ValidationFilter<SetRecipeNutritionReviewCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("SetRecipeNutritionReview")
+            .WithSummary("Accept a recipe's flagged nutrition, or undo it (Admin)")
+            .WithDescription(
+                "`accepted` (required) true makes the flagged values public although a plausibility rule fired; false undoes it. " +
+                "No value changes, and a value hidden by an Admin stays hidden. The acceptance survives recalculations while " +
+                "the same reasons (or fewer) apply and the energy per serving stays within 10 % of the accepted value. " +
+                "To accept, send `calculatedAt` exactly as last read (the same string, all decimals); it is ignored on an " +
+                "undo. Accepting again keeps the first acceptance, and an undo is always allowed. Audited " +
+                "(`nutrition.recipe-review`, also when nothing changed); cards follow at once. Returns the recipe's nutrition " +
+                "afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` (no stored result), `nutrition-changed` " +
+                "(recalculated since, or waiting for a recalculation: reload), `nutrition-not-acceptable` (unavailable or out " +
+                "of range) or `nutrition-nothing-to-accept` (no rule fired); 503 `nutrition-review-unavailable`.");
+
         nutrition.MapGet("/recipes/{id:guid}", async Task<Results<Ok<AdminRecipeNutritionResponse>, ValidationProblem>> (
                 Guid id,
                 [FromQuery(Name = "lang"), EnumParameter(typeof(Language))] string? lang,
@@ -74,7 +161,9 @@ internal static class AdminNutritionEndpoints
             .WithSummary("A recipe's stored nutrition, hidden values included (Admin)")
             .WithDescription(
                 "The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a " +
-                "plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same " +
+                "plausibility rule fired and no Admin acceptance covers it) or hidden by an Admin (`hiddenByAdmin`) can be " +
+                "checked. `reasons` are the rules that fired, `acceptedAt` when an Admin accepted them, `canAccept` whether " +
+                "`PUT .../review` can accept them now (send `calculatedAt` back unchanged). `nutrition` has the same " +
                 "shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); " +
                 "excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no " +
                 "result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the " +
@@ -116,7 +205,8 @@ internal static class AdminNutritionEndpoints
             .WithDescription(
                 "`hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone " +
                 "below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay " +
-                "hidden until a recalculation clears it). Recalculations never change the flag. Audited " +
+                "hidden until an Admin accepts them with `PUT .../review` or a recalculation no longer flags them). " +
+                "Recalculations and accepting never change the flag. Audited " +
                 "(`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's " +
                 "nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.");
 

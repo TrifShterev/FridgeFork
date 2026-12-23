@@ -28,6 +28,33 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
             byRecipe[write.RecipeId] = write;
         }
 
+        var idSet = byRecipe.Keys.ToHashSet();
+        var ownTransaction = await RecipeNutritionRows.InTransactionAsync(
+            db,
+            async (own, token) =>
+            {
+                await WriteAsync(byRecipe, idSet, own, token);
+                return own;
+            },
+            cancellationToken);
+
+        // Only now is the save final (a failed commit of our own transaction retries with the changes still pending).
+        if (ownTransaction)
+        {
+            db.ChangeTracker.AcceptAllChanges();
+        }
+
+        RecipeNutritionRows.Detach(db, idSet);
+    }
+
+    private async Task WriteAsync(
+        Dictionary<Guid, RecipeNutritionWrite> byRecipe,
+        HashSet<Guid> idSet,
+        bool ownTransaction,
+        CancellationToken cancellationToken)
+    {
+        RecipeNutritionRows.Detach(db, idSet);
+
         var ids = byRecipe.Keys.ToArray();
         var existingRecipes = new HashSet<Guid>();
         var rows = new Dictionary<Guid, RecipeNutrition>();
@@ -35,11 +62,6 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
         foreach (var chunk in ids.Chunk(ChunkSize))
         {
             existingRecipes.UnionWith(await db.Recipes.AsNoTracking().Where(r => chunk.Contains(r.Id)).Select(r => r.Id).ToListAsync(cancellationToken));
-            foreach (var row in await db.RecipeNutrition.Where(n => chunk.Contains(n.RecipeId)).ToListAsync(cancellationToken))
-            {
-                rows[row.RecipeId] = row;
-            }
-
             foreach (var history in await db.RecipeNutritionHistory.Where(h => chunk.Contains(h.RecipeId)).ToListAsync(cancellationToken))
             {
                 if (!histories.TryGetValue(history.RecipeId, out var list))
@@ -49,6 +71,12 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
 
                 list.Add(history);
             }
+        }
+
+        // Locked before the acceptance on a row is evaluated, so an accept or undo of the same recipe waits for this commit.
+        foreach (var row in await RecipeNutritionRows.Locked(db, ids).ToListAsync(cancellationToken))
+        {
+            rows[row.RecipeId] = row;
         }
 
         foreach (var (recipeId, write) in byRecipe)
@@ -72,6 +100,7 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
 
                 // Determined by the hashed inputs; fills rows calculated before the column existed.
                 row.EstimatedFinalWeightGrams = write.EstimatedFinalWeightGrams;
+                ApplyReview(row, write);
             }
             else
             {
@@ -117,8 +146,7 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
             }
         }
 
-        // One SaveChanges is one transaction.
-        await db.SaveChangesAsync(cancellationToken);
+        await db.SaveChangesAsync(acceptAllChangesOnSuccess: !ownTransaction, cancellationToken);
     }
 
     public Task<int> MarkStaleByProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
@@ -216,9 +244,16 @@ public sealed class RecipeNutritionStore(FridgeForkDbContext db) : IRecipeNutrit
         row.ExcludedJson = write.ExcludedJson;
         row.LinesTotal = write.LinesTotal;
         row.LinesCalculated = write.LinesCalculated;
-        row.NeedsReview = write.NeedsReview;
+        ApplyReview(row, write);
         row.IsStale = IsStillStale(row, write);
         row.CalculatedAt = write.CalculatedAt;
+    }
+
+    /// <summary>The fired rules, and the flag they give with the acceptance on the row (which is never written here).</summary>
+    private static void ApplyReview(RecipeNutrition row, RecipeNutritionWrite write)
+    {
+        row.ReviewRules = write.ReviewRules;
+        row.NeedsReview = write.NeedsReviewWith(RecipeNutritionRows.Acceptance(row));
     }
 
     /// <summary>

@@ -11,7 +11,7 @@ import { problemResponse } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { t } from '../support/i18n';
 import { endSession, mountConnected, USER } from '../support/mountConnected';
-import { ADMIN_ETAG, ADMIN_RECIPE_ID, adminNutrition, adminRecipe, excludedLine, HIGH } from '../support/nutritionFixtures';
+import { ADMIN_ETAG, ADMIN_RECIPE_ID, adminNutrition, adminRecipe, CALCULATED_AT, excludedLine, HIGH } from '../support/nutritionFixtures';
 
 const NUTRITION = `/api/v1/admin/nutrition/recipes/${ADMIN_RECIPE_ID}`;
 const HIDDEN = `${NUTRITION}/hidden`;
@@ -377,5 +377,128 @@ describe('RecipeNutritionSection: dish type and estimated weight', () => {
     dc('admin-nutrition-dish-type-saved').should('not.exist');
     dc('admin-nutrition-dish-type-select').should('have.value', 'bread');
     dc('admin-nutrition-dish-type-current').should('have.text', labelled('oven', 'admin', 'high'));
+  });
+});
+
+describe('RecipeNutritionSection: why it is flagged, accept and undo', () => {
+  const REVIEW = `${NUTRITION}/review`;
+  const DOMINANT = { rule: 'dominantLine' as const, value: 0.86, productId: 'p-oil', productName: 'Olive oil' };
+  const flagged = (patch: Partial<AdminRecipeNutritionResponse> = {}) =>
+    adminNutrition({ needsReview: true, isShownToPublic: false, canAccept: true, reasons: [DOMINANT], ...patch });
+  const accepted = () => adminNutrition({ reasons: [DOMINANT], acceptedAt: '2026-12-21T09:00:00Z' });
+  const mount = () =>
+    mountConnected('en', createElement(RecipeNutritionSection, { recipeId: ADMIN_RECIPE_ID }), { user: adminUser(true), route: ROUTE });
+  const reason = () => t('en', 'admin.nutrition.review.reason.dominant', { name: 'Olive oil', share: '86%' });
+
+  it('a recipe no rule flagged → no reason block and no accept button', () => {
+    mountSection(adminNutrition());
+
+    dc('admin-recipe-nutrition-status').should('be.visible');
+    dc('nutrition-recipe-section').should('not.exist');
+    dc('nutrition-recipe-section-accept').should('not.exist');
+  });
+
+  it('a flagged recipe → the reason in words and Accept', () => {
+    mountSection(flagged());
+
+    dc('nutrition-recipe-section').should('contain.text', t('en', 'admin.nutrition.review.why'));
+    dc('nutrition-recipe-section-reasons-item').should('have.length', 1).and('have.text', reason());
+    dc('nutrition-recipe-section-accept').should('have.text', t('en', 'admin.nutrition.review.accept'));
+    dc('nutrition-recipe-section-accepted').should('not.exist');
+    dc('nutrition-recipe-section-lapsed').should('not.exist');
+  });
+
+  it('Accept → PUT with calculatedAt unchanged, "Accepted" with Undo on the same button; Undo → flagged again', () => {
+    let isAccepted = false;
+    cy.intercept({ method: 'GET', pathname: NUTRITION }, (req) => {
+      req.reply({ body: isAccepted ? accepted() : flagged() });
+    }).as('getNutrition');
+    cy.intercept({ method: 'PUT', pathname: REVIEW }, (req) => {
+      isAccepted = (req.body as { accepted: boolean }).accepted;
+      req.reply({ body: isAccepted ? accepted() : flagged() });
+    }).as('putReview');
+    mount();
+
+    dc('nutrition-recipe-section-accept').focus().click();
+    cy.wait('@putReview').then(({ request }) => {
+      expect(request.body).to.deep.equal({ accepted: true, calculatedAt: CALCULATED_AT });
+      expect(new URL(request.url).searchParams.get('lang')).to.eq('en');
+    });
+    dc('nutrition-recipe-section-accepted').should('have.text', t('en', 'admin.nutrition.review.accepted'));
+    dc('nutrition-recipe-section-result').should('have.text', t('en', 'admin.nutrition.review.sectionAccepted')).and('have.attr', 'role', 'status');
+    dc('admin-recipe-nutrition-needs-review').should('not.exist');
+    dc('admin-recipe-nutrition-public').should('have.text', t('en', 'admin.form.nutrition.shown'));
+    dc('nutrition-recipe-section-undo').should('have.text', t('en', 'admin.nutrition.review.undo')).and('have.focus').click();
+
+    cy.wait('@putReview').its('request.body').should('deep.equal', { accepted: false, calculatedAt: CALCULATED_AT });
+    dc('nutrition-recipe-section-result').should('have.text', t('en', 'admin.nutrition.review.sectionUndone'));
+    dc('admin-recipe-nutrition-needs-review').should('be.visible');
+    dc('nutrition-recipe-section-accept').should('be.visible').and('have.focus');
+  });
+
+  it('a lapsed acceptance → says the values changed and offers Accept again', () => {
+    mountSection(flagged({ acceptedAt: '2026-12-21T09:00:00Z' }));
+
+    dc('nutrition-recipe-section-lapsed').should('have.text', t('en', 'admin.nutrition.review.lapsed'));
+    dc('nutrition-recipe-section-accept').should('be.visible');
+    dc('nutrition-recipe-section-accepted').should('not.exist');
+  });
+
+  it('values that cannot be accepted → the hint and no button', () => {
+    mountSection(flagged({ canAccept: false, reasons: [{ rule: 'outOfRange', value: null, productId: null, productName: null }] }));
+
+    dc('nutrition-recipe-section-reasons-item').should('have.text', t('en', 'admin.nutrition.review.reason.outOfRangeUnknown'));
+    dc('nutrition-recipe-section-not-acceptable').should('have.text', t('en', 'admin.nutrition.review.notAcceptable'));
+    dc('nutrition-recipe-section-accept').should('not.exist');
+  });
+
+  it('a stale recipe → neither the button nor "cannot be accepted"', () => {
+    mountSection(flagged({ canAccept: false, isStale: true }));
+
+    dc('nutrition-recipe-section-reasons').should('be.visible');
+    dc('nutrition-recipe-section-accept').should('not.exist');
+    dc('nutrition-recipe-section-not-acceptable').should('not.exist');
+  });
+
+  it('409 nutrition-changed → reloads and shows the message', () => {
+    stubSection(flagged());
+    cy.intercept({ method: 'PUT', pathname: REVIEW }, problemResponse(409, 'conflict', { code: 'nutrition-changed' })).as('putReview');
+    mount();
+
+    dc('nutrition-recipe-section-accept').click();
+
+    cy.wait('@putReview');
+    cy.get('@getNutrition.all').should('have.length', 2);
+    dc('nutrition-recipe-section-error').should('have.text', t('en', 'admin.nutrition.review.errors.changed')).and('have.attr', 'role', 'alert');
+    dc('nutrition-recipe-section-result').should('have.text', '');
+  });
+});
+
+describe('RecipeNutritionSection: layout of the review block', () => {
+  ([
+    [1280, 900, 'desktop'],
+    [390, 844, 'mobile'],
+  ] as const).forEach(([width, height, name]) => {
+    it(`${name}: a lapsed, flagged recipe with several reasons fits`, () => {
+      cy.viewport(width, height);
+      mountSection(
+        adminNutrition({
+          needsReview: true,
+          isShownToPublic: false,
+          canAccept: true,
+          acceptedAt: '2026-12-21T09:00:00Z',
+          reasons: [
+            { rule: 'dominantLine', value: 0.86, productId: 'p-oil', productName: 'Extra virgin olive oil with a very long product name' },
+            { rule: 'energyPerServing', value: 3324, productId: null, productName: null },
+          ],
+        }),
+      );
+
+      dc('nutrition-recipe-section-accept').should('be.visible');
+      cy.document().its('documentElement').should((root) => {
+        expect(root.scrollWidth).to.be.at.most(root.clientWidth);
+      });
+      cy.screenshot(`review-section-${name}`, { capture: 'fullPage', overwrite: true });
+    });
   });
 });

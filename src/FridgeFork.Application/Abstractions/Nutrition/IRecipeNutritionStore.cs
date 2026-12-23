@@ -7,6 +7,11 @@ namespace FridgeFork.Application.Abstractions.Nutrition;
 /// Stores calculated recipe nutrition (<c>RecipeNutrition</c> + <c>RecipeNutritionHistory</c>) and keeps the
 /// recalculation queue (nutrition plan section 5.5). Implemented by domain-data (<c>Infrastructure/Persistence/Stores</c>),
 /// registered <b>scoped</b> by <c>AddPersistence()</c>; also used by the importer's <c>calc-nutrition</c>.
+/// <para>
+/// <b>Admin acceptance</b> (recipe review plan section 3.2): the calculation does not know whether an Admin accepted the
+/// row's flagged values, so <see cref="UpsertAsync"/> itself combines the write with the acceptance <b>on the row</b>. The
+/// API's catalogue index does the same with the acceptance it holds (<c>CatalogueIndex.ApplyNutrition</c>).
+/// </para>
 /// </summary>
 public interface IRecipeNutritionStore
 {
@@ -14,10 +19,23 @@ public interface IRecipeNutritionStore
     /// Writes each result, in one transaction per call.
     /// <list type="bullet">
     /// <item><b>No row yet:</b> insert it, plus one history row.</item>
-    /// <item><b>Same <c>CalcVersion</c> and <c>InputHash</c> as stored:</b> only the stale flag is cleared (see below);
-    /// nothing else changes and no history row is added.</item>
+    /// <item><b>Same <c>CalcVersion</c> and <c>InputHash</c> as stored:</b> only the stale flag is cleared (see below), and
+    /// the columns derived from the hashed inputs are filled (<c>EstimatedFinalWeightGrams</c>, <c>ReviewRules</c> and
+    /// <c>NeedsReview</c>, as below); nothing else changes and no history row is added.</item>
     /// <item><b>Otherwise:</b> overwrite every column from the write (stale flag as below), and add a history row
     /// when <c>Status</c> or <c>EnergyKcal</c> changed.</item>
+    /// <item><b>Review flags, in every branch</b> (insert, same hash, overwrite): <c>ReviewRules</c> =
+    /// <see cref="RecipeNutritionWrite.ReviewRules"/>, and <c>NeedsReview</c> =
+    /// <see cref="RecipeNutritionWrite.NeedsReviewWith"/>(the row's acceptance:
+    /// <c>RecipeReviewAcceptance.From(row.ReviewAcceptedRules, row.ReviewAcceptedKcalPerServing)</c>), <b>never</b>
+    /// <see cref="RecipeNutritionWrite.NeedsReview"/> as it is. The four <c>ReviewAccepted*</c> columns are never written
+    /// here, also when the acceptance no longer covers the values.</item>
+    /// <item><b>Concurrent accept or undo</b> (<see cref="IRecipeNutritionReviewStore.SetReviewAsync"/>): after either commit
+    /// the row must satisfy <c>NeedsReview == RecipeReviewPolicy.NeedsReview(ReviewRules, kcal per serving, acceptance)</c>
+    /// for the values <b>as committed</b>. A tracked read followed by a save does not guarantee that. So the call runs in one
+    /// explicit transaction and reads the existing <c>RecipeNutrition</c> rows with an update lock
+    /// (<c>WITH (UPDLOCK, ROWLOCK)</c>) <b>before</b> it evaluates the acceptance; <c>SetReviewAsync</c> and the import take
+    /// the same lock, so the two serialise per row. Lock the rows in <c>RecipeId</c> order.</item>
     /// <item><b>Stale race:</b> <c>IsStale</c> is cleared only when the row's <c>StaleSince</c> is not after
     /// <see cref="RecipeNutritionWrite.CalculatedAt"/>. So <c>CalculatedAt</c> must be taken <b>before the inputs are
     /// read</b>: a <see cref="MarkStaleByProductsAsync"/> that lands during the calculation then survives it. The columns
@@ -82,7 +100,10 @@ public interface IRecipeNutritionStore
 /// <param name="ExcludedJson"><c>[{position, productId, reason}]</c>, at most 2,048 chars, or null when nothing is excluded.</param>
 /// <param name="LinesTotal">Required lines.</param>
 /// <param name="LinesCalculated">Required lines calculated or negligible.</param>
-/// <param name="NeedsReview">A plausibility rule fired.</param>
+/// <param name="NeedsReview">
+/// A plausibility rule fired, <b>before</b> any Admin acceptance. Not the column's value: store
+/// <see cref="NeedsReviewWith"/> with the row's acceptance.
+/// </param>
 /// <param name="Trigger">What caused the calculation (history only).</param>
 /// <param name="CalculatedAt">UTC time of the calculation.</param>
 public sealed record RecipeNutritionWrite(
@@ -108,6 +129,22 @@ public sealed record RecipeNutritionWrite(
     /// </summary>
     public decimal? EstimatedFinalWeightGrams { get; init; }
 
+    /// <summary>
+    /// The rules that fired (<c>RecipeNutrition.ReviewRules</c>), whether or not an Admin accepted them. Written on every
+    /// recalculation, also when the input hash did not change.
+    /// </summary>
+    public RecipeReviewRules ReviewRules { get; init; }
+
+    /// <summary>The energy per serving the review policy compares (<see cref="RecipeReviewPolicy.KcalPerServing"/>), or null.</summary>
+    public decimal? KcalPerServing => RecipeReviewPolicy.KcalPerServing(Total?.EnergyKcal, BaseServings);
+
+    /// <summary>
+    /// The value of the <c>NeedsReview</c> column for this result on a row with <paramref name="acceptance"/> (null: never
+    /// accepted, or undone): a rule fired and the acceptance does not cover it (<see cref="RecipeReviewPolicy"/>).
+    /// </summary>
+    public bool NeedsReviewWith(RecipeReviewAcceptance? acceptance) =>
+        NeedsReview && !RecipeReviewPolicy.IsAccepted(ReviewRules, KcalPerServing, acceptance);
+
     /// <summary>The write for <paramref name="result"/>.</summary>
     public static RecipeNutritionWrite From(NutritionResult result, NutritionTrigger trigger, DateTime calculatedAt)
     {
@@ -128,6 +165,7 @@ public sealed record RecipeNutritionWrite(
         {
             // decimal(9,3) like the totals: an estimate that would not fit (only a data error gets near 1,000 kg) is not stored.
             EstimatedFinalWeightGrams = result.EstimatedFinalWeightGrams is <= NutritionCalculator.MaxStoredValue and var grams ? grams : null,
+            ReviewRules = result.ReviewRules,
         };
     }
 }

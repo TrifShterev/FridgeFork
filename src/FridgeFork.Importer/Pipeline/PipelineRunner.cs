@@ -540,6 +540,61 @@ internal sealed class PipelineRunner(ImporterSettings settings)
         return await new Nutrition.ApplyLabelConsensusStage(Console.Out).RunAsync(db, input, dryRun, ct);
     }
 
+    public async Task<int> ExportNutritionReviewsAsync(string? target, string? outPath, CancellationToken ct)
+    {
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var items = await new Infrastructure.Persistence.Stores.RecipeNutritionReviewStore(db).ReadAcceptedAsync(ct);
+        var path = Path.GetFullPath(outPath ?? Nutrition.NutritionReviewTransferFile.DefaultPath());
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var file = Nutrition.NutritionReviewTransferFile.Create(items, DateTime.UtcNow);
+        await File.WriteAllBytesAsync(path, Nutrition.NutritionReviewTransferFile.Serialize(file), ct);
+        Console.WriteLine($"Exported {file.Header.Recipes:N0} nutrition reviews to {path}.");
+        return 0;
+    }
+
+    public async Task<int> ImportNutritionReviewsAsync(string? target, string? inPath, bool dryRun, CancellationToken ct)
+    {
+        var path = Path.GetFullPath(inPath ?? Nutrition.NutritionReviewTransferFile.DefaultPath());
+        if (!File.Exists(path))
+        {
+            await Console.Error.WriteLineAsync($"File not found: {path}");
+            return 2;
+        }
+
+        IReadOnlyList<Application.Abstractions.Nutrition.RecipeReviewTransfer> items;
+        try
+        {
+            items = Nutrition.NutritionReviewTransferFile.Deserialize(await File.ReadAllBytesAsync(path, ct));
+        }
+        catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException)
+        {
+            await Console.Error.WriteLineAsync($"Cannot read {path}: {ex.Message}");
+            return 2;
+        }
+
+        await using var db = OpenTarget(target);
+        if (await PendingMigrationsAsync(db, ct) is { } pendingError)
+        {
+            await Console.Error.WriteLineAsync(pendingError);
+            return 2;
+        }
+
+        var result = await new Infrastructure.Persistence.Stores.RecipeNutritionReviewStore(db).ImportAcceptedAsync(items, dryRun, ct);
+        Nutrition.NutritionReviewTransferFile.Print(Console.Out, result, dryRun);
+        if (!dryRun && result.Changed > 0)
+        {
+            Console.WriteLine("A running API keeps the catalogue in memory: call POST /api/v1/admin/catalogue/reload (Admin) so it picks up the accepted reviews.");
+        }
+
+        return 0;
+    }
+
     public async Task<int> ExportDishTypesAsync(string? target, string? outPath, CancellationToken ct)
     {
         await using var db = OpenTarget(target);

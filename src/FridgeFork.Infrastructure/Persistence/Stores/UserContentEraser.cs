@@ -54,6 +54,11 @@ public sealed class UserContentEraser(FridgeForkDbContext db) : IUserContentEras
             .Where(n => n.HiddenBy == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(n => n.HiddenBy, (Guid?)null), cancellationToken);
 
+        // Accepted nutrition reviews stay; the admin id (no FK) is cleared.
+        await db.RecipeNutrition
+            .Where(n => n.ReviewAcceptedBy == userId)
+            .ExecuteUpdateAsync(set => set.SetProperty(n => n.ReviewAcceptedBy, (Guid?)null), cancellationToken);
+
         // 2. Public recipes (soft-deleted ones included) stay in the catalogue without an author.
         var anonymised = await db.Recipes
             .Where(r => r.AuthorId == userId && r.Visibility == Visibility.Public)

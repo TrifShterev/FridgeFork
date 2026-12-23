@@ -337,6 +337,10 @@ import type {
 } from '../../model/listOrganizationsParams';
 
 import type {
+  ListRecipeNutritionReviewParams
+} from '../../model/listRecipeNutritionReviewParams';
+
+import type {
   ListRetailerOrganizationOptionsParams
 } from '../../model/listRetailerOrganizationOptionsParams';
 
@@ -411,6 +415,10 @@ import type {
 import type {
   ProblemDetails
 } from '../../model/problemDetails';
+
+import type {
+  RecipeNutritionReviewPageResponse
+} from '../../model/recipeNutritionReviewPageResponse';
 
 import type {
   RecordWithdrawalRequest
@@ -507,6 +515,14 @@ import type {
 import type {
   SetRecipeNutritionHiddenRequest
 } from '../../model/setRecipeNutritionHiddenRequest';
+
+import type {
+  SetRecipeNutritionReviewParams
+} from '../../model/setRecipeNutritionReviewParams';
+
+import type {
+  SetRecipeNutritionReviewRequest
+} from '../../model/setRecipeNutritionReviewRequest';
 
 import type {
   SetUserPriceRegionRequest
@@ -8285,6 +8301,212 @@ export const useConfirmNutritionMatchesAll = <TError = ErrorType<HttpValidationP
       > => {
       return useMutation(getConfirmNutritionMatchesAllMutationOptions(options), queryClient);
     }
+    export const getListRecipeNutritionReviewUrl = (params?: ListRecipeNutritionReviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/recipes?${stringifiedParams}` : `/api/v1/admin/nutrition/recipes`
+}
+
+/**
+ * Recipes that are not deleted and on which a plausibility rule fired at the last calculation, High first, then by slug. `status`: `highAndMedium` (default), `high`, `medium`, `low`, `unavailable` or `all`. `reason`: `any` (default), `energyPerServing`, `energyDensity`, `dominantLine` or `outOfRange`. `review`: `needsReview` (default: hidden from the public), `accepted` or `all`. `q` (max 100 chars plain text) searches the title in `lang` (`bg`, `en`, `fi`; default the request language) and the slug. `page` from 1, 50 rows a page. `reasons` are data, not sentences: the rule, its value and, for `dominantLine`, the product with its name in `lang`; the value and product are null while the recipe waits for a recalculation that changes the reasons. 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Recipes whose nutrition a plausibility rule flagged (Admin)
+ */
+export const listRecipeNutritionReview = async (params?: ListRecipeNutritionReviewParams, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeNutritionReviewPageResponse> => {
+
+  return apiFetch<RecipeNutritionReviewPageResponse>(getListRecipeNutritionReviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRecipeNutritionReviewQueryKey = (params?: ListRecipeNutritionReviewParams,) => {
+    return [
+    `/api/v1/admin/nutrition/recipes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRecipeNutritionReviewQueryOptions = <TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRecipeNutritionReviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecipeNutritionReview>>> = ({ signal }) => listRecipeNutritionReview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRecipeNutritionReviewQueryResult = NonNullable<Awaited<ReturnType<typeof listRecipeNutritionReview>>>
+export type ListRecipeNutritionReviewQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+
+
+export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params: undefined |  ListRecipeNutritionReviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecipeNutritionReview>>,
+          TError,
+          Awaited<ReturnType<typeof listRecipeNutritionReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecipeNutritionReview>>,
+          TError,
+          Awaited<ReturnType<typeof listRecipeNutritionReview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Recipes whose nutrition a plausibility rule flagged (Admin)
+ */
+
+export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRecipeNutritionReviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSetRecipeNutritionReviewUrl = (id: string,
+    params?: SetRecipeNutritionReviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/nutrition/recipes/${id}/review?${stringifiedParams}` : `/api/v1/admin/nutrition/recipes/${id}/review`
+}
+
+/**
+ * `accepted` (required) true makes the flagged values public although a plausibility rule fired; false undoes it. No value changes, and a value hidden by an Admin stays hidden. The acceptance survives recalculations while the same reasons (or fewer) apply and the energy per serving stays within 10 % of the accepted value. To accept, send `calculatedAt` exactly as last read (the same string, all decimals); it is ignored on an undo. Accepting again keeps the first acceptance, and an undo is always allowed. Audited (`nutrition.recipe-review`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` (no stored result), `nutrition-changed` (recalculated since, or waiting for a recalculation: reload), `nutrition-not-acceptable` (unavailable or out of range) or `nutrition-nothing-to-accept` (no rule fired); 503 `nutrition-review-unavailable`.
+ * @summary Accept a recipe's flagged nutrition, or undo it (Admin)
+ */
+export const setRecipeNutritionReview = async (id: string,
+    setRecipeNutritionReviewRequest: SetRecipeNutritionReviewRequest,
+    params?: SetRecipeNutritionReviewParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeNutritionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeNutritionReviewUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setRecipeNutritionReviewRequest)
+  }
+);}
+
+
+
+
+
+export const getSetRecipeNutritionReviewMutationKey = () => ['setRecipeNutritionReview'] as const;
+
+export const getSetRecipeNutritionReviewMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRecipeNutritionReview>>, TError,SetRecipeNutritionReviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setRecipeNutritionReview>>, TError,SetRecipeNutritionReviewMutationVariables, TContext> => {
+
+const mutationKey = getSetRecipeNutritionReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setRecipeNutritionReview>>, SetRecipeNutritionReviewMutationVariables> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  setRecipeNutritionReview(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetRecipeNutritionReviewMutationResult = NonNullable<Awaited<ReturnType<typeof setRecipeNutritionReview>>>
+    export type SetRecipeNutritionReviewMutationBody = BodyType<SetRecipeNutritionReviewRequest>
+    export type SetRecipeNutritionReviewMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type SetRecipeNutritionReviewMutationVariables = {id: string;data: BodyType<SetRecipeNutritionReviewRequest>;params?: SetRecipeNutritionReviewParams}
+
+    /**
+ * @summary Accept a recipe's flagged nutrition, or undo it (Admin)
+ */
+export const useSetRecipeNutritionReview = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRecipeNutritionReview>>, TError,SetRecipeNutritionReviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setRecipeNutritionReview>>,
+        TError,
+        SetRecipeNutritionReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetRecipeNutritionReviewMutationOptions(options), queryClient);
+    }
     export const getGetAdminRecipeNutritionUrl = (id: string,
     params?: GetAdminRecipeNutritionParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -8302,7 +8524,7 @@ export const useConfirmNutritionMatchesAll = <TError = ErrorType<HttpValidationP
 }
 
 /**
- * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired) or hidden by an Admin (`hiddenByAdmin`) can be checked. `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired and no Admin acceptance covers it) or hidden by an Admin (`hiddenByAdmin`) can be checked. `reasons` are the rules that fired, `acceptedAt` when an Admin accepted them, `canAccept` whether `PUT .../review` can accept them now (send `calculatedAt` back unchanged). `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.
  * @summary A recipe's stored nutrition, hidden values included (Admin)
  */
 export const getAdminRecipeNutrition = async (id: string,
@@ -8418,7 +8640,7 @@ export const getSetRecipeNutritionHiddenUrl = (id: string,
 }
 
 /**
- * `hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay hidden until a recalculation clears it). Recalculations never change the flag. Audited (`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.
+ * `hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay hidden until an Admin accepts them with `PUT .../review` or a recalculation no longer flags them). Recalculations and accepting never change the flag. Audited (`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.
  * @summary Hide or show a recipe's nutrition for the public (Admin)
  */
 export const setRecipeNutritionHidden = async (id: string,

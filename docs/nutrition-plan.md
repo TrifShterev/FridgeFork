@@ -395,10 +395,10 @@ per_100g        = total / FinalWeightGrams × 100                           (onl
 - Grams: whole numbers from 10 g; 0.5 g steps below 10 g; "< 0.5 g" below that.
 - No decimals beyond these, so no value looks more precise than the data.
 
-**Plausibility guard.** These rows go to the Admin queue instead of being shown:
+**Plausibility guard.** These rows go to the Admin queue instead of being shown, until an Admin accepts them (`docs/nutrition-recipe-review-plan.md`):
 - per-serving energy below 15 or above 2,500 kcal;
 - whole-recipe energy density above 900 kcal per 100 g of summed ingredient mass;
-- a single line contributing more than 80 % of the energy when its product is not the main one (for example 1 l of oil).
+- a single line contributing more than 80 % of the energy when its product is not the main one (for example 1 l of oil), only in recipes above 500 kcal per serving (calculator version 5).
 
 ### 5.5 Versioning and recalculation
 

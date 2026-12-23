@@ -317,6 +317,14 @@ public static class AuditActions
     public const string NutritionRecipeHidden = "nutrition.recipe-hidden";
 
     /// <summary>
+    /// An admin accepted a recipe's flagged nutrition values, or undid it (target: Recipe / id; details: <c>accepted</c>, the
+    /// <c>rules</c> that fired, <c>kcalPerServing</c>, <c>status</c>, <c>calcVersion</c>, <c>needsReview</c> after and
+    /// <c>needsReviewBefore</c>, and the previous acceptance: <c>acceptedRulesBefore</c>, <c>acceptedKcalPerServingBefore</c>,
+    /// <c>acceptedAtBefore</c>). Written also when nothing changed.
+    /// </summary>
+    public const string NutritionRecipeReview = "nutrition.recipe-review";
+
+    /// <summary>
     /// An admin set or cleared a product's yield group for the estimated final weight in Admin → Nutrition (target:
     /// Product / id; details: <c>yieldGroup</c>, <c>source</c> and <c>confidence</c> after (null when cleared), and the
     /// same three before). Written also when nothing changed.

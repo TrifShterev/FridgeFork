@@ -41,14 +41,30 @@ public class RecipeNutrition
 
     public bool IsStale { get; set; }
 
+    /// <summary>A plausibility rule fired and no valid Admin acceptance covers it, so the values are not shown publicly.</summary>
     public bool NeedsReview { get; set; }
+
+    /// <summary>The rules that fired at the last calculation, whether or not an Admin accepted them.</summary>
+    public RecipeReviewRules ReviewRules { get; set; }
+
+    /// <summary>When an Admin accepted the values despite the rules, or null.</summary>
+    public DateTime? ReviewAcceptedAt { get; set; }
+
+    /// <summary>The Admin who accepted them (no FK; cleared by the account eraser).</summary>
+    public Guid? ReviewAcceptedBy { get; set; }
+
+    /// <summary>The rules that were accepted.</summary>
+    public RecipeReviewRules? ReviewAcceptedRules { get; set; }
+
+    /// <summary>The energy per serving that was accepted.</summary>
+    public decimal? ReviewAcceptedKcalPerServing { get; set; }
 
     public DateTime CalculatedAt { get; set; }
 
     /// <summary>When the row was last marked stale. A recalculation that started before this moment keeps <see cref="IsStale"/>.</summary>
     public DateTime? StaleSince { get; set; }
 
-    /// <summary>An Admin hid this recipe's nutrition. Recalculation never touches it (unlike <see cref="NeedsReview"/>).</summary>
+    /// <summary>An Admin hid this recipe's nutrition. Recalculation never touches it (unlike <see cref="NeedsReview"/>), and accepting a review does not override it.</summary>
     public bool HiddenByAdmin { get; set; }
 
     public DateTime? HiddenAt { get; set; }

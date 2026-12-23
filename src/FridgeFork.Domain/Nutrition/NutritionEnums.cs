@@ -60,6 +60,28 @@ public enum NutritionStatus
     High = 3,
 }
 
+/// <summary>
+/// The plausibility rules that fired for a recipe, as flags. They mirror <c>PlausibilityRule</c> in
+/// <c>FridgeFork.Application/Nutrition/NutritionResult.cs</c>. The values are stored, so never renumber them.
+/// </summary>
+[Flags]
+public enum RecipeReviewRules : byte
+{
+    None = 0,
+
+    /// <summary>Energy per serving is out of range.</summary>
+    EnergyPerServing = 1,
+
+    /// <summary>Energy per 100 g of ingredients is implausibly high.</summary>
+    EnergyDensity = 2,
+
+    /// <summary>One line gives most of the energy.</summary>
+    DominantLine = 4,
+
+    /// <summary>A total does not fit the stored precision.</summary>
+    OutOfRange = 8,
+}
+
 /// <summary>What caused a recipe's nutrition to be recalculated.</summary>
 public enum NutritionTrigger
 {

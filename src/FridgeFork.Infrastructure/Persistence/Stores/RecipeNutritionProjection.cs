@@ -52,6 +52,14 @@ internal sealed class RecipeNutritionRaw
     public DateTime? HiddenAt { get; init; }
 
     public Guid? HiddenBy { get; init; }
+
+    public RecipeReviewRules ReviewRules { get; init; }
+
+    public RecipeReviewRules? ReviewAcceptedRules { get; init; }
+
+    public decimal? ReviewAcceptedKcalPerServing { get; init; }
+
+    public DateTime? ReviewAcceptedAt { get; init; }
 }
 
 internal static class RecipeNutritionProjection
@@ -82,6 +90,10 @@ internal static class RecipeNutritionProjection
                 StaleSince = n.StaleSince,
                 HiddenAt = n.HiddenAt,
                 HiddenBy = n.HiddenBy,
+                ReviewRules = n.ReviewRules,
+                ReviewAcceptedRules = n.ReviewAcceptedRules,
+                ReviewAcceptedKcalPerServing = n.ReviewAcceptedKcalPerServing,
+                ReviewAcceptedAt = n.ReviewAcceptedAt,
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -117,6 +129,9 @@ internal static class RecipeNutritionProjection
             StaleSince = n.StaleSince,
             HiddenAt = n.HiddenAt,
             HiddenBy = n.HiddenBy,
+            ReviewRules = n.ReviewRules,
+            ReviewAcceptance = RecipeReviewAcceptance.From(n.ReviewAcceptedRules, n.ReviewAcceptedKcalPerServing),
+            ReviewAcceptedAt = n.ReviewAcceptedAt,
         };
     }
 }

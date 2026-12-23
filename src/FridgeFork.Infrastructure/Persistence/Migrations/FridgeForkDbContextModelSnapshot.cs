@@ -1920,6 +1920,24 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasPrecision(9, 3)
                         .HasColumnType("decimal(9,3)");
 
+                    b.Property<DateTime?>("ReviewAcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReviewAcceptedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("ReviewAcceptedKcalPerServing")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<byte?>("ReviewAcceptedRules")
+                        .HasColumnType("tinyint");
+
+                    b.Property<byte>("ReviewRules")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)0);
+
                     b.Property<decimal?>("SaltG")
                         .HasPrecision(9, 3)
                         .HasColumnType("decimal(9,3)");
@@ -1944,6 +1962,11 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasFilter("[IsStale] = 1");
 
                     b.HasIndex("Status");
+
+                    b.HasIndex(new[] { "Status" }, "IX_RecipeNutrition_Review")
+                        .HasFilter("[ReviewRules] <> 0");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "Status" }, "IX_RecipeNutrition_Review"), new[] { "ReviewRules" });
 
                     b.ToTable("RecipeNutrition", (string)null);
                 });

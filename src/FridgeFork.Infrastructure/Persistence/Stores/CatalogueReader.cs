@@ -1,4 +1,5 @@
 using FridgeFork.Application.Abstractions.Catalogue;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Nutrition;
 using FridgeFork.Domain.Recipes;
@@ -69,11 +70,11 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
             })
             .ToListAsync(cancellationToken);
 
-        // Applied as a lookup (a left join): a recipe without a row, or with an Unavailable row that is not hidden, has no card value.
+        // Applied as a lookup (a left join): a recipe without a row, or with an Unavailable row that is neither hidden nor accepted, has no card value.
         var nutritionByRecipe = (await (
                 from n in db.RecipeNutrition.AsNoTracking()
                 join r in recipes on n.RecipeId equals r.Id
-                where n.Status != NutritionStatus.Unavailable || n.HiddenByAdmin
+                where n.Status != NutritionStatus.Unavailable || n.HiddenByAdmin || n.ReviewAcceptedRules != null
                 select new
                 {
                     n.RecipeId,
@@ -85,11 +86,18 @@ public sealed class CatalogueReader(FridgeForkDbContext db) : ICatalogueReader
                     n.BaseServings,
                     n.NeedsReview,
                     n.HiddenByAdmin,
+                    n.ReviewRules,
+                    n.ReviewAcceptedRules,
+                    n.ReviewAcceptedKcalPerServing,
                 })
             .ToListAsync(cancellationToken))
             .ToDictionary(
                 n => n.RecipeId,
-                n => new CatalogueNutritionRow(n.Status, n.EnergyKcal, n.ProteinG, n.CarbohydrateG, n.FatG, n.BaseServings, n.NeedsReview, n.HiddenByAdmin));
+                n => new CatalogueNutritionRow(n.Status, n.EnergyKcal, n.ProteinG, n.CarbohydrateG, n.FatG, n.BaseServings, n.NeedsReview, n.HiddenByAdmin)
+                {
+                    ReviewRules = n.ReviewRules,
+                    ReviewAcceptance = RecipeReviewAcceptance.From(n.ReviewAcceptedRules, n.ReviewAcceptedKcalPerServing),
+                });
 
         var lines = await (
                 from i in db.RecipeIngredients.AsNoTracking()

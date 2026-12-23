@@ -24,7 +24,11 @@ namespace FridgeFork.Application.Nutrition;
 /// <param name="TotalGrams">Summed mass of the calculated lines (raw ingredients), g; 0 when none.</param>
 /// <param name="LinesTotal">Required (non-optional) lines.</param>
 /// <param name="LinesCalculated">Required lines that are calculated or negligible (not excluded).</param>
-/// <param name="NeedsReview">True when a plausibility rule fired: the values go to the admin queue instead of being shown.</param>
+/// <param name="NeedsReview">
+/// True when a plausibility rule fired: the values go to the admin queue instead of being shown. <b>Before</b> any Admin
+/// acceptance, which the calculator does not know: the stored <c>RecipeNutrition.NeedsReview</c> is
+/// <see cref="RecipeReviewPolicy.NeedsReview"/>.
+/// </param>
 /// <param name="Plausibility">The rules that fired (empty when none).</param>
 /// <param name="Lines">Every line in position order, with its outcome: the admin explain view.</param>
 /// <param name="Excluded">Required lines that are excluded, with the reason (the "doesn't include" list).</param>
@@ -62,7 +66,11 @@ public sealed record NutritionResult(
     IReadOnlyList<string> SourceCodes,
     decimal? EstimatedFinalWeightGrams = null,
     Per100GSource? Per100GSource = null,
-    EstimateSkipReason? EstimateSkipReason = null);
+    EstimateSkipReason? EstimateSkipReason = null)
+{
+    /// <summary>The rules in <see cref="Plausibility"/> as the stored flags (<c>RecipeNutrition.ReviewRules</c>).</summary>
+    public RecipeReviewRules ReviewRules => RecipeReviewPolicy.FlagsOf(Plausibility);
+}
 
 /// <summary>
 /// Why the calculator made no estimated final weight (final-weight plan section 2.5). Shown to Admins only. Reported by
@@ -223,6 +231,7 @@ public enum NutritionExclusionReason
 /// <param name="Value">The offending value (kcal per serving, kcal per 100 g, or the energy share 0..1).</param>
 public sealed record PlausibilityIssue(PlausibilityRule Rule, int? Position, decimal Value);
 
+// Stored as flags (RecipeReviewRules, RecipeReviewPolicy.FlagOf), so the numbers never change.
 /// <summary>The plausibility rules.</summary>
 public enum PlausibilityRule
 {
@@ -232,7 +241,11 @@ public enum PlausibilityRule
     /// <summary>Whole-recipe energy above <see cref="NutritionCalculator.MaxKcalPer100GIngredients"/> per 100 g of summed ingredient mass.</summary>
     EnergyDensity = 1,
 
-    /// <summary>One line gives more than <see cref="NutritionCalculator.MaxDominantShare"/> of the energy and is not the main (heaviest) line, or is a fat.</summary>
+    /// <summary>
+    /// One line gives more than <see cref="NutritionCalculator.MaxDominantShare"/> of the energy and is not the main
+    /// (heaviest) line, or is a fat, in a recipe above <see cref="NutritionCalculator.DominantLineExemptKcalPerServing"/>
+    /// kcal per serving.
+    /// </summary>
     DominantLine = 2,
 
     /// <summary>A total does not fit the stored precision (decimal(9,3)); the status is forced to Unavailable.</summary>

@@ -108,7 +108,10 @@ public sealed class SetRecipeDishTypeCommandValidator : AbstractValidator<SetRec
 /// True when the public would see values while the <c>nutrition</c> feature is on: status High, Medium or Low, with an
 /// energy value, not <paramref name="NeedsReview"/> and not <paramref name="HiddenByAdmin"/>. Cards also need High or Medium.
 /// </param>
-/// <param name="NeedsReview">A plausibility rule fired on the last calculation: hidden from the public until the inputs are fixed.</param>
+/// <param name="NeedsReview">
+/// A plausibility rule fired on the last calculation and no valid acceptance covers it: hidden from the public until an Admin
+/// accepts the values or the inputs are fixed.
+/// </param>
 /// <param name="HiddenByAdmin">An Admin hid the values.</param>
 /// <param name="HiddenAt">When they were hidden (UTC), or null.</param>
 /// <param name="HiddenBy">Who hid them (user id), or null.</param>
@@ -154,6 +157,16 @@ public sealed class SetRecipeDishTypeCommandValidator : AbstractValidator<SetRec
 /// Which weight per 100 g would use after a recalculation (live): <c>entered</c>, <c>estimated</c>, or null when per
 /// 100 g would be off. The stored values' own source is <c>nutrition.per100GSource</c>.
 /// </param>
+/// <param name="CalculatedAt">
+/// When the stored values were calculated (UTC), or null when not calculated. Send it back unchanged, as the same
+/// string, to <c>PUT /api/v1/admin/nutrition/recipes/{id}/review</c>.
+/// </param>
+/// <param name="AcceptedAt">
+/// When an Admin accepted the flagged values (UTC), or null. With <paramref name="NeedsReview"/> true, that acceptance no
+/// longer covers the values.
+/// </param>
+/// <param name="CanAccept">True when accepting is allowed now: flagged, with values, no <c>outOfRange</c> reason, and not waiting for a recalculation.</param>
+/// <param name="Reasons">The plausibility rules that fired at the last calculation, accepted or not; empty when none.</param>
 public sealed record AdminRecipeNutritionResponse(
     Guid RecipeId,
     string Slug,
@@ -178,7 +191,11 @@ public sealed record AdminRecipeNutritionResponse(
     DishType? EffectiveDishType,
     decimal? EstimatedFinalWeightGrams,
     EstimateSkipReason? EstimateSkipReason,
-    Per100GSource? Per100GSource)
+    Per100GSource? Per100GSource,
+    DateTimeOffset? CalculatedAt,
+    DateTimeOffset? AcceptedAt,
+    bool CanAccept,
+    IReadOnlyList<AdminRecipeReviewReasonDto> Reasons)
 {
     internal static AdminRecipeNutritionResponse From(
         RecipeNutritionLookup lookup,
@@ -227,7 +244,12 @@ public sealed record AdminRecipeNutritionResponse(
             effective,
             live.Result?.EstimatedFinalWeightGrams is { } estimate ? Math.Round(estimate, 1, MidpointRounding.AwayFromZero) : null,
             skipReason,
-            live.Result?.Per100GSource);
+            live.Result?.Per100GSource,
+            row is null ? null : Utc.From(row.CalculatedAt),
+            Utc.From(row?.ReviewAcceptedAt),
+            row is not null && RecipeNutritionReviewSupport.CanAccept(
+                row.NeedsReview, row.Status, row.ReviewRules, row.KcalPerServing, row.IsStale, row.CalcVersion),
+            row is null ? [] : RecipeNutritionReviewSupport.Reasons(row.ReviewRules, live.Result, index, language));
     }
 }
 

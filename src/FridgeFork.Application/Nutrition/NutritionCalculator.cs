@@ -50,7 +50,9 @@ namespace FridgeFork.Application.Nutrition;
 /// <item><see cref="NutritionStatus.Low"/>: 1 or 2 excluded lines that are at most 25 % of the required lines.</item>
 /// </list>
 /// <para><b>Plausibility</b> (any status but Unavailable) sets <see cref="NutritionResult.NeedsReview"/>; see
-/// <see cref="PlausibilityRule"/>.</para>
+/// <see cref="PlausibilityRule"/>. The dominant-line rule applies only above
+/// <see cref="DominantLineExemptKcalPerServing"/> kcal per serving: vinaigrettes, vegetables roasted in oil, jam and
+/// lemonade are normal food. An Admin's acceptance is not known here (<see cref="RecipeReviewPolicy"/>).</para>
 /// <para><b>Per 100 g</b> (final-weight plan section 2): an entered <c>FinalWeightGrams</c> above 0 always wins
 /// (<see cref="Per100GSource.Entered"/>, no estimate is made). Otherwise the <b>estimated final weight</b> is used when
 /// there is one (<see cref="Per100GSource.Estimated"/>, <see cref="NutritionResult.EstimatedFinalWeightGrams"/>).
@@ -98,9 +100,11 @@ public static class NutritionCalculator
     /// recipe is recalculated once; the E4 review fixes (the <see cref="YieldGroup.Meal"/> group, the porridge rule
     /// <see cref="EstimateSkipReason.MealCookedInLiquid"/>, the ≥ <see cref="MaxKcalPer100GEstimated"/> limit) ship in the
     /// same version.</item>
+    /// <item>5: a dominant line is not flagged at <see cref="DominantLineExemptKcalPerServing"/> kcal per serving or less
+    /// (recipe review plan section 3.1). Only the plausibility flags change, never a nutrition value.</item>
     /// </list>
     /// </summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>Frying fat counted per serving, ml (the product owner's 20–30 ml a portion, midpoint).</summary>
     public const decimal FryingOilMlPerServing = 25m;
@@ -122,6 +126,12 @@ public static class NutritionCalculator
 
     /// <summary>Plausibility: largest believable share of the energy from one line that is not the main one.</summary>
     public const decimal MaxDominantShare = 0.80m;
+
+    /// <summary>
+    /// Plausibility: the dominant-line rule does not apply to a recipe with this much energy per serving or less (the limit
+    /// itself is exempt; the unrounded value is compared), kcal.
+    /// </summary>
+    public const decimal DominantLineExemptKcalPerServing = 500m;
 
     /// <summary>A food with at least this much fat per 100 g counts as a fat (oil, butter, lard) for the dominant-line rule.</summary>
     public const decimal FatFoodGPer100G = 80m;
@@ -543,6 +553,12 @@ public static class NutritionCalculator
             {
                 issues.Add(new PlausibilityIssue(PlausibilityRule.EnergyDensity, null, Math.Round(density, 3, MidpointRounding.AwayFromZero)));
             }
+        }
+
+        // A light dish may well get most of its energy from one line (a vinaigrette, vegetables roasted in oil).
+        if (kcalPerServing <= DominantLineExemptKcalPerServing)
+        {
+            return issues;
         }
 
         // The "main" line is the heaviest calculated line (first by position on a tie). A dominant line that is not the

@@ -15,7 +15,9 @@ public interface IRecipeNutritionAdminStore
     /// The recipe (soft-deleted ones included) with its <c>RecipeNutrition</c> row, or null when no recipe has that id.
     /// Read-only (<c>AsNoTracking</c>), one round trip where practical. <see cref="RecipeNutritionLookup.Nutrition"/> is null
     /// when the recipe has no row yet; when it has one, every field of <see cref="RecipeNutritionRecord"/> is filled
-    /// (<see cref="RecipeNutritionRecord.SourceCodes"/> as described there).
+    /// (<see cref="RecipeNutritionRecord.SourceCodes"/> as described there), the review fields
+    /// (<see cref="RecipeNutritionRecord.ReviewRules"/>, <see cref="RecipeNutritionRecord.ReviewAcceptance"/>,
+    /// <see cref="RecipeNutritionRecord.ReviewAcceptedAt"/>) included.
     /// </summary>
     /// <param name="recipeId">The recipe.</param>
     /// <param name="cancellationToken">Cancellation.</param>
@@ -150,7 +152,7 @@ public enum RecipeNutritionHiddenOutcome
 /// <param name="LinesTotal"><c>LinesTotal</c>.</param>
 /// <param name="LinesCalculated"><c>LinesCalculated</c>.</param>
 /// <param name="IsStale"><c>IsStale</c>.</param>
-/// <param name="NeedsReview"><c>NeedsReview</c> (a plausibility rule fired).</param>
+/// <param name="NeedsReview"><c>NeedsReview</c> (a plausibility rule fired and no valid Admin acceptance covers it).</param>
 /// <param name="HiddenByAdmin"><c>HiddenByAdmin</c>.</param>
 /// <param name="CalculatedAt"><c>CalculatedAt</c> (UTC).</param>
 /// <param name="SourceCodes">
@@ -191,4 +193,19 @@ public sealed record RecipeNutritionRecord(
 
     /// <summary><c>HiddenBy</c>, or null.</summary>
     public Guid? HiddenBy { get; init; }
+
+    /// <summary><c>ReviewRules</c>: the rules that fired at the last calculation, accepted or not.</summary>
+    public RecipeReviewRules ReviewRules { get; init; }
+
+    /// <summary>
+    /// <c>RecipeReviewAcceptance.From(ReviewAcceptedRules, ReviewAcceptedKcalPerServing)</c>, also when it no longer covers
+    /// the values; null when never accepted or undone.
+    /// </summary>
+    public RecipeReviewAcceptance? ReviewAcceptance { get; init; }
+
+    /// <summary><c>ReviewAcceptedAt</c> (UTC), or null.</summary>
+    public DateTime? ReviewAcceptedAt { get; init; }
+
+    /// <summary>The stored energy per serving (<see cref="RecipeReviewPolicy.KcalPerServing"/>), or null.</summary>
+    public decimal? KcalPerServing => RecipeReviewPolicy.KcalPerServing(Total?.EnergyKcal, BaseServings);
 }

@@ -120,9 +120,16 @@ export function adminNutrition(patch: Partial<AdminRecipeNutritionResponse> = {}
     estimatedFinalWeightGrams: null,
     estimateSkipReason: 'noDishType',
     per100GSource: null,
+    calculatedAt: CALCULATED_AT,
+    acceptedAt: null,
+    canAccept: false,
+    reasons: [],
     ...patch,
   };
 }
+
+/** A `calculatedAt` with 7 decimals, as the API sends it: an accept has to return it byte for byte. */
+export const CALCULATED_AT = '2026-12-20T08:00:00.1234567Z';
 
 export const ADMIN_RECIPE_ID = '00000000-0000-0000-0000-0000000000c1';
 export const ADMIN_ETAG = '"etag-nutrition-1"';

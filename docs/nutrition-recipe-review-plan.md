@@ -1,6 +1,6 @@
 # Nutrition review for flagged recipes: plan
 
-Status: **approved 2026-12-23 with the recommended answers to Q1-Q3.**
+Status: **built 2026-12-23 (R1-R5), approved with the recommended answers to Q1-Q3.** After the recalculation, 231 recipes are flagged (High 9, Medium 122, Low 100), as forecast in section 3.1. The list shows public recipes only. Next: the Admin works through the list, then the decisions are exported and committed.
 Closes the gap left by M7 in `docs/nutrition-plan.md` ("Plausibility queue"), which was never built.
 
 ## 1. The problem

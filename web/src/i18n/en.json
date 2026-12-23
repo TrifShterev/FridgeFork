@@ -2581,6 +2581,79 @@
           "other": "Other"
         },
         "save": "Save yield group"
+      },
+      "tabs": {
+        "label": "What to review",
+        "products": "Products",
+        "recipes": "Recipes"
+      },
+      "review": {
+        "lead": "A recipe is flagged when its calculated values look implausible, for example one ingredient giving almost all the energy. Guests do not see its nutrition until you accept the values or correct the recipe. Accept shows the values as they are and changes no numbers.",
+        "filters": {
+          "reason": "Reason",
+          "state": "Review state",
+          "search": "Search by title"
+        },
+        "statusOption": {
+          "highAndMedium": "High and Estimated",
+          "high": "High",
+          "medium": "Estimated",
+          "low": "Low",
+          "unavailable": "Unavailable",
+          "all": "All"
+        },
+        "reasonOption": {
+          "any": "Any reason",
+          "energyPerServing": "Energy per serving",
+          "energyDensity": "Energy per 100 g",
+          "dominantLine": "One ingredient dominates",
+          "outOfRange": "Total too large"
+        },
+        "stateOption": {
+          "needsReview": "Needs review",
+          "accepted": "Accepted",
+          "all": "All"
+        },
+        "count_one": "{{count}} recipe",
+        "count_other": "{{count}} recipes",
+        "empty": "No recipes match these filters.",
+        "accepted": "Accepted",
+        "hidden": "Hidden by an admin",
+        "recalculating": "Recalculating",
+        "kcalPerServing": "{{kcal}} kcal per serving",
+        "noEnergy": "No energy value",
+        "servings_one": "{{count}} serving",
+        "servings_other": "{{count}} servings",
+        "why": "Why it is flagged",
+        "reason": {
+          "dominant": "{{name}} gives {{share}} of the energy",
+          "dominantUnnamed": "One ingredient gives {{share}} of the energy",
+          "dominantUnknown": "One ingredient gives most of the energy",
+          "perServing_one": "{{kcal}} kcal per serving ({{count}} serving)",
+          "perServing_other": "{{kcal}} kcal per serving ({{count}} servings)",
+          "perServingNoCount": "{{kcal}} kcal per serving",
+          "perServingUnknown": "The energy per serving is unusually low or high",
+          "density": "{{kcal}} kcal per 100 g of ingredients",
+          "densityUnknown": "The energy per 100 g of ingredients is implausibly high",
+          "outOfRange": "The whole recipe comes to {{kcal}} kcal, which is too large to store",
+          "outOfRangeUnknown": "A total is too large to store"
+        },
+        "lapsed": "The values changed since they were accepted.",
+        "notAcceptable": "These values cannot be accepted. Correct the recipe instead.",
+        "accept": "Accept",
+        "undo": "Undo acceptance",
+        "edit": "Edit recipe",
+        "open": "Open recipe",
+        "acceptedResult": "Accepted: {{title}}.",
+        "undoneResult": "Acceptance undone: {{title}}.",
+        "sectionAccepted": "The values are accepted.",
+        "sectionUndone": "The acceptance is undone.",
+        "errors": {
+          "changed": "The values changed since they were loaded. The current ones are shown now: check them and try again.",
+          "notAcceptable": "These values cannot be accepted. Correct the recipe instead.",
+          "nothingToAccept": "There is nothing to accept: the recipe is no longer flagged.",
+          "notCalculated": "This recipe has not been calculated yet."
+        }
       }
     },
     "dishType": {

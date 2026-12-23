@@ -39,7 +39,7 @@ public sealed class RecipeCardNutrition
     /// <summary>Fat per serving, g (unrounded), or null.</summary>
     public float? FatG { get; }
 
-    /// <summary>A plausibility rule fired: the values wait for an Admin and are never shown to the public.</summary>
+    /// <summary>A plausibility rule fired and no valid Admin acceptance covers it: the values are not shown to the public.</summary>
     public bool NeedsReview { get; }
 
     /// <summary>An Admin hid the values.</summary>
@@ -82,28 +82,37 @@ public sealed class RecipeCardNutrition
 
 /// <summary>
 /// A stored recalculation result to apply to the index (<see cref="CatalogueIndex.ApplyNutrition"/>): the columns the
-/// store wrote. The Admin hide is not part of it (the store never writes it on a recalculation), so the index keeps its own.
+/// store wrote. The Admin hide and the Admin acceptance are not part of it (the store never writes them on a
+/// recalculation), so the index keeps its own and works out the effective <c>NeedsReview</c> from it.
 /// </summary>
 /// <param name="RecipeId">The recipe.</param>
 /// <param name="Status">The new status.</param>
 /// <param name="Total">Whole-recipe values at <paramref name="BaseServings"/>, or null (Unavailable).</param>
 /// <param name="BaseServings">The servings snapshot the totals are for.</param>
-/// <param name="NeedsReview">A plausibility rule fired.</param>
+/// <param name="NeedsReview">A plausibility rule fired, before any Admin acceptance.</param>
 public sealed record RecipeNutritionPatch(Guid RecipeId, NutritionStatus Status, NutrientValues? Total, int BaseServings, bool NeedsReview)
 {
+    /// <summary>The rules that fired (<c>RecipeNutrition.ReviewRules</c>).</summary>
+    public RecipeReviewRules ReviewRules { get; init; }
+
     /// <summary>The patch for a stored write.</summary>
     public static RecipeNutritionPatch From(Abstractions.Nutrition.RecipeNutritionWrite write)
     {
         ArgumentNullException.ThrowIfNull(write);
-        return new RecipeNutritionPatch(write.RecipeId, write.Status, write.Total, write.BaseServings, write.NeedsReview);
+        return new RecipeNutritionPatch(write.RecipeId, write.Status, write.Total, write.BaseServings, write.NeedsReview)
+        {
+            ReviewRules = write.ReviewRules,
+        };
     }
 
     /// <summary>
-    /// The catalogue row for this patch, with <paramref name="hiddenByAdmin"/> kept from before; null for an Unavailable
-    /// result that is not hidden (an Unavailable row that is hidden is kept, so the hide survives a later recalculation).
+    /// The catalogue row for this patch, with <paramref name="hiddenByAdmin"/> and <paramref name="acceptance"/> kept from
+    /// before, and <c>NeedsReview</c> worked out from that acceptance exactly like the store does
+    /// (<see cref="RecipeReviewPolicy"/>). Null for an Unavailable result that is neither hidden nor accepted (an Unavailable
+    /// row with either is kept, so the Admin's decision survives a later recalculation).
     /// </summary>
-    internal CatalogueNutritionRow? ToRow(bool hiddenByAdmin) =>
-        Status == NutritionStatus.Unavailable && !hiddenByAdmin
+    internal CatalogueNutritionRow? ToRow(bool hiddenByAdmin, RecipeReviewAcceptance? acceptance) =>
+        Status == NutritionStatus.Unavailable && !hiddenByAdmin && acceptance is null
             ? null
             : new CatalogueNutritionRow(
                 Status,
@@ -112,6 +121,11 @@ public sealed record RecipeNutritionPatch(Guid RecipeId, NutritionStatus Status,
                 Total?.CarbohydrateG,
                 Total?.FatG,
                 BaseServings,
-                NeedsReview,
-                hiddenByAdmin);
+                NeedsReview && !RecipeReviewPolicy.IsAccepted(
+                    ReviewRules, RecipeReviewPolicy.KcalPerServing(Total?.EnergyKcal, BaseServings), acceptance),
+                hiddenByAdmin)
+            {
+                ReviewRules = ReviewRules,
+                ReviewAcceptance = acceptance,
+            };
 }
