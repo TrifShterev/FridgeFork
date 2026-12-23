@@ -15,7 +15,8 @@ namespace FridgeFork.Application.Billing;
 /// <item><b>free</b>: the renewal stops (<c>cancel_at_period_end</c>); the plan stays until the period end. Nothing is
 /// refunded (within 14 days that is a withdrawal). A prepaid year does not renew: 409 <c>subscription-not-renewing</c>.</item>
 /// <item><b>Premium → Pro</b>: the provider subscription moves to Pro from the next renewal (no proration now); Premium stays
-/// until then. Prepaid: 409 <c>subscription-not-renewing</c>.</item>
+/// until then. Prepaid: 409 <c>subscription-not-renewing</c>. Already cancelled (<c>cancel_at_period_end</c>): there is no
+/// next renewal, so 409 <c>subscription-canceled</c> and nothing changes.</item>
 /// </list>
 /// Audited (<c>billing.plan-change-scheduled</c>). The role is not touched here, so no session ends.
 /// </summary>
@@ -63,6 +64,12 @@ public sealed class SubscriptionPlanChanges(
         }
         else
         {
+            if (subscription.Status == SubscriptionStatus.CancelAtPeriodEnd)
+            {
+                throw new StateConflictException(
+                    BillingProblemCodes.SubscriptionCanceled, "The subscription is cancelled: it does not renew, so it cannot move to Pro.");
+            }
+
             change = "pro-at-renewal";
             var snapshot = await gateway.ChangeTierAsync(providerId, BillingTier.Pro, subscription.Period, cancellationToken);
             subscription.Tier = snapshot.Tier ?? BillingTier.Pro;

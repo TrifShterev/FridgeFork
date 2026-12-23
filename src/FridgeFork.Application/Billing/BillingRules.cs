@@ -25,6 +25,9 @@ public static class BillingProblemCodes
     /// <summary>Resume needs a subscription that was cancelled at period end (409).</summary>
     public const string SubscriptionNotCanceled = "subscription-not-canceled";
 
+    /// <summary>A subscription cancelled at period end never renews, so it cannot move to Pro at the next renewal (409).</summary>
+    public const string SubscriptionCanceled = "subscription-canceled";
+
     /// <summary>Staff (Admin+, company admins) do not buy plans (403).</summary>
     public const string PlanNotPurchasable = "plan-not-purchasable";
 

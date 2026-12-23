@@ -5118,6 +5118,7 @@
       "withdrawal-not-eligible": "Tätä tilausta ei voi peruuttaa verkossa. Ota meihin yhteyttä.",
       "no-subscription": "Tilausta, jolle tämän voisi tehdä, ei ole.",
       "subscription-not-renewing": "Tämä tilaus ei uusiudu (maksoit koko vuoden). Se päättyy päättymispäivänä.",
+      "subscription-canceled": "Tämä tilaus on jo peruttu. Jatka ensin tilausta ja vaihda sitten Prohon.",
       "plan-managed-by-subscription": "Paketti määräytyy tilauksen mukaan.",
       "refund-exceeds-remaining": "Summa ylittää hyvitettävissä olevan määrän.",
       "payment-not-refundable": "Tätä maksua ei voi hyvittää.",

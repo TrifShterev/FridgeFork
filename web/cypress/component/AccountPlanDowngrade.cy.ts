@@ -8,75 +8,28 @@ import { QueryClient } from '@tanstack/react-query';
 import { createElement } from 'react';
 import { getGetMySubscriptionQueryKey } from '../../src/api/generated/endpoints/billing/billing';
 import { AccountPage } from '../../src/features/account/AccountPage';
-import { PREMIUM_USER, PRO_USER, PLANS, problemResponse, sessionOf, stubPlans, stubProviders } from '../support/accountFixtures';
+import {
+  CANCELLED_PREMIUM_SUBSCRIPTION,
+  heldReply as held,
+  PLANS,
+  PREMIUM_SUBSCRIPTION,
+  PREMIUM_USER,
+  PRO_SUBSCRIPTION,
+  PRO_USER,
+  problemResponse,
+  sessionOf,
+  stubPlans,
+  stubProviders,
+  stubSubscriptionAnswers as stubSubscription,
+  type SubscriptionAnswer as Answer,
+} from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
 import { endSession, mountConnected, USER } from '../support/mountConnected';
 import type { CurrentUserDto } from '../../src/api/generated/model/currentUserDto';
 
 const PLAN_URL = '/api/v1/me/plan';
-const SUBSCRIPTION_URL = '/api/v1/me/subscription';
-
-const PRO_SUBSCRIPTION = {
-  id: '11111111-1111-1111-1111-111111111111',
-  contractRef: '11111111-1111-1111-1111-111111111111',
-  plan: 'proYearly',
-  tier: 'pro',
-  period: 'yearly',
-  renewalMode: 'autoRenew',
-  paymentMethod: 'card',
-  status: 'active',
-  contractConcludedAt: '2026-12-01T10:00:00Z',
-  serviceStartsAt: null,
-  serviceStartedAt: '2026-12-01T10:00:00Z',
-  currentPeriodStart: '2026-12-01T10:00:00Z',
-  currentPeriodEnd: '2027-12-01T10:00:00Z',
-  renewsAt: '2027-12-01T10:00:00Z',
-  endsAt: null,
-  canceledAt: null,
-  withdrawalDeadline: '2026-12-15T21:59:59Z',
-  canWithdraw: false,
-  canCancel: true,
-  canResume: false,
-};
-const PREMIUM_SUBSCRIPTION = { ...PRO_SUBSCRIPTION, plan: 'premiumYearly', tier: 'premium' };
-
-const billing = (subscription: unknown) => ({ subscription, payments: [], refunds: [], checkoutEnabled: true });
-
 const FREE_AFTER: CurrentUserDto = { ...USER, id: PRO_USER.id, roles: ['User'], roleLevel: 'user', proExpiresAt: null };
-
-/** How one GET /me/subscription is answered: a subscription (or none), a 403 problem, or a network failure. */
-type Answer = { subscription: unknown; after?: Promise<void> } | 'refused' | 'offline';
-
-/**
- * Stubs GET /me/subscription, answering the calls in the order of `answers` (the last one repeats). Returns the number of
- * GETs that have arrived.
- */
-function stubSubscription(...answers: Answer[]) {
-  const gets = { count: 0 };
-  cy.intercept({ method: 'GET', pathname: SUBSCRIPTION_URL }, (req) => {
-    const answer = answers[Math.min(gets.count, answers.length - 1)];
-    gets.count += 1;
-    if (answer === 'offline') req.reply({ forceNetworkError: true });
-    else if (answer === 'refused' || answer === undefined) req.reply(problemResponse(403, 'forbidden'));
-    else {
-      const reply = () => req.reply({ body: billing(answer.subscription) });
-      if (answer.after) return answer.after.then(reply);
-      reply();
-    }
-    return undefined;
-  });
-  return gets;
-}
-
-/** A reply the test lets out by hand. */
-function held() {
-  let release: () => void = () => undefined;
-  const after = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { after, release: () => cy.then(() => release()) };
-}
 
 interface PlanOptions {
   lang?: Lang;
@@ -378,6 +331,18 @@ describe('Account Plan: a click before the subscription is known', () => {
     dc('account-plan-error').should('not.exist');
   });
 
+  it('a failed click after a failed load shows one alert: the click error replaces the load error', () => {
+    const { gets } = mountPlan(PRO_USER, { answers: ['refused'] });
+    dc('account-plan-load-error').should('be.visible');
+
+    dc('account-plan-cancel').click();
+
+    dc('account-plan-error').should('have.text', t('en', 'account.plan.downgrade.error'));
+    dc('account-plan-load-error').should('not.exist');
+    noDialog();
+    sent(gets, 2);
+  });
+
   it('a network failure says so and opens nothing', () => {
     const { client } = mountPlan(PRO_USER, { answers: ['offline'] });
     loadFailed(client);
@@ -428,5 +393,60 @@ describe('Account Plan: closing the dialog returns focus to the button that open
       noDialog();
       dc(opener).should('have.focus');
     });
+  });
+});
+
+// A cancelled subscription never renews, so a move to Pro "at the next renewal" would never happen.
+describe('Account Plan: a cancelled Premium subscription cannot be moved to Pro', () => {
+  it('Switch to Pro is not shown; Cancel plan stays', () => {
+    mountPlan(PREMIUM_USER, { answers: [{ subscription: CANCELLED_PREMIUM_SUBSCRIPTION }] });
+    // The panel shows once the subscription is known.
+    dc('billing-subscription').should('exist');
+
+    dc('account-plan-switch-pro').should('not.exist');
+    dc('account-plan-cancel').should('be.visible');
+  });
+
+  it('control: an active Premium subscriber still has Switch to Pro', () => {
+    mountPlan(PREMIUM_USER, { answers: [{ subscription: PREMIUM_SUBSCRIPTION }] });
+    dc('billing-subscription').should('exist');
+
+    dc('account-plan-switch-pro').should('be.visible');
+    dc('account-plan-cancel').should('be.visible');
+  });
+
+  it('a click while loading opens no dialog when the answer is a cancelled subscription, and the button goes', () => {
+    const first = held();
+    const { gets } = mountPlan(PREMIUM_USER, { answers: [{ subscription: CANCELLED_PREMIUM_SUBSCRIPTION, after: first.after }] });
+    const texts = watchDialog();
+    sent(gets, 1);
+    dc('account-plan-switch-pro').click();
+    dc('account-plan-switch-pro').should('have.attr', 'aria-busy', 'true');
+
+    first.release();
+    dc('billing-subscription').should('exist');
+
+    noDialog();
+    dc('account-plan-switch-pro').should('not.exist');
+    cy.wrap(texts).should('have.length', 0);
+  });
+
+  it('an out-of-date tab: 409 subscription-canceled closes the dialog, says why and reads the subscription again', () => {
+    cy.intercept({ method: 'PUT', pathname: PLAN_URL }, problemResponse(409, 'conflict', { code: 'subscription-canceled' })).as('downgrade');
+    // Canceled elsewhere: the second read says so.
+    const { gets } = mountPlan(PREMIUM_USER, { answers: [{ subscription: PREMIUM_SUBSCRIPTION }, { subscription: CANCELLED_PREMIUM_SUBSCRIPTION }] });
+    dc('billing-subscription').should('exist');
+    dc('account-plan-switch-pro').click();
+    dc('account-plan-downgrade-confirm').click();
+    cy.wait('@downgrade');
+
+    noDialog();
+    dc('account-plan-toast').should('not.exist');
+    dc('account-plan-error').should('not.have.text', t('en', 'account.plan.downgrade.error'));
+    // Looked up inside the assertion: the text is new, and a missing key must not stop the steps above.
+    dc('account-plan-error').should(($line) => expect($line.text()).to.equal(t('en', 'billing.errors.subscription-canceled')));
+    sent(gets, 2);
+    dc('account-plan-switch-pro').should('not.exist');
+    dc('account-plan-cancel').should('be.visible');
   });
 });

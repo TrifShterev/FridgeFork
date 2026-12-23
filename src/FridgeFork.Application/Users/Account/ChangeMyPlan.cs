@@ -38,7 +38,8 @@ public sealed class ChangeMyPlanRequestValidator : AbstractValidator<ChangeMyPla
 /// Use case: a Pro or Premium account cancels its plan (<c>free</c>) or moves from Premium down to Pro (<c>pro</c>), at
 /// once. No payment is refunded here. When the plan comes from a running Stripe / fake subscription, the change goes
 /// through <see cref="SubscriptionPlanChanges"/> instead: free stops the renewal (the plan stays to the period end),
-/// Premium → Pro applies from the next renewal, a prepaid year answers 409 <c>subscription-not-renewing</c>.
+/// Premium → Pro applies from the next renewal (409 <c>subscription-canceled</c> when the subscription is already
+/// cancelled), a prepaid year answers 409 <c>subscription-not-renewing</c>.
 /// <list type="bullet">
 /// <item>A company member's plan is managed by its company admin: 403 <c>plan-managed-by-company</c>.</item>
 /// <item>Only an account whose <b>effective</b> plan is Pro or Premium may do this: anyone else (free, an expired plan,

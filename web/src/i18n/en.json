@@ -5118,6 +5118,7 @@
       "withdrawal-not-eligible": "This subscription cannot be withdrawn from online. Contact us.",
       "no-subscription": "There is no subscription to do this with.",
       "subscription-not-renewing": "This subscription does not renew (you paid for a full year). It ends on its end date.",
+      "subscription-canceled": "This subscription is already canceled. Resume it first, then switch to Pro.",
       "plan-managed-by-subscription": "The plan is managed by the subscription.",
       "refund-exceeds-remaining": "That is more than what is left to refund.",
       "payment-not-refundable": "This payment cannot be refunded.",
