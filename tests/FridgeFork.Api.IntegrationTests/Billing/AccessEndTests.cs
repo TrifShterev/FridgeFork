@@ -28,6 +28,13 @@ public sealed class AccessEndTests(SqlServerFixture database) : BillingTestBase(
 
     private static readonly Dictionary<string, string?> GraceSettings = new() { ["Billing:AccessGraceDays"] = "3" };
 
+    private static readonly string[] CancellationSubjects =
+    [
+        "Абонаментът Ви за FridgeFork е прекратен",
+        "Your FridgeFork subscription is cancelled",
+        "FridgeFork-tilauksesi on peruutettu",
+    ];
+
     private FakePaymentGateway Fake() => App.Factory.Services.GetRequiredService<FakePaymentGateway>();
 
     private async Task<DateTime> ProExpiresAtAsync(Guid userId) => (await StoredUserAsync(userId)).ProExpiresAt.ShouldNotBeNull();
@@ -98,6 +105,32 @@ public sealed class AccessEndTests(SqlServerFixture database) : BillingTestBase(
 
     private async Task ShouldStillBePremiumAsync(Guid userId) =>
         (await RolesOfAsync(userId)).ShouldBe(Roles.StoredRolesFor(RoleLevel.Premium), ignoreOrder: true);
+
+    /// <summary>Changes the role by hand, without the subscription: Pro is removed and Premium added.</summary>
+    private async Task ReplaceProRoleWithPremiumAsync(Guid userId)
+    {
+        await using var scope = App.Factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var entity = (await users.FindByIdAsync(userId.ToString())).ShouldNotBeNull();
+        (await users.RemoveFromRoleAsync(entity, Roles.Pro)).Succeeded.ShouldBeTrue();
+        if (!await roles.RoleExistsAsync(Roles.Premium))
+        {
+            (await roles.CreateAsync(new IdentityRole<Guid>(Roles.Premium))).Succeeded.ShouldBeTrue();
+        }
+
+        (await users.AddToRoleAsync(entity, Roles.Premium)).Succeeded.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// The one cancellation e-mail (subject + text body) sent to the address, found by its bg, en or fi subject: the request or
+    /// consent language decides which. The plan phrase ("FridgeFork Pro" / "FridgeFork Premium") is the same in all three.
+    /// </summary>
+    private string CancellationMailTo(string email) =>
+        MailTo(email)
+            .Where(m => CancellationSubjects.Any(subject => m.StartsWith(subject + "\n", StringComparison.Ordinal)))
+            .ToList()
+            .ShouldHaveSingleItem();
 
     // ---------------------------------------------------------------- H, personal
 
@@ -315,18 +348,7 @@ public sealed class AccessEndTests(SqlServerFixture database) : BillingTestBase(
         await StartBillingAsync(GraceSettings);
         var (user, session) = await ConsumerAsync();
         await BuyAsync(session.AccessToken, "proMonthly");
-        await using (var scope = App.Factory.Services.CreateAsyncScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var entity = (await users.FindByIdAsync(user.Id.ToString())).ShouldNotBeNull();
-            (await users.RemoveFromRoleAsync(entity, Roles.Pro)).Succeeded.ShouldBeTrue();
-            if (!await scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>().RoleExistsAsync(Roles.Premium))
-            {
-                (await scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>().CreateAsync(new IdentityRole<Guid>(Roles.Premium))).Succeeded.ShouldBeTrue();
-            }
-
-            (await users.AddToRoleAsync(entity, Roles.Premium)).Succeeded.ShouldBeTrue();
-        }
+        await ReplaceProRoleWithPremiumAsync(user.Id);
 
         var before = await ProExpiresAtAsync(user.Id);
 
@@ -334,6 +356,58 @@ public sealed class AccessEndTests(SqlServerFixture database) : BillingTestBase(
 
         (await StoredUserAsync(user.Id)).ProExpiresAt.ShouldBe(before);
         (await App.AuditAsync("billing.access-end-changed")).ShouldBeEmpty();
+    }
+
+    // ---------------------------------------------------------------- the plan the cancellation e-mail names
+
+    [Theory]
+    [InlineData("subscriptionCancel")]
+    [InlineData("planFree")]
+    public async Task APremiumMovingToPro_WhenCancelled_TheCancellationEmail_NamesPremium(string route)
+    {
+        var (user, bearer, _, _) = await PremiumMovingToProAsync();
+
+        if (route == "planFree")
+        {
+            await PutPlanAsync(bearer, "free");
+        }
+        else
+        {
+            await CancelAsync(bearer);
+        }
+
+        var mail = CancellationMailTo(user.Email);
+        mail.ShouldContain("FridgeFork Premium", customMessage: "the access that continues is Premium. Actual e-mail:\n" + mail);
+        mail.ShouldNotContain("FridgeFork Pro", customMessage: "Pro only starts at the renewal that was just cancelled. Actual e-mail:\n" + mail);
+    }
+
+    [Fact]
+    public async Task AProSubscriptionWithoutAScheduledMove_WhenCancelled_TheCancellationEmail_NamesPro()
+    {
+        await StartBillingAsync(GraceSettings);
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "proMonthly");
+
+        await CancelAsync(session.AccessToken);
+
+        var mail = CancellationMailTo(user.Email);
+        mail.ShouldContain("FridgeFork Pro");
+        mail.ShouldNotContain("FridgeFork Premium");
+    }
+
+    [Fact]
+    public async Task AProSubscriptionWithAHandSetPremiumRole_WhenCancelled_TheCancellationEmail_NamesTheSubscriptionPlan()
+    {
+        await StartBillingAsync(GraceSettings);
+        var (user, session) = await ConsumerAsync();
+        await BuyAsync(session.AccessToken, "proMonthly");
+        await ReplaceProRoleWithPremiumAsync(user.Id);
+
+        await CancelAsync(session.AccessToken);
+
+        var mail = CancellationMailTo(user.Email);
+        mail.ShouldContain("FridgeFork Pro");
+        mail.ShouldNotContain("FridgeFork Premium");
     }
 
     // ---------------------------------------------------------------- GET /me trialUsedAt

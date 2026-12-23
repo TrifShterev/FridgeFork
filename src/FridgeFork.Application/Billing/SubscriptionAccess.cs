@@ -92,7 +92,7 @@ public sealed partial class SubscriptionAccess(
         var account = await users.FindAsync(subscription.UserId, cancellationToken);
         if (account is null || account.IsDeleted || account.IsOrganizationMember
             || account.ProExpiresAt is not { } before || before == accessUntilUtc
-            || !await IsOnPlanOfAsync(subscription, account.Level, cancellationToken))
+            || await GivenTierAsync(subscription, account.Level, cancellationToken) is null)
         {
             return;
         }
@@ -116,20 +116,21 @@ public sealed partial class SubscriptionAccess(
     }
 
     /// <summary>
-    /// True when <paramref name="level"/> is what the subscription gave: its tier, or the higher tier that was bought while a
-    /// scheduled move to the lower one waits for the renewal. The consent is read only when the level is above the tier;
-    /// without one the answer is false. A bought tier is Pro or Premium, so Admin and above never match.
+    /// The tier behind <paramref name="level"/> when the subscription gave it: its own tier, or the higher tier that was
+    /// bought while a scheduled move to the lower one waits for the renewal; null when the level comes from elsewhere. The
+    /// consent is read only when the level is above the tier; without one the answer is null. A bought tier is Pro or
+    /// Premium, so Admin and above never match.
     /// </summary>
-    private async Task<bool> IsOnPlanOfAsync(Subscription subscription, RoleLevel level, CancellationToken cancellationToken)
+    private async Task<BillingTier?> GivenTierAsync(Subscription subscription, RoleLevel level, CancellationToken cancellationToken)
     {
         var tierLevel = BillingPlans.LevelOf(subscription.Tier);
         if (level <= tierLevel)
         {
-            return level == tierLevel;
+            return level == tierLevel ? subscription.Tier : null;
         }
 
         var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
-        return consent is not null && level == BillingPlans.LevelOf(consent.Tier);
+        return consent is not null && level == BillingPlans.LevelOf(consent.Tier) ? consent.Tier : null;
     }
 
     /// <summary>
@@ -224,7 +225,13 @@ public sealed partial class SubscriptionAccess(
         await store.MarkConfirmationSentAsync(consent.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
     }
 
-    /// <summary>Sends the cancellation confirmation; failures are logged, never thrown.</summary>
+    /// <summary>
+    /// Sends the cancellation confirmation. It names the plan the account keeps until <paramref name="accessUntilUtc"/>:
+    /// normally the subscription's tier, but after a scheduled Premium → Pro move the subscription is already Pro while the
+    /// account stays Premium until then, so it says Premium. In every other case (a role set by hand, a subscription that
+    /// has not started, no consent) the subscription's tier is named. When looking up that plan or sending fails, no e-mail
+    /// goes out and the failure is logged, never thrown.
+    /// </summary>
     public async Task SendCancellationAsync(Subscription subscription, DateTime accessUntilUtc, Language language, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
@@ -237,11 +244,15 @@ public sealed partial class SubscriptionAccess(
 
         try
         {
+            var keptTier = subscription.ServiceStartedAt is not null
+                && await users.FindAsync(subscription.UserId, cancellationToken) is { } holder
+                    ? await GivenTierAsync(subscription, holder.Level, cancellationToken)
+                    : null;
             await email.SendAsync(
                 CancellationConfirmedEmail.Create(
                     account.Email,
                     language,
-                    subscription.Tier,
+                    keptTier ?? subscription.Tier,
                     accessUntilUtc,
                     BillingPlans.ContractRef(subscription.Id),
                     options.Withdrawal.ResolveTimeZone(),
