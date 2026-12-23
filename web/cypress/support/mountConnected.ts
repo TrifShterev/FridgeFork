@@ -101,6 +101,8 @@ export interface ConnectedOptions {
   saveGate?: 'stub' | 'real';
   /** Holds the GET /me answer back this many ms (the signed-in session is there, its capabilities are not yet). */
   meDelayMs?: number;
+  /** The query client to mount with, for a spec that reads query state (a private one without retries by default). */
+  client?: QueryClient;
 }
 
 /** Stub callbacks of the save gate, aliased so a spec can assert on them. */
@@ -133,7 +135,7 @@ export function endSession(): void {
 }
 
 export function mountConnected(lang: Lang, element: ReactElement, options: ConnectedOptions = {}): Cypress.Chainable {
-  const { list, user, route, dashboard, saveGate, meDelayMs } = options;
+  const { list, user, route, dashboard, saveGate, meDelayMs, client: given } = options;
   const signedIn = list !== undefined || user !== undefined;
   if (signedIn) {
     cy.intercept({ method: 'GET', pathname: '/api/v1/me' }, { body: user ?? USER, ...(meDelayMs ? { delay: meDelayMs } : {}) }).as('getMe');
@@ -150,7 +152,7 @@ export function mountConnected(lang: Lang, element: ReactElement, options: Conne
       return activateLanguage(lang);
     })
     .then(() => {
-      const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } } });
+      const client = given ?? new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 }, mutations: { retry: false } } });
       const routerProps = route ? { initialEntries: [route.entry] } : null;
       if (saveGate === 'real') {
         // The app's own save gate: its dialogs (login, upsell) render and the spec drives them through useSaveGate().

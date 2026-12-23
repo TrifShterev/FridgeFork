@@ -77,6 +77,8 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const hasBilling = subscriptionData !== undefined && (subscriptionData.subscription !== null || subscriptionData.payments.length > 0 || subscriptionData.refunds.length > 0);
   const [downgradeTo, setDowngradeTo] = useState<DowngradePlan | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The downgrade whose button was clicked and waits for the subscription. */
+  const [awaiting, setAwaiting] = useState<DowngradePlan | null>(null);
   // Display only (which plans and buttons to offer); what a plan allows always comes from capabilities.
   // A company member's plan is set by the company: no plan change and no request (the server refuses both, 403 plan-managed-by-company).
   const managedBy = user.company?.name ?? null;
@@ -88,6 +90,23 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
   const [choice, setChoice] = useState<PaidChoice>(wantsPremium ? PlanChoice.premiumYearly : PlanChoice.proYearly);
   const requested = user.requestedPlan;
   const pending = requested !== RequestedPlan.none;
+
+  // The dialog says what happens to a subscriber or to anyone else, so it opens only once the subscription is known.
+  const openDowngrade = async (plan: DowngradePlan) => {
+    if (awaiting !== null) return;
+    setError(null);
+    if (subscriptionData === undefined) {
+      setAwaiting(plan);
+      // Joins a first load still in flight and retries a failed one.
+      const { data, error: failure } = await subscriptionQuery.refetch();
+      setAwaiting(null);
+      if (data === undefined) {
+        setError(isApiError(failure) && failure.kind === 'network' ? t('errors.network') : t('account.plan.downgrade.error'));
+        return;
+      }
+    }
+    setDowngradeTo(plan);
+  };
 
   const confirmDowngrade = () => {
     if (downgradeTo === null) return;
@@ -174,8 +193,9 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
               <Button
                 variant="outline"
                 size="md"
+                loading={awaiting === DowngradePlan.pro}
                 onClick={() => {
-                  setDowngradeTo(DowngradePlan.pro);
+                  void openDowngrade(DowngradePlan.pro);
                 }}
                 data-cy="account-plan-switch-pro"
               >
@@ -185,8 +205,9 @@ export function PlanTab({ user, initialPlan }: PlanTabProps) {
             <Button
               variant="outline"
               size="md"
+              loading={awaiting === DowngradePlan.free}
               onClick={() => {
-                setDowngradeTo(DowngradePlan.free);
+                void openDowngrade(DowngradePlan.free);
               }}
               data-cy="account-plan-cancel"
             >

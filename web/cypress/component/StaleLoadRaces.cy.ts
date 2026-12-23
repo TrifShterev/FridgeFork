@@ -16,7 +16,6 @@ import { QueryClientProvider, type QueryClient, type QueryKey } from '@tanstack/
 import { createElement, type ReactElement } from 'react';
 import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from 'react-router';
 import { setAccessToken } from '../../src/api/authToken';
-import { getGetMySubscriptionQueryKey } from '../../src/api/generated/endpoints/billing/billing';
 import { getListRecipeCommentsQueryKey } from '../../src/api/generated/endpoints/comments/comments';
 import {
   getGetDashboardQueryKey,
@@ -555,34 +554,14 @@ function savedCards(count: number) {
   return { ...dashboardWith(cards), savedRecipeLimit: count === 3 ? 3 : 1 };
 }
 
-const SUBSCRIPTION = {
-  id: '11111111-1111-1111-1111-111111111111',
-  contractRef: '11111111-1111-1111-1111-111111111111',
-  plan: 'proYearly',
-  tier: 'pro',
-  period: 'yearly',
-  renewalMode: 'autoRenew',
-  paymentMethod: 'card',
-  status: 'active',
-  contractConcludedAt: '2026-12-01T10:00:00Z',
-  serviceStartsAt: null,
-  serviceStartedAt: '2026-12-01T10:00:00Z',
-  currentPeriodStart: '2026-12-01T10:00:00Z',
-  currentPeriodEnd: '2027-12-01T10:00:00Z',
-  renewsAt: '2027-12-01T10:00:00Z',
-  endsAt: null,
-  canceledAt: null,
-  withdrawalDeadline: '2026-12-15T21:59:59Z',
-  canWithdraw: false,
-  canCancel: true,
-  canResume: false,
-};
-
 const billing = (subscription: unknown) => ({ subscription, payments: [], refunds: [], checkoutEnabled: true });
 
 const mountPlanTab = () => mount({ entry: '/en/account?tab=plan', routes: [at('/:lang/account', createElement(AccountPage))] });
 
-describe('E. AccountPage: downgrade confirmed while the summary or the subscription loads', () => {
+// No pair for GET /me/subscription: the downgrade dialog opens only once the subscription is known, so a confirm can no
+// longer happen while its first GET is in flight. A click before then is covered in AccountPlanDowngrade.cy.ts, and the
+// client's restart of a first load in QueryClient.cy.ts.
+describe('E. AccountPage: downgrade confirmed while the summary loads', () => {
   modes.forEach(({ mode, hold }) => {
     it(`${mode}: the summary meters show the Free plan's spins and saves`, () => {
       let downgraded = false;
@@ -625,61 +604,7 @@ describe('E. AccountPage: downgrade confirmed while the summary or the subscript
       dc('account-meter-spins').should('contain.text', t('en', 'account.overview.spinsLeft', { remaining: 1, limit: 1 }));
       dc('account-meter-saved').should('contain.text', t('en', 'account.overview.savedUsed', { count: 1, limit: 1 }));
     });
-
-    it(`${mode}: a subscriber's cancel shows on the subscription panel (GET /me/subscription)`, () => {
-      let canceled = false;
-      const firstSubscription = hold ? held() : null;
-      stubPlans(PLANS);
-      stubProviders([]);
-      read('me', '/api/v1/me', () => PRO_USER);
-      read(
-        'subscription',
-        '/api/v1/me/subscription',
-        () =>
-          billing(
-            canceled
-              ? { ...SUBSCRIPTION, renewsAt: null, endsAt: '2027-12-01T10:00:00Z', canceledAt: '2026-12-23T10:00:00Z', canCancel: false, canResume: true }
-              : SUBSCRIPTION,
-          ),
-        firstSubscription?.held,
-      );
-      // A subscriber's plan stays until the period ends: only the renewal stops.
-      write('PUT', '/api/v1/me/plan', 'PUT plan', () => {
-        canceled = true;
-        return undefined;
-      }, undefined, 204);
-      write('POST', '/api/v1/auth/refresh', 'POST refresh', () => sessionOf(PRO_USER));
-      mountPlanTab();
-
-      seen('GET subscription #1 sent');
-      if (!hold) dc('billing-subscription').should('exist');
-      dc('account-plan-cancel').should('be.enabled').click();
-      observe_dialog();
-      dc('account-plan-downgrade-confirm').click();
-      dc('account-plan-toast').should('exist');
-      if (firstSubscription) {
-        invalidated('subscription', getGetMySubscriptionQueryKey());
-        cy.then(() => firstSubscription.release());
-      }
-      if (!hold) refetched({ subscription: 2 });
-      observe('cancel buttons on the panel', countOf('billing-subscription-cancel'));
-      observe('resume buttons on the panel', countOf('billing-subscription-resume'));
-      expectGets({ subscription: 2 });
-      dc('billing-subscription-resume').should('exist');
-      dc('billing-subscription-cancel').should('not.exist');
-    });
   });
-
-  /** Which text the confirmation dialog had (it depends on whether the subscription has loaded). Read, not asserted. */
-  function observe_dialog() {
-    dc('account-plan-downgrade-dialog')
-      .should('be.visible')
-      .then(($dialog) => {
-        const subscriber = $dialog.text().includes(t('en', 'account.plan.downgrade.bodySubscriberFree'));
-        order.push(`SCREEN dialog text: ${subscriber ? 'subscriber' : 'non-subscriber'}`);
-        cy.log(`dialog text: ${subscriber ? 'subscriber' : 'non-subscriber'}`);
-      });
-  }
 });
 
 // ---- F. SnapMyFridge scan quota ----
