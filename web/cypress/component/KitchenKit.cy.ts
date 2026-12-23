@@ -20,6 +20,21 @@ function px(value: string): number {
   return Number.parseFloat(value);
 }
 
+/** WCAG contrast ratio of two opaque computed colours (`rgb(r, g, b)`). */
+function contrast(first: string, second: string): number {
+  const luminance = (color: string) => {
+    const channels = (color.match(/[\d.]+/g) ?? []).map(Number);
+    expect(channels[3] ?? 1, `${color} is opaque`).to.equal(1);
+    const [r, g, b] = channels.slice(0, 3).map((channel) => {
+      const c = channel / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (light! + 0.05) / (dark! + 0.05);
+}
+
 describe('Card', () => {
   const tones: CardTone[] = ['plain', 'blush', 'lavender', 'mint', 'peach', 'rose'];
 
@@ -351,6 +366,25 @@ describe('Tabs', () => {
 
     dc('tabs-tab-b').should('have.attr', 'aria-selected', 'true');
     dc('tabs-panel').should('contain.text', 'Panel B');
+  });
+
+  it('the selected tab stands out from the strip with readable text, and the look follows the selection', () => {
+    mountApp('en', createElement(TabsHarness));
+
+    const assertLook = (selected: 'a' | 'b', other: 'a' | 'b') => {
+      cy.get('[role="tablist"]').should(($list) => {
+        const strip = getComputedStyle($list[0] as HTMLElement).backgroundColor;
+        const tab = (id: string) => getComputedStyle($list[0]!.querySelector(`[data-cy="tabs-tab-${id}"]`)!);
+        const fill = tab(selected).backgroundColor;
+        expect(contrast(fill, strip), `selected fill ${fill} on strip ${strip}`).to.be.at.least(3);
+        expect(contrast(tab(selected).color, fill), `selected text ${tab(selected).color} on ${fill}`).to.be.at.least(4.5);
+        expect(tab(other).backgroundColor, 'unselected fill').not.to.equal(fill);
+      });
+    };
+
+    assertLook('a', 'b');
+    dc('tabs-tab-b').click();
+    assertLook('b', 'a');
   });
 
   it('arrow keys, Home and End move the selection and the focus, wrapping at the ends', () => {
