@@ -1,8 +1,13 @@
+using System.Globalization;
 using System.Net;
 using FridgeFork.Api.IntegrationTests.Database;
 using FridgeFork.Api.IntegrationTests.Hosting;
+using FridgeFork.Application.Abstractions.Email;
+using FridgeFork.Application.Billing;
 using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
+using FridgeFork.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,6 +78,173 @@ public sealed class TrialTests(SqlServerFixture database) : BillingTestBase(data
         await CompleteAsync(checkoutId, "trialWillEnd");
 
         MailTo(user.Email).Count().ShouldBe(before + 1);
+    }
+
+    // ---------------------------------------------------------------- the plan(s) the trial-ending reminder names
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("bg")]
+    [InlineData("fi")]
+    public async Task APremiumTrialMovingToPro_TheReminder_NamesThePremiumTrial_AndProAsWhatStartsThen(string lang)
+    {
+        var (user, bearer, checkoutId, proPrice, premiumPrice) = await PremiumTrialAsync();
+        await SetLanguageAsync(user.Id, lang);
+        using (var move = await App.SendAsync(HttpMethod.Put, "/api/v1/me/plan", new { plan = "pro" }, bearer))
+        {
+            move.StatusCode.ShouldBe(HttpStatusCode.NoContent, await move.Content.ReadAsStringAsync(Token));
+        }
+
+        var subscription = await StoredSubscriptionAsync(user.Id);
+        subscription.Tier.ShouldBe(BillingTier.Pro);
+        subscription.Period.ShouldBe(BillingPeriod.Yearly);
+        subscription.Status.ShouldBe(SubscriptionStatus.Trialing);
+        (await RolesOfAsync(user.Id)).ShouldBe(Roles.StoredRolesFor(RoleLevel.Premium), ignoreOrder: true);
+
+        var mail = await TrialReminderAsync(user.Email, checkoutId);
+
+        var when = TrialEndText(subscription, lang);
+        var price = YearlyPriceText(proPrice, lang);
+        var (subject, sentences) = lang switch
+        {
+            "bg" => (
+                $"Безплатният Ви пробен период FridgeFork Premium изтича на {when}",
+                $"Безплатният Ви пробен период FridgeFork Premium изтича на {when}. Тогава започва FridgeFork Pro и ще бъдат таксувани {price}. Абонаментът ще продължи автоматично."),
+            "fi" => (
+                $"Maksuton FridgeFork Premium -kokeilujaksosi päättyy {when}",
+                $"Maksuton FridgeFork Premium -kokeilujaksosi päättyy {when}. Silloin FridgeFork Pro alkaa ja veloitetaan {price}. Tilaus jatkuu automaattisesti."),
+            _ => (
+                $"Your free FridgeFork Premium trial ends on {when}",
+                $"Your free FridgeFork Premium trial ends on {when}. Then FridgeFork Pro starts and {price} will be charged. The subscription continues automatically."),
+        };
+        var actual = "Actual e-mail:\n" + mail.Subject + "\n" + mail.TextBody;
+        mail.Subject.ShouldBe(subject, actual);
+        mail.TextBody.ShouldContain(sentences, Case.Sensitive, actual);
+        mail.TextBody.ShouldNotContain(Money(premiumPrice, lang), Case.Sensitive, actual);
+        mail.TextBody.ShouldContain($"https://fridgefork.test/{lang}/account?tab=plan", Case.Sensitive, actual);
+        mail.TextBody.ShouldContain(BillingPlans.ContractRef(subscription.Id), Case.Sensitive, actual);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("bg")]
+    [InlineData("fi")]
+    public async Task APremiumTrialWithoutAMove_TheReminder_NamesPremiumOnly_WithThePremiumPrice(string lang)
+    {
+        var (user, _, checkoutId, _, premiumPrice) = await PremiumTrialAsync();
+        await SetLanguageAsync(user.Id, lang);
+        var subscription = await StoredSubscriptionAsync(user.Id);
+
+        var mail = await TrialReminderAsync(user.Email, checkoutId);
+
+        var when = TrialEndText(subscription, lang);
+        var price = YearlyPriceText(premiumPrice, lang);
+        var (subject, sentences) = lang switch
+        {
+            "bg" => (
+                $"Безплатният Ви пробен период FridgeFork Premium изтича на {when}",
+                $"Безплатният Ви пробен период FridgeFork Premium изтича на {when}. Тогава ще бъдат таксувани {price} и абонаментът ще продължи автоматично."),
+            "fi" => (
+                $"Maksuton FridgeFork Premium -kokeilujaksosi päättyy {when}",
+                $"Maksuton FridgeFork Premium -kokeilujaksosi päättyy {when}. Silloin veloitetaan {price} ja tilaus jatkuu automaattisesti."),
+            _ => (
+                $"Your free FridgeFork Premium trial ends on {when}",
+                $"Your free FridgeFork Premium trial ends on {when}. Then {price} will be charged and the subscription continues automatically."),
+        };
+        var actual = "Actual e-mail:\n" + mail.Subject + "\n" + mail.TextBody;
+        mail.Subject.ShouldBe(subject, actual);
+        mail.TextBody.ShouldContain(sentences, Case.Sensitive, actual);
+        mail.TextBody.ShouldNotContain("FridgeFork Pro", Case.Sensitive, actual);
+    }
+
+    [Fact]
+    public async Task AProTrialWithAHandSetPremiumRole_TheReminder_IsThePlainProText()
+    {
+        await StartBillingAsync();
+        var (user, session) = await ConsumerAsync();
+        var proPrice = (await QuoteAsync(session.AccessToken)).GetProperty("amountGross").GetDecimal();
+        var checkoutId = await BuyAsync(session.AccessToken, "proYearly", "autoRenew", trial: true);
+        await SetLanguageAsync(user.Id, "en");
+        await ReplaceProRoleWithPremiumAsync(user.Id);
+        var subscription = await StoredSubscriptionAsync(user.Id);
+
+        var mail = await TrialReminderAsync(user.Email, checkoutId);
+
+        var when = TrialEndText(subscription, "en");
+        var actual = "Actual e-mail:\n" + mail.Subject + "\n" + mail.TextBody;
+        mail.Subject.ShouldBe($"Your free FridgeFork Pro trial ends on {when}", actual);
+        mail.TextBody.ShouldContain(
+            $"Your free FridgeFork Pro trial ends on {when}. Then {YearlyPriceText(proPrice, "en")} will be charged and the subscription continues automatically.",
+            Case.Sensitive,
+            actual);
+        mail.TextBody.ShouldNotContain("starts", Case.Sensitive, actual);
+        mail.TextBody.ShouldNotContain("FridgeFork Premium", Case.Sensitive, actual);
+    }
+
+    /// <summary>An auto-renew Premium yearly trial, with the quoted gross yearly prices of both tiers and one refreshed bearer.</summary>
+    private async Task<(TestUser User, string Bearer, string CheckoutId, decimal ProPrice, decimal PremiumPrice)> PremiumTrialAsync()
+    {
+        await StartBillingAsync();
+        var (user, session) = await ConsumerAsync();
+        var proPrice = (await QuoteAsync(session.AccessToken)).GetProperty("amountGross").GetDecimal();
+        var premiumPrice = (await QuoteAsync(session.AccessToken, "premiumYearly")).GetProperty("amountGross").GetDecimal();
+        proPrice.ShouldNotBe(premiumPrice);
+        var checkoutId = await BuyAsync(session.AccessToken, "premiumYearly", "autoRenew", trial: true);
+        return (user, await RefreshedTokenAsync(session), checkoutId, proPrice, premiumPrice);
+    }
+
+    /// <summary>Delivers <c>trial_will_end</c> and returns the one e-mail it sent to the address.</summary>
+    private async Task<EmailMessage> TrialReminderAsync(string email, string checkoutId)
+    {
+        List<EmailMessage> Sent() => [.. App.Emails.Sent.Where(m => string.Equals(m.To, email, StringComparison.OrdinalIgnoreCase))];
+        var before = Sent().Count;
+
+        await CompleteAsync(checkoutId, "trialWillEnd");
+
+        return Sent().Skip(before).ToList().ShouldHaveSingleItem();
+    }
+
+    private Task SetLanguageAsync(Guid userId, string lang)
+    {
+        Language? language = lang switch { "bg" => Language.Bg, "fi" => Language.Fi, _ => Language.En };
+        return DbAsync(async db => await db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.PreferredLanguage, language), Token));
+    }
+
+    private static CultureInfo CultureOf(string lang) =>
+        CultureInfo.GetCultureInfo(lang switch { "bg" => "bg-BG", "fi" => "fi-FI", _ => "en-IE" });
+
+    private static string Money(decimal amount, string lang) => string.Create(CultureOf(lang), $"{amount:N2} EUR");
+
+    /// <summary>The amount, "per year" and the VAT note, as the reminder writes them.</summary>
+    private static string YearlyPriceText(decimal amount, string lang) => lang switch
+    {
+        "bg" => $"{Money(amount, lang)} на година (с ДДС)",
+        "fi" => $"{Money(amount, lang)} vuodessa (sis. ALV)",
+        _ => $"{Money(amount, lang)} per year (VAT included)",
+    };
+
+    /// <summary>The trial end in the withdrawal time zone, as the reminder writes it.</summary>
+    private string TrialEndText(Subscription subscription, string lang)
+    {
+        var zone = App.Factory.Services.GetRequiredService<BillingOptions>().Withdrawal.ResolveTimeZone();
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(subscription.TrialEndsAt.ShouldNotBeNull(), DateTimeKind.Utc), zone);
+        return string.Create(CultureOf(lang), $"{local:yyyy-MM-dd HH:mm} ({zone.Id})");
+    }
+
+    /// <summary>Changes the role by hand, without the subscription: Pro is removed and Premium added.</summary>
+    private async Task ReplaceProRoleWithPremiumAsync(Guid userId)
+    {
+        await using var scope = App.Factory.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var entity = (await users.FindByIdAsync(userId.ToString())).ShouldNotBeNull();
+        (await users.RemoveFromRoleAsync(entity, Roles.Pro)).Succeeded.ShouldBeTrue();
+        if (!await roles.RoleExistsAsync(Roles.Premium))
+        {
+            (await roles.CreateAsync(new IdentityRole<Guid>(Roles.Premium))).Succeeded.ShouldBeTrue();
+        }
+
+        (await users.AddToRoleAsync(entity, Roles.Premium)).Succeeded.ShouldBeTrue();
     }
 
     [Fact]

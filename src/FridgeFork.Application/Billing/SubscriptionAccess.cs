@@ -310,8 +310,12 @@ public sealed partial class SubscriptionAccess(
 
     /// <summary>
     /// Sends the trial-ending reminder (<see cref="TrialEndingEmail"/>) to the subscription's account (for a Business
-    /// subscription: the company admin who bought it); failures are logged, never thrown. <paramref name="amount"/> is the
-    /// list price × quantity: incl. VAT for Pro / Premium, excl. VAT for Business.
+    /// subscription: the company admin who bought it). <paramref name="amount"/> is the list price × quantity: incl. VAT for
+    /// Pro / Premium, excl. VAT for Business. After a scheduled Premium → Pro move the subscription is already Pro while the
+    /// account stays Premium until the trial ends, so the e-mail names the Premium trial and Pro as the plan that starts then.
+    /// In every other case (a role set by hand, no consent, a Business subscription) only the subscription's tier is named.
+    /// A failed send is logged, never thrown. A failed lookup before it is thrown: the webhook event stays unprocessed and the
+    /// provider delivers it again, so the notice of the coming charge is not lost.
     /// </summary>
     public async Task SendTrialEndingAsync(Subscription subscription, DateTime trialEndsAtUtc, decimal amount, string currency, CancellationToken cancellationToken)
     {
@@ -326,6 +330,10 @@ public sealed partial class SubscriptionAccess(
         var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
         var language = account.PreferredLanguage ?? consent?.Language ?? Language.En;
         var cancelUrl = subscription.OrganizationId is null ? null : $"{baseUrl}/{language.ToCode()}/company";
+        var trialTier = subscription is { OrganizationId: null, ServiceStartedAt: not null }
+            && await users.FindAsync(subscription.UserId, cancellationToken) is { } holder
+                ? await GivenTierAsync(subscription, holder.Level, cancellationToken)
+                : null;
         try
         {
             await email.SendAsync(
@@ -340,7 +348,8 @@ public sealed partial class SubscriptionAccess(
                     BillingPlans.ContractRef(subscription.Id),
                     options.Withdrawal.ResolveTimeZone(),
                     baseUrl,
-                    cancelUrl),
+                    cancelUrl,
+                    trialTier),
                 cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
