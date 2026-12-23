@@ -9,15 +9,20 @@ namespace FridgeFork.Application.Billing;
 /// <summary>
 /// The reminder before an auto-renewing free trial ends (sent on <c>customer.subscription.trial_will_end</c>, three days
 /// before): the trial end date, the amount that will be charged then (Pro / Premium: incl. VAT; Business: excl. VAT, VAT
-/// added where it applies), and how to cancel. Plain text, bg / en / fi. DRAFT: needs lawyer review.
+/// added where it applies), and how to cancel. When a move to another plan waits for the trial end, it names both plans: the
+/// one of the trial and the one that starts and is charged then. Plain text, bg / en / fi. DRAFT: needs lawyer review.
 /// </summary>
 public static class TrialEndingEmail
 {
-    private sealed record Texts(string Subject, string Body, string PerMonth, string PerYear, string VatIncluded, string VatExcluded);
+    /// <summary><c>Charge</c> ({0} = the price) or, when another plan ({1}) starts then, <c>MoveAndCharge</c> fills {2} of <c>Body</c>.</summary>
+    private sealed record Texts(
+        string Subject, string Body, string Charge, string MoveAndCharge, string PerMonth, string PerYear, string VatIncluded, string VatExcluded);
 
     private static readonly Texts Bg = new(
         "Безплатният Ви пробен период FridgeFork {0} изтича на {1}",
-        "Здравейте,\n\nБезплатният Ви пробен период FridgeFork {0} изтича на {1}. Тогава ще бъдат таксувани {2} {3} ({6}) и абонаментът ще продължи автоматично.\n\nНе искате да продължите? Прекратете абонамента в профила си преди тази дата и няма да бъдете таксувани: {4}\n\nНомер на договора: {5}\n\nFridgeFork",
+        "Здравейте,\n\nБезплатният Ви пробен период FridgeFork {0} изтича на {1}. {2}\n\nНе искате да продължите? Прекратете абонамента в профила си преди тази дата и няма да бъдете таксувани: {3}\n\nНомер на договора: {4}\n\nFridgeFork",
+        "Тогава ще бъдат таксувани {0} и абонаментът ще продължи автоматично.",
+        "Тогава започва FridgeFork {1} и ще бъдат таксувани {0}. Абонаментът ще продължи автоматично.",
         "на месец",
         "на година",
         "с ДДС",
@@ -25,7 +30,9 @@ public static class TrialEndingEmail
 
     private static readonly Texts En = new(
         "Your free FridgeFork {0} trial ends on {1}",
-        "Hello,\n\nYour free FridgeFork {0} trial ends on {1}. Then {2} {3} ({6}) will be charged and the subscription continues automatically.\n\nDon't want to continue? Cancel in your account before that date and nothing will be charged: {4}\n\nContract reference: {5}\n\nFridgeFork",
+        "Hello,\n\nYour free FridgeFork {0} trial ends on {1}. {2}\n\nDon't want to continue? Cancel in your account before that date and nothing will be charged: {3}\n\nContract reference: {4}\n\nFridgeFork",
+        "Then {0} will be charged and the subscription continues automatically.",
+        "Then FridgeFork {1} starts and {0} will be charged. The subscription continues automatically.",
         "per month",
         "per year",
         "VAT included",
@@ -33,7 +40,9 @@ public static class TrialEndingEmail
 
     private static readonly Texts Fi = new(
         "Maksuton FridgeFork {0} -kokeilujaksosi päättyy {1}",
-        "Hei,\n\nMaksuton FridgeFork {0} -kokeilujaksosi päättyy {1}. Silloin veloitetaan {2} {3} ({6}) ja tilaus jatkuu automaattisesti.\n\nEtkö halua jatkaa? Peruuta tilaus tililläsi ennen tätä päivää, niin mitään ei veloiteta: {4}\n\nSopimusnumero: {5}\n\nFridgeFork",
+        "Hei,\n\nMaksuton FridgeFork {0} -kokeilujaksosi päättyy {1}. {2}\n\nEtkö halua jatkaa? Peruuta tilaus tililläsi ennen tätä päivää, niin mitään ei veloiteta: {3}\n\nSopimusnumero: {4}\n\nFridgeFork",
+        "Silloin veloitetaan {0} ja tilaus jatkuu automaattisesti.",
+        "Silloin FridgeFork {1} alkaa ja veloitetaan {0}. Tilaus jatkuu automaattisesti.",
         "kuukaudessa",
         "vuodessa",
         "sis. ALV",
@@ -42,6 +51,9 @@ public static class TrialEndingEmail
     /// <summary>
     /// Builds the e-mail. <paramref name="baseUrl"/> is the web app (no trailing slash). <paramref name="amount"/> is the
     /// tier's list price × quantity: gross for Pro / Premium, net for Business (<see cref="BillingPlans.PriceIncludesVat"/>).
+    /// <paramref name="tier"/> is the plan that is charged when the trial ends. <paramref name="trialTier"/> is the plan of the
+    /// running trial, needed only when it is another one: the subject and the first sentence then name it, and the text says
+    /// that <paramref name="tier"/> starts afterwards.
     /// </summary>
     public static EmailMessage Create(
         string to,
@@ -54,7 +66,8 @@ public static class TrialEndingEmail
         string contractRef,
         TimeZoneInfo timeZone,
         string baseUrl,
-        string? cancelUrl = null)
+        string? cancelUrl = null,
+        BillingTier? trialTier = null)
     {
         ArgumentNullException.ThrowIfNull(to);
         ArgumentNullException.ThrowIfNull(baseUrl);
@@ -62,19 +75,15 @@ public static class TrialEndingEmail
         var culture = BillingEmailFormat.Culture(language);
         var when = BillingEmailFormat.Local(trialEndsAtUtc, timeZone, culture);
         var account = cancelUrl ?? $"{baseUrl}/{language.ToCode()}/account?tab=plan";
+        var per = period == BillingPeriod.Yearly ? t.PerYear : t.PerMonth;
+        var vat = BillingPlans.PriceIncludesVat(tier) ? t.VatIncluded : t.VatExcluded;
+        var price = $"{BillingEmailFormat.Money(amount, currency, culture)} {per} ({vat})";
+        var runningTier = trialTier ?? tier;
+        var then = string.Format(CultureInfo.InvariantCulture, runningTier == tier ? t.Charge : t.MoveAndCharge, price, tier);
         return new EmailMessage(
             to,
-            string.Format(CultureInfo.InvariantCulture, t.Subject, tier, when),
-            string.Format(
-                CultureInfo.InvariantCulture,
-                t.Body,
-                tier,
-                when,
-                BillingEmailFormat.Money(amount, currency, culture),
-                period == BillingPeriod.Yearly ? t.PerYear : t.PerMonth,
-                account,
-                contractRef,
-                BillingPlans.PriceIncludesVat(tier) ? t.VatIncluded : t.VatExcluded),
+            string.Format(CultureInfo.InvariantCulture, t.Subject, runningTier, when),
+            string.Format(CultureInfo.InvariantCulture, t.Body, runningTier, when, then, account, contractRef),
             HtmlBody: null);
     }
 }

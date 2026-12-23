@@ -174,38 +174,58 @@ public static class SubscriptionConfirmationEmail
     private static string F(string format, params object?[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
 }
 
-/// <summary>The cancellation confirmation (renewal stopped, access until the period end) in bg, en and fi.</summary>
+/// <summary>
+/// The cancellation confirmation (renewal stopped, access until the period end) in bg, en and fi. Cancelled during the free
+/// trial, it says that the trial is cancelled and that nothing will be charged.
+/// </summary>
 public static class CancellationConfirmedEmail
 {
-    private sealed record Texts(string Subject, string Body);
+    /// <summary><c>Cancelled</c> or, during the free trial, <c>TrialCancelled</c> ({0} = the plan, {1} = the access end) fills {0} of <c>Body</c>.</summary>
+    private sealed record Texts(string Subject, string Body, string Cancelled, string TrialCancelled);
 
     private static readonly Texts Bg = new(
         "Абонаментът Ви за FridgeFork е прекратен",
-        "Здравейте,\n\nПрекратихте абонамента си FridgeFork {0}. Той няма да се поднови. Достъпът Ви остава до {1}.\n\nПромяна на решението: можете да подновите абонамента в профила си до тази дата: {2}\n\nНомер на договора: {3}\n\nFridgeFork");
+        "Здравейте,\n\n{0}\n\nПромяна на решението: можете да подновите абонамента в профила си до тази дата: {1}\n\nНомер на договора: {2}\n\nFridgeFork",
+        "Прекратихте абонамента си FridgeFork {0}. Той няма да се поднови. Достъпът Ви остава до {1}.",
+        "Прекратихте безплатния си пробен период FridgeFork {0}. Няма да бъдете таксувани. Достъпът Ви остава до {1}.");
 
     private static readonly Texts En = new(
         "Your FridgeFork subscription is cancelled",
-        "Hello,\n\nYou cancelled your FridgeFork {0} subscription. It will not renew. Your access continues until {1}.\n\nChanged your mind? You can resume it in your account until then: {2}\n\nContract reference: {3}\n\nFridgeFork");
+        "Hello,\n\n{0}\n\nChanged your mind? You can resume it in your account until then: {1}\n\nContract reference: {2}\n\nFridgeFork",
+        "You cancelled your FridgeFork {0} subscription. It will not renew. Your access continues until {1}.",
+        "You cancelled your free FridgeFork {0} trial. Nothing will be charged. Your access continues until {1}.");
 
     private static readonly Texts Fi = new(
         "FridgeFork-tilauksesi on peruutettu",
-        "Hei,\n\nPeruutit FridgeFork {0} -tilauksesi. Se ei uusiudu. Käyttöoikeutesi jatkuu {1} asti.\n\nMuutitko mielesi? Voit jatkaa tilausta tililläsi siihen asti: {2}\n\nSopimusnumero: {3}\n\nFridgeFork");
+        "Hei,\n\n{0}\n\nMuutitko mielesi? Voit jatkaa tilausta tililläsi siihen asti: {1}\n\nSopimusnumero: {2}\n\nFridgeFork",
+        "Peruutit FridgeFork {0} -tilauksesi. Se ei uusiudu. Käyttöoikeutesi jatkuu {1} asti.",
+        "Peruutit maksuttoman FridgeFork {0} -kokeilujaksosi. Mitään ei veloiteta. Käyttöoikeutesi jatkuu {1} asti.");
 
-    /// <summary>Builds the e-mail.</summary>
-    public static EmailMessage Create(string to, Language language, BillingTier tier, DateTime accessUntilUtc, string contractRef, TimeZoneInfo timeZone, string baseUrl)
+    /// <summary>
+    /// Builds the e-mail. <paramref name="freeTrial"/> is true only when the free trial still runs and nothing will be charged:
+    /// the text promises that.
+    /// </summary>
+    public static EmailMessage Create(
+        string to,
+        Language language,
+        BillingTier tier,
+        DateTime accessUntilUtc,
+        string contractRef,
+        TimeZoneInfo timeZone,
+        string baseUrl,
+        bool freeTrial = false)
     {
         ArgumentNullException.ThrowIfNull(to);
         ArgumentNullException.ThrowIfNull(baseUrl);
         var t = language switch { Language.En => En, Language.Fi => Fi, _ => Bg };
         var culture = BillingEmailFormat.Culture(language);
         var account = $"{baseUrl}/{language.ToString().ToLowerInvariant()}/account?tab=plan";
-        var body = string.Format(
+        var cancelled = string.Format(
             CultureInfo.InvariantCulture,
-            t.Body,
+            freeTrial ? t.TrialCancelled : t.Cancelled,
             tier,
-            BillingEmailFormat.Local(accessUntilUtc, timeZone, culture),
-            account,
-            contractRef);
+            BillingEmailFormat.Local(accessUntilUtc, timeZone, culture));
+        var body = string.Format(CultureInfo.InvariantCulture, t.Body, cancelled, account, contractRef);
         return new EmailMessage(to, t.Subject, body, HtmlBody: null);
     }
 }

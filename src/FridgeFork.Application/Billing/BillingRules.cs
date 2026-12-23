@@ -146,6 +146,19 @@ public static class BillingPlans
             && subscription.Status is SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing or SubscriptionStatus.Active;
     }
 
+    /// <summary>
+    /// True while the free trial still runs: its end lies ahead and the current period does not go past it. The end date alone
+    /// is not enough: it stays set after the first charge, and when a trial is ended early it can still lie ahead, but the paid
+    /// period then ends later. The status is not checked, so a trial that was cancelled counts too.
+    /// </summary>
+    public static bool InFreeTrial(Subscription subscription, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        return subscription.TrialEndsAt is { } trialEnd
+            && trialEnd > nowUtc
+            && (subscription.CurrentPeriodEnd is null || subscription.CurrentPeriodEnd <= trialEnd);
+    }
+
     /// <summary>True for an organization's (Business, B2B) subscription.</summary>
     public static bool IsOrganization(Subscription subscription)
     {

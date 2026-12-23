@@ -435,13 +435,12 @@ internal static class BusinessReads
     }
 
     /// <summary>
-    /// The free trial still runs: trialing (or cancelled during the trial), the trial end ahead, and the current period not
-    /// past it (a trial ended early is followed by a paid period that ends later).
+    /// The free trial still runs (<see cref="BillingPlans.InFreeTrial"/>) and the subscription is trialing or was cancelled
+    /// during the trial.
     /// </summary>
     private static bool InTrial(Subscription subscription, DateTime nowUtc) =>
-        subscription is { Status: SubscriptionStatus.Trialing or SubscriptionStatus.CancelAtPeriodEnd, TrialEndsAt: { } trialEnd }
-        && trialEnd > nowUtc
-        && (subscription.CurrentPeriodEnd is null || subscription.CurrentPeriodEnd <= trialEnd);
+        subscription.Status is SubscriptionStatus.Trialing or SubscriptionStatus.CancelAtPeriodEnd
+        && BillingPlans.InFreeTrial(subscription, nowUtc);
 
     /// <summary>The e-mail language of a company admin: their own, else the organization's country language, else English.</summary>
     public static Language LanguageFor(UserAccount? account, string? countryCode) =>
