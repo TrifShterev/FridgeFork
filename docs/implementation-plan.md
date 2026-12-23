@@ -4,19 +4,23 @@
 
 The repo holds the spec (`FridgeFork — App Architecture & Tech Stack.docx`), the 12-screen design (`FridgeFork — Recipe Web App-PDF.pdf` / `.html`, since replaced by the Kitchen design system in `docs/design/kitchen/`), the agent-team rules (`AGENTS.md`, `CLAUDE.md`, five agents in `.claude/agents/`) and the Bulgarian source backup `DataInit/MyRecepies.bak`. This plan turns the spec into an orchestrated build of three apps (a React SPA, an ASP.NET Core REST API and an importer console), delivered phase by phase by the owning agents.
 
-## Progress snapshot (28 Nov 2026)
+## Progress snapshot (23 Dec 2026)
 
-Checked against the code on `main` (`688e57e`): `openapi/v1.json`, the migrations, the test projects, `.github/workflows/` and the local `FridgeFork` database.
+Checked against `main` at `a7553b7` (PR #21): the merged pull requests, `openapi/v1.json`, the migrations, `appsettings.json` and the local `FridgeFork` database. **Nothing is deployed yet.** Deployment, the mobile apps and the store releases follow `docs/deployment-plan.md`, which replaces Wave 2.4 and the launch steps of Phase 4 below.
 
 | Phase | State | What is left |
 |---|---|---|
 | 1 Foundation | **Done.** Gate met. | – |
-| 2 Guest MVP + pre-launch | **Code done; deploy not started.** Guest flow, auth core, admin review, CI are built and tested. | `deploy.yml`, Azure / Cloudflare set-up, Azure `load`, reviewers in production (Wave 2.4). CodeQL, `npm audit` / `dotnet list package --vulnerable` and `dependabot.yml`. |
-| Roles & Pro | **Done**, including Premium and CompanyAdmin. | Stripe Checkout + webhook (plans are granted by hand). A few test-backlog items (see that section). |
-| 3 Accounts | **Mostly done.** | Recipe reports, public-recipe revisions, user-recipe photo upload, the breached-password check. Deploy to pre-launch (blocked by Wave 2.4). |
-| 4 Launch (AI web engine dropped) | **Web engine dropped 2026-12-13** (`docs/plans-pricing-update-plan.md` §6): no `Suggestions/Web/**`, no `POST /suggestions/web`, `WebSearchLogs` table removed. | All of Phase 4. Launch-gate data is ready locally: every EN and FI catalogue translation is `Reviewed` in the dev database. |
-| S SnapMyFridge | **S0–S4 done** (`docs/snapmyfridge-plan.md` §17). | Beta in production (needs Wave 2.4), real home-fridge photo set, GDPR items in `docs/snapmyfridge-gdpr-review.md`. |
+| 2 Guest MVP + pre-launch | **Code done; deploy not started.** Guest flow, auth core, admin review and CI are built and tested. | The deploy itself, `deploy.yml`, CodeQL, package audits and `dependabot.yml`: `docs/deployment-plan.md`, Tracks 1–3. |
+| Roles, plans & billing | **Done:** Premium, CompanyAdmin, Business, Stripe checkout and webhooks, 7-day trials, regional prices, withdrawal and refunds. | Live Stripe set-up; `Billing:CheckoutEnabled` stays `false` until then. A few test-backlog items (see Roles & Pro). |
+| 3 Accounts | **Done for the web MVP.** | Comment report and hide before the app stores; the breached-password check after launch. Public-recipe revisions are not built. User-recipe photos stay Admin-only (user decision, 16 Dec 2026). |
+| 4 Launch (AI web engine dropped) | **Not started.** The web engine was dropped on 13 Dec 2026 (`docs/plans-pricing-update-plan.md` §6). | Production smoke spec, security scan, spend alert, the launch switch. Launch-gate data is ready locally: every EN and FI catalogue translation is `Reviewed` in the dev database. |
+| S SnapMyFridge | **S0–S4 done** (`docs/snapmyfridge-plan.md` §17). | Beta in production (needs the deploy), a real home-fridge photo set, GDPR items in `docs/snapmyfridge-gdpr-review.md`. |
 | Kitchen redesign + SEO + blog | **Done**, merged in PR #9 (`docs/redesign-seo-plan.md`). | Blog content review (`docs/blog-drafts/REVIEW.md`). |
+| Smart Shopping Basket ("Shop the Fork") | **Phase 1 done** (PRs #14 and #18, `docs/smart-shopping-basket-plan.md`): S-kaupat (FI) and eBag (BG). Ships **off** behind an Admin switch. | Check the shops in each new database; decide the switch at launch. Phase 2 needs a partner contract and does not block the deploy. |
+| AI Model Management | **Done**, PR #15 (`docs/ai-model-management-plan.md`). | Seed and check the models in each new database. |
+| Allergen labelling | **Phase 1 done**, PR #17 (`docs/allergen-labelling-plan.md`): 8,214 products reviewed, `db/catalogue/allergens.json` committed. | Phase 2 (public recipe-page block, menu sheet) waits for the lawyer check (D5). Native review of the BG/FI cereal and nut names. |
+| Nutrition | **Done**, PRs #20 and #21 (`docs/nutrition-plan.md`, `docs/nutrition-final-weight-plan.md`): kcal and macros per serving, estimated values per 100 g. Off by default (`Nutrition:Enabled=false`). | The review list for flagged recipes, **in progress** on `feature/nutrition-recipe-review` (`docs/nutrition-recipe-review-plan.md`), then the admin's review. Data steps in each new database (`docs/deployment-plan.md` §5.1). |
 
 **Built beyond this plan** (each has its own plan or commit history):
 - **My Kitchen:** custom menus, cookbooks, a meal planner and kitchen search (`/me/menus`, `/me/cookbooks`, `/me/meal-plan`, `/me/kitchen/search`).
@@ -26,6 +30,14 @@ Checked against the code on `main` (`688e57e`): `openapi/v1.json`, the migration
 - **Auth extras:** external sign-in (`/auth/external/*`), SMS 2FA (hidden), user 2FA with recovery codes, avatars, legal re-acceptance (`/me/legal-acceptance`), self-service plan changes, account deletion and export.
 - **Catalogue extras:** a second source (Kaggle / Epicurious, CC BY-SA 3.0, via `import-csv`), diet classification, cooking times, stock recipe photos (FoodiesFeed, Pixabay, Wikimedia Commons) and admin recipe photos, admin recipe create/edit/delete/restore.
 - **Public site:** About, Contact (SMTP via Purelymail), legal pages, SEO (sitemap feed, browse, facets, hubs), blog, GA4 behind consent.
+- **Billing:** Stripe checkout for Pro and Premium (card, SEPA, Klarna, and prepaid years by MobilePay or bank transfer), statutory withdrawal, refunds, and failed-payment notices (`docs/billing-withdrawal-plan.md`).
+- **Plans and pricing:** VAT-inclusive prices for Europe and Bulgaria, 7-day trials, and **Business** per kitchen, sold by the SuperAdmin through a checkout link (`docs/plans-pricing-update-plan.md`).
+- **Shop the Fork:** hands the shopping list to a supermarket's own site; Admin-managed shops, reviewed search terms and pack sizes (`/me/shopping-basket`, `/admin/retailers`, `/admin/shop-hints`).
+- **Admin → Feature switches** (`/admin/features/{key}`): `smart-basket` (global and per company) and `nutrition` (global).
+- **SuperAdmin → AI Management** (`/admin/ai/*`): the model per feature lives in the database, with tests, usage and cost.
+- **Allergens:** AI drafts and an admin review page (`/admin/allergens`); the diet pages carry an allergy note.
+- **Nutrition:** per-serving kcal, protein, carbohydrate and fat, calculated from Fineli, USDA and НЦОЗА food tables and never by AI; an estimated cooked weight gives the per-100 g values. Admin page `/admin/nutrition`.
+- **Recipe page:** Plan it and Add to cookbook; meal times in the planner; a user limit per CompanyAdmin.
 - **Test infrastructure:** disposable Docker environments for every suite (`tests/env/run.ps1`, `docs/testing/docker-disposable-testing.md`).
 
 Your constraints:
@@ -68,7 +80,7 @@ Decisions made on 25 Oct 2026:
 | Vitest + Playwright (incl. production smoke) | Cypress component + E2E (incl. production smoke) | your requirement |
 | Local `docker compose` SQL Server 2022 | Native SQL Server 2025 (`MSSQLSERVER`, Windows auth); no `docker-compose.yml` | your decision |
 | Testcontainers SQL Server 2022 | `mcr.microsoft.com/mssql/server:2025-latest` in Testcontainers and in CI | same engine as local; close to Azure SQL |
-| Deploy in Phase 4 | Pre-launch deploy (public endpoints closed) at the end of Phase 2; public launch in Phase 4 | review runs in the production database |
+| Deploy in Phase 4 | A stage environment, then a closed production, then the public launch (`docs/deployment-plan.md` §1). First planned as a pre-launch deploy at the end of Phase 2 | the user's decision of 16 Dec 2026; the review itself was finished in the dev database |
 | Phase 3 gate "100% EN + FI approved" | Becomes the **launch gate**: the pipeline checks `/admin/go-live-status`. The Phase 3 gate is "account flows pass Cypress E2E" | review doesn't stall engineering |
 | Identity + admin 2FA in Phase 3 | Identity core + admin 2FA move to Phase 2; registration stays in Phase 3 | the hosted admin UI needs it |
 
@@ -160,7 +172,7 @@ No Vitest, Jest, Testing Library or Playwright packages go into `web/package.jso
 
 ## REST endpoints by phase
 
-All routes are under `/api/v1`, except `/health`, which stays at the root as in the doc. "New" means the route isn't in the doc's API table but follows from its text. Updated 28 Nov 2026 to the routes as built; `openapi/v1.json` is the full list (about 150 routes, most from the "built beyond this plan" features).
+All routes are under `/api/v1`, except `/health`, which stays at the root as in the doc. "New" means the route isn't in the doc's API table but follows from its text. Updated 23 Dec 2026 to the routes as built; `openapi/v1.json` is the full list (201 paths, 253 operations, most from the "built beyond this plan" features).
 
 | Phase | Endpoints | State |
 |---|---|---|
@@ -173,6 +185,13 @@ All routes are under `/api/v1`, except `/health`, which stays at the root as in 
 | 3 user recipes | `GET`/`POST /me/recipes` (create = submit) · `GET`/`PUT`/`DELETE /me/recipes/{id}` · `POST /me/recipes/{id}/visibility-request` · `/retry-translation` | built. **Not built:** `POST /me/recipes/{id}/photo`, `POST /recipes/{id}/report`. |
 | 3 moderation | `GET /admin/submissions` · `POST /admin/submissions/{id}/approve` · `/reject` · `/decline-visibility` · `/retry-translation` · `PUT`/`DELETE /admin/recipes/{id}/photo` | built (replace `moderation-queue` / `publish` / `reject`). **Not built:** `GET /admin/reports`. |
 | 4 | `POST /suggestions/web` | dropped 2026-12-13 |
+| Billing | `POST /me/billing/checkout-quote` · `/me/billing/checkout` · `GET /me/subscription/withdraw/preview` · `POST /me/subscription/withdraw` · `POST /withdrawals` · `GET /admin/users/{id}/billing` · `GET`/`POST /admin/withdrawals` | built |
+| Business | `GET /admin/organizations/{id}/business` · `POST …/business-checkout` · `PUT …/business-kitchens` · `POST …/business-cancel` · `GET /company/business` | built |
+| Shop the Fork | `GET /me/shopping-basket` · `/me/shopping-basket/retailers` · `PUT /me/shopping-basket/preference` · `/admin/retailers/*` · `/admin/shop-hints` | built, switched off |
+| Feature switches | `GET`/`PUT /admin/features/{key}` · `PUT /admin/features/{key}/organizations/{organizationId}` | built |
+| AI management | `/admin/ai/*` (SuperAdmin) | built |
+| Allergens | `GET /admin/allergens` · `PUT /admin/products/{id}/allergens` · `POST /admin/allergens/confirm` | built |
+| Nutrition | `/admin/nutrition/*`; public values are the `nutrition` field of `GET /recipes/{slug}` | built. The flagged-recipe list is in progress. |
 
 ## Phase 1 — Foundation · gate: catalogue imported locally
 
@@ -398,6 +417,8 @@ Photos come from free stock sources (FoodiesFeed, Pixabay, Wikimedia Commons) th
 
 ### Wave 2.4 — CI/CD and the pre-launch environment
 
+> **Superseded by `docs/deployment-plan.md`** (16 Dec 2026). The steps below are kept as history. What changed: there is a stage environment; production uses an Azure SQL **Basic** database instead of the free offer; production runs **min 1 / max 1** replica; the budgets are €40 / €30 / €5 instead of €1; everything runs in West Europe.
+
 **Status (28 Nov 2026).**
 - **Built:** `ci.yml` runs on pull requests and manual dispatch (`688e57e`). It has 17 jobs: unit + architecture with the OpenAPI drift check, importer, 5 integration shards, web, component, 4 E2E shards, the analytics and edge legs, and an API image pushed to GHCR. Every suite runs in a disposable Docker environment through `tests/env/run.ps1`, not in GHA service containers. Runs 3 and 5 on PR #9 passed 17 of 17. `web/public/_headers` holds the CSP.
 - **Not built:** CodeQL, `dotnet list package --vulnerable`, `npm audit`, `.github/dependabot.yml`, `deploy.yml`, and everything under "What you set up" and the domain-data steps below. The pre-launch environment does not exist yet, so Gate 2 is still open.
@@ -447,26 +468,32 @@ From here on, the review runs alongside Phases 3 and 4.
 - Pro: `Pro` + `User`;
 - User: `User`.
 
-**Updated 2026-11-13 (plan rights & limits rework).** Limits come from the `Limits` options (`PlanLimitsOptions`); spins and SnapMyFridge photos count in a rolling 24-hour window. Guests who click a gated button are sent to the plans page with a "log in first" message.
+**Updated 2026-12-23** to the limits of the plans and pricing round (PR #19). Limits come from the `Limits` options (`PlanLimitsOptions`); spins and SnapMyFridge photos count in a rolling 24-hour window. Guests who click a gated button are sent to the plans page with a "log in first" message.
 
 | Capability | Guest | User (Free) | Pro | Premium | Admin | SuperAdmin |
 |---|---|---|---|---|---|---|
 | Fridge suggestions (first set) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| "Spin the fork!" on recipes, per 24h | – | 1 | 5 | ∞ | ∞ | ∞ |
-| "Spin the fork!" on menus, per 24h | – | 1 | 5 | ∞ | ∞ | ∞ |
-| Saved recipes / saved menus | – | 1 / 1 | 3 / 3 | 99 / 99 | ∞ | ∞ |
+| "Spin the fork!" on recipes, per 24h | – | 1 | 9 | ∞ | ∞ | ∞ |
+| "Spin the fork!" on menus, per 24h | – | 1 | 9 | ∞ | ∞ | ∞ |
+| Saved recipes / saved menus | – | 1 / 1 | 49 / 49 | 99 / 99 | ∞ | ∞ |
+| Own menus / cookbooks | – | – | 19 / 19 | 99 / 99 | ∞ | ∞ |
+| Meal planner, days ahead | – | – | 14 | 366 | ∞ | ∞ |
+| Extra fridges | – | – | 1 | 3 | ∞ | ∞ |
 | Print recipes | – | – | saved only | any | any | any |
 | Shopping list (use, print) | – | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Catalogue search (`GET /recipes/search`) | – | ✓ | ✓ | ✓ | ✓ | ✓ |
-| SnapMyFridge photos, per 24h | – | – | 3 | ∞ | ∞ | ∞ |
+| SnapMyFridge photos, per 24h | – | – | 9 | ∞ | ∞ | ∞ |
+| Shop the Fork (when switched on) | – | – | ✓ | ✓ | ✓ | ✓ |
+| Nutrition values (when switched on) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | ~~AI web search~~ (dropped 2026-12-13) | – | – | – | – | – | – |
-| Recipe CRUD, review | – | – | – | – | ✓ | ✓ |
+| Recipe CRUD; translation, allergen, nutrition and shop-hint review | – | – | – | – | ✓ | ✓ |
 | Users below Admin: create, change plan, soft-delete (`/admin/users`) | – | – | – | – | ✓ | ✓ |
 | Admin accounts, restore, permanent erase | – | – | – | – | – | ✓ |
 
 - **Downgrade, cancel or expiry:** all saved recipes and menus are hidden from My Kitchen but kept; they come back when the account is again on at least the plan it had. Users can cancel or downgrade themselves (`PUT /me/plan`), effective immediately.
 - **Deleted users** are listed in Admin → Users with a "deleted" label and a status filter. Permanent erase is allowed only on a soft-deleted account.
-- **Prices:** Pro €4.99/month; Premium €99/month, or €89/month on the yearly plan.
+- **Business** (per kitchen) is a plan on the organization: Premium features, no limits on spins, saves, menus, cookbooks, extra fridges or photos, and a 366-day planner.
+- **Prices** (from the `Plans` options): Europe Pro €4.99 / €49.99 and Premium €8.99 / €89.99 a month / year; Bulgaria €2.99 / €29.99 and €5.99 / €59.99. All include VAT. Business is €99.99 / €999 per kitchen (Bulgaria €59.99 / €599), **excluding** VAT. Every paid plan has a 7-day trial.
 
 **Companies and CompanyAdmin (added 2026-11-19).** An `Organization` has a name, which may repeat, and a legal registry ID (EIK, VAT or Y-tunnus), which is unique after normalization. A user belongs to at most one organization through `ApplicationUser.OrganizationId`.
 
@@ -495,12 +522,12 @@ Every CompanyAdmin write is audited (`company.*`, plus `user-recipes.*` with `sc
 - **Audit:** limit changes are audited as `company-admins.user-limit-changed`.
 - **Migration:** `20261128150346_CompanyAdmin_UserLimit` backfills `CreatedBy` from the audit log and gives existing CAs a limit equal to their current live count.
 
-Legal documents: version `2026-11-19`, with Terms and Privacy updated. The operator is Shterev TD (Business ID 2757634-1, Finland), the terms are under Finnish law, and both documents have a company-accounts section.
+Legal documents: version `2026-12-13` (Terms and Privacy, updated for plans and prices). The operator is Shterev TD (Business ID 2757634-1, Finland), the terms are under Finnish law, and both documents have a company-accounts section.
 
 - **SuperAdmin** is created only with the importer, never through the API: `create-admin --role SuperAdmin [--rename-from <oldEmail>]`, with the password read from stdin. SuperAdmin creates Admin, Pro and User accounts and changes roles. A role change revokes the target's refresh tokens and writes an `AuditLog` row.
-- **Pro (€4.99/month, or €53.89/year = 10% off)** is chosen at sign-up and stored as `RequestedPlan`; until payments exist, SuperAdmin grants it by hand. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.
+- **Pro** is chosen at sign-up and stored as `RequestedPlan`; it is bought through Stripe checkout. An Admin can still change a plan by hand. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.
 - **Iteration ("rounds").** `SuggestionsRequest.RecipeRound` and `MenuRound` (0–20). Round *k* excludes every recipe shown in earlier rounds; it is deterministic and in memory. The response says `HasMoreRecipes` / `HasMoreMenus`. "Spin the fork!" sends round+1, and "Rewind" sends round−1, which comes from the query cache.
-- **Follow-up:** Stripe Checkout (monthly €4.99 / yearly €53.89, from the `Plans` options) and a webhook that sets `Pro` and `ProExpiresAt`.
+- ~~**Follow-up:** Stripe Checkout and its webhook~~: done in PR #13, with prices and trials updated in PR #19.
 
 **Test backlog.** *Status 28 Nov 2026:* most of it is now covered: `CapabilitiesMatrixTests`, `PremiumRoleTests`, `RolesCompanyAdminTests`, `SpinApiTests` / `SpinRulesTests` (rounds), `SavedLimitsApiTests`, `SearchCatalogueTests`, `UserManagementTests`, `PasswordRecoveryTests`, `MimeMessageWriterTests`, `OpenApiContractTests` plus the CI drift check. Still without tests: the `20261101_AddRoleHierarchy` migration and `EnsureRolesAsync` idempotence, and the importer `create-admin` verb (`--role`, `--rename-from`). The save caps below are the old numbers; the current ones are in the capability table above.
 - **Roles (unit tests):**
@@ -672,7 +699,7 @@ Legal documents: version `2026-11-19`, with Terms and Privacy updated. The opera
 
 **Agents:** ai-integration, application-api, frontend, qa-test.
 
-**Status (28 Nov 2026): not started.** `WebSearchLog` exists in the schema, but there is no `Application/Suggestions/Web/` folder, no `AiRecipeEngine` and no `POST /suggestions/web`. The 390 px mobile audit was largely done in the Kitchen redesign (`redesign-mobile-layout`, `guest-a11y-mobile` specs). The launch-gate data is ready locally (EN and FI 100% `Reviewed`) but must be loaded into production first. The production smoke spec does not exist yet.
+**Status (23 Dec 2026): not started.** The launch steps now live in `docs/deployment-plan.md` (Phases B–D, Tracks 1–3). The web engine's leftovers (`WebSearchLogs`, the capability and the copy) were removed in PR #19. The 390 px mobile audit was largely done in the Kitchen redesign (`redesign-mobile-layout`, `guest-a11y-mobile` specs). The launch-gate data is ready locally (EN and FI 100% `Reviewed`) but must be loaded into production first. The production smoke spec does not exist yet.
 
 **ai-integration: the web engine**
 - `AiRecipeEngine` implements `ISuggestionEngine`; its handler follows `ai-integration.md`.
@@ -717,7 +744,9 @@ Legal documents: version `2026-11-19`, with Terms and Privacy updated. The opera
 
 - **Catalogue size:** decided at the Phase 1 checkpoint as ~2,000 curated recipes; as built it is ~27,000 (see Wave 1.3 status). Check memory use and start-up time of `CatalogueIndex` on the 0.5 GiB Container App before the pre-launch deploy. Adding more means another `select` → `translate` → `load` (or `import-csv`) run and its own review.
 - **Source content rights:** the backup is a 2020 scrape of recepti.gotvach.bg. Its terms ([gotvach.bg/agb](https://gotvach.bg/agb), checked 26 Oct 2026) allow use of materials with the source named by a direct link (§2(4)), so the text is loaded as it is and every recipe page links to its original. Open points for the launch rights sign-off: §2(1) also speaks of use "for personal information", the "GOTVACH" name is a registered trademark (§2(3)), photos need explicit consent (§2(2), none are imported), and the terms can change. Written confirmation from Град.бг ООД would close these. This is not legal advice.
-- **OpenRouter web search with structured output:**
+- **The reviewed catalogue exists only in the dev database:** a rebuild from the import files puts every translation back in Draft and misses corrections made with direct SQL or in the admin pages. The reviewed catalogue must be copied, not re-imported, to stage and production (`docs/deployment-plan.md` §5.1, T1.7).
+- **App-store accounts:** the first version of the apps is published by the user as a private person, not as a company (`docs/deployment-plan.md` §9.1).
+- ~~**OpenRouter web search with structured output**~~ (the web engine was dropped on 13 Dec 2026; only the fallback-model note still matters):
   - Verify that `google/gemma-4-31b-it` (and the `openai/gpt-6-luna-pro` fallback) accepts a JSON response schema together with the web plugin. If it doesn't, use two calls: a web-search call, then a conversion into the schema.
   - Accept a recipe's `sourceUrl` only if it matches one of the plugin's returned citations.
   - OpenRouter lists `gpt-6-luna-pro` only with EU in-region (Azure) pricing behind a Business/Enterprise plan. If our key can't use it, failed tasks have no fallback and simply fail.
@@ -748,6 +777,5 @@ Legal documents: version `2026-11-19`, with Terms and Privacy updated. The opera
 
 **Phase 4**
 - E2E with the fake AI.
-- One explicitly configured real OpenRouter web-search call against the pre-launch environment.
 - The ZAP report.
 - The production smoke test after launch.

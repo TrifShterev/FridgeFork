@@ -656,6 +656,14 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<SetRecipeDishTypeRequest>, SetRecipeDishTypeRequestValidator>();
         services.TryAddSingleton<IValidator<SetRecipeDishTypeCommand>, SetRecipeDishTypeCommandValidator>();
 
+        // Nutrition, recipe review: flagged recipes and accept/undo (IRecipeNutritionReviewStore from AddPersistence(),
+        // optional until then: 503).
+        services.TryAddScoped<ListRecipeNutritionReviewHandler>();
+        services.TryAddScoped<SetRecipeNutritionReviewHandler>();
+        services.TryAddSingleton<IValidator<RecipeNutritionReviewQuery>, RecipeNutritionReviewQueryValidator>();
+        services.TryAddSingleton<IValidator<SetRecipeNutritionReviewRequest>, SetRecipeNutritionReviewRequestValidator>();
+        services.TryAddSingleton<IValidator<SetRecipeNutritionReviewCommand>, SetRecipeNutritionReviewCommandValidator>();
+
         // SuperAdmin → AI Management (/admin/ai). The ports come from elsewhere: IAiConfigStore, IAiUsageReader and
         // IAiModelTestStore from AddPersistence(); IAiRouteProvider, IAiModelDiscovery and IAiModelTester from AddAi();
         // IAiProviderStatus from the API. IAiCallLogRetention (domain-data) is optional for the purge handler.

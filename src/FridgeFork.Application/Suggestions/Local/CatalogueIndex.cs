@@ -1,5 +1,6 @@
 using FridgeFork.Application.Abstractions.Catalogue;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 
 namespace FridgeFork.Application.Suggestions.Local;
 
@@ -142,7 +143,9 @@ public sealed class CatalogueIndex(TimeProvider timeProvider)
     /// <summary>
     /// Applies stored nutrition recalculations in place (nutrition plan section 5.5: "patches <c>CatalogueIndex</c> in
     /// memory"): no database read and no rebuild of the index version, only the recipe's row and its
-    /// <see cref="IndexedRecipe.Nutrition"/> are swapped. The Admin hide already held for a recipe is kept. Recipes the index
+    /// <see cref="IndexedRecipe.Nutrition"/> are swapped. The Admin hide and the Admin acceptance already held for a
+    /// recipe are kept, and <c>NeedsReview</c> is worked out from that acceptance (<see cref="RecipeReviewPolicy"/>),
+    /// so this and <see cref="ApplyNutritionReview"/> give the same result in either order. Recipes the index
     /// does not hold are ignored (not public, or no load yet: the next load reads the stored values). Returns how many
     /// recipes were patched.
     /// </summary>
@@ -170,7 +173,7 @@ public sealed class CatalogueIndex(TimeProvider timeProvider)
                     continue;
                 }
 
-                var nutrition = patch.ToRow(row.Nutrition?.HiddenByAdmin ?? false);
+                var nutrition = patch.ToRow(row.Nutrition?.HiddenByAdmin ?? false, row.Nutrition?.ReviewAcceptance);
                 current.ReplaceRecipeRow(row with { Nutrition = nutrition });
                 if (current.RecipesById.TryGetValue(patch.RecipeId, out var indexed))
                 {
@@ -210,6 +213,52 @@ public sealed class CatalogueIndex(TimeProvider timeProvider)
             }
 
             var changed = nutrition with { HiddenByAdmin = hidden };
+            current.ReplaceRecipeRow(row with { Nutrition = changed });
+            if (current.RecipesById.TryGetValue(recipeId, out var indexed))
+            {
+                indexed.Nutrition = RecipeCardNutrition.From(changed);
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Sets (or, with null, clears) the Admin acceptance of one recipe's flagged nutrition in place (after
+    /// <c>PUT /admin/nutrition/recipes/{id}/review</c>) and works out <c>NeedsReview</c> again from the values held. The
+    /// acceptance is kept through later <see cref="ApplyNutrition"/> patches. Ignored when the index does not hold the recipe
+    /// (the next load reads the stored columns). Returns true when a listed recipe was patched.
+    /// </summary>
+    public bool ApplyNutritionReview(Guid recipeId, RecipeReviewAcceptance? acceptance)
+    {
+        lock (_writeLock)
+        {
+            var current = _data;
+            if (current is null || !current.RecipeRows.TryGetValue(recipeId, out var row))
+            {
+                return false;
+            }
+
+            // Like the hide: an acceptance has to be remembered also while there is no card value.
+            var nutrition = row.Nutrition
+                ?? (acceptance is not null
+                    ? new CatalogueNutritionRow(Domain.Nutrition.NutritionStatus.Unavailable, null, null, null, null, row.BaseServings, false, false)
+                    : null);
+            if (nutrition is null || nutrition.ReviewAcceptance == acceptance)
+            {
+                return false;
+            }
+
+            // A row flagged without stored rules (calculated before they were stored) stays flagged until its recalculation.
+            var changed = nutrition with
+            {
+                ReviewAcceptance = acceptance,
+                NeedsReview = nutrition.ReviewRules == Domain.Nutrition.RecipeReviewRules.None
+                    ? nutrition.NeedsReview
+                    : RecipeReviewPolicy.NeedsReview(
+                        nutrition.ReviewRules, RecipeReviewPolicy.KcalPerServing(nutrition.EnergyKcal, nutrition.BaseServings), acceptance),
+            };
             current.ReplaceRecipeRow(row with { Nutrition = changed });
             if (current.RecipesById.TryGetValue(recipeId, out var indexed))
             {

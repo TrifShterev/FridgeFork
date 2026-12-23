@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
-  getGetAdminRecipeNutritionQueryKey,
   useGetAdminRecipeNutrition,
   useSetRecipeNutritionHidden,
 } from '../../api/generated/endpoints/admin/admin';
@@ -15,9 +15,13 @@ import { NutritionPanel } from '../../ui/NutritionPanel/NutritionPanel';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { Tag } from '../../ui/Tag/Tag';
 import { formatNumber } from './nutrition/nutritionHelpers';
+import { describeReviewError } from './nutrition/recipeReviewText';
+import { ReviewReasons } from './nutrition/ReviewReasons';
+import { invalidateRecipeNutrition, useRecipeReview, type RecipeReviewOutcome } from './nutrition/useRecipeReview';
 import { describeAdminError } from './adminErrors';
 import { RecipeDishType } from './RecipeDishType';
 import styles from './Admin.module.css';
+import reviewStyles from './nutrition/NutritionRecipes.module.css';
 import recipeStyles from './AdminRecipes.module.css';
 import sectionStyles from './RecipeNutritionSection.module.css';
 
@@ -47,14 +51,17 @@ export function RecipeNutritionSection({ recipeId }: RecipeNutritionSectionProps
   const hide = useSetRecipeNutritionHidden({
     mutation: {
       // Refetch is simpler than an optimistic update, and shows the server's hiddenBy / hiddenAt.
-      onSettled: () => queryClient.invalidateQueries({ queryKey: getGetAdminRecipeNutritionQueryKey(recipeId, { lang }) }),
+      onSettled: () => invalidateRecipeNutrition(queryClient, recipeId),
     },
   });
+  const [outcome, setOutcome] = useState<RecipeReviewOutcome | null>(null);
+  const review = useRecipeReview(recipeId, setOutcome);
 
   // 404: the recipe is unknown to the nutrition store; show nothing.
   if (query.error && isApiError(query.error) && query.error.status === 404) return null;
 
   const data = query.data;
+  const accepted = data?.needsReview === false && data.acceptedAt !== null;
   const notCalculatedFailure =
     hide.error && isApiError(hide.error) && hide.error.status === 409 && hide.error.problem.code === 'nutrition-not-calculated';
 
@@ -99,6 +106,11 @@ export function RecipeNutritionSection({ recipeId }: RecipeNutritionSectionProps
                 {t('admin.form.nutrition.needsReview')}
               </Tag>
             ) : null}
+            {accepted ? (
+              <Tag tone="success" data-cy="nutrition-recipe-section-accepted">
+                {t('admin.nutrition.review.accepted')}
+              </Tag>
+            ) : null}
             {data.isStale ? (
               <Tag tone="notice" data-cy="admin-recipe-nutrition-stale">
                 {t('admin.form.nutrition.stale')}
@@ -108,6 +120,39 @@ export function RecipeNutritionSection({ recipeId }: RecipeNutritionSectionProps
           <p className={styles.hint} data-cy="admin-recipe-nutrition-lines">
             {t('admin.nutrition.preview.lines', { done: data.linesCalculated, total: data.linesTotal })}
           </p>
+
+          {data.reasons.length > 0 ? (
+            <div className={sectionStyles.block} data-cy="nutrition-recipe-section">
+              <h3 className={sectionStyles.subTitle}>{t('admin.nutrition.review.why')}</h3>
+              <ReviewReasons reasons={data.reasons} servings={data.nutrition?.baseServings ?? null} data-cy="nutrition-recipe-section-reasons" />
+              {data.needsReview && data.acceptedAt !== null ? (
+                <p className={styles.bannerInfo} data-cy="nutrition-recipe-section-lapsed">
+                  {t('admin.nutrition.review.lapsed')}
+                </p>
+              ) : null}
+              {data.needsReview && !data.canAccept && !data.isStale ? (
+                <p className={styles.hint} data-cy="nutrition-recipe-section-not-acceptable">
+                  {t('admin.nutrition.review.notAcceptable')}
+                </p>
+              ) : null}
+              {accepted || data.canAccept ? (
+                <div className={sectionStyles.actions}>
+                  {/* One element for both actions, so that focus stays on it. */}
+                  <Button
+                    variant={accepted ? 'outline' : 'primary'}
+                    loading={review.isPending}
+                    onClick={() => {
+                      setOutcome(null);
+                      review.submit(!accepted, data.calculatedAt);
+                    }}
+                    data-cy={accepted ? 'nutrition-recipe-section-undo' : 'nutrition-recipe-section-accept'}
+                  >
+                    {accepted ? t('admin.nutrition.review.undo') : t('admin.nutrition.review.accept')}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
 
           {data.hiddenByAdmin ? (
             <p className={styles.hint} data-cy="admin-recipe-nutrition-hidden-info">
@@ -177,6 +222,21 @@ export function RecipeNutritionSection({ recipeId }: RecipeNutritionSectionProps
           </div>
         </>
       ) : null}
+
+      <p
+        className={outcome && outcome.error === undefined ? styles.bannerSuccess : reviewStyles.announce}
+        role="status"
+        data-cy="nutrition-recipe-section-result"
+      >
+        {outcome && outcome.error === undefined
+          ? t(outcome.accepted ? 'admin.nutrition.review.sectionAccepted' : 'admin.nutrition.review.sectionUndone')
+          : ''}
+      </p>
+      {outcome?.error === undefined ? null : (
+        <p className={styles.bannerError} role="alert" data-cy="nutrition-recipe-section-error">
+          {describeReviewError(t, outcome.error)}
+        </p>
+      )}
 
       {notCalculatedFailure ? (
         <p className={styles.bannerInfo} role="status" data-cy="admin-recipe-nutrition-hide-not-calculated">

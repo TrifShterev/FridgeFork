@@ -24,6 +24,10 @@ internal sealed class RecipeNutritionConfiguration : IEntityTypeConfiguration<Re
         builder.Property(n => n.ExcludedJson).HasMaxLength(2048);
         builder.Property(n => n.HiddenByAdmin).HasDefaultValue(false);
 
+        // The database default lets a build that does not know the column keep inserting rows.
+        builder.Property(n => n.ReviewRules).HasDefaultValue(RecipeReviewRules.None);
+        builder.Property(n => n.ReviewAcceptedKcalPerServing).HasPrecision(9, 3);
+
         builder.HasOne<Recipe>()
             .WithOne()
             .HasForeignKey<RecipeNutrition>(n => n.RecipeId)
@@ -32,6 +36,11 @@ internal sealed class RecipeNutritionConfiguration : IEntityTypeConfiguration<Re
         // The recalculation worker's queue.
         builder.HasIndex(n => n.IsStale).HasFilter("[IsStale] = 1").HasDatabaseName("IX_RecipeNutrition_IsStale");
         builder.HasIndex(n => n.Status);
+
+        // The admin review list: a few hundred flagged rows out of about 27,000, so it need not scan the table.
+        builder.HasIndex(n => n.Status, "IX_RecipeNutrition_Review")
+            .HasFilter("[ReviewRules] <> 0")
+            .IncludeProperties(n => n.ReviewRules);
     }
 }
 

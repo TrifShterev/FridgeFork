@@ -17,10 +17,10 @@ public sealed class NutritionEstimateInputsTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>
-    /// The hash of <see cref="Scenario"/> without a dish type at calculation version 4. The table and the yield groups are
+    /// The hash of <see cref="Scenario"/> without a dish type at calculation version 5. The table and the yield groups are
     /// not part of it, so changing them must not make a recipe without a dish type stale.
     /// </summary>
-    private const string NoDishTypeHash = "7f40f5cdedb6314d4c43c7cdc76a617f7e495e69bbd8157e7efab6f65536496a";
+    private const string NoDishTypeHash = "1226175ac4c26c8d289b3cf2be112fda8677d582d62f5c78a6a893fcbb0396a3";
 
     private static readonly IngredientYieldFactor[] Ingredients =
     [

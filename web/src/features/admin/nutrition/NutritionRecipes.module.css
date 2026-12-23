@@ -1,0 +1,61 @@
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  margin: 0;
+  padding-left: var(--ff-space-5);
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-4);
+  border-bottom: var(--ff-border-width) solid var(--ff-color-line);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: calc(-1 * var(--ff-focus-ring-width));
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ff-space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ff-text-body);
+  overflow-wrap: anywhere;
+}
+
+.tags,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-2);
+}
+
+.actions {
+  gap: var(--ff-space-4);
+}
+
+.actionLink {
+  min-height: var(--ff-touch-target);
+}
+
+/* Empty until something was accepted or undone; it stays in the page so that the change is announced. */
+.announce:empty {
+  position: absolute;
+}

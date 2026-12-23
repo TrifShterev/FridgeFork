@@ -2581,6 +2581,79 @@
           "other": "Other"
         },
         "save": "Save yield group"
+      },
+      "tabs": {
+        "label": "What to review",
+        "products": "Products",
+        "recipes": "Recipes"
+      },
+      "review": {
+        "lead": "A recipe is flagged when its calculated values look implausible, for example one ingredient giving almost all the energy. Guests do not see its nutrition until you accept the values or correct the recipe. Accept shows the values as they are and changes no numbers.",
+        "filters": {
+          "reason": "Reason",
+          "state": "Review state",
+          "search": "Search by title"
+        },
+        "statusOption": {
+          "highAndMedium": "High and Estimated",
+          "high": "High",
+          "medium": "Estimated",
+          "low": "Low",
+          "unavailable": "Unavailable",
+          "all": "All"
+        },
+        "reasonOption": {
+          "any": "Any reason",
+          "energyPerServing": "Energy per serving",
+          "energyDensity": "Energy per 100 g",
+          "dominantLine": "One ingredient dominates",
+          "outOfRange": "Total too large"
+        },
+        "stateOption": {
+          "needsReview": "Needs review",
+          "accepted": "Accepted",
+          "all": "All"
+        },
+        "count_one": "{{count}} recipe",
+        "count_other": "{{count}} recipes",
+        "empty": "No recipes match these filters.",
+        "accepted": "Accepted",
+        "hidden": "Hidden by an admin",
+        "recalculating": "Recalculating",
+        "kcalPerServing": "{{kcal}} kcal per serving",
+        "noEnergy": "No energy value",
+        "servings_one": "{{count}} serving",
+        "servings_other": "{{count}} servings",
+        "why": "Why it is flagged",
+        "reason": {
+          "dominant": "{{name}} gives {{share}} of the energy",
+          "dominantUnnamed": "One ingredient gives {{share}} of the energy",
+          "dominantUnknown": "One ingredient gives most of the energy",
+          "perServing_one": "{{kcal}} kcal per serving ({{count}} serving)",
+          "perServing_other": "{{kcal}} kcal per serving ({{count}} servings)",
+          "perServingNoCount": "{{kcal}} kcal per serving",
+          "perServingUnknown": "The energy per serving is unusually low or high",
+          "density": "{{kcal}} kcal per 100 g of ingredients",
+          "densityUnknown": "The energy per 100 g of ingredients is implausibly high",
+          "outOfRange": "The whole recipe comes to {{kcal}} kcal, which is too large to store",
+          "outOfRangeUnknown": "A total is too large to store"
+        },
+        "lapsed": "The values changed since they were accepted.",
+        "notAcceptable": "These values cannot be accepted. Correct the recipe instead.",
+        "accept": "Accept",
+        "undo": "Undo acceptance",
+        "edit": "Edit recipe",
+        "open": "Open recipe",
+        "acceptedResult": "Accepted: {{title}}.",
+        "undoneResult": "Acceptance undone: {{title}}.",
+        "sectionAccepted": "The values are accepted.",
+        "sectionUndone": "The acceptance is undone.",
+        "errors": {
+          "changed": "The values changed since they were loaded. The current ones are shown now: check them and try again.",
+          "notAcceptable": "These values cannot be accepted. Correct the recipe instead.",
+          "nothingToAccept": "There is nothing to accept: the recipe is no longer flagged.",
+          "notCalculated": "This recipe has not been calculated yet."
+        }
       }
     },
     "dishType": {
@@ -3283,7 +3356,7 @@
         },
         "plans": {
           "title": "Plans and payments",
-          "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly), and a Business plan for companies (see \"Business plan\"). Each plan has its own limits on recipe and menu spins, saved recipes and menus, extra fridges, menus you build, cookbooks, the meal planner, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nAll prices include VAT. You pay exactly the price shown on the Plans page, and the VAT is worked out of it at the rate of the country where you live; the checkout shows the amount before you pay. Prices depend on the price region of your account: accounts registered in Bulgaria are charged the Bulgarian prices, all other accounts the European prices. The region is set when you register, and changing the country in your profile later does not change it. A subscription keeps the price it was bought at.\n\nFree trial: your first paid subscription starts with a free trial of 7 days. You get the plan at once and are not charged during the trial. A renewing subscription (card, Klarna or SEPA Direct Debit) is charged for the first period when the trial ends, unless you cancel before; we remind you by e-mail before that. You can cancel at any time during the trial in your account (Plan tab), and then nothing is charged. For a year paid in advance (MobilePay or bank transfer) the trial starts without a payment: we e-mail you a payment link, and if the year is not paid by the end of the trial, your access ends. There is one free trial per account.\n\nYou pay on a secure payment page of our payment processor, Stripe. A subscription renews automatically until you cancel it, or you pay once for a year without automatic renewal. A bank transfer activates your plan when the money arrives. We remind you before a prepaid year ends.\n\nPrices and limits may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them. If your account belongs to a company, the company sets your plan and you cannot buy one yourself."
+          "body": "FridgeFork has a Free plan, a Pro plan and a Premium plan (Pro and Premium are monthly or yearly), and a Business plan for companies (see \"Business plan\"). Each plan has its own limits on recipe and menu spins, saved recipes and menus, extra fridges, menus you build, cookbooks, the meal planner, printing and SnapMyFridge photos. The limits are shown on the Plans page. Limits that reset use a rolling 24-hour window.\n\nAll prices include VAT. You pay exactly the price shown on the Plans page, and the VAT is worked out of it at the rate of the country where you live; the checkout shows the amount before you pay. The price list for your account is set when you register, and changing the country in your profile later does not change it. A subscription keeps the price it was bought at.\n\nFree trial: your first paid subscription starts with a free trial of 7 days. You get the plan at once and are not charged during the trial. A renewing subscription (card, Klarna or SEPA Direct Debit) is charged for the first period when the trial ends, unless you cancel before; we remind you by e-mail before that. You can cancel at any time during the trial in your account (Plan tab), and then nothing is charged. For a year paid in advance (MobilePay or bank transfer) the trial starts without a payment: we e-mail you a payment link, and if the year is not paid by the end of the trial, your access ends. There is one free trial per account.\n\nYou pay on a secure payment page of our payment processor, Stripe. A subscription renews automatically until you cancel it, or you pay once for a year without automatic renewal. A bank transfer activates your plan when the money arrives. We remind you before a prepaid year ends.\n\nPrices and limits may change in the future. A change never affects a period you have already paid for. If you move to a lower plan, saved recipes and menus above its limit are hidden, not deleted, and they return if you go back to a plan that covers them. If your account belongs to a company, the company sets your plan and you cannot buy one yourself."
         },
         "company": {
           "title": "Company accounts",

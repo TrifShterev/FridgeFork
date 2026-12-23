@@ -30,6 +30,7 @@ using Microsoft.EntityFrameworkCore;
 //   export-allergens / import-allergens  carry Confirmed product allergens between databases via db/catalogue/allergens.json (conflicts are reported, never overwritten)
 //   extract-ncpha / import-nutrition-source / nutrition-report  nutrition reference data (Fineli, НЦОЗА): docs/nutrition-plan.md
 //   match-nutrition / derive-unit-weights / export-nutrition-mappings / import-nutrition-mappings  product nutrition mapping (plan M2-M4)
+//   export-nutrition-reviews / import-nutrition-reviews  carry Admin-accepted recipe nutrition reviews between databases via db/catalogue/nutrition-reviews.json
 //   apply-label-consensus  dish types and yield groups agreed by two models (final-weight plan E2); no AI
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
@@ -505,6 +506,24 @@ importDishTypes.Options.Add(mnDry);
 importDishTypes.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ImportDishTypesAsync(parse.GetValue(mnTarget), parse.GetValue(dtIn), parse.GetValue(mnDry), ct));
 root.Subcommands.Add(importDishTypes);
+
+// ------------------------------------------------------------------ recipe nutrition reviews (recipe review plan section 3.4)
+var nrOut = new Option<string>("--out") { Description = "Output file. Default: db/catalogue/nutrition-reviews.json under the repository root." };
+var exportNutritionReviews = new Command("export-nutrition-reviews", "Write the recipe nutrition reviews an Admin accepted (still valid ones) to a deterministic JSON file keyed by Recipe.ExternalId. No reviewer ids.");
+exportNutritionReviews.Options.Add(mnTarget);
+exportNutritionReviews.Options.Add(nrOut);
+exportNutritionReviews.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ExportNutritionReviewsAsync(parse.GetValue(mnTarget), parse.GetValue(nrOut), ct));
+root.Subcommands.Add(exportNutritionReviews);
+
+var nrIn = new Option<string>("--in") { Description = "Input file. Default: db/catalogue/nutrition-reviews.json under the repository root." };
+var importNutritionReviews = new Command("import-nutrition-reviews", "Apply a nutrition reviews file (idempotent). Recipes match by ExternalId (unknown ones are reported); a valid local acceptance stays. Run calc-nutrition first. Writes no AuditLog rows.");
+importNutritionReviews.Options.Add(mnTarget);
+importNutritionReviews.Options.Add(nrIn);
+importNutritionReviews.Options.Add(mnDry);
+importNutritionReviews.SetAction(async (parse, ct) =>
+    await new PipelineRunner(ImporterSettings.Load()).ImportNutritionReviewsAsync(parse.GetValue(mnTarget), parse.GetValue(nrIn), parse.GetValue(mnDry), ct));
+root.Subcommands.Add(importNutritionReviews);
 
 // ------------------------------------------------------------------ calc-nutrition / servings verification (plan M6, M6b)
 var cnTarget = new Option<string>("--target") { Description = "Target connection string. Default: ConnectionStrings:Target." };

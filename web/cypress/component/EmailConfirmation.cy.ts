@@ -2,9 +2,16 @@
 // The "confirm your e-mail" strip with its resend button, and the page behind the e-mailed link
 // (`/confirm-email?uid=...&token=...`): the link’s values go to the API once, the result is explained, and a broken link
 // makes no request. The network is stubbed with cy.intercept.
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { setAccessToken } from '../../src/api/authToken';
+import { createQueryClient } from '../../src/api/queryClient';
+import { ShellBanners } from '../../src/app/ShellBanners';
 import { ConfirmEmailPage } from '../../src/features/auth/ConfirmEmailPage';
 import { EmailConfirmBanner } from '../../src/features/auth/EmailConfirmBanner';
+import { activateLanguage } from '../../src/i18n/i18n';
+import { ToastProvider } from '../../src/ui/Toast/ToastProvider';
 import { problemResponse } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
@@ -125,5 +132,73 @@ describe('ConfirmEmailPage', () => {
     dc('confirm-email-working').should('be.visible');
     cy.wait('@confirm');
     dc('confirm-email-success').should('be.visible');
+  });
+
+  // Full page load of the e-mailed link: the banner's GET /me is still in flight (read before the confirmation) when the
+  // confirm POST succeeds. That stale answer must not stay in the cache.
+  it('a confirmation that overtakes the first GET /me still refetches the user, so the banner does not stay', () => {
+    const order: string[] = [];
+    let releaseFirstMe: () => void = () => undefined;
+    const firstMeHeld = new Promise<void>((resolve) => {
+      releaseFirstMe = resolve;
+    });
+    let meCalls = 0;
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me' }, (req) => {
+      meCalls += 1;
+      const call = meCalls;
+      order.push(`GET /me #${call} sent`);
+      if (call > 1) {
+        req.alias = 'getFreshMe';
+        req.reply({ body: { ...USER, emailConfirmed: true } });
+        return undefined;
+      }
+      return firstMeHeld.then(() => {
+        order.push('GET /me #1 answered (emailConfirmed: false)');
+        req.reply({ body: { ...USER, emailConfirmed: false } });
+      });
+    });
+    cy.intercept({ method: 'POST', pathname: CONFIRM }, (req) => {
+      order.push('POST confirm sent');
+      req.reply({ statusCode: 204, body: '' });
+    }).as('confirm');
+
+    cy.then(() => {
+      setAccessToken('component-test-token');
+      return activateLanguage('en');
+    }).then(() => {
+      // The app's real client defaults, and ShellBanners beside the page as in both layouts.
+      cy.mount(
+        createElement(
+          QueryClientProvider,
+          { client: createQueryClient() },
+          createElement(
+            MemoryRouter,
+            { initialEntries: [`/en/confirm-email?uid=${UID}&token=abc`] },
+            createElement(
+              ToastProvider,
+              null,
+              createElement(ShellBanners),
+              createElement(Routes, null, createElement(Route, { path: '/:lang/confirm-email', element: createElement(ConfirmEmailPage) })),
+            ),
+          ),
+        ),
+      );
+    });
+
+    cy.wait('@confirm');
+    // The success text renders in the same step that invalidates /me, so the page has reacted to the 204 by now.
+    dc('confirm-email-success')
+      .should('be.visible')
+      .then(() => {
+        order.push('confirm success shown');
+        releaseFirstMe();
+      });
+
+    cy.wrap(order).should((seen) => {
+      const sent = seen.filter((entry) => /^GET \/me #\d+ sent$/.test(entry));
+      expect(sent.length, `GET /me requests; observed order: ${seen.join(' > ')}`).to.equal(2);
+    });
+    cy.wait('@getFreshMe');
+    dc('email-banner').should('not.exist');
   });
 });

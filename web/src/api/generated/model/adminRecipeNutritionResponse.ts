@@ -6,6 +6,7 @@
  * OpenAPI spec version: v1
  */
 import type { AdminNutritionAssumedLineDto } from './adminNutritionAssumedLineDto';
+import type { AdminRecipeReviewReasonDto } from './adminRecipeReviewReasonDto';
 import type { DishType } from './dishType';
 import type { EstimateSkipReason } from './estimateSkipReason';
 import type { LabelConfidence } from './labelConfidence';
@@ -32,7 +33,10 @@ export interface AdminRecipeNutritionResponse {
      * energy value, not NeedsReview and not HiddenByAdmin. Cards also need High or Medium.
      */
   isShownToPublic: boolean;
-  /** A plausibility rule fired on the last calculation: hidden from the public until the inputs are fixed. */
+  /**
+     * A plausibility rule fired on the last calculation and no valid acceptance covers it: hidden from the public until an Admin
+     * accepts the values or the inputs are fixed.
+     */
   needsReview: boolean;
   /** An Admin hid the values. */
   hiddenByAdmin: boolean;
@@ -79,4 +83,20 @@ export interface AdminRecipeNutritionResponse {
   estimatedFinalWeightGrams: number | null;
   estimateSkipReason: null | EstimateSkipReason;
   per100GSource: null | Per100GSource;
+  /**
+     * When the stored values were calculated (UTC), or null when not calculated. Send it back unchanged, as the same
+     * string, to `PUT /api/v1/admin/nutrition/recipes/{id}/review`.
+     * @nullable
+     */
+  calculatedAt: string | null;
+  /**
+     * When an Admin accepted the flagged values (UTC), or null. With NeedsReview true, that acceptance no
+     * longer covers the values.
+     * @nullable
+     */
+  acceptedAt: string | null;
+  /** True when accepting is allowed now: flagged, with values, no `outOfRange` reason, and not waiting for a recalculation. */
+  canAccept: boolean;
+  /** The plausibility rules that fired at the last calculation, accepted or not; empty when none. */
+  reasons: AdminRecipeReviewReasonDto[];
 }

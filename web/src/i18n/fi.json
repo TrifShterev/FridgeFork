@@ -2581,6 +2581,79 @@
           "other": "Muut"
         },
         "save": "Tallenna ryhmä"
+      },
+      "tabs": {
+        "label": "Tarkistettavat",
+        "products": "Tuotteet",
+        "recipes": "Reseptit"
+      },
+      "review": {
+        "lead": "Resepti merkitään tarkistettavaksi, kun sen lasketut arvot vaikuttavat epäuskottavilta, esimerkiksi kun yksi aines antaa lähes kaiken energian. Kävijät eivät näe sen ravintoarvoja, ennen kuin hyväksyt arvot tai korjaat reseptin. Hyväksyminen näyttää arvot sellaisinaan eikä muuta lukuja.",
+        "filters": {
+          "reason": "Syy",
+          "state": "Tarkistuksen tila",
+          "search": "Hae otsikolla"
+        },
+        "statusOption": {
+          "highAndMedium": "Korkea ja arvio",
+          "high": "Korkea",
+          "medium": "Arvio",
+          "low": "Matala",
+          "unavailable": "Ei saatavilla",
+          "all": "Kaikki"
+        },
+        "reasonOption": {
+          "any": "Mikä tahansa syy",
+          "energyPerServing": "Energia annosta kohti",
+          "energyDensity": "Energia 100 g kohti",
+          "dominantLine": "Yksi aines hallitsee",
+          "outOfRange": "Liian suuri kokonaismäärä"
+        },
+        "stateOption": {
+          "needsReview": "Tarkistettavat",
+          "accepted": "Hyväksytyt",
+          "all": "Kaikki"
+        },
+        "count_one": "{{count}} resepti",
+        "count_other": "{{count}} reseptiä",
+        "empty": "Näillä suodattimilla ei löytynyt reseptejä.",
+        "accepted": "Hyväksytty",
+        "hidden": "Ylläpitäjän piilottama",
+        "recalculating": "Lasketaan uudelleen",
+        "kcalPerServing": "{{kcal}} kcal annosta kohti",
+        "noEnergy": "Ei energia-arvoa",
+        "servings_one": "{{count}} annos",
+        "servings_other": "{{count}} annosta",
+        "why": "Miksi resepti on merkitty",
+        "reason": {
+          "dominant": "{{name}} antaa {{share}} energiasta",
+          "dominantUnnamed": "Yksi aines antaa {{share}} energiasta",
+          "dominantUnknown": "Yksi aines antaa suurimman osan energiasta",
+          "perServing_one": "{{kcal}} kcal annosta kohti ({{count}} annos)",
+          "perServing_other": "{{kcal}} kcal annosta kohti ({{count}} annosta)",
+          "perServingNoCount": "{{kcal}} kcal annosta kohti",
+          "perServingUnknown": "Energia annosta kohti on poikkeuksellisen pieni tai suuri",
+          "density": "{{kcal}} kcal 100 grammassa aineksia",
+          "densityUnknown": "Energia 100 grammassa aineksia on epäuskottavan suuri",
+          "outOfRange": "Koko reseptin energia on {{kcal}} kcal, mikä on liian suuri tallennettavaksi",
+          "outOfRangeUnknown": "Kokonaismäärä on liian suuri tallennettavaksi"
+        },
+        "lapsed": "Arvot ovat muuttuneet hyväksymisen jälkeen.",
+        "notAcceptable": "Näitä arvoja ei voi hyväksyä. Korjaa resepti.",
+        "accept": "Hyväksy",
+        "undo": "Kumoa hyväksyntä",
+        "edit": "Muokkaa reseptiä",
+        "open": "Avaa resepti",
+        "acceptedResult": "Hyväksytty: {{title}}.",
+        "undoneResult": "Hyväksyntä kumottu: {{title}}.",
+        "sectionAccepted": "Arvot on hyväksytty.",
+        "sectionUndone": "Hyväksyntä on kumottu.",
+        "errors": {
+          "changed": "Arvot ovat muuttuneet latauksen jälkeen. Nykyiset arvot näytetään nyt: tarkista ne ja yritä uudelleen.",
+          "notAcceptable": "Näitä arvoja ei voi hyväksyä. Korjaa resepti.",
+          "nothingToAccept": "Ei hyväksyttävää: reseptiä ei ole enää merkitty.",
+          "notCalculated": "Tätä reseptiä ei ole vielä laskettu."
+        }
       }
     },
     "dishType": {
@@ -3283,7 +3356,7 @@
         },
         "plans": {
           "title": "Paketit ja maksut",
-          "body": "FridgeForkissa on ilmainen paketti, Pro-paketti ja Premium-paketti (Pro ja Premium ovat kuukausi- tai vuosilaskutteisia) sekä yrityksille Business-paketti (katso \"Business-paketti\"). Jokaisella paketilla on omat rajansa resepti- ja menupyöräytyksille, tallennetuille resepteille ja menuille, lisäjääkaapeille, itse tehdyille menuille, keittokirjoille, ateriasuunnittelijalle, tulostukselle ja SnapMyFridge-kuville. Rajat näkyvät Paketit-sivulla. Nollautuvat rajat käyttävät liukuvaa 24 tunnin jaksoa.\n\nKaikki hinnat sisältävät ALV:n. Maksat täsmälleen Paketit-sivulla näytetyn hinnan, ja ALV lasketaan siitä asuinmaasi verokannalla; kassa näyttää summan ennen maksua. Hinnat riippuvat tilisi hinta-alueesta: Bulgariassa rekisteröityneiltä tileiltä veloitetaan Bulgarian hinnat ja kaikilta muilta tileiltä Euroopan hinnat. Alue määräytyy rekisteröitymisessä, eikä maan vaihtaminen profiilissa myöhemmin muuta sitä. Tilaus säilyttää hinnan, jolla se on ostettu.\n\nIlmainen kokeilu: ensimmäinen maksullinen tilauksesi alkaa 7 päivän ilmaisella kokeilulla. Saat paketin heti, eikä kokeilun aikana veloiteta mitään. Uusiutuva tilaus (kortti, Klarna tai SEPA-suoraveloitus) veloitetaan ensimmäiseltä jaksolta kokeilun päättyessä, ellet peruuta sitä ennen; muistutamme siitä sähköpostilla etukäteen. Voit peruuttaa milloin tahansa kokeilun aikana tililläsi (Paketti-välilehti), jolloin mitään ei veloiteta. Ennakkoon maksetulla vuodella (MobilePay tai pankkisiirto) kokeilu alkaa ilman maksua: lähetämme sinulle sähköpostilla maksulinkin, ja jos vuotta ei ole maksettu kokeilun loppuun mennessä, käyttöoikeutesi päättyy. Yhtä tiliä kohden on yksi ilmainen kokeilu.\n\nMaksat maksupalvelumme Stripen turvallisella maksusivulla. Tilaus uusiutuu automaattisesti, kunnes peruutat sen, tai maksat kerran vuodeksi ilman automaattista uusiutumista. Pankkisiirto aktivoi pakettisi, kun raha saapuu. Muistutamme ennen ennakkoon maksetun vuoden päättymistä.\n\nHinnat ja rajat voivat muuttua tulevaisuudessa. Muutos ei koskaan vaikuta jo maksettuun jaksoon. Jos siirryt alempaan pakettiin, sen rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta, ja ne palaavat, kun palaat pakettiin, joka kattaa ne. Jos tilisi kuuluu yritykselle, yritys määrittää pakettisi etkä voi ostaa sitä itse."
+          "body": "FridgeForkissa on ilmainen paketti, Pro-paketti ja Premium-paketti (Pro ja Premium ovat kuukausi- tai vuosilaskutteisia) sekä yrityksille Business-paketti (katso \"Business-paketti\"). Jokaisella paketilla on omat rajansa resepti- ja menupyöräytyksille, tallennetuille resepteille ja menuille, lisäjääkaapeille, itse tehdyille menuille, keittokirjoille, ateriasuunnittelijalle, tulostukselle ja SnapMyFridge-kuville. Rajat näkyvät Paketit-sivulla. Nollautuvat rajat käyttävät liukuvaa 24 tunnin jaksoa.\n\nKaikki hinnat sisältävät ALV:n. Maksat täsmälleen Paketit-sivulla näytetyn hinnan, ja ALV lasketaan siitä asuinmaasi verokannalla; kassa näyttää summan ennen maksua. Tilisi hinnasto määräytyy rekisteröitymisessä, eikä maan vaihtaminen profiilissa myöhemmin muuta sitä. Tilaus säilyttää hinnan, jolla se on ostettu.\n\nIlmainen kokeilu: ensimmäinen maksullinen tilauksesi alkaa 7 päivän ilmaisella kokeilulla. Saat paketin heti, eikä kokeilun aikana veloiteta mitään. Uusiutuva tilaus (kortti, Klarna tai SEPA-suoraveloitus) veloitetaan ensimmäiseltä jaksolta kokeilun päättyessä, ellet peruuta sitä ennen; muistutamme siitä sähköpostilla etukäteen. Voit peruuttaa milloin tahansa kokeilun aikana tililläsi (Paketti-välilehti), jolloin mitään ei veloiteta. Ennakkoon maksetulla vuodella (MobilePay tai pankkisiirto) kokeilu alkaa ilman maksua: lähetämme sinulle sähköpostilla maksulinkin, ja jos vuotta ei ole maksettu kokeilun loppuun mennessä, käyttöoikeutesi päättyy. Yhtä tiliä kohden on yksi ilmainen kokeilu.\n\nMaksat maksupalvelumme Stripen turvallisella maksusivulla. Tilaus uusiutuu automaattisesti, kunnes peruutat sen, tai maksat kerran vuodeksi ilman automaattista uusiutumista. Pankkisiirto aktivoi pakettisi, kun raha saapuu. Muistutamme ennen ennakkoon maksetun vuoden päättymistä.\n\nHinnat ja rajat voivat muuttua tulevaisuudessa. Muutos ei koskaan vaikuta jo maksettuun jaksoon. Jos siirryt alempaan pakettiin, sen rajan ylittävät tallennetut reseptit ja menut piilotetaan, mutta niitä ei poisteta, ja ne palaavat, kun palaat pakettiin, joka kattaa ne. Jos tilisi kuuluu yritykselle, yritys määrittää pakettisi etkä voi ostaa sitä itse."
         },
         "company": {
           "title": "Yritystilit",

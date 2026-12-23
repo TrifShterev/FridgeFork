@@ -191,4 +191,102 @@ public sealed class CatalogueIndexNutritionTests
 
         index.Current.RecipesById[R("soup")].Nutrition!.EnergyKcal.ShouldBe(300f);
     }
+
+    // ---------------------------------------------------------------- Admin acceptance (recipe review plan section 3.2)
+
+    private static readonly RecipeReviewAcceptance Accepted240 = new(RecipeReviewRules.DominantLine, 240m);
+
+    private static RecipeNutritionPatch Flagged(decimal kcal, RecipeReviewRules rules = RecipeReviewRules.DominantLine) =>
+        Patch("soup", NutritionStatus.High, kcal, needsReview: true) with { ReviewRules = rules };
+
+    private static CatalogueNutritionRow FlaggedRow(bool hidden = false) =>
+        Row(needsReview: true, hidden: hidden) with { ReviewRules = RecipeReviewRules.DominantLine };
+
+    private static RecipeCardNutrition Soup(CatalogueIndex index) => index.Current.RecipesById[R("soup")].Nutrition!;
+
+    [Fact]
+    public void ApplyNutritionReview_AcceptShowsTheValues_AndUndoHidesThemAgain()
+    {
+        var (index, _) = Loaded(FlaggedRow());
+        Soup(index).IsShownOnCards.ShouldBeFalse();
+
+        index.ApplyNutritionReview(R("soup"), Accepted240).ShouldBeTrue();
+        Soup(index).IsShownOnCards.ShouldBeTrue();
+        Soup(index).CardEnergyKcal.ShouldBe(240);
+
+        index.ApplyNutritionReview(R("soup"), Accepted240).ShouldBeFalse(); // nothing changed
+        index.ApplyNutritionReview(R("soup"), null).ShouldBeTrue();
+        Soup(index).NeedsReview.ShouldBeTrue();
+        Soup(index).IsShownOnCards.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(960, false)] // unchanged
+    [InlineData(1056, false)] // exactly +10 % (264 per serving)
+    [InlineData(1057, true)]
+    [InlineData(864, false)] // exactly -10 %
+    [InlineData(863, true)]
+    public void AcceptThenRecalculation_AndRecalculationThenAccept_GiveTheSameResult(int recalculated, bool needsReview)
+    {
+        var (first, _) = Loaded(FlaggedRow());
+        first.ApplyNutritionReview(R("soup"), Accepted240);
+        first.ApplyNutrition([Flagged(recalculated)]);
+
+        var (second, _) = Loaded(FlaggedRow());
+        second.ApplyNutrition([Flagged(recalculated)]);
+        second.ApplyNutritionReview(R("soup"), Accepted240);
+
+        Soup(first).NeedsReview.ShouldBe(needsReview);
+        Soup(second).NeedsReview.ShouldBe(needsReview);
+        Soup(first).EnergyKcal.ShouldBe(Soup(second).EnergyKcal);
+    }
+
+    [Fact]
+    public void ALapsedAcceptance_IsKept_AndCountsAgainWhenTheValuesReturn()
+    {
+        var (index, _) = Loaded(FlaggedRow());
+        index.ApplyNutritionReview(R("soup"), Accepted240);
+
+        index.ApplyNutrition([Flagged(960m, RecipeReviewRules.DominantLine | RecipeReviewRules.EnergyDensity)]);
+        Soup(index).NeedsReview.ShouldBeTrue();
+
+        index.ApplyNutrition([Flagged(960m)]);
+        Soup(index).NeedsReview.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnAcceptance_SurvivesAnUnavailableRecalculation()
+    {
+        var (index, _) = Loaded(FlaggedRow());
+        index.ApplyNutritionReview(R("soup"), Accepted240);
+
+        index.ApplyNutrition([Patch("soup", NutritionStatus.Unavailable, null)]);
+        index.ApplyNutrition([Flagged(960m)]);
+
+        Soup(index).NeedsReview.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AnAdminHide_StillWins_OverAnAcceptance()
+    {
+        var (index, _) = Loaded(FlaggedRow(hidden: true));
+
+        index.ApplyNutritionReview(R("soup"), Accepted240);
+
+        Soup(index).NeedsReview.ShouldBeFalse();
+        Soup(index).IsShownOnCards.ShouldBeFalse();
+        Soup(index).CardEnergyKcal.ShouldBeNull();
+
+        index.ApplyNutrition([Flagged(960m)]);
+        Soup(index).IsShownOnCards.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ApplyNutritionReview_ForAnUnknownRecipeOrNoLoad_IsIgnored()
+    {
+        var (index, _) = Loaded(FlaggedRow());
+
+        index.ApplyNutritionReview(R("ghost"), Accepted240).ShouldBeFalse();
+        new CatalogueIndex(TimeProvider.System).ApplyNutritionReview(R("soup"), Accepted240).ShouldBeFalse();
+    }
 }

@@ -437,7 +437,7 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
     }
 
     [Fact]
-    public async Task Upsert_SameVersionAndHash_OnlyClearsIsStale()
+    public async Task Upsert_SameVersionAndHash_ClearsIsStale_AndOtherwiseOnlyWritesTheReviewFlags()
     {
         await using var db = await FreshAsync();
         var recipe = await AddRecipeAsync(db, "same-hash");
@@ -447,10 +447,10 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
             (await mark.RecipeNutrition.Where(n => n.RecipeId == recipe).ExecuteUpdateAsync(s => s.SetProperty(n => n.IsStale, true), Token)).ShouldBe(1);
         }
 
-        // Same version and hash, but different values and trigger: nothing but IsStale may change.
+        // Same version and hash, but different values and trigger: only IsStale and the columns derived from the inputs may change.
         await using (var again = database.CreateDbContext())
         {
-            await new RecipeNutritionStore(again).UpsertAsync([Write(recipe, 999m, NutritionStatus.Low, at: T0.AddDays(1), needsReview: true)], Token);
+            await new RecipeNutritionStore(again).UpsertAsync([Write(recipe, 999m, NutritionStatus.Low, at: T0.AddDays(1), needsReview: true) with { ReviewRules = RecipeReviewRules.DominantLine }], Token);
         }
 
         await using var read = database.CreateDbContext();
@@ -458,7 +458,8 @@ public sealed class NutritionPersistenceTests(SqlServerFixture database)
         row.IsStale.ShouldBeFalse();
         row.EnergyKcal.ShouldBe(500m);
         row.Status.ShouldBe(NutritionStatus.High);
-        row.NeedsReview.ShouldBeFalse();
+        row.ReviewRules.ShouldBe(RecipeReviewRules.DominantLine);
+        row.NeedsReview.ShouldBeTrue();
         row.CalculatedAt.ShouldBe(T0);
         (await read.RecipeNutritionHistory.CountAsync(h => h.RecipeId == recipe, Token)).ShouldBe(1);
     }

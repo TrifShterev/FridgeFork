@@ -626,7 +626,7 @@ public sealed class NutritionCalculatorTests
     [Fact]
     public void Plausibility_ASingleLineRecipe_IsNotFlaggedAsDominant_EvenForAFat()
     {
-        var result = Calculate(Recipe(1, null, Line(1, Oil(), Quantity.Of(50m, Unit.Gram))), Oil());
+        var result = Calculate(Recipe(1, null, Line(1, Oil(), Quantity.Of(100m, Unit.Gram))), Oil());
 
         result.Plausibility.ShouldBeEmpty();
         result.NeedsReview.ShouldBeFalse();
@@ -636,14 +636,14 @@ public sealed class NutritionCalculatorTests
     public void Plausibility_ADominantLine_ThatIsNotTheHeaviest_IsFlagged()
     {
         var vegetable = Generic(31, 5m);
-        var recipe = Recipe(1, null, Line(1, Oil(), Quantity.Of(20m, Unit.Gram)), Line(2, vegetable, Quantity.Of(300m, Unit.Gram)));
+        var recipe = Recipe(1, null, Line(1, Oil(), Quantity.Of(60m, Unit.Gram)), Line(2, vegetable, Quantity.Of(900m, Unit.Gram)));
 
         var result = Calculate(recipe, Oil(), vegetable);
 
         var issue = result.Plausibility.ShouldHaveSingleItem();
         issue.Rule.ShouldBe(PlausibilityRule.DominantLine);
         issue.Position.ShouldBe(1);
-        issue.Value.ShouldBe(0.9231m); // 180 of 195 kcal
+        issue.Value.ShouldBe(0.9231m); // 540 of 585 kcal
         result.NeedsReview.ShouldBeTrue();
     }
 
@@ -651,7 +651,7 @@ public sealed class NutritionCalculatorTests
     public void Plausibility_AFatThatIsTheHeaviestLine_IsStillFlagged_WhenOtherLinesExist()
     {
         var pinch = Generic(31, 20m);
-        var recipe = Recipe(4, null, Line(1, Oil(), Quantity.Of(100m, Unit.Gram)), Line(2, pinch, Quantity.Of(5m, Unit.Gram)));
+        var recipe = Recipe(4, null, Line(1, Oil(), Quantity.Of(400m, Unit.Gram)), Line(2, pinch, Quantity.Of(20m, Unit.Gram)));
 
         var result = Calculate(recipe, Oil(), pinch);
 
@@ -665,7 +665,7 @@ public sealed class NutritionCalculatorTests
     public void Plausibility_ADominantMainLineThatIsNotAFat_IsNotFlagged()
     {
         var carrot = Generic(31, 41m);
-        var recipe = Recipe(2, null, Line(1, Flour(), Quantity.Of(200m, Unit.Gram)), Line(2, carrot, Quantity.Of(10m, Unit.Gram)));
+        var recipe = Recipe(2, null, Line(1, Flour(), Quantity.Of(400m, Unit.Gram)), Line(2, carrot, Quantity.Of(10m, Unit.Gram)));
 
         var result = Calculate(recipe, Flour(), carrot);
 
@@ -684,6 +684,52 @@ public sealed class NutritionCalculatorTests
         var result = Calculate(recipe, rich, other);
 
         result.Plausibility.Select(i => i.Rule).ShouldBe([PlausibilityRule.EnergyDensity, PlausibilityRule.DominantLine]);
+    }
+
+    [Theory]
+    [InlineData(1, 1000.0, false)] // exactly 500 kcal per serving: exempt
+    [InlineData(1, 1000.002, true)] // 500.0001: the unrounded value is compared
+    [InlineData(1, 999.0, false)]
+    [InlineData(2, 2000.0, false)] // 1,000 kcal in 2 servings: the limit is per serving
+    [InlineData(2, 2000.004, true)]
+    public void Plausibility_DominantLine_AppliesOnlyAbove500KcalPerServing(int servings, double vegetableGrams, bool flagged)
+    {
+        var vegetable = Generic(31, 5m);
+        var recipe = Recipe(
+            servings,
+            null,
+            Line(1, Oil(), Quantity.Of(50m * servings, Unit.Gram)),
+            Line(2, vegetable, Quantity.Of((decimal)vegetableGrams, Unit.Gram)));
+
+        var result = Calculate(recipe, Oil(), vegetable);
+
+        result.NeedsReview.ShouldBe(flagged);
+        result.Plausibility.Select(i => i.Rule).ShouldBe(flagged ? [PlausibilityRule.DominantLine] : []);
+        result.ReviewRules.ShouldBe(flagged ? RecipeReviewRules.DominantLine : RecipeReviewRules.None);
+    }
+
+    [Fact]
+    public void Plausibility_AtOrBelow500Kcal_TheEnergyDensityRule_StillFires()
+    {
+        // 190 kcal per serving, 950 kcal per 100 g of ingredients; the dominant fat is exempt.
+        var rich = Product(30, Food(130, Per100(950m, 1m, 1m, 100m, 0m, 0m, 0m), "fineli"));
+        var other = Generic(31, 10m);
+        var recipe = Recipe(1, null, Line(1, rich, Quantity.Of(20m, Unit.Gram)), Line(2, other, Quantity.Of(0.1m, Unit.Gram)));
+
+        var result = Calculate(recipe, rich, other);
+
+        result.Plausibility.ShouldHaveSingleItem().Rule.ShouldBe(PlausibilityRule.EnergyDensity);
+    }
+
+    [Fact]
+    public void Plausibility_AtOrBelow500Kcal_TheEnergyPerServingRule_StillFires()
+    {
+        var vegetable = Generic(31, 5m);
+        var recipe = Recipe(1, null, Line(1, Oil(), Quantity.Of(1m, Unit.Gram)), Line(2, vegetable, Quantity.Of(10m, Unit.Gram)));
+
+        var result = Calculate(recipe, Oil(), vegetable);
+
+        result.Plausibility.ShouldHaveSingleItem().Rule.ShouldBe(PlausibilityRule.EnergyPerServing);
     }
 
     // ---------------------------------------------------------------- attribution
