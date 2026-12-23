@@ -74,8 +74,11 @@ export function useScanUploader(): ScanUploader {
       }, SCAN_TIMEOUT_MS);
       try {
         const scan = await mutateAsync({ data: { file: prepared.current.compressed } });
-        // The scan response carries the quota after this scan: no extra request needed.
-        queryClient.setQueryData(getGetMyScanQuotaQueryKey(), scan.quota);
+        // The scan response carries the quota after this scan: no extra request needed. A quota GET still on its way
+        // would later overwrite it with the count from before the scan, so it is cancelled first.
+        const quotaKey = getGetMyScanQuotaQueryKey();
+        await queryClient.cancelQueries({ queryKey: quotaKey });
+        queryClient.setQueryData(quotaKey, scan.quota);
         trackSnapReviewed(scan.detections.length);
         return scan;
       } catch (error) {

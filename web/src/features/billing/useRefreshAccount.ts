@@ -24,12 +24,6 @@ export function useRefreshAccount(): () => Promise<void> {
       getGetMyScanQuotaQueryKey(),
       getGetMySubscriptionQueryKey(),
     ];
-    await Promise.all(
-      queryKeys.map(async (queryKey) => {
-        // Cancel first: a first GET still in flight has no data yet, so invalidating would reuse its old-plan answer.
-        await queryClient.cancelQueries({ queryKey });
-        await queryClient.invalidateQueries({ queryKey });
-      }),
-    );
+    await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
   }, [queryClient]);
 }

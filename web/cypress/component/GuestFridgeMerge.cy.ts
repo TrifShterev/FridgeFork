@@ -172,7 +172,9 @@ describe('GuestFridgeMerge and GET /me/fridge', () => {
     dc('fridge-item-name').should('have.text', 'Tomato');
     cy.then(restoreSession);
 
-    // GuestFridgeMerge starts the cancel-then-invalidate of the fridge in the same synchronous step that shows the toast.
+    // GuestFridgeMerge invalidates the fridge in the same synchronous step that shows the toast. The app's client
+    // (api/queryClient.ts) then drops the first load and sends a new GET, so the reply released here is one the app no
+    // longer waits for ("answered" in the log = the stub replied, not that the app received it).
     dc('fridge-merged')
       .should('be.visible')
       .then(() => {

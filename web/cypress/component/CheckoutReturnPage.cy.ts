@@ -177,9 +177,10 @@ describe('CheckoutReturnPage: the account refetch after the payment', () => {
     mountReturn();
 
     // Proof that the refetch has reached GET /me: an active subscription is not polled (refetchInterval false) and nothing
-    // is remounted, so a SECOND GET subscription can only come from useRefreshAccount. That hook issues every
-    // cancelQueries call synchronously, /me first, and then invalidates key by key. So by the time GET subscription #2
-    // is seen, GET /me #1 has already been cancelled (or, without the cancel, already invalidated).
+    // is remounted, so a SECOND GET subscription can only come from useRefreshAccount. That hook calls
+    // invalidateQueries for every key in one synchronous pass, /me first. So by the time GET subscription #2 is seen, the
+    // invalidation of /me has run: the app's client (api/queryClient.ts) has dropped the first load and sent a new GET
+    // /me, so the reply released here is one the app no longer waits for ("answered" = the stub replied).
     cy.wrap(order)
       .should((seen) => {
         expect(seen, `observed order: ${seen.join(' > ')}`).to.include('GET subscription #2 sent');
