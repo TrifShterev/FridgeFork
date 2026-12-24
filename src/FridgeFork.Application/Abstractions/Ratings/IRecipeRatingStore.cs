@@ -46,8 +46,9 @@ public interface IRecipeRatingStore
 
     /// <summary>
     /// The totals of every recipe with at least one counted vote (same filter as <see cref="GetTotalsAsync"/>), keyed by
-    /// recipe id; recipes without counted votes are absent. One grouped query (<c>GROUP BY RecipeId</c>), used to (re)load
-    /// the in-memory rating cache at start-up and every 10 minutes; never called per request.
+    /// recipe id; recipes without counted votes are absent. One grouped query (<c>GROUP BY RecipeId</c>), used to load the
+    /// in-memory rating cache once after start-up and again after rare changes that touch many recipes
+    /// (<c>RecipeTotalsReloader</c>); never on a timer or per page view.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, RatingTotals>> GetAllTotalsAsync(CancellationToken cancellationToken);
 }

@@ -21,8 +21,8 @@ namespace FridgeFork.Api.Http;
 /// partitions and limits live in a limiter whose timer stops when the host's container is disposed.
 /// </para>
 /// <para>
-/// Behind Cloudflare / Container Apps the client IP comes from forwarded headers, which the deployment wave
-/// configures (<c>UseForwardedHeaders</c> with the known proxies). Until then every caller shares the proxy's bucket.
+/// Behind Cloudflare / Container Apps the client IP comes from the forwarded headers of trusted proxies
+/// (<see cref="TrustedProxies"/>). <c>ForwardedHeaders:Enabled</c> must be on there, or every caller shares the proxy's bucket.
 /// </para>
 /// </summary>
 internal static class RateLimits

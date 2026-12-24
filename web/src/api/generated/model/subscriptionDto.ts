@@ -33,7 +33,8 @@ export interface SubscriptionDto {
   /**
      * `pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until
      *         TrialEndsAt), `active`, `cancelAtPeriodEnd`
-     *         (renewal off, access until EndsAt), `ended` or `withdrawn`.
+     *         (renewal off, access until EndsAt), `ended` or `withdrawn`. A paid prepaid year is
+     *         `active` from its start and `ended` from its end by the clock, whatever the hourly billing job has recorded.
      */
   status: SubscriptionStatus;
   /** When the contract was concluded (UTC). */

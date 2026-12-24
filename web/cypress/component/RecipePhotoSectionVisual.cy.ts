@@ -2,7 +2,7 @@
 // Visual baselines of the admin photo section (visual-regression-cypress skill): no photo, a stock photo with its credit, an
 // uploaded photo with the file chosen and a credit error, in English on a desktop, and Finnish (the longest labels) on a
 // 360 px phone. Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/RecipePhotoSectionVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec RecipePhotoSectionVisual.cy.ts -UpdateImages
 import { createElement, type ReactElement } from 'react';
 import type { AdminRecipeResponse } from '../../src/api/generated/model/adminRecipeResponse';
 import { RecipePhotoSection } from '../../src/features/admin/RecipePhotoSection';

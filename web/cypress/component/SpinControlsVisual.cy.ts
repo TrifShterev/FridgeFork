@@ -2,7 +2,7 @@
 // Visual baselines of the "Spin the Fork!" call to action (visual-regression-cypress skill): the enabled button in a
 // section row, the Rewind button beside it, the disabled "no more dishes" state, and a 360 px phone in Finnish (the
 // longest label). Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/SpinControlsVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec SpinControlsVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { SpinControls, type SpinControlsProps, type SpinSection } from '../../src/features/results/SpinControls';
 import { type Lang } from '../support/i18n';

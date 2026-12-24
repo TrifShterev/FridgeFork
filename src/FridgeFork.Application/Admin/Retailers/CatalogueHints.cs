@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Retailers;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
@@ -143,14 +144,16 @@ public sealed class UpdateCatalogueHintsCommandValidator : AbstractValidator<Upd
 /// catalogue is patched right away (product search, the shop-hint queue, recipe ingredient names). 404 unknown product;
 /// 409 <c>product-translation-missing</c> when a term is set for a language that has no name and none is given.
 /// Audited: <c>products.names-updated</c> when names were given, <c>products.shop-hints-reviewed</c> when terms, the pack
-/// or approve were.
+/// or approve were. A changed pack marks the nutrition of the product's recipes stale (the reviewed pack is a calculation
+/// input for packets, cans, jars and bottles).
 /// </summary>
 public sealed class UpdateCatalogueHintsHandler(
     IShopHintStore store,
     CatalogueIndex index,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NutritionStaleMarker? nutrition = null)
 {
     public async Task<ShopHintDto> HandleAsync(UpdateCatalogueHintsCommand command, CancellationToken cancellationToken)
     {
@@ -180,6 +183,11 @@ public sealed class UpdateCatalogueHintsHandler(
                     $"The product has no {(result.MissingLanguage ?? command.Lang).ToCode()} name to hold the search term; give one in the same request.");
             default:
                 throw new EntityNotFoundException("Product", command.ProductId.ToString());
+        }
+
+        if (nutrition is not null && ShopHintPacks.MayHaveChanged(pack, body.RemoveTypicalPack, body.Approve, result.Hints.TypicalPack))
+        {
+            await nutrition.MarkByProductsAsync([command.ProductId]);
         }
 
         if (result.NameChanges.Count > 0)

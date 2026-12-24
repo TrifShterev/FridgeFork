@@ -5,8 +5,10 @@ using FluentValidation.Results;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Comments;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Admin.ReviewQueue;
+using FridgeFork.Application.Comments;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Nutrition;
 using FridgeFork.Domain.Common;
@@ -288,7 +290,7 @@ public sealed class CreateAdminRecipeHandler(
         await index.RefreshAsync([id], cancellationToken);
         if (nutrition is not null)
         {
-            await nutrition.TryRecalculateAsync(id, NutritionTrigger.Edit, cancellationToken);
+            await nutrition.TryRecalculateAsync(id, NutritionTrigger.Edit);
         }
 
         var created = await store.GetAsync(id, cancellationToken)
@@ -384,7 +386,7 @@ public sealed class UpdateAdminRecipeHandler(
         await index.RefreshAsync([command.RecipeId], cancellationToken);
         if (nutrition is not null)
         {
-            await nutrition.TryRecalculateAsync(command.RecipeId, NutritionTrigger.Edit, cancellationToken);
+            await nutrition.TryRecalculateAsync(command.RecipeId, NutritionTrigger.Edit);
         }
 
         var updated = await store.GetAsync(command.RecipeId, cancellationToken)
@@ -396,9 +398,16 @@ public sealed class UpdateAdminRecipeHandler(
 /// <summary>
 /// Use case: soft-delete a recipe (any origin), with <c>If-Match</c>. Every row is kept, so saved recipes and saved
 /// menus stay valid (they hide the recipe while it is deleted) and a restore brings it all back; imports never
-/// resurrect it. Audited <c>recipes.delete</c>; the recipe leaves the catalogue index at once.
+/// resurrect it. Audited <c>recipes.delete</c>; the recipe leaves the catalogue index at once and its in-memory comment
+/// count follows (comments of a deleted recipe do not count).
 /// </summary>
-public sealed class DeleteAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
+public sealed class DeleteAdminRecipeHandler(
+    IAdminRecipeEditor editor,
+    IAdminRecipeStore store,
+    CatalogueIndexUpdater index,
+    ICurrentUser caller,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null)
 {
     public async Task HandleAsync(AdminRecipeStateCommand command, CancellationToken cancellationToken)
     {
@@ -420,15 +429,25 @@ public sealed class DeleteAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRe
 
         var details = AdminRecipeWrites.Json(new { slug = record.Slug, origin = record.Origin, visibility = record.Visibility, externalId = record.ExternalId });
         await editor.DeleteAsync(new AdminRecipeStateChange(command.RecipeId, expected, actor, details), cancellationToken);
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, command.RecipeId);
         await index.RefreshAsync([command.RecipeId], cancellationToken);
     }
 }
 
 /// <summary>
 /// Use case: restore a soft-deleted recipe, with <c>If-Match</c>. Audited <c>recipes.restore</c>; the recipe returns
-/// to the catalogue index (when public). Returns the restored recipe.
+/// to the catalogue index (when public) and its in-memory comment count is read again. A recipe that has no stored
+/// nutrition (deleted before it was calculated) is back in the recalculation queue, so the worker is signalled. Returns the
+/// restored recipe.
 /// </summary>
-public sealed class RestoreAdminRecipeHandler(IAdminRecipeEditor editor, IAdminRecipeStore store, CatalogueIndexUpdater index, ICurrentUser caller)
+public sealed class RestoreAdminRecipeHandler(
+    IAdminRecipeEditor editor,
+    IAdminRecipeStore store,
+    CatalogueIndexUpdater index,
+    ICurrentUser caller,
+    RecipeCommentCountCache? commentCounts = null,
+    IRecipeCommentCountReader? commentCountReader = null,
+    NutritionRecalcSignal? nutrition = null)
 {
     public async Task<AdminRecipeResponse> HandleAsync(AdminRecipeStateCommand command, CancellationToken cancellationToken)
     {
@@ -450,6 +469,8 @@ public sealed class RestoreAdminRecipeHandler(IAdminRecipeEditor editor, IAdminR
 
         var details = AdminRecipeWrites.Json(new { slug = record.Slug, deletedAt = record.DeletedAt, deletedBy = record.DeletedBy });
         await editor.RestoreAsync(new AdminRecipeStateChange(command.RecipeId, expected, actor, details), cancellationToken);
+        nutrition?.Set();
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, command.RecipeId);
         await index.RefreshAsync([command.RecipeId], cancellationToken);
 
         var restored = await store.GetAsync(command.RecipeId, cancellationToken)

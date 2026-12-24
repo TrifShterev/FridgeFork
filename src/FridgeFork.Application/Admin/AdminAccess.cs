@@ -53,7 +53,8 @@ public static class AdminAccess
 /// <summary>
 /// Updates the in-memory <see cref="CatalogueIndex"/> after an admin command committed. Best effort: the command
 /// already succeeded, so a failed re-read is logged and reported (<c>catalogueUpdated = false</c>) instead of turning
-/// the response into a 500; <c>POST /admin/catalogue/reload</c> repairs the index.
+/// the response into a 500; <c>POST /admin/catalogue/reload</c> repairs the index. For the same reason a client that hangs
+/// up does not stop the re-read.
 /// </summary>
 public sealed partial class CatalogueIndexUpdater(CatalogueIndexRefresher refresher, ILogger<CatalogueIndexUpdater> logger)
 {
@@ -68,18 +69,14 @@ public sealed partial class CatalogueIndexUpdater(CatalogueIndexRefresher refres
         {
             if (recipeIds.Count > MaxPartialRefresh)
             {
-                await refresher.ReloadAsync(cancellationToken);
+                await refresher.ReloadAsync(CancellationToken.None);
             }
             else
             {
-                await refresher.RefreshRecipesAsync(recipeIds, cancellationToken);
+                await refresher.RefreshRecipesAsync(recipeIds, CancellationToken.None);
             }
 
             return true;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
         }
 #pragma warning disable CA1031 // The command already committed; a failed index update must not fail the response.
         catch (Exception ex)

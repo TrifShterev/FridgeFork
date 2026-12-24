@@ -23,8 +23,9 @@ export interface AdminUserDto {
      */
   displayName: string | null;
   /**
-     * The stored level. A Pro or Premium account whose `proExpiresAt` has passed is still `pro` / `premium`
-     * here but gets User features.
+     * The stored level, or the level of a paid prepaid year that has started by the clock and is not recorded yet (the list's
+     * level filter looks at the stored level only). A Pro or Premium account whose `proExpiresAt` has passed is still
+     * `pro` / `premium` here but gets User features.
      */
   roleLevel: RoleLevel;
   /**

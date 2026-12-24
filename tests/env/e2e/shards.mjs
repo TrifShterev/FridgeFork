@@ -9,6 +9,7 @@
 //
 // Rules
 //   - The default variant excludes the two variant specs by name (analytics-consent, seo-edge): they run as their own legs.
+//     prod-smoke runs in no leg at all (it needs a deployed environment).
 //   - PINNED groups always share a shard (they depend on each other's data or on the order of one database).
 //   - Weights are seconds from spec-weights.json (seeded from the native full run). A spec without a weight gets the median.
 //   - Longest-processing-time packing: heaviest unit first into the lightest shard; among shards within 10% of the lightest
@@ -22,6 +23,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const e2eDir = path.resolve(here, '..', '..', '..', 'web', 'cypress', 'e2e');
 
 export const VARIANT_SPECS = { analytics: 'analytics-consent.cy.ts', edge: 'seo-edge.cy.ts' };
+
+/** Never run by any leg: it targets a deployed environment (SMOKE=1, see the top of the spec). */
+export const NOT_IN_CI = ['prod-smoke.cy.ts'];
 
 /** Specs that must run in one shard. A group may name specs that do not exist (ignored). */
 export const PINNED_GROUPS = [
@@ -47,7 +51,7 @@ function allSpecs() {
 }
 
 export function defaultSpecs() {
-  const excluded = new Set(Object.values(VARIANT_SPECS));
+  const excluded = new Set([...Object.values(VARIANT_SPECS), ...NOT_IN_CI]);
   return allSpecs().filter((name) => !excluded.has(name));
 }
 
@@ -136,7 +140,7 @@ function main() {
       for (const name of shard.specs) console.log(`  ${String(weightOf(name)).padStart(4)} s  ${name}`);
     });
     const total = shards.reduce((sum, s) => sum + s.specs.length, 0);
-    console.log(`total ${total} default-variant specs (excluded: ${Object.values(VARIANT_SPECS).join(', ')})`);
+    console.log(`total ${total} default-variant specs (excluded: ${[...Object.values(VARIANT_SPECS), ...NOT_IN_CI].join(', ')})`);
     return;
   }
 

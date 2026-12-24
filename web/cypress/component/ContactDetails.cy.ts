@@ -4,7 +4,7 @@
 // text line as its address (it used to sit higher than the link), or wraps cleanly below it on a phone. Visual baselines
 // of both detail lists.
 // Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/ContactDetails.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec ContactDetails.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { ContactPage } from '../../src/features/contact/ContactPage';
 import { dc } from '../support/dc';

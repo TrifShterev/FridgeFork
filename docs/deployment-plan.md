@@ -38,7 +38,7 @@ Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-
 | Mobile design | The Kitchen system already covers the phone app (floating tab bar); 17 screens have a 390 px mockup | Native adaptation, missing screens, RN component kit (§7) |
 | Mobile (S5) | No app yet | §8–§10 |
 
-**Code gaps that block the first deploy** (all in Phase B, §5; the last one before the stage data load):
+**Code gaps that blocked the first deploy: all closed on `feature/deploy-prep`, 2026-12-24** (Track 1, §13). What they were:
 1. The ASP.NET Data Protection keys are not persisted (`AuthServiceCollectionExtensions.cs` only sets the application name). Every restart breaks reset links, 2FA challenge tokens, Business checkout links and external sign-in.
 2. Forwarded headers are not configured (see the note in `RateLimits.cs`). Behind Cloudflare every visitor shares one IP for rate limits and the login throttle.
 3. The background workers poll the database (§2).
@@ -67,6 +67,20 @@ Use flat hostnames (`stage-api.`, not `api.stage.`): Cloudflare's free Universal
 | Data | Catalogue via the importer + test accounts (SuperAdmin, Admin, Pro, Premium, a Business org). **Never copy production personal data to stage (GDPR)** | Real data |
 
 **Release flow.** A PR runs CI and is merged to `main` → `deploy.yml` deploys to stage and runs the smoke spec → a manual approval (GitHub Environment `production`, required reviewer) promotes the **same API image digest** to production. The web app is built once per environment from the same commit, because `VITE_*` values are baked in at build time.
+
+**Key Vault key for sign-in and reset links** (T1.1). The API refuses to start outside Development and Testing without `DataProtection:KeyVaultKeyId`. Create one key per environment and give the app's managed identity the key permissions **get, wrapKey and unwrapKey**; without unwrapKey the stored keys cannot be read after a restart.
+
+**Only our own Cloudflare may reach the API** (T1.2). Set `ForwardedHeaders:Enabled=true` on stage and production, and leave `ASPNETCORE_FORWARDEDHEADERS_ENABLED` unset (it trusts every caller). Allowing only Cloudflare's IP ranges at the ingress is not enough: somebody else's Cloudflare Worker calls from the same ranges and could invent a visitor address. Close that with an authenticated Cloudflare connection (client certificate), or by accepting only our own host name (`AllowedHosts`) if the health probes still pass. On stage, check that the audit rows show your own public IP; if they show a Cloudflare address, `ForwardedHeaders:ForwardLimit` must be 3.
+
+**Notes from the settings list** (T1.4, `docs/deploy/settings.md`):
+- Run stage and production both as `ASPNETCORE_ENVIRONMENT=Production`.
+- Deploy checks must call `/health/ready`. `/health` answers 200 even without a database.
+- The photo buckets stay **private**: the API serves the photos, and no code uses `stage-img.` or `img.`. Those two addresses can wait.
+- On stage, Cloudflare Access also blocks the Pages Functions, so recipe pages, hubs and sitemaps fall back to the plain app there until the Functions send the Access service token.
+- The web app and the API must share the domain `fridgefork.com`: on a `*.pages.dev` address the browser blocks the photos.
+- Cloudflare Access on `stage-api.` must let `OPTIONS` requests through.
+- `deploy.yml` sets `SMOKE=1`, `SMOKE_TARGET`, `SMOKE_MODE`, `SMOKE_WEB_URL`, `SMOKE_API_URL` and, on stage, `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` for the smoke test.
+- On launch day, set `Launch:Public=true` before building the web app; the blog build fails while the API is closed.
 
 **Migrations** run on stage first. Keep them backward compatible (expand, then contract): there is one replica, and a deploy restarts it.
 
@@ -139,6 +153,15 @@ az group create --name rg-fridgefork-prod --location westeurope --tags app=fridg
 
 ## 2. Background workers → one start-up warm-up
 
+**Built 2026-12-24 (T1.3).** The API no longer polls the database. The table further down describes the state before.
+- One `StartupWarmup` loads the catalogue index, ratings and comment counts once. The nutrition worker waits in memory and wakes only after a change. The photo backfill runs in Development only.
+- Four endpoints, ops key only (header `X-Ops-Key`): `POST /api/v1/ops/jobs/billing`, `/scan-retention`, `/ai-log-retention` and `/nutrition-recalc`. **200** = done, call again when `moreRemains` is true; **409** = still running; **500** = a step failed, so alert.
+- After an importer run against a live database, call `POST /api/v1/admin/catalogue/reload`: it refreshes the caches and wakes the nutrition worker.
+
+**Schedule (production):** billing hourly; the other three daily from 03:00 UTC.
+
+**Schedule (stage), proposed 2026-12-24:** all four jobs **once a day, together**, plus by hand during billing tests. An hourly call would wake the free database 24 times a day. It stays awake for at least 15 minutes each time (check the shortest auto-pause delay in the portal), about 324,000 vCore-seconds a month, and the free allowance is 100,000. Once a day uses about 13,500. The Worker also needs the Cloudflare Access service token for `stage-api.`.
+
 The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `AuthStartupCheck` only validates configuration once at start-up.
 
 | # | Service | What it does | When | Verdict |
@@ -157,7 +180,7 @@ The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `
 2. **Run #4–#6 from outside.** Add `POST /api/v1/ops/jobs/{billing|scan-retention|ai-log-retention|nutrition-recalc}`, protected by the existing **ops key** (ops key only, not the admin policy). Each call runs the existing handlers once and returns their counts; the handlers already claim rows and retry failures. Trigger them with a **Cloudflare Worker Cron Trigger** (decided 2026-12-17): billing hourly, retention daily at 03:00 UTC. Alert when a job misses two runs.
    - Hourly billing could start a prepaid renewal year up to an hour late, so the access check also accepts a paid year whose start time has passed (decided 2026-12-17).
 3. **Remove #7** from the production host.
-4. **#8 runs on demand** (proposed 2026-12-23, §12 #17). Saving a recipe, a product mapping or a dish type already marks the affected rows stale; the same save now also wakes the worker in-process, which drains the queue and goes back to sleep. It also drains once after start-up. `POST /api/v1/ops/jobs/nutrition-recalc` runs daily as a safety net. This is safe because there is one replica. Until it is built, set `Nutrition:RecalcEnabled=false` on stage and run `calc-nutrition --stale` from the importer after edits.
+4. **#8 runs on demand** (decided 2026-12-24, §12 #17). Saving a recipe, a product mapping or a dish type already marks the affected rows stale; the same save now also wakes the worker in-process, which drains the queue and goes back to sleep. It also drains once after start-up. `POST /api/v1/ops/jobs/nutrition-recalc` runs daily as a safety net. This is safe because there is one replica. Until it is built, set `Nutrition:RecalcEnabled=false` on stage and run `calc-nutrition --stale` from the importer after edits.
    - A new calculator version makes every recipe stale (27,000 rows). Run `calc-nutrition --all` from the importer during the deploy instead of letting the API work through them on the Basic database.
 
 **Effect:** no feature changes, as long as account deletions clear the caches and the cron runs. Without polling, the stage database can sleep and stage can scale to zero.
@@ -223,7 +246,7 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 | B2 | `UseForwardedHeaders` / `CF-Connecting-IP`, trusting Cloudflare's ranges | application-api |
 | B3 | Worker changes (§2) | application-api, domain-data |
 | B4 | Per-environment settings: `Launch`, `SnapFridge:MinLevel`, `Billing:*`, `Storage:Provider=R2`, `RecipeImages:Enabled=false`, `Nutrition:*`, `ShoppingBasket:*`, `Cors`, `App:PublicWebBaseUrl`, `Auth:External:*` | application-api |
-| B5 | `prod-smoke.cy.ts`: `baseUrl`-driven, runs on stage and production, writes only through one smoke account | qa-test |
+| B5 | `prod-smoke.cy.ts`: runs on stage and production, **read-only**. It cannot sign in, because the real Turnstile check blocks automation, so sign-in is checked by hand after a deploy | qa-test |
 | B6 | CodeQL, `dependabot.yml`, vulnerable-package and `npm audit` checks | orchestrator |
 | B7 | `deploy.yml`: build → stage automatically → production after approval; migrations bundle; OIDC to Azure | orchestrator |
 | B8 | `copy-catalogue`: carry the reviewed catalogue to a new database (§5.1) | domain-data |
@@ -249,9 +272,13 @@ Run it for a Finnish business (25.5 %), a German one with a VAT ID (0 %) and a B
 - About 100 gotvach.bg lines with a wrong unit (g or ml stored as kg, litres or pieces) were fixed with direct SQL, plus a few single products. These scripts are only in the git-ignored `.local/nutrition-review/`.
 - Recipes edited by hand in the dev app are not exported either.
 
-**Recommended (§12 #18): copy the catalogue from the dev database.** A new importer verb, `copy-catalogue --to <target>` (T1.7), copies only the catalogue tables into an **empty, migrated** database of the same schema version:
-- **Copied:** products, catalogue recipes with their lines, steps, translations and review status, diets, allergens, shop hints, the nutrition foods, mappings and results, retailers, and photo references.
-- **Never copied (GDPR):** users, organizations, subscriptions, fridges, saved items, user recipes, comments, ratings, scans, audit and AI logs. Reviewer and editor ids are cleared.
+**Decided (§12 #18): copy the catalogue from the dev database.** The importer verb `copy-catalogue [--dry-run] [--resume]` (T1.7, built 2026-12-24) copies only the catalogue tables into an **empty, migrated** database of the same schema version. The target connection string comes from the environment variable `FRIDGEFORK_CopyCatalogue__Target`, never from the command line. A local test copy took 108 seconds and produced a 401 MB database. On Azure, scale the target up to S2 first (estimated 15–30 minutes); on Basic it would take hours:
+- **The table list was approved by the user on 2026-12-24.** A new table must be put on one of the lists, or the command refuses to run.
+- **Copied (16 tables):** `Products`, `ProductTranslations`, `ProductUnitWeights`, `ProductNutritionProfiles`, `NutritionSources`, `FoodNutrition`, `FoodNutritionNames`, `FoodPortions`, `Recipes` (catalogue only, no author), `RecipeTranslations`, `RecipeIngredients`, `RecipeIngredientTranslations`, `RecipeSteps`, `RecipeStepTranslations`, `RecipeNutrition`, `Retailers`.
+- **Emptied in the copy:** who reviewed, edited, hid or deleted a row, and the link to an approval batch. Review statuses and dates stay.
+- **Never copied, personal data (GDPR):** users, roles, organizations, subscriptions and payments, fridges, scans, saved items, menus, cookbooks, meal plans, shopping lists, comments, ratings, reports, submissions, and recipes written by users.
+- **Never copied, logs and history:** `AuditLogs`, `AiCallLogs`, `ApprovalBatches`, `RecipeRevisions`, `RecipeNutritionHistory`.
+- **Never copied, per environment:** AI models, routes and settings, `FeatureSwitches`, `DataProtectionKeys`.
 - It refuses a target that already has recipes, and prints row counts per table for both sides.
 
 Steps for each new database:
@@ -456,7 +483,7 @@ The apps go live only after the public web launch: guest endpoints answer 403 wh
 
 ## 12. Decisions
 
-#1–#15 are decided (the user took every recommendation on 2026-12-17 for #1–#9). **Open: #16, #17 and #18**, added 2026-12-23.
+All decided except **#16** (nutrition at launch), which waits for the stage checks (T2.5). The user took every recommendation on 2026-12-17 for #1–#9.
 
 1. ~~Stage hostnames~~ — **decided: `stage.`, `stage-api.`, `stage-img.fridgefork.com`** (covered by Cloudflare's free certificate).
 2. ~~AI on stage~~ — **decided: real OpenRouter** with its own key and a monthly credit cap (about €5).
@@ -474,8 +501,8 @@ The apps go live only after the public web launch: guest endpoints answer 403 wh
 14. ~~Azure support plan~~ — **decided 2026-12-17: Basic** (free) (§1.2).
 15. ~~Who publishes the apps~~ — **decided 2026-12-23: the user as a private person** for the first version, in both stores (§9.1). Replaces the organization accounts and the D-U-N-S number. Google may still require an organization account; ask support first.
 16. **Nutrition at launch** — open. Recommendation: switch it on for the public launch if the stage counts match dev and the flagged-recipe review is finished; otherwise launch with it off.
-17. **Nutrition recalculation without polling** — open. Recommendation: on demand plus a daily job (§2 item 4).
-18. **How the catalogue reaches stage and production** — open. Recommendation: copy the catalogue tables from the dev database (§5.1), not a rebuild from the import files.
+17. ~~Nutrition recalculation without polling~~ — **decided 2026-12-24: on demand plus a daily job** (§2 item 4).
+18. ~~How the catalogue reaches stage and production~~ — **decided 2026-12-24: copy the catalogue tables from the dev database** (§5.1), not a rebuild from the import files.
 19. ~~Operator wording in the Terms and Privacy~~ — **decided 2026-12-23: keep "Shterev TD" and its description unchanged** (§9.1).
 
 ## 13. Tasks
@@ -493,13 +520,15 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | T0.3 | Azure subscription set-up (§1.2): rename, resource providers, West Europe + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €40, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
 | T0.4 | Cloudflare: DNS, SPF/DKIM/DMARC for Purelymail, Access team | You | – | S | DNS live, test mail passes |
 | T0.5 | GitHub Environments `stage` and `production` (required reviewer) | You + orchestrator | – | S | Both exist with secret placeholders |
-| T0.6 | The decisions in §12 | You | – | S | #1–#15 done; #16, #17 and #18 open |
+| T0.6 | The decisions in §12 | You | – | S | All done except #16 (decided at T2.5) |
 | T0.7 | GDPR: OpenRouter DPA, DPIA screening, breach runbook | You + orchestrator | – | M | Documents filed |
 | T0.8 | Apple Developer Program as an **individual** (§9.1) + Small Business Program | You | – | S (wait days) | Membership active |
 | T0.9 | Google Play Console **personal** account (§9.1), payments, DSA declaration; recruit 12+ Android testers | You | T0.10 | S (wait days) | Account verified; tester list ready |
 | T0.10 | Ask Google Play support whether a personal account fits a recipe app with calories and meal planning; choose the public address. (Shterev TD is a toiminimi: confirmed 2026-12-23) | You | – | S | Google's written answer on file; address chosen |
 
 ### Track 1 — Code before the first deploy
+
+**Status 2026-12-24: T1.1–T1.7 are built on `feature/deploy-prep`.** Added beyond the list: outside Development and Testing the API refuses to start while a setting is missing or still a test value (`DeploymentSettingsCheck`). Provable only later: the GitHub workflows (first pull request), the visual and Docker edge runs (Docker was off), and Key Vault, the real proxy addresses and R2 (stage).
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|

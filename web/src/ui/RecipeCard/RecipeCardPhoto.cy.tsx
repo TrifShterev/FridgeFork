@@ -4,7 +4,7 @@
 // Save stays at the top right. With no photo (or a photo that fails to load) the tinted placeholder with the big course
 // label shows instead. The image is a stub (cypress/support/recipePhotos.ts), so no server is involved.
 // Visual baselines (desktop and a 360 px phone): create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec src/ui/RecipeCard/RecipeCardPhoto.cy.tsx --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec RecipeCardPhoto.cy.tsx -UpdateImages
 import { LANGS, t } from '../../../cypress/support/i18n';
 import { mountApp } from '../../../cypress/support/mountApp';
 import { freezeAnimations } from '../../../cypress/support/freezeAnimations';

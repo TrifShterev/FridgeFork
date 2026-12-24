@@ -13,10 +13,10 @@ public sealed class NutritionRecalcQueueTests
 
     private sealed class Rig
     {
-        public Rig(int batch = 8, int intervalSeconds = 10, int maxBackoffMinutes = 60)
+        public Rig(int batch = 8, int maxBackoffMinutes = 60)
         {
             Clock = new StepClock(Start);
-            Options = new NutritionOptions { RecalcBatchSize = batch, RecalcIntervalSeconds = intervalSeconds, RecalcMaxBackoffMinutes = maxBackoffMinutes };
+            Options = new NutritionOptions { RecalcBatchSize = batch, RecalcMaxBackoffMinutes = maxBackoffMinutes };
             Queue = new NutritionRecalcQueue(Options, Clock, NullLogger<NutritionRecalcQueue>.Instance);
             Recalculator = new NutritionRecalculator(Reader, Store, CookingYieldTable.Empty, new CatalogueIndex(TimeProvider.System), Clock, NullLogger<NutritionRecalculator>.Instance);
         }
@@ -73,19 +73,19 @@ public sealed class NutritionRecalcQueueTests
         first.Failed.ShouldBe(1);
         rig.Queue.BackingOff.ShouldBe(1);
 
-        // Inside the 10 s wait the bad one is deferred.
-        rig.Clock.Advance(TimeSpan.FromSeconds(5));
+        // Inside the 30 s wait the bad one is deferred.
+        rig.Clock.Advance(TimeSpan.FromSeconds(15));
         var second = await rig.TickAsync();
         second.Deferred.ShouldBe(1);
         second.Calculated.ShouldBe(1);
         second.Failed.ShouldBe(0);
 
-        // After it: tried again, fails, waits 20 s.
-        rig.Clock.Advance(TimeSpan.FromSeconds(6));
+        // After it: tried again, fails, waits 60 s.
+        rig.Clock.Advance(TimeSpan.FromSeconds(18));
         (await rig.TickAsync()).Failed.ShouldBe(1);
-        rig.Clock.Advance(TimeSpan.FromSeconds(15));
+        rig.Clock.Advance(TimeSpan.FromSeconds(45));
         (await rig.TickAsync()).Deferred.ShouldBe(1);
-        rig.Clock.Advance(TimeSpan.FromSeconds(6));
+        rig.Clock.Advance(TimeSpan.FromSeconds(18));
         (await rig.TickAsync()).Failed.ShouldBe(1);
 
         // The recipe is fixed: its next try succeeds and clears the back-off.
@@ -100,7 +100,7 @@ public sealed class NutritionRecalcQueueTests
     [Fact]
     public async Task TheBackoff_IsCappedAtTheMaximum()
     {
-        var rig = new Rig(intervalSeconds: 60, maxBackoffMinutes: 2);
+        var rig = new Rig(maxBackoffMinutes: 2);
         rig.Store.Queue = [rig.Reader.AddBroken(1)];
 
         for (var i = 0; i < 6; i++)

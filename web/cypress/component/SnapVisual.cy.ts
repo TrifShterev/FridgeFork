@@ -4,7 +4,7 @@
 // privacy notice (English and Finnish), the drop zone (idle and on drag-over), the review with all three groups, the
 // sticky confirm bar above the tab bar at 390 px, the history with an expanded row, and the admin tables at 390 px.
 // Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/SnapVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec SnapVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import type { NavSession } from '../../src/ui/nav/navSession';
 import { BottomTabBar } from '../../src/ui/BottomTabBar/BottomTabBar';

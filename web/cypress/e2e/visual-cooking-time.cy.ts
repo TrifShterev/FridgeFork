@@ -4,7 +4,7 @@
 //
 // Baselines live in cypress/e2e/__image_snapshots__ and depend on the OS font rendering: create or refresh them only
 // on purpose, on the machine that CI uses for the visual specs:
-//   npm --prefix web exec cypress -- run --e2e --spec cypress/e2e/visual-cooking-time.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite e2e -Spec visual-cooking-time -UpdateImages
 import { signInAsAdminThroughForm } from '../support/auth';
 import { THREE_PRODUCTS } from '../support/e2eData';
 import { freezeAnimations } from '../support/freezeAnimations';

@@ -410,7 +410,7 @@ per_100g        = total / FinalWeightGrams × 100                           (onl
 | Trigger | What happens |
 |---|---|
 | Recipe write (admin editor, user-recipe write, importer load) | Synchronous recalculation of that one recipe, in the same handler (milliseconds) |
-| Product mapping, weight or density change | `ExecuteUpdate` marks the affected rows `IsStale` (through `RecipeIngredients.ProductId`). `NutritionRecalcWorker` (BackgroundService, every 30 s, batches of 500) recalculates them and patches `CatalogueIndex` in memory. |
+| Product mapping, weight or density change | `ExecuteUpdate` marks the affected rows `IsStale` (through `RecipeIngredients.ProductId`). `NutritionRecalcWorker` (woken by the change, batches of 500; no polling since 2026-12-24) recalculates them and patches `CatalogueIndex` in memory. The daily job `POST /ops/jobs/nutrition-recalc` catches the rest. |
 | Version bump | The worker recalculates every row with `CalcVersion < Version`. SuperAdmin can also trigger it (§6.4). |
 
 - Every change of values appends a `RecipeNutritionHistory` row: old/new energy and status, trigger and version.
@@ -552,7 +552,7 @@ All new tables. **Nothing existing is changed**, except one nullable column on `
 - Every admin write logs an AuditLog row: `nutrition.product-reviewed`, `nutrition.food-created`, `nutrition.recalculate`.
 - Rate limits use the existing admin policy.
 - Then `dotnet build` → `openapi/v1.json` → `generate:api`.
-- **`NutritionRecalcWorker`** (Api/Nutrition): reads options lazily (`Nutrition:RecalcBatchSize`, `Nutrition:RecalcIntervalSeconds`). It makes no DB call at start-up, because the build runs `Program.cs` (project rule).
+- **`NutritionRecalcWorker`** (Api/Nutrition): reads options lazily (`Nutrition:RecalcBatchSize`). It waits for a signal, and runs once after the catalogue index is loaded; it makes no DB call during the build, which runs `Program.cs` (project rule).
 
 ### 7.3 Persistence and importer (domain-data)
 - Entities, configurations, the three migrations, stores, and the eraser clearing `ReviewedBy`.

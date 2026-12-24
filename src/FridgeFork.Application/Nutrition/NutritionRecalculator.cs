@@ -18,7 +18,8 @@ public sealed partial class NutritionRecalculator(
     CookingYieldTable yields,
     CatalogueIndex index,
     TimeProvider timeProvider,
-    ILogger<NutritionRecalculator> logger)
+    ILogger<NutritionRecalculator> logger,
+    NutritionRecalcSignal? signal = null)
 {
     /// <summary>
     /// Recalculates and stores <paramref name="recipeIds"/>, patching the index after each stored batch. A recipe whose
@@ -45,25 +46,30 @@ public sealed partial class NutritionRecalculator(
 
     /// <summary>
     /// Best effort for a recipe write that already committed: recalculates one recipe in the same request (milliseconds)
-    /// and patches the index. Never fails the write: an error is logged and false returned (the row keeps its previous
-    /// values until the next edit, a product change or a version bump queues it again). Cancellation still throws.
+    /// and patches the index. Never fails the write: an error is logged and false returned. The background recalculation is
+    /// then woken: it calculates a <b>new</b> recipe (no row yet); a recipe that has a row keeps its previous values until
+    /// the next edit, a product change or a version bump queues it again. It runs to the end even when the client has hung
+    /// up, because nothing would repeat it.
     /// </summary>
-    public async Task<bool> TryRecalculateAsync(Guid recipeId, NutritionTrigger trigger, CancellationToken cancellationToken)
+    public async Task<bool> TryRecalculateAsync(Guid recipeId, NutritionTrigger trigger)
     {
         try
         {
-            var run = await RecalculateAsync([recipeId], trigger, cancellationToken);
-            return run.Failed == 0;
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
+            var run = await RecalculateAsync([recipeId], trigger, CancellationToken.None);
+            if (run.Failed == 0)
+            {
+                return true;
+            }
+
+            signal?.Set();
+            return false;
         }
 #pragma warning disable CA1031 // The write already committed; a failed recalculation must not fail the response.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
             LogWriteRecalcFailed(logger, ex, recipeId);
+            signal?.Set();
             return false;
         }
     }

@@ -3,7 +3,7 @@
 // a day that stacks several slots (breakfast to snack) on a phone. The clock is pinned to 2026-11-15 and the account is Pro
 // with a 14-day horizon, so the days after 2026-11-29 are locked in the snapshot. Baselines live in __image_snapshots__.
 // Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/KitchenPlannerVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec KitchenPlannerVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { DashboardPage } from '../../src/features/dashboard/DashboardPage';
 import { PRO_USER, stubPlans } from '../support/accountFixtures';

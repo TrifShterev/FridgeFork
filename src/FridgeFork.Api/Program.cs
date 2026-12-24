@@ -2,15 +2,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FridgeFork.Api.Ai;
 using FridgeFork.Api.Auth;
-using FridgeFork.Api.Billing;
 using FridgeFork.Api.Catalogue;
 using FridgeFork.Api.Endpoints;
+using FridgeFork.Api.Hosting;
 using FridgeFork.Api.Http;
 using FridgeFork.Api.Nutrition;
 using FridgeFork.Api.Middleware;
-using FridgeFork.Api.Ratings;
 using FridgeFork.Api.RecipeImages;
-using FridgeFork.Api.Scans;
 using FridgeFork.Application;
 using FridgeFork.Application.Billing;
 using FridgeFork.Application.Comments;
@@ -194,9 +192,9 @@ try
         ?? new ShoppingBasketOptions());
 
     // Nutrition:* (Enabled false = the fallback of the "nutrition" feature switch, so public nutrition ships off;
-    // RecalcEnabled true (Testing false), RecalcIntervalSeconds 30, RecalcBatchSize 500, RecalcInitialDelaySeconds 30,
-    // RecalcMaxBackoffMinutes 60), read lazily so test hosts can override it. Feeds IFeatureAvailability, NutritionAccess and
-    // NutritionRecalcWorker. No database access here.
+    // RecalcEnabled true (Testing false), RecalcBatchSize 500, RecalcMaxBackoffMinutes 60), read lazily so test hosts can
+    // override it. Feeds IFeatureAvailability, NutritionAccess, NutritionRecalcWorker and POST /ops/jobs/nutrition-recalc. No
+    // database access here.
     builder.Services.AddSingleton(provider =>
         provider.GetRequiredService<IConfiguration>().GetSection(NutritionOptions.SectionName).Get<NutritionOptions>()
         ?? new NutritionOptions());
@@ -291,19 +289,22 @@ try
     // Stripe (Billing:Stripe:SecretKey / WebhookSecret from user-secrets or Billing__Stripe__* environment variables).
     // Registered after AddPersistence(), whose IBillingStore (domain-data) wins over the 503 placeholder.
     builder.Services.AddPayments();  // application-api: FridgeFork.Infrastructure.Payments
-    // Billing:Jobs:Enabled (default true; Testing false): deferred prepaid starts, ended prepaid years, unsent confirmations;
-    // Billing:RenewalReminders:Enabled (default false): prepaid renewal reminders. First run after
-    // Billing:Jobs:InitialDelayMinutes (2): no database call at start-up or during the build-time OpenAPI run.
-    builder.Services.AddHostedService<BillingJobsWorker>();
+    // The billing job is an endpoint (POST /ops/jobs/billing, called hourly with the ops key), not a worker, so the database
+    // can sleep. Billing:Jobs:Enabled (default true; Testing false): deferred prepaid starts, ended prepaid years, unsent
+    // confirmations; Billing:RenewalReminders:Enabled (default false): prepaid renewal reminders.
 
     // ---------------------------------------------------------------- Recipe photos
     // RecipeImages:Enabled (default false; true in Development only): a background worker finds a CC0 FoodiesFeed photo for
     // every recipe without one and stores it through the image store. Registers options, the "foodiesfeed" HTTP client, the
-    // sitemap source, the downloader, the photo cache and the handler; the worker returns at once when it is disabled.
+    // sitemap source, the downloader, the photo cache and the handler. The worker itself is registered in Development only
+    // (it polls the database), and returns at once when it is disabled.
     // RecipeImages:Search (on in Development) adds stock-photo search sources (Pixabay, registered only when
     // RecipeImages:Search:Pixabay:ApiKey is set in user-secrets / an environment variable).
     builder.Services.AddRecipeImages(builder.Configuration);  // application-api: FridgeFork.Infrastructure.Storage
-    builder.Services.AddHostedService<RecipeImageBackfillWorker>();
+    if (builder.Environment.IsDevelopment())
+    {
+        builder.Services.AddHostedService<RecipeImageBackfillWorker>();
+    }
 
     // ---------------------------------------------------------------- Launch switch
     // Launch:Public (default false; the Testing environment defaults to true). Read lazily, so test hosts can override it.
@@ -311,33 +312,18 @@ try
         provider.GetRequiredService<IConfiguration>().GetValue<bool?>("Launch:Public")
         ?? provider.GetRequiredService<IHostEnvironment>().IsEnvironment("Testing")));
 
-    // ---------------------------------------------------------------- Catalogue index
-    // Loaded by a hosted service after start-up (never during it): build-time OpenAPI generation makes no DB call.
-    builder.Services.AddHostedService<CatalogueIndexWarmup>();
+    // ---------------------------------------------------------------- Background work
+    // No hosted service may poll the database: a serverless database pauses only when nothing queries it, and the API may
+    // scale to zero. Periodic work is a job endpoint (/ops/jobs/*, Endpoints/OpsEndpoints.cs) that an external scheduler calls
+    // with the ops key: billing hourly; scan-history retention, AI call-log retention and the nutrition safety net daily.
 
-    // ---------------------------------------------------------------- Recipe ratings
-    // The Fork-o-meter totals (RecipeRatingCache, registered by AddApplication()) are loaded by a hosted service after
-    // start-up, next to the catalogue index, and reloaded every 10 minutes (other replicas, deleted accounts).
-    builder.Services.AddHostedService<RecipeRatingCacheWorker>();
+    // The in-memory caches (catalogue index, rating totals, comment counts) are loaded once after start-up, never during it.
+    // Later changes update them in-process: production runs exactly one replica.
+    builder.Services.AddHostedService<StartupWarmup>();
 
-    // ---------------------------------------------------------------- Recipe comment counts
-    // The public comment count per recipe (RecipeCommentCountCache, registered by AddApplication()) for cards and the recipe
-    // page, loaded after start-up and reloaded every 10 minutes once AddPersistence() provides IRecipeCommentCountReader.
-    builder.Services.AddHostedService<RecipeCommentCountWorker>();
-
-    // ---------------------------------------------------------------- Nutrition recalculation
-    // Every 30 s: stale RecipeNutrition rows, older calculation versions and recipes without a row are recalculated and
-    // patched into the catalogue index (Nutrition:Recalc*; off in Testing). First tick after 30 s, never at start-up.
+    // Recalculates stale, outdated and missing recipe nutrition when a change signals it (NutritionRecalcSignal) and once
+    // when the catalogue index is loaded; between signals it waits in memory (Nutrition:Recalc*; off in Testing).
     builder.Services.AddHostedService<NutritionRecalcWorker>();
-
-    // ---------------------------------------------------------------- SnapMyFridge retention
-    // Daily: deletes scan history older than SnapFridge:HistoryRetentionDays (default 90). First run 10 minutes after start.
-    builder.Services.AddHostedService<FridgeScanRetentionWorker>();
-
-    // ---------------------------------------------------------------- AI usage-log retention
-    // Daily: deletes AiCallLogs rows older than 400 days in bounded batches. First run 15 minutes after start; skipped until
-    // domain-data registers IAiCallLogRetention.
-    builder.Services.AddHostedService<AiCallLogRetentionWorker>();
 
     // ---------------------------------------------------------------- DI validation
     // Development validates the container (scopes and every registration) on build, so a missing port fails start-up.
@@ -349,7 +335,17 @@ try
 
     var app = builder.Build();
 
+    // ---------------------------------------------------------------- Deployment settings
+    // Outside Development and Testing: stops here, naming every setting that is missing or only right locally (fake
+    // providers, no e-mail, ...). See Hosting/DeploymentSettingsCheck.cs and docs/deploy/settings.md.
+    app.CheckDeploymentSettings();
+
     // ---------------------------------------------------------------- Pipeline
+    // The client's IP and scheme first, before anything reads them (request logging, HSTS, authentication, rate limits).
+    // ForwardedHeaders:{Enabled false, ForwardLimit 2, KnownNetworks:{Ingress, Cloudflare}}: off by default (nothing is
+    // added to the pipeline); on behind Cloudflare and the Container Apps ingress. Enabled without a trusted network, or
+    // with an invalid one, stops start-up. See Http/TrustedProxies.cs.
+    app.UseTrustedProxies();
     // Request logging outermost, outside the exception handler: it sees the final status code, so problems that
     // ApiExceptionHandler maps (400, 401, 403, 404, 409, 412, 428, 503) log at their real status, at Information
     // below 500, and only true unhandled exceptions (500) log as errors. The exception itself is logged once, by the
