@@ -52,8 +52,8 @@ export interface RecipeCardDto {
      */
   diets: DietCode[];
   /**
-     * Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (refreshed after each
-     * comment change and every 10 minutes); 0 when none or not loaded yet.
+     * Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (updated with each
+     * comment change); 0 when none or not loaded yet.
      */
   commentCount: number;
   /**
@@ -63,8 +63,8 @@ export interface RecipeCardDto {
   imageUrl?: string | null;
   /**
      * The recipe's average rating ("Fork-o-meter", 1..5, one decimal), or null when nobody has voted: show the badge only
-     * when RatingCount is 1 or more. From the in-memory rating cache (refreshed after each vote and every
-     * 10 minutes), never a database query per search.
+     * when RatingCount is 1 or more. From the in-memory rating cache (updated with each vote), never a
+     * database query per search.
      * @nullable
      */
   ratingAverage?: number | null;

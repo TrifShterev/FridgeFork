@@ -390,6 +390,29 @@ describe('The web build (web/dist)', () => {
     cy.readFile('dist/index.html', 'utf8').should('not.contain', 'googletagmanager');
   });
 
+  // Cloudflare keeps one rule per path: a second block for a path replaces the first (it once dropped every security header
+  // of a staging build).
+  it('dist/_headers has each path once: one /* block with the CSP, and noindex in it exactly on a non-indexable build', () => {
+    cy.readFile('dist/_headers', 'utf8').then((text: string) => {
+      const blocks: { path: string; headers: string[] }[] = [];
+      text.split(/\r?\n/).forEach((line) => {
+        if (/^[^\s#]/.test(line)) blocks.push({ path: line.trim(), headers: [] });
+        else if (/^\s+\S/.test(line)) blocks[blocks.length - 1]?.headers.push(line.trim());
+      });
+      const paths = blocks.map((block) => block.path);
+      expect(paths, 'no path appears twice').to.deep.eq([...new Set(paths)]);
+      const all = blocks.filter((block) => block.path === '/*');
+      expect(all, '/* blocks').to.have.length(1);
+      const names = all[0]!.headers.map((header) => header.split(':')[0]!.toLowerCase());
+      expect(names).to.include('content-security-policy');
+      // robots.txt is written from the same build flag, independently of _headers.
+      cy.readFile('dist/robots.txt', 'utf8').then((robots: string) => {
+        const nonIndexable = /^Disallow: \/\s*$/m.test(robots);
+        expect(names.includes('x-robots-tag'), 'X-Robots-Tag in the /* block').to.eq(nonIndexable);
+      });
+    });
+  });
+
   it('dist/_headers CSP has the three GA additions and no unsafe-inline', () => {
     cy.readFile('dist/_headers', 'utf8').then((text) => {
       const csp = /Content-Security-Policy:\s*(.+)/.exec(text)?.[1] ?? '';

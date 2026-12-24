@@ -6,6 +6,7 @@ using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.UserRecipes;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Translation;
 using FridgeFork.Application.UserRecipes;
 using FridgeFork.Domain.Common;
@@ -197,9 +198,15 @@ public sealed class ListPendingSubmissionsHandler(IUserSubmissionReader reader, 
 /// missing (also for private). The request and the note are cleared, the audit row
 /// (<see cref="AuditActions.UserRecipeApprove"/>, with <c>kind</c> and <c>visibility</c>) is written in the same
 /// transaction and the catalogue index is refreshed (a recipe that became private leaves it: the index lists only public
-/// recipes). Returns the recipe.
+/// recipes). The nutrition worker is signalled, so a recipe whose calculation failed when it was submitted gets its values.
+/// Returns the recipe.
 /// </summary>
-public sealed class ApproveUserRecipeHandler(IUserRecipeStore store, IAdminRecipeStore recipes, CatalogueIndexUpdater index, ICurrentUser caller)
+public sealed class ApproveUserRecipeHandler(
+    IUserRecipeStore store,
+    IAdminRecipeStore recipes,
+    CatalogueIndexUpdater index,
+    ICurrentUser caller,
+    NutritionRecalcSignal? nutrition = null)
 {
     public async Task<AdminRecipeResponse> HandleAsync(ApproveUserRecipeCommand command, CancellationToken cancellationToken)
     {
@@ -224,6 +231,7 @@ public sealed class ApproveUserRecipeHandler(IUserRecipeStore store, IAdminRecip
         await store.SetModerationAsync(
             new UserRecipeModeration(command.RecipeId, expected, target, null, actor, AuditActions.UserRecipeApprove, details),
             cancellationToken);
+        nutrition?.Set();
         await index.RefreshAsync([command.RecipeId], cancellationToken);
 
         var updated = await recipes.GetAsync(command.RecipeId, cancellationToken)

@@ -65,7 +65,7 @@ public interface IBillingStore
     /// <summary>
     /// Prepaid subscriptions whose deferred start has come: <see cref="SubscriptionStatus.PendingStart"/>,
     /// <see cref="Subscription.RenewalMode"/> = Prepaid, <see cref="Subscription.ServiceStartsAt"/> ≤ <paramref name="nowUtc"/>,
-    /// and an initial payment recorded. Oldest first, at most <paramref name="max"/> (the W2c start worker).
+    /// and an initial payment recorded. Oldest first, at most <paramref name="max"/> (the billing job).
     /// </summary>
     Task<IReadOnlyList<Subscription>> ListPrepaidDueToStartAsync(DateTime nowUtc, int max, CancellationToken cancellationToken);
 

@@ -7,6 +7,7 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Common;
 
@@ -98,8 +99,9 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
 /// <param name="Email">E-mail.</param>
 /// <param name="DisplayName">Display name, or null.</param>
 /// <param name="RoleLevel">
-/// The stored level. A Pro or Premium account whose <c>proExpiresAt</c> has passed is still <c>pro</c> / <c>premium</c>
-/// here but gets User features.
+/// The stored level, or the level of a paid prepaid year that has started by the clock and is not recorded yet (the list's
+/// level filter looks at the stored level only). A Pro or Premium account whose <c>proExpiresAt</c> has passed is still
+/// <c>pro</c> / <c>premium</c> here but gets User features.
 /// </param>
 /// <param name="ProExpiresAt">When the paid plan (Pro or Premium) ends (UTC), or null (no expiry, or not a paid plan).</param>
 /// <param name="TwoFactorEnabled">An authenticator is enrolled (Admins enrol at their first sign-in).</param>
@@ -145,8 +147,8 @@ public sealed record AdminUserDto(
             user.Id,
             user.Email,
             user.DisplayName,
-            user.Level,
-            Utc.From(user.ProExpiresAt),
+            user.StartedPrepaidPlan?.Level ?? user.Level,
+            Utc.From(user.StartedPrepaidPlan?.Until ?? user.ProExpiresAt),
             user.TwoFactorEnabled,
             Utc.From(user.CreatedAt),
             user.LockoutEnd > now,
@@ -504,8 +506,11 @@ public sealed class ChangeUserRoleHandler(
         }
 
         // A plan paid through a running subscription is the provider's: ending it is a refund with endAccess (or the
-        // customer's cancel / withdrawal), never a hand-made role change that the next webhook would undo.
-        if (billing is not null && await billing.FindCurrentSubscriptionAsync(command.UserId, cancellationToken) is not null)
+        // customer's cancel / withdrawal), never a hand-made role change that the next webhook would undo. A prepaid year
+        // that is over by the clock no longer runs, even before the billing job records it.
+        if (billing is not null
+            && await billing.FindCurrentSubscriptionAsync(command.UserId, cancellationToken) is { } running
+            && !Billing.PrepaidYears.IsOver(running, now.UtcDateTime))
         {
             throw new StateConflictException(Billing.BillingProblemCodes.PlanManagedBySubscription, "The account's plan is managed by its subscription.");
         }
@@ -596,7 +601,8 @@ public sealed class UserActionCommandValidator : AbstractValidator<UserActionCom
 /// Admin deletes accounts below Admin; the SuperAdmin also Admin accounts; never a SuperAdmin or oneself). The account
 /// keeps its data but can no longer sign in by any path (it is locked until <see cref="DateTimeOffset.MaxValue"/>, the
 /// "disabled account" rule) and every session ends at once. Idempotent: deleting a deleted account changes nothing (and
-/// writes no audit row). Unknown account: 404. Audited as <c>users.soft-delete</c>.
+/// writes no audit row). Unknown account: 404. Audited as <c>users.soft-delete</c>. The votes of a deleted account stop
+/// counting, so the in-memory rating totals are reloaded.
 /// </summary>
 public sealed class SoftDeleteUserHandler(
     IUserAdministration users,
@@ -604,7 +610,8 @@ public sealed class SoftDeleteUserHandler(
     ISessionActivity sessions,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    RecipeTotalsReloader? totals = null)
 {
     public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
     {
@@ -619,6 +626,11 @@ public sealed class SoftDeleteUserHandler(
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
 
         var ended = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, command.UserId, now, cancellationToken);
+        if (totals is not null)
+        {
+            await totals.ReloadAsync();
+        }
+
         if (target.IsDeleted)
         {
             return;
@@ -643,9 +655,14 @@ public sealed class SoftDeleteUserHandler(
 /// <summary>
 /// Use case: restore a soft-deleted account (it can sign in again). SuperAdmin only, never on a SuperAdmin or oneself.
 /// Idempotent: an active account is returned unchanged (no audit row). Unknown account: 404. Audited as
-/// <c>users.restore</c>. Returns the account.
+/// <c>users.restore</c>. The account's votes count again, so the in-memory rating totals are reloaded. Returns the account.
 /// </summary>
-public sealed class RestoreUserHandler(IUserAdministration users, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class RestoreUserHandler(
+    IUserAdministration users,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider,
+    RecipeTotalsReloader? totals = null)
 {
     public async Task<AdminUserDto> HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
     {
@@ -663,6 +680,11 @@ public sealed class RestoreUserHandler(IUserAdministration users, IAuditLogWrite
 
         var restored = await users.RestoreAsync(command.UserId, cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
+        if (totals is not null)
+        {
+            await totals.ReloadAsync();
+        }
+
         await audit.WriteAsync(
             new AuditEntry(
                 actor.ActorId,
@@ -689,6 +711,7 @@ public sealed class RestoreUserHandler(IUserAdministration users, IAuditLogWrite
 /// author, their other recipes go, and the account with everything it owns is deleted.</item>
 /// <item>After the commit the avatar and the deleted recipes' photos are removed from storage (best effort: a file
 /// left behind is unreachable, its key random).</item>
+/// <item>The in-memory rating totals and comment counts are reloaded (the erase deletes votes and recipes).</item>
 /// <item>Audited as <c>users.erase</c> with the level and counts only (the target id stays as the entity id; no
 /// e-mail, name or other personal data).</item>
 /// </list>
@@ -698,7 +721,8 @@ public sealed partial class EraseUserHandler(
     Abstractions.Storage.IImageStore images,
     IAuditLogWriter audit,
     ICurrentUser caller,
-    Microsoft.Extensions.Logging.ILogger<EraseUserHandler> logger)
+    Microsoft.Extensions.Logging.ILogger<EraseUserHandler> logger,
+    RecipeTotalsReloader? totals = null)
 {
     public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
     {
@@ -724,6 +748,11 @@ public sealed partial class EraseUserHandler(
         }
 
         // The erase is committed: from here on nothing may undo it, so the client's cancellation no longer applies.
+        if (totals is not null)
+        {
+            await totals.ReloadAsync();
+        }
+
         var filesDeleted = 0;
         foreach (var key in result.StorageKeys.Distinct(StringComparer.Ordinal))
         {

@@ -21,7 +21,9 @@ public sealed record BillingJobResult(int Processed, int Failed);
 /// <summary>
 /// Job step: prepaid years whose deferred start has come (<see cref="IBillingStore.ListPrepaidDueToStartAsync"/>: paid,
 /// PendingStart, <c>ServiceStartsAt</c> ≤ now) become Active and grant the tier until the year's end. Audited
-/// (<c>billing.prepaid-started</c>). Called by the background job and directly by tests.
+/// (<c>billing.prepaid-started</c>). A year whose payment was refunded in full never starts: it becomes Ended. The customer
+/// does not wait for this step (<see cref="PrepaidYears"/> already gives access by the clock); it writes the same result
+/// down. Called by the billing job and directly by tests.
 /// </summary>
 public sealed partial class StartDuePrepaidHandler(
     IBillingStore store,
@@ -41,6 +43,16 @@ public sealed partial class StartDuePrepaidHandler(
             try
             {
                 var payment = await store.FindInitialPaymentAsync(subscription.Id, cancellationToken);
+                if (payment is not null && PrepaidYears.IsRefunded(payment))
+                {
+                    subscription.Status = SubscriptionStatus.Ended;
+                    subscription.CanceledAt ??= now;
+                    await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+                    LogRefundedYearEnded(logger, subscription.Id);
+                    processed++;
+                    continue;
+                }
+
                 var start = subscription.ServiceStartsAt ?? now;
                 subscription.Status = SubscriptionStatus.Active;
                 subscription.ServiceStartedAt ??= start <= now ? start : now;
@@ -71,6 +83,9 @@ public sealed partial class StartDuePrepaidHandler(
 
         return new BillingJobResult(processed, failed);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Prepaid subscription {SubscriptionId} was refunded in full before its start; ended without access")]
+    private static partial void LogRefundedYearEnded(ILogger logger, Guid subscriptionId);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Starting prepaid subscription {SubscriptionId} failed; retried next run")]
     private static partial void LogStartFailed(ILogger logger, Exception exception, Guid subscriptionId);

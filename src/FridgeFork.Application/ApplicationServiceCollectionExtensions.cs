@@ -26,6 +26,7 @@ using FridgeFork.Application.Kitchen;
 using FridgeFork.Application.MyFridge;
 using FridgeFork.Application.MyFridge.Scans;
 using FridgeFork.Application.Nutrition;
+using FridgeFork.Application.Ops;
 using FridgeFork.Application.Products.Matching;
 using FridgeFork.Application.Products.SearchProducts;
 using FridgeFork.Application.Ratings;
@@ -77,15 +78,17 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<CatalogueIndexRefresher>();
 
         // Recipe ratings (Fork-o-meter): totals in memory for cards and the recipe page (rule 6). IRecipeRatingStore comes
-        // from AddPersistence(); the API's hosted refresher loads the cache at start-up and every 10 minutes.
+        // from AddPersistence(); the API's StartupWarmup loads the cache once after start-up, and every change updates it
+        // (RecipeTotalsReloader after account deletions, restores and erases and an import; nothing reloads on a timer).
         services.TryAddSingleton<RecipeRatingCache>();
         services.TryAddScoped<RecipeRatingCacheRefresher>();
+        services.TryAddScoped<RecipeTotalsReloader>();
         services.TryAddScoped<RateRecipeHandler>();
         services.TryAddScoped<RemoveRecipeRatingHandler>();
 
         // Public comment counts per recipe in memory for cards and the recipe page (rule 6). IRecipeCommentCountReader comes
-        // from AddPersistence(); the API's hosted refresher loads the cache at start-up and every 10 minutes, and the comment
-        // handlers update one recipe after each change (both only once the reader is registered).
+        // from AddPersistence(); the API's StartupWarmup loads the cache once after start-up, and the comment and admin
+        // recipe handlers update one recipe after each change (both only once the reader is registered).
         services.TryAddSingleton<RecipeCommentCountCache>();
 
         // Handlers: one per use case.
@@ -215,6 +218,14 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<RenewPrepaidHandler>();
         services.TryAddScoped<SendPrepaidTrialPayLinksHandler>();
         services.TryAddScoped<EndExpiredPrepaidTrialsHandler>();
+
+        // Scheduled jobs (/ops/jobs/*), called by an external scheduler with the ops key: no in-process timer.
+        services.TryAddSingleton<OpsJobLocks>();
+        services.TryAddScoped<OpsJobRunner>();
+        services.TryAddScoped<RunBillingJobHandler>();
+        services.TryAddScoped<RunScanRetentionJobHandler>();
+        services.TryAddScoped<RunAiLogRetentionJobHandler>();
+        services.TryAddScoped<RunNutritionRecalcJobHandler>();
 
         // Business billing (per kitchen, sales-led; D3).
         services.TryAddScoped<OrganizationBillingSync>();
@@ -639,12 +650,16 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<ConfirmNutritionBulkRequest>, ConfirmNutritionBulkRequestValidator>();
         services.TryAddSingleton<IValidator<ConfirmNutritionAllRequest>, ConfirmNutritionAllRequestValidator>();
 
-        // Nutrition, N3: the shared recalculation (worker + recipe write handlers; INutritionInputReader and
-        // IRecipeNutritionStore come from AddPersistence()), the per-request public switch (feature "nutrition", off by
+        // Nutrition, N3: the shared recalculation (worker, daily job and recipe write handlers; INutritionInputReader and
+        // IRecipeNutritionStore come from AddPersistence()), the in-process signal that wakes the worker after a change (it
+        // does not poll), the per-request public switch (feature "nutrition", off by
         // default: Nutrition:Enabled) and Admin → Nutrition per recipe (IRecipeNutritionAdminStore from AddPersistence(),
         // optional until then: 503). Nothing here touches the database at start-up.
         services.TryAddSingleton(new NutritionOptions());
         services.TryAddSingleton<NutritionRecalcQueue>();
+        services.TryAddSingleton<NutritionRecalcSignal>();
+        services.TryAddSingleton<NutritionRecalcDrain>();
+        services.TryAddScoped<NutritionStaleMarker>();
         services.TryAddScoped<NutritionRecalculator>();
         services.TryAddScoped<NutritionAccess>();
         services.TryAddScoped<GetAdminRecipeNutritionHandler>();

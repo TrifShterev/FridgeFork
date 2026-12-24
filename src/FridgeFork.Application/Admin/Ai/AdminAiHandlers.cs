@@ -796,7 +796,7 @@ public sealed class ListAiUsageErrorsHandler(IAiUsageReader usage, ICurrentUser 
 }
 
 /// <summary>
-/// Use case (background, no caller): delete <c>AiCallLogs</c> rows older than 400 days in bounded batches. Returns the number
+/// Use case (a step of the daily job <c>POST /ops/jobs/ai-log-retention</c>, no signed-in caller): delete <c>AiCallLogs</c> rows older than 400 days in bounded batches. Returns the number
 /// deleted, or null when no <see cref="IAiCallLogRetention"/> is registered yet (the run is skipped).
 /// </summary>
 public sealed class PurgeAiCallLogsHandler(TimeProvider timeProvider, IAiCallLogRetention? retention = null)
@@ -806,6 +806,9 @@ public sealed class PurgeAiCallLogsHandler(TimeProvider timeProvider, IAiCallLog
 
     /// <summary>Statements per run (at most 500,000 rows a day).</summary>
     public const int MaxBatchesPerRun = 100;
+
+    /// <summary>The most rows one run deletes; that many means more are probably waiting.</summary>
+    public const int MaxRowsPerRun = BatchSize * MaxBatchesPerRun;
 
     public async Task<int?> HandleAsync(CancellationToken cancellationToken)
     {

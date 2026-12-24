@@ -40,7 +40,7 @@ public sealed record BillingOptions
     /// <summary><c>Billing:RenewalReminders:*</c> (prepaid years).</summary>
     public RenewalReminderOptions RenewalReminders { get; init; } = new();
 
-    /// <summary><c>Billing:Jobs:*</c>: the billing background job (deferred prepaid starts, ended prepaid years, unsent confirmations).</summary>
+    /// <summary><c>Billing:Jobs:*</c>: the billing job <c>POST /ops/jobs/billing</c> (deferred prepaid starts, ended prepaid years, unsent confirmations).</summary>
     public BillingJobOptions Jobs { get; init; } = new();
 
     /// <summary><c>Billing:PrepaidTrial:*</c>: the 7-day trial of a prepaid year (MobilePay, bank transfer), paid through e-mailed links.</summary>
@@ -72,7 +72,7 @@ public sealed record BillingOptions
         BillingPlans.WillRenew(subscription) ? AutoRenewAccessUntil(periodEndUtc) : periodEndUtc;
 }
 
-/// <summary>The billing background job (<c>BillingJobsWorker</c>).</summary>
+/// <summary>The billing job (<see cref="Ops.RunBillingJobHandler"/>); an external scheduler calls it hourly.</summary>
 public sealed record BillingJobOptions
 {
     /// <summary>
@@ -80,12 +80,6 @@ public sealed record BillingJobOptions
     /// years whose deferred start has come, end prepaid years that are over, re-send unsent confirmations.
     /// </summary>
     public bool Enabled { get; init; } = true;
-
-    /// <summary><c>Billing:Jobs:InitialDelayMinutes</c> (default 2): no database call before this, so start-up and the build-time OpenAPI run stay light.</summary>
-    public int InitialDelayMinutes { get; init; } = 2;
-
-    /// <summary><c>Billing:Jobs:IntervalMinutes</c> (default 15, at least 1).</summary>
-    public int IntervalMinutes { get; init; } = 15;
 
     /// <summary><c>Billing:Jobs:BatchSize</c> (default 100): rows per step and run.</summary>
     public int BatchSize { get; init; } = 100;

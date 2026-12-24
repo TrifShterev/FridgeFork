@@ -134,6 +134,47 @@ function readMail(file: string): PickedMail | null {
   return to ? { to, subject, body } : null;
 }
 
+// The smoke test of a deployed environment (cypress/e2e/prod-smoke.cy.ts) runs only with SMOKE=1, and then alone. Its
+// run command is documented at the top of the spec.
+const SMOKE = process.env.SMOKE === '1';
+const SMOKE_SPEC = 'cypress/e2e/prod-smoke.cy.ts';
+
+interface SmokeRequest {
+  url: string;
+  method: string;
+  body?: unknown;
+}
+
+/**
+ * One HTTP request of the smoke spec, made here so the Cloudflare Access service token never reaches the command log: the two
+ * headers are added only when the URL is on one of the two configured hosts, redirects are not followed (so they are never
+ * carried to another host) and an error message never quotes them.
+ */
+async function smokeHttp({ url, method, body }: SmokeRequest) {
+  const origins = [process.env.SMOKE_WEB_URL, process.env.SMOKE_API_URL].map((value) => new URL(value ?? '').origin);
+  if (!origins.includes(new URL(url).origin)) throw new Error(`smokeHttp: ${url} is not on a configured host`);
+  const headers: Record<string, string> = {};
+  const { CF_ACCESS_CLIENT_ID: id, CF_ACCESS_CLIENT_SECRET: secret } = process.env;
+  if (id && secret) {
+    headers['CF-Access-Client-Id'] = id;
+    headers['CF-Access-Client-Secret'] = secret;
+  }
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      redirect: 'manual',
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (error) {
+    throw new Error(`smokeHttp: ${method} ${url} failed (${error instanceof Error ? error.name : 'error'})`);
+  }
+  return { status: response.status, headers: Object.fromEntries(response.headers), body: (await response.text()).slice(0, 500_000) };
+}
+
 // Cypress is the only UI test tool (AGENTS.md). Owner: qa-test.
 //
 // E2E runs against `vite preview` (port 4173), which proxies /api to the API started in the Testing environment
@@ -142,8 +183,10 @@ function readMail(file: string): PickedMail | null {
 export default defineConfig({
   allowCypressEnv: false,
   e2e: {
-    baseUrl: process.env.CYPRESS_BASE_URL ?? 'http://localhost:4173',
-    specPattern: 'cypress/e2e/**/*.cy.ts',
+    // Smoke: no baseUrl (the spec visits absolute URLs; Cypress must not ping a host without the Access headers).
+    baseUrl: SMOKE ? null : (process.env.CYPRESS_BASE_URL ?? 'http://localhost:4173'),
+    specPattern: SMOKE ? SMOKE_SPEC : 'cypress/e2e/**/*.cy.ts',
+    excludeSpecPattern: SMOKE ? [] : [SMOKE_SPEC],
     supportFile: 'cypress/support/e2e.ts',
     fixturesFolder: false,
     viewportWidth: 1280,
@@ -166,6 +209,18 @@ export default defineConfig({
         else (on as (name: string, fn: never) => void)(event, handler);
       }) as unknown as typeof on, config);
       config.expose = { ...config.expose, blogFacts: readBlogFacts() };
+      if (SMOKE) {
+        config.expose.smoke = {
+          web: process.env.SMOKE_WEB_URL,
+          api: process.env.SMOKE_API_URL,
+          target: process.env.SMOKE_TARGET,
+          mode: process.env.SMOKE_MODE,
+          indexable: process.env.SMOKE_INDEXABLE,
+        };
+        // Read with cy.env() only (the browser needs them to add the headers to the app's own requests).
+        config.env = { ...config.env, SMOKE_CF_ID: process.env.CF_ACCESS_CLIENT_ID, SMOKE_CF_SECRET: process.env.CF_ACCESS_CLIENT_SECRET };
+        on('task', { smokeHttp });
+      }
       // Screenshots named `b2/<lang>/<file>` (cypress/e2e/b2-screenshots.cy.ts) are also copied to the folder the frontend
       // reads them from: <repo>/.local/redesign/b2-screenshots/<lang>/<file>.png.
       on('after:screenshot', async (details): Promise<Cypress.AfterScreenshotReturnObject> => {

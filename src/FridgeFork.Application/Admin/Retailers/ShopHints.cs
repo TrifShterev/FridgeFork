@@ -4,6 +4,7 @@ using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Retailers;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Domain.Catalogue;
 using FridgeFork.Domain.Common;
@@ -239,9 +240,16 @@ public sealed class ListShopHintsHandler(IShopHintStore store, CatalogueIndex in
 /// <summary>
 /// Use case: approve or edit one product's shop hints (Admin and above). Only <c>reviewed</c> values ever reach users. 404
 /// unknown product; 409 <c>product-translation-missing</c> when the product has no translation in <c>lang</c> and the
-/// review touches the term. Audited (<c>products.shop-hints-reviewed</c>).
+/// review touches the term. Audited (<c>products.shop-hints-reviewed</c>). A changed pack marks the nutrition of the
+/// product's recipes stale (<see cref="ShopHintPacks"/>).
 /// </summary>
-public sealed class ReviewShopHintsHandler(IShopHintStore store, CatalogueIndex index, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed class ReviewShopHintsHandler(
+    IShopHintStore store,
+    CatalogueIndex index,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider,
+    NutritionStaleMarker? nutrition = null)
 {
     public async Task<ShopHintDto> HandleAsync(ReviewShopHintsCommand command, CancellationToken cancellationToken)
     {
@@ -272,6 +280,11 @@ public sealed class ReviewShopHintsHandler(IShopHintStore store, CatalogueIndex 
                 throw new EntityNotFoundException("Product", command.ProductId.ToString());
         }
 
+        if (nutrition is not null && ShopHintPacks.MayHaveChanged(pack, body.RemoveTypicalPack, body.Approve, result.Hints.TypicalPack))
+        {
+            await nutrition.MarkByProductsAsync([command.ProductId]);
+        }
+
         await audit.WriteAsync(
             new AuditEntry(
                 actor.ActorId,
@@ -295,4 +308,15 @@ public sealed class ReviewShopHintsHandler(IShopHintStore store, CatalogueIndex 
 
         return ShopHintDto.From(result.Hints, index.Current, body.Lang);
     }
+}
+
+/// <summary>
+/// When a hint change can alter a nutrition input. The calculator converts "1 packet", "1 can" and the like with
+/// <c>Product.TypicalPack</c>, but only while its status is Reviewed, so storing, removing or approving a pack matters.
+/// </summary>
+internal static class ShopHintPacks
+{
+    /// <summary>True for a new pack, a removed pack, or an approval of a product that has a pack (marking once too often only repeats a calculation).</summary>
+    public static bool MayHaveChanged(Quantity? pack, bool removed, bool approve, Quantity? packAfter) =>
+        pack is not null || removed || (approve && packAfter is not null);
 }
