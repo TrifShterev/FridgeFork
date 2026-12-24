@@ -2,7 +2,7 @@
 // Visual baselines of the "Cooking time" filter (visual-regression-cypress skill): chips with the default and a chosen
 // bucket, the hero placement, the admin select, and the narrow phone layout. Baselines live in __image_snapshots__.
 // Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec CookingTimeFilterVisual.cy.ts -UpdateImages
 import { createElement, useState } from 'react';
 import type { CookingTime } from '../../src/lib/cookingTime';
 import { CookingTimeFilter } from '../../src/ui/CookingTimeFilter/CookingTimeFilter';

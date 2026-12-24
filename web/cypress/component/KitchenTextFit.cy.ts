@@ -3,7 +3,7 @@
 // buttons) and the menu editor, with a long name and dishes in its rows, must fit. Each language gets a pixel snapshot of the
 // two surfaces and DOM checks on the toolbar buttons (no button overflows itself, a view label stays on one line, the page
 // does not scroll sideways). Baselines live in __image_snapshots__; refresh them on purpose with
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/KitchenTextFit.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec KitchenTextFit.cy.ts -UpdateImages
 // Owner: qa-test.
 import { createElement } from 'react';
 import { DashboardPage } from '../../src/features/dashboard/DashboardPage';

@@ -2,7 +2,7 @@
 // Visual baselines of the "My recipes" card (visual-regression-cypress skill): every status on a desktop, a rejected
 // recipe with its reviewer's note, the "Translation missing" notice, a phone, and the Bulgarian and Finnish labels (the
 // longest). Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/MyRecipeCardVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec MyRecipeCardVisual.cy.ts -UpdateImages
 import { createElement, type ReactElement } from 'react';
 import { MyRecipeCard } from '../../src/features/userRecipes/MyRecipeCard';
 import type { Lang } from '../support/i18n';

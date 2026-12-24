@@ -3,7 +3,7 @@
 // Visual baselines of ui/Checkbox (visual-regression-cypress skill): unchecked, checked, disabled, the keyboard focus
 // ring, a row with a description, and a long label wrapping on a phone. Baselines live in __image_snapshots__.
 // Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/CheckboxVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec CheckboxVisual.cy.ts -UpdateImages
 import { createElement, type ReactElement, type ReactNode } from 'react';
 import { Checkbox } from '../../src/ui/Checkbox/Checkbox';
 import { mountApp } from '../support/mountApp';
