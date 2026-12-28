@@ -311,7 +311,11 @@ public sealed class GetUserBillingHandler(
         {
             var pending = SubscriptionMapping.HasWithdrawal(withdrawals.Where(w => w.SubscriptionId == s.Id));
             subscriptionDtos.Add(new AdminSubscriptionDto(
-                SubscriptionMapping.ToDto(s, now, pending), s.Provider, s.ProviderCustomerId, s.ProviderSubscriptionId, s.ProviderCheckoutId));
+                SubscriptionMapping.ToDto(s, now, pending, SubscriptionMapping.InitialPaymentOf(s, payments)),
+                s.Provider,
+                s.ProviderCustomerId,
+                s.ProviderSubscriptionId,
+                s.ProviderCheckoutId));
             if (await store.FindConsentForSubscriptionAsync(s.Id, cancellationToken) is { } consent)
             {
                 consents.Add(AdminBillingMapping.ToDto(consent));
@@ -324,7 +328,7 @@ public sealed class GetUserBillingHandler(
 
         return new AdminUserBillingDto(
             query.UserId,
-            subscriptions.Any(s => BillingPlans.IsRunning(s.Status)),
+            subscriptionDtos.Any(s => BillingPlans.IsRunning(s.Subscription.Status)),
             subscriptionDtos,
             [.. payments.Select(p => new AdminPaymentDto(SubscriptionMapping.ToDto(p), p.ProviderInvoiceId, p.ProviderPaymentRef, Math.Max(0m, p.AmountGross - p.RefundedAmount)))],
             [.. refunds.Select(r => AdminBillingMapping.ToDto(r, currencyByPayment.GetValueOrDefault(r.PaymentId, "EUR")))],

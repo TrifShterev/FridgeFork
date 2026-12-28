@@ -8,6 +8,7 @@ using FridgeFork.Application.Admin;
 using FridgeFork.Application.Admin.Recipes;
 using FridgeFork.Application.Admin.UserSubmissions;
 using FridgeFork.Application.Common;
+using FridgeFork.Application.Nutrition;
 using FridgeFork.Application.Saved;
 using FridgeFork.Application.Suggestions.Local;
 using FridgeFork.Application.UserRecipes;
@@ -126,7 +127,8 @@ public sealed class ApproveCompanySubmissionHandler(
     ICompanySubmissionReader submissions,
     ICompanyDirectory directory,
     CatalogueIndexUpdater index,
-    ICurrentUser caller)
+    ICurrentUser caller,
+    NutritionRecalcSignal? nutrition = null)
 {
     public async Task<AdminRecipeResponse> HandleAsync(ApproveUserRecipeCommand command, CancellationToken cancellationToken)
     {
@@ -149,6 +151,9 @@ public sealed class ApproveCompanySubmissionHandler(
         await store.SetModerationAsync(
             new UserRecipeModeration(command.RecipeId, expected, Visibility.Private, null, actor.Actor, AuditActions.UserRecipeApprove, details),
             cancellationToken);
+
+        // As for the Admins' approval: a recipe without stored nutrition is waiting in the recalculation queue.
+        nutrition?.Set();
 
         // A Public → Private change leaves the index (it lists only public recipes).
         await index.RefreshAsync([command.RecipeId], cancellationToken);

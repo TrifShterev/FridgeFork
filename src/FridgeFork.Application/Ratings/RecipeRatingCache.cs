@@ -9,17 +9,18 @@ namespace FridgeFork.Application.Ratings;
 /// <para>
 /// Singleton. Each version is immutable: a <see cref="FrozenDictionary{TKey, TValue}"/> from the last full load plus a
 /// small overlay of per-vote updates since then. Writers build a new version under a lock and swap the reference, so
-/// readers never block and never see a partial update. A full reload (start-up, then every
-/// <see cref="ReloadInterval"/>) replaces both and keeps only the overlay entries written after the reload started, so a
-/// vote that lands while the reload query runs is not lost. The periodic reload also covers several API replicas and
-/// accounts that were soft-deleted or erased since (their votes stop counting).
+/// readers never block and never see a partial update. A full reload replaces both and keeps only the overlay entries whose
+/// read started after the reload's, so a vote that lands while the reload query runs is not lost.
+/// </para>
+/// <para>
+/// There is <b>no periodic reload</b> (no worker polls the database; the API runs as one replica). The cache is loaded once
+/// after start-up, and everything that changes a counted vote updates it itself: the rating handlers (one recipe), an
+/// account's soft-delete, restore or erase (<see cref="RecipeTotalsReloader"/>: the votes of a deleted account stop
+/// counting) and <c>POST /admin/catalogue/reload</c> after an import.
 /// </para>
 /// </summary>
 public sealed class RecipeRatingCache
 {
-    /// <summary>How often the hosted refresher reloads every total.</summary>
-    public static readonly TimeSpan ReloadInterval = TimeSpan.FromMinutes(10);
-
     private readonly Lock _writeLock = new();
     private volatile CacheState _state = CacheState.Empty;
     private long _sequence;
@@ -46,17 +47,25 @@ public sealed class RecipeRatingCache
     /// Starts a full reload: returns the token to pass to <see cref="Load"/>. Call it <b>before</b> reading the totals, so
     /// per-vote updates made while the read runs survive the load.
     /// </summary>
-    public long BeginReload()
+    public long BeginReload() => BeginRead();
+
+    /// <summary>
+    /// Starts reading totals from the store (one recipe or all): returns the read's token. Tokens are unique and growing,
+    /// and of two results for the same recipe the one whose read <b>started later</b> wins, whatever order they arrive in.
+    /// So a writer that commits, begins a read and applies it is never overwritten by an older read.
+    /// </summary>
+    public long BeginRead()
     {
         lock (_writeLock)
         {
-            return _sequence;
+            return ++_sequence;
         }
     }
 
     /// <summary>
     /// Replaces every total with <paramref name="totals"/> (recipes with no votes may be absent or have a zero count).
-    /// Per-vote updates made after <see cref="BeginReload"/> returned <paramref name="reloadToken"/> are kept on top.
+    /// Per-vote updates whose read began after <see cref="BeginReload"/> returned <paramref name="reloadToken"/> are kept on
+    /// top. Ignored when a full load that began later is already in place.
     /// </summary>
     public void Load(IReadOnlyDictionary<Guid, RatingTotals> totals, long reloadToken)
     {
@@ -66,20 +75,36 @@ public sealed class RecipeRatingCache
             .ToFrozenDictionary(pair => pair.Key, pair => pair.Value);
         lock (_writeLock)
         {
+            if (_state.LoadToken > reloadToken)
+            {
+                return;
+            }
+
             var overlay = _state.Overlay.Where(pair => pair.Value.Sequence > reloadToken).ToImmutableDictionary();
-            _state = new CacheState(loaded, overlay, IsLoaded: true);
+            _state = new CacheState(loaded, overlay, IsLoaded: true, LoadToken: reloadToken);
         }
     }
 
-    /// <summary>Sets one recipe's totals after a vote (read back from the store), in-process.</summary>
-    public void Update(Guid recipeId, RatingTotals totals)
+    /// <summary>Sets one recipe's totals, as if read just now.</summary>
+    public void Update(Guid recipeId, RatingTotals totals) => Update(recipeId, totals, BeginRead());
+
+    /// <summary>
+    /// Sets one recipe's totals after a vote, read back from the store after <see cref="BeginRead"/> returned
+    /// <paramref name="readToken"/>. Ignored when a later read of this recipe (or a later full load) is already in place.
+    /// </summary>
+    public void Update(Guid recipeId, RatingTotals totals, long readToken)
     {
         lock (_writeLock)
         {
-            _sequence++;
             var current = _state;
+            if (current.LoadToken > readToken
+                || (current.Overlay.TryGetValue(recipeId, out var existing) && existing.Sequence > readToken))
+            {
+                return;
+            }
+
             var normalized = totals.Count > 0 ? totals : RatingTotals.None;
-            _state = current with { Overlay = current.Overlay.SetItem(recipeId, new OverlayEntry(normalized, _sequence)) };
+            _state = current with { Overlay = current.Overlay.SetItem(recipeId, new OverlayEntry(normalized, readToken)) };
         }
     }
 
@@ -88,19 +113,20 @@ public sealed class RecipeRatingCache
     private sealed record CacheState(
         FrozenDictionary<Guid, RatingTotals> Loaded,
         ImmutableDictionary<Guid, OverlayEntry> Overlay,
-        bool IsLoaded)
+        bool IsLoaded,
+        long LoadToken)
     {
         public static CacheState Empty { get; } = new(
             FrozenDictionary<Guid, RatingTotals>.Empty,
             ImmutableDictionary<Guid, OverlayEntry>.Empty,
-            IsLoaded: false);
+            IsLoaded: false,
+            LoadToken: 0);
     }
 }
 
 /// <summary>
 /// Loads the <see cref="RecipeRatingCache"/> through <see cref="IRecipeRatingStore"/>. Scoped (the store is scoped).
-/// Used by the API's hosted refresher (start-up, then every <see cref="RecipeRatingCache.ReloadInterval"/>) and by the
-/// rating handlers after each vote.
+/// Used by the API's start-up warm-up, by <see cref="RecipeTotalsReloader"/> and by the rating handlers after each vote.
 /// </summary>
 public sealed class RecipeRatingCacheRefresher(IRecipeRatingStore store, RecipeRatingCache cache)
 {
@@ -116,8 +142,9 @@ public sealed class RecipeRatingCacheRefresher(IRecipeRatingStore store, RecipeR
     /// <summary>Re-reads one recipe's totals and applies them in-process. Returns them.</summary>
     public async Task<RatingTotals> RefreshAsync(Guid recipeId, CancellationToken cancellationToken)
     {
+        var token = cache.BeginRead();
         var totals = await store.GetTotalsAsync(recipeId, cancellationToken);
-        cache.Update(recipeId, totals);
+        cache.Update(recipeId, totals, token);
         return totals;
     }
 }

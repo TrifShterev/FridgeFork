@@ -83,7 +83,10 @@ public sealed class IdentityUserAdministration(
 
         var roles = await RolesOfAsync([.. page.Select(u => u.Id)], cancellationToken);
         var organizations = await OrganizationNamesAsync(page.Select(u => u.OrganizationId), cancellationToken);
-        return new ManagedUserPage([.. page.Select(u => Map(u, roles, organizations))], total);
+        var plans = await StartedPrepaidPlans.ReadAsync(
+            db, page, u => LevelOf(roles, u.Id), timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        return new ManagedUserPage(
+            [.. page.Select(u => Map(u, roles, organizations) with { StartedPrepaidPlan = plans.GetValueOrDefault(u.Id) })], total);
     }
 
     public async Task<ManagedUser?> FindAsync(Guid userId, CancellationToken cancellationToken)
@@ -94,11 +97,15 @@ public sealed class IdentityUserAdministration(
             return null;
         }
 
-        return Map(
-            user,
-            await RolesOfAsync([userId], cancellationToken),
-            await OrganizationNamesAsync([user.OrganizationId], cancellationToken));
+        var roles = await RolesOfAsync([userId], cancellationToken);
+        var plans = await StartedPrepaidPlans.ReadAsync(
+            db, [user], u => LevelOf(roles, u.Id), timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        return Map(user, roles, await OrganizationNamesAsync([user.OrganizationId], cancellationToken))
+            with { StartedPrepaidPlan = plans.GetValueOrDefault(userId) };
     }
+
+    private static RoleLevel LevelOf(Dictionary<Guid, List<string>> roles, Guid userId) =>
+        Roles.LevelOf(roles.TryGetValue(userId, out var held) ? held : []);
 
     public async Task<CreateUserResult> CreateAsync(NewManagedUser user, CancellationToken cancellationToken)
     {
@@ -516,11 +523,14 @@ public sealed class IdentityUserAdministration(
     }
 
     /// <summary>Maps a tracked account with its current roles and organization name.</summary>
-    private async Task<ManagedUser> MapAsync(ApplicationUser account) =>
-        Map(
-            account,
-            await users.GetRolesAsync(account),
-            await OrganizationNamesAsync([account.OrganizationId], CancellationToken.None));
+    private async Task<ManagedUser> MapAsync(ApplicationUser account)
+    {
+        var stored = await users.GetRolesAsync(account);
+        var plans = await StartedPrepaidPlans.ReadAsync(
+            db, [account], _ => Roles.LevelOf(stored), timeProvider.GetUtcNow().UtcDateTime, CancellationToken.None);
+        return Map(account, stored, await OrganizationNamesAsync([account.OrganizationId], CancellationToken.None))
+            with { StartedPrepaidPlan = plans.GetValueOrDefault(account.Id) };
+    }
 
     private static ManagedUser Map(ApplicationUser user, Dictionary<Guid, List<string>> roles, Dictionary<Guid, string> organizations) =>
         Map(user, roles.TryGetValue(user.Id, out var held) ? held : [], organizations);

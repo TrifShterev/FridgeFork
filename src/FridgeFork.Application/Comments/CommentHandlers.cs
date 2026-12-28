@@ -78,7 +78,7 @@ public sealed class PostCommentHandler(
         var created = await reader.GetAsync(id, cancellationToken)
             ?? throw new EntityNotFoundException("Comment", id.ToString());
 
-        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, recipe.Id, cancellationToken);
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, recipe.Id);
         await notifier.NotifyAsync(created, recipe, replyTo, cancellationToken);
 
         return CommentView.Comment(created, CommentRules.Related(replyTo), recipe, userId);
@@ -131,7 +131,7 @@ public sealed class DeleteMyCommentHandler(
         var userId = caller.RequireLevel(RoleLevel.User);
         var comment = await CommentRules.RequireOwnAvailableAsync(reader, command.CommentId, userId, cancellationToken);
         await store.DeleteByAuthorAsync(new CommentAuthorDelete(command.CommentId, userId, time.GetUtcNow().UtcDateTime), cancellationToken);
-        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, comment.RecipeId, cancellationToken);
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, comment.RecipeId);
     }
 }
 

@@ -611,6 +611,26 @@ public sealed class IdentityUserAccounts(
                 .FirstOrDefaultAsync()
             : null;
         var now = timeProvider.GetUtcNow();
+
+        // A paid prepaid year that has started by the clock counts at once, exactly as the billing job will grant it: the
+        // year's tier replaces the stored plan (usually the old year's, expired at the same moment) until the year's end.
+        IReadOnlyList<string> effectiveRoles;
+        DateTime? planEnd;
+        var startedPlans = await StartedPrepaidPlans.ReadAsync(db, [user], _ => Roles.LevelOf(roles), now.UtcDateTime, CancellationToken.None);
+        if (startedPlans.TryGetValue(user.Id, out var startedPlan))
+        {
+            effectiveRoles = EffectiveRoles(
+                roles.Where(role => !IsPaidRole(role)).Union(Roles.StoredRolesFor(startedPlan.Level), StringComparer.OrdinalIgnoreCase),
+                startedPlan.Until,
+                now.UtcDateTime);
+            planEnd = startedPlan.Until;
+        }
+        else
+        {
+            effectiveRoles = EffectiveRoles(roles, user.ProExpiresAt, now.UtcDateTime);
+            planEnd = user.ProExpiresAt;
+        }
+
         DateTimeOffset? businessExpiresAt = organization?.BusinessExpiresAt is { } businessEnd
             ? new DateTimeOffset(DateTime.SpecifyKind(businessEnd, DateTimeKind.Utc))
             : null;
@@ -629,11 +649,11 @@ public sealed class IdentityUserAccounts(
             user.Id,
             user.Email ?? user.UserName ?? string.Empty,
             user.DisplayName,
-            EffectiveRoles(roles, user.ProExpiresAt, now.UtcDateTime),
+            effectiveRoles,
             user.TwoFactorEnabled,
             !string.IsNullOrEmpty(key),
             user.LockoutEnd,
-            user.ProExpiresAt is { } expires ? new DateTimeOffset(DateTime.SpecifyKind(expires, DateTimeKind.Utc)) : null,
+            planEnd is { } expires ? new DateTimeOffset(DateTime.SpecifyKind(expires, DateTimeKind.Utc)) : null,
             user.PreferredLanguage,
             user.CommentEmails,
             user.EmailConfirmed,

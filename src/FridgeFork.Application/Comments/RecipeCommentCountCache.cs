@@ -9,16 +9,18 @@ namespace FridgeFork.Application.Comments;
 /// <para>
 /// Singleton, built like <c>RecipeRatingCache</c>: each version is immutable, a <see cref="FrozenDictionary{TKey, TValue}"/>
 /// from the last full load plus a small overlay of per-recipe updates since then (after a comment is posted, deleted or
-/// moderated). A full reload (start-up, then every <see cref="ReloadInterval"/>) keeps only the overlay entries written
-/// after the reload started, so a change that lands while the reload query runs is not lost. Before the first load every
-/// count is 0.
+/// moderated). A full reload keeps only the overlay entries whose read started after the reload's, so a change that lands
+/// while the reload query runs is not lost. Before the first load every count is 0.
+/// </para>
+/// <para>
+/// There is <b>no periodic reload</b>: the cache is loaded once after start-up, and everything that changes a public
+/// comment count updates it itself: posting and deleting a comment, admin hide, unhide, delete and restore of a comment,
+/// admin delete and restore of a recipe (one recipe each), an account's soft-delete, restore or erase and
+/// <c>POST /admin/catalogue/reload</c> (<see cref="Ratings.RecipeTotalsReloader"/>: all).
 /// </para>
 /// </summary>
 public sealed class RecipeCommentCountCache
 {
-    /// <summary>How often the hosted refresher reloads every count.</summary>
-    public static readonly TimeSpan ReloadInterval = TimeSpan.FromMinutes(10);
-
     private readonly Lock _writeLock = new();
     private volatile CacheState _state = CacheState.Empty;
     private long _sequence;
@@ -42,15 +44,25 @@ public sealed class RecipeCommentCountCache
     }
 
     /// <summary>Starts a full reload: call it <b>before</b> reading the counts and pass the token to <see cref="Load"/>.</summary>
-    public long BeginReload()
+    public long BeginReload() => BeginRead();
+
+    /// <summary>
+    /// Starts reading counts from the store (one recipe or all): returns the read's token. Tokens are unique and growing,
+    /// and of two results for the same recipe the one whose read <b>started later</b> wins, whatever order they arrive in.
+    /// So a writer that commits, begins a read and applies it is never overwritten by an older read.
+    /// </summary>
+    public long BeginRead()
     {
         lock (_writeLock)
         {
-            return _sequence;
+            return ++_sequence;
         }
     }
 
-    /// <summary>Replaces every count; per-recipe updates made after <see cref="BeginReload"/> returned <paramref name="reloadToken"/> stay on top.</summary>
+    /// <summary>
+    /// Replaces every count; per-recipe updates whose read began after <see cref="BeginReload"/> returned
+    /// <paramref name="reloadToken"/> stay on top. Ignored when a full load that began later is already in place.
+    /// </summary>
     public void Load(IReadOnlyDictionary<Guid, int> counts, long reloadToken)
     {
         ArgumentNullException.ThrowIfNull(counts);
@@ -59,19 +71,35 @@ public sealed class RecipeCommentCountCache
             .ToFrozenDictionary(pair => pair.Key, pair => pair.Value);
         lock (_writeLock)
         {
+            if (_state.LoadToken > reloadToken)
+            {
+                return;
+            }
+
             var overlay = _state.Overlay.Where(pair => pair.Value.Sequence > reloadToken).ToImmutableDictionary();
-            _state = new CacheState(loaded, overlay, IsLoaded: true);
+            _state = new CacheState(loaded, overlay, IsLoaded: true, LoadToken: reloadToken);
         }
     }
 
-    /// <summary>Sets one recipe's count (read back from the store), in-process.</summary>
-    public void Update(Guid recipeId, int count)
+    /// <summary>Sets one recipe's count, as if read just now.</summary>
+    public void Update(Guid recipeId, int count) => Update(recipeId, count, BeginRead());
+
+    /// <summary>
+    /// Sets one recipe's count, read back from the store after <see cref="BeginRead"/> returned <paramref name="readToken"/>.
+    /// Ignored when a later read of this recipe (or a later full load) is already in place.
+    /// </summary>
+    public void Update(Guid recipeId, int count, long readToken)
     {
         lock (_writeLock)
         {
-            _sequence++;
             var current = _state;
-            _state = current with { Overlay = current.Overlay.SetItem(recipeId, new OverlayEntry(Math.Max(count, 0), _sequence)) };
+            if (current.LoadToken > readToken
+                || (current.Overlay.TryGetValue(recipeId, out var existing) && existing.Sequence > readToken))
+            {
+                return;
+            }
+
+            _state = current with { Overlay = current.Overlay.SetItem(recipeId, new OverlayEntry(Math.Max(count, 0), readToken)) };
         }
     }
 
@@ -80,28 +108,30 @@ public sealed class RecipeCommentCountCache
     private sealed record CacheState(
         FrozenDictionary<Guid, int> Loaded,
         ImmutableDictionary<Guid, OverlayEntry> Overlay,
-        bool IsLoaded)
+        bool IsLoaded,
+        long LoadToken)
     {
         public static CacheState Empty { get; } = new(
             FrozenDictionary<Guid, int>.Empty,
             ImmutableDictionary<Guid, OverlayEntry>.Empty,
-            IsLoaded: false);
+            IsLoaded: false,
+            LoadToken: 0);
     }
 }
 
-/// <summary>The comment handlers' best-effort update of one recipe's count after a committed change.</summary>
+/// <summary>The best-effort update of one recipe's count after a committed change (comments, admin recipe delete and restore).</summary>
 internal static class CommentCounts
 {
     /// <summary>
     /// Re-reads the count of <paramref name="recipeId"/> into <paramref name="cache"/>. Does nothing when either is
-    /// missing (no reader registered yet). A failed read is swallowed: the change is already committed and the periodic
-    /// reload fixes the count within <see cref="RecipeCommentCountCache.ReloadInterval"/>.
+    /// missing (no reader registered yet). The change is already committed and no periodic reload would repair the count, so
+    /// the read ignores the request's cancellation (a client that hangs up must not leave the old count). A failed read is
+    /// swallowed: the next comment change of the recipe, <c>POST /admin/catalogue/reload</c> or a restart repairs it.
     /// </summary>
     public static async Task RefreshAsync(
         RecipeCommentCountCache? cache,
         IRecipeCommentCountReader? reader,
-        Guid recipeId,
-        CancellationToken cancellationToken)
+        Guid recipeId)
     {
         if (cache is null || reader is null)
         {
@@ -110,13 +140,10 @@ internal static class CommentCounts
 
         try
         {
-            cache.Update(recipeId, await reader.GetCountAsync(recipeId, cancellationToken));
+            var token = cache.BeginRead();
+            cache.Update(recipeId, await reader.GetCountAsync(recipeId, CancellationToken.None), token);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-#pragma warning disable CA1031 // Best effort after the commit: the periodic reload repairs the count.
+#pragma warning disable CA1031 // Best effort after the commit: the change itself succeeded.
         catch (Exception)
 #pragma warning restore CA1031
         {
@@ -126,7 +153,8 @@ internal static class CommentCounts
 
 /// <summary>
 /// Loads the <see cref="RecipeCommentCountCache"/> through <see cref="IRecipeCommentCountReader"/>. Not registered in DI
-/// (the reader may not be registered yet): the API's hosted refresher builds it in a scope once the reader exists.
+/// (the reader may not be registered yet): the API's start-up warm-up and <see cref="Ratings.RecipeTotalsReloader"/> build
+/// it once the reader exists.
 /// </summary>
 public sealed class RecipeCommentCountRefresher(IRecipeCommentCountReader reader, RecipeCommentCountCache cache)
 {

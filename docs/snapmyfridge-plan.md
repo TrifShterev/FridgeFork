@@ -685,7 +685,7 @@ Execution notes: the orchestrator first edits `AGENTS.md` (new owned folder `App
 - **Architecture tests:** `Api` has no AI or EF calls; only `Infrastructure/Ai` reaches OpenRouter.
 - **Cypress:** component tests for the locked placeholder, tips, review groups and quota line; E2E against the Testing API with the fake client (`cy.selectFile` upload → review → confirm → fridge shows the items); visual snapshots for the new screens.
 - **Manual, real model:** set `Ai:Provider=OpenRouter` with user-secrets, run the API and `npm --prefix web run dev`, scan a table photo and an in-fridge photo, check the log line for model, tokens and cost, and confirm no file appears under `.local/` or the temp folder.
-- **Commands:** `dotnet build FridgeFork.sln`, `dotnet test FridgeFork.sln`, `npm --prefix web run generate:api`, `npm --prefix web run lint`, `npm --prefix web run typecheck`, `npm --prefix web exec cypress -- run --component` and `--e2e`.
+- **Commands:** `dotnet build FridgeFork.sln`, `dotnet test FridgeFork.sln`, `npm --prefix web run generate:api`, `npm --prefix web run lint`, `npm --prefix web run typecheck`, `npm --prefix web run cy:run:component` and `npm --prefix web run cy:run:e2e`.
 
 ---
 

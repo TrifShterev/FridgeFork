@@ -44,7 +44,7 @@ Do not add a snapshot for changes that cannot alter rendered output, such as typ
 7. When a new snapshot is intentional, create or update baselines with:
 
    ```powershell
-   npm --prefix web exec cypress -- run --component --expose "pluginVisualRegressionUpdateImages=true"
+   powershell -File tests/env/run.ps1 -Suite component -Spec <pattern> -UpdateImages
    ```
 
    Review the generated images before committing them. Never use baseline updates to hide an unexpected regression.

@@ -3,7 +3,7 @@
 // Visual baselines of the shopping list (visual-regression-cypress skill): the dashboard "section" on a desktop and on
 // a phone, the My Fridge "card", the empty state, the full banner with everything bought, the delete dialog, and the
 // Finnish labels (the longest). Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/ShoppingListViewVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec ShoppingListViewVisual.cy.ts -UpdateImages
 import { createElement, type ReactElement } from 'react';
 import { ShoppingListView, type ShoppingListViewProps } from '../../src/features/shoppingList/ShoppingListView';
 import type { ShoppingListResponse } from '../../src/api/generated/model/shoppingListResponse';

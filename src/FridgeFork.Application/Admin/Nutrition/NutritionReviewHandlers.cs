@@ -596,7 +596,7 @@ public sealed class ConfirmNutritionMatchesBulkHandler(ICurrentUser caller, Nutr
             }
         }
 
-        var stale = await writer.MarkStaleAsync([.. confirmed.Select(c => c.ProductId)], cancellationToken);
+        var stale = await writer.MarkStaleAsync([.. confirmed.Select(c => c.ProductId)]);
         return new ConfirmNutritionBulkResponse(confirmed, notFound, skipped, stale);
     }
 }
@@ -674,7 +674,7 @@ public sealed class ConfirmNutritionMatchesAllHandler(ICurrentUser caller, Nutri
         finally
         {
             // Every confirmation already committed: its recipes must be recalculated even when the client went away.
-            stale = await writer.MarkStaleAsync(confirmedIds, CancellationToken.None);
+            stale = await writer.MarkStaleAsync(confirmedIds);
         }
 
         // Confirmed and skipped products left the selection (their state changed); a conflict may still match and is

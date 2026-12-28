@@ -367,8 +367,8 @@ public sealed class SetRecipeNutritionHiddenHandler(
 /// is stored as <c>Source = Admin</c>, <c>Confidence = High</c>; null clears the label entirely (all three columns null),
 /// so the rules may fill it again later. Writes <c>recipes.dish-type-updated</c> (old and new values) in the same commit,
 /// also when nothing changed. When the label changed, the recipe's stored nutrition is marked stale in that commit and the
-/// recalculation worker picks it up (the input hash covers the effective dish type). 404 unknown recipe; 503 until the
-/// store exists. Returns the recipe's nutrition afterwards (the live estimate already uses the new dish type).
+/// recalculation worker is signalled to pick it up (the input hash covers the effective dish type). 404 unknown recipe; 503
+/// until the store exists. Returns the recipe's nutrition afterwards (the live estimate already uses the new dish type).
 /// </summary>
 public sealed class SetRecipeDishTypeHandler(
     ICurrentUser caller,
@@ -376,7 +376,8 @@ public sealed class SetRecipeDishTypeHandler(
     TimeProvider timeProvider,
     IRecipeNutritionAdminStore? store = null,
     INutritionInputReader? inputs = null,
-    CookingYieldTable? yields = null)
+    CookingYieldTable? yields = null,
+    NutritionRecalcSignal? signal = null)
 {
     public async Task<AdminRecipeNutritionResponse> HandleAsync(SetRecipeDishTypeCommand command, CancellationToken cancellationToken)
     {
@@ -412,6 +413,9 @@ public sealed class SetRecipeDishTypeHandler(
         {
             throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());
         }
+
+        // The store marked the row stale in the same commit (when the label changed).
+        signal?.Set();
 
         var after = await recipes.GetAsync(command.RecipeId, cancellationToken)
             ?? throw new EntityNotFoundException("Recipe", command.RecipeId.ToString());

@@ -465,10 +465,17 @@ async function main(): Promise<void> {
   await write('_routes.json', `${JSON.stringify(routesJson, null, 2)}
 `);
 
-  // 7. Staging: a noindex header on everything, on top of the robots meta and robots.txt.
+  // 7. `_headers`. Cloudflare keeps one rule per path (a second block replaces the first, it does not add to it), so the
+  // staging noindex header goes inside the existing `/*` block, next to the security headers.
+  const headers = await readFile(join(dist, '_headers'), 'utf8');
+  const allPaths = /^\/\*[ \t]*\r?\n/m;
+  if (!allPaths.test(headers)) throw new Error('dist/_headers has no `/*` block: the security headers belong there (see public/_headers).');
+  const paths = headers.split(/\r?\n/).filter((line) => /^[^\s#]/.test(line)).map((line) => line.trimEnd());
+  const repeated = paths.find((path, index) => paths.indexOf(path) !== index);
+  if (repeated !== undefined) throw new Error(`dist/_headers has two \`${repeated}\` blocks, and only one would apply. Merge them in public/_headers.`);
   if (!seoIndexable) {
-    const headers = await readFile(join(dist, '_headers'), 'utf8');
-    await write('_headers', `${headers.trimEnd()}\n\n# Staging build: never indexed.\n/*\n  X-Robots-Tag: noindex, nofollow\n`);
+    const eol = headers.includes('\r\n') ? '\r\n' : '\n';
+    await write('_headers', headers.replace(allPaths, (line) => `${line}  X-Robots-Tag: noindex, nofollow${eol}`));
   }
 
   // The manifest was only needed here; it is not part of the deployed site.

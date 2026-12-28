@@ -5,7 +5,7 @@
 // closes on a link click, on Escape (focus returns to the toggle), on a pointer press or focus outside, and the links
 // keep the path, the query and the hash. Visual baseline: the open panel in a 360 px frame.
 // Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/LanguageSwitcher.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec LanguageSwitcher.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { LanguageSwitcher } from '../../src/ui/LanguageSwitcher/LanguageSwitcher';
 import { LANGS, t, type Lang } from '../support/i18n';

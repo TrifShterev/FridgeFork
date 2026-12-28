@@ -4,7 +4,7 @@
 // app photo beside the steps; and visual baselines of the About hero, the How section (desktop and phone), the
 // "More than a recipe app" cards, the closing block, the Contact hero and the partner photos.
 // Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/AboutContactPhotosVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec AboutContactPhotosVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { AboutPage } from '../../src/features/about/AboutPage';
 import { ContactPage } from '../../src/features/contact/ContactPage';

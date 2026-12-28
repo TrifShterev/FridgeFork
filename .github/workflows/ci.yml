@@ -198,6 +198,11 @@ jobs:
         env:
           CYPRESS_INSTALL_BINARY: "0"
 
+      # High and critical advisories fail the job. NuGet has the same gate in Directory.Build.props (NuGetAudit on every
+      # restore, warnings as errors), so the backend jobs need no step of their own.
+      - name: Package audit (npm)
+        run: npm audit --audit-level=high
+
       - name: Lint (ESLint, Stylelint, i18n parity)
         run: npm run lint
 

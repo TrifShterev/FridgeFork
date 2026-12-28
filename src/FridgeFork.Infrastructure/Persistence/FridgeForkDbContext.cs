@@ -10,6 +10,7 @@ using FridgeFork.Domain.Organizations;
 using FridgeFork.Domain.Recipes;
 using FridgeFork.Domain.Users;
 using FridgeFork.Infrastructure.Persistence.Conventions;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,7 @@ namespace FridgeFork.Infrastructure.Persistence;
 /// Text is nvarchar; the database collation is <see cref="DatabaseCollation"/> (accent- and case-insensitive).
 /// </summary>
 public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
-    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
     /// <summary>Accent- and case-insensitive, for admin search. Set when the database is created.</summary>
     public const string DatabaseCollation = "Latin1_General_100_CI_AI";
@@ -135,6 +136,9 @@ public class FridgeForkDbContext(DbContextOptions<FridgeForkDbContext> options)
 
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    /// <summary>The ASP.NET Core Data Protection key ring, so it survives restarts. No personal data.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

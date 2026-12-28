@@ -2,7 +2,7 @@
 // Visual baselines of the Fork-o-meter (visual-regression-cypress skill): the empty state, an average with no vote, the
 // caller's own vote on a desktop and a 390 px phone, and Finnish labels. Animations are frozen. Create or refresh them
 // only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/RecipeRatingVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec RecipeRatingVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import type { RecipeRatingDto } from '../../src/api/generated/model/recipeRatingDto';
 import { RecipePage } from '../../src/features/recipe/RecipePage';

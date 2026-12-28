@@ -5,7 +5,7 @@
 // optional (an empty one is sent as ''), and the consent link opens the Privacy Policy in a new tab. Visual baselines:
 // the form with its errors on a desktop, and the Finnish form (the longest labels) on a 360 px phone.
 // Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/ContactForm.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec ContactForm.cy.ts -UpdateImages
 import { createElement, type ReactElement } from 'react';
 import { ContactForm } from '../../src/features/contact/ContactForm';
 import { LANGS, t, type Lang } from '../support/i18n';

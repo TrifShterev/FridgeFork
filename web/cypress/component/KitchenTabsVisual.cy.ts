@@ -9,7 +9,7 @@
 // the look.
 //
 // Create or refresh the baselines only on purpose (the update flag overwrites them without comparing):
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/KitchenTabsVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec KitchenTabsVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { DashboardPage } from '../../src/features/dashboard/DashboardPage';
 import { stubPlans } from '../support/accountFixtures';

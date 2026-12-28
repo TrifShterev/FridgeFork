@@ -16,6 +16,7 @@ internal static class AuthorizationSetup
     public static IServiceCollection AddFridgeForkAuthorization(this IServiceCollection services)
     {
         services.AddSingleton<IAuthorizationHandler, AdminOrOpsKeyHandler>();
+        services.AddSingleton<IAuthorizationHandler, OpsKeyHandler>();
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.User, policy => policy.RequireAuthenticatedUser())
             .AddPolicy(AuthPolicies.Pro, policy => policy
@@ -36,7 +37,8 @@ internal static class AuthorizationSetup
             .AddPolicy(AuthPolicies.CompanyAdmin, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireAssertion(context => IsCompanyAdmin(context.User)))
-            .AddPolicy(AuthPolicies.AdminOrOpsKey, policy => policy.AddRequirements(new AdminOrOpsKeyRequirement()));
+            .AddPolicy(AuthPolicies.AdminOrOpsKey, policy => policy.AddRequirements(new AdminOrOpsKeyRequirement()))
+            .AddPolicy(AuthPolicies.OpsKey, policy => policy.AddRequirements(new OpsKeyRequirement()));
         return services;
     }
 
@@ -59,14 +61,31 @@ internal sealed class AdminOrOpsKeyHandler : AuthorizationHandler<AdminOrOpsKeyR
         var isAdmin = AuthorizationSetup.IsAtLeast(context.User, RoleLevel.Admin)
             && context.User.HasClaim(AuthClaims.AuthMethod, AuthMethods.MultiFactor);
 
-        var hasOpsKey = context.Resource is HttpContext http
-            && http.RequestServices.GetRequiredService<ICurrentUser>().HasOpsKey;
-
-        if (isAdmin || hasOpsKey)
+        if (isAdmin || OpsKeyHandler.HasOpsKey(context))
         {
             context.Succeed(requirement);
         }
 
         return Task.CompletedTask;
     }
+}
+
+/// <summary>A request with the ops key; no role replaces it.</summary>
+internal sealed class OpsKeyRequirement : IAuthorizationRequirement;
+
+internal sealed class OpsKeyHandler : AuthorizationHandler<OpsKeyRequirement>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, OpsKeyRequirement requirement)
+    {
+        if (HasOpsKey(context))
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The request carries the configured key (fixed-time comparison, <c>HttpCurrentUser.IsValidOpsKey</c>).</summary>
+    public static bool HasOpsKey(AuthorizationHandlerContext context) =>
+        context.Resource is HttpContext http && http.RequestServices.GetRequiredService<ICurrentUser>().HasOpsKey;
 }

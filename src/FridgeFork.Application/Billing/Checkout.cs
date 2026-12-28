@@ -381,26 +381,30 @@ internal static class CheckoutGuards
 
     public static async Task RequireNoRunningSubscriptionAsync(IBillingStore store, Guid userId, DateTime nowUtc, CancellationToken cancellationToken)
     {
-        var current = await store.FindCurrentSubscriptionAsync(userId, cancellationToken);
-        if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Active, CurrentPeriodEnd: { } end } && end <= nowUtc)
+        // Prepaid contracts that are over by the clock but not swept by the hourly billing job yet are ended here, newest first (an
+        // account can have a refunded renewal and the finished year before it), then the account may buy again.
+        while (await store.FindCurrentSubscriptionAsync(userId, cancellationToken) is { } current)
         {
-            // A prepaid year that is over but not yet swept by the billing job: end it now, then the account may buy again.
-            current.Status = SubscriptionStatus.Ended;
-            await store.UpdateSubscriptionAsync(current, cancellationToken);
-            current = await store.FindCurrentSubscriptionAsync(userId, cancellationToken);
-        }
-        else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing, TrialEndsAt: { } trialEnd } && trialEnd <= nowUtc)
-        {
-            // A prepaid trial that ended unpaid but was not yet swept: end it now (access already lapsed with ProExpiresAt).
-            current.Status = SubscriptionStatus.Ended;
-            current.CanceledAt ??= trialEnd;
-            await store.UpdateSubscriptionAsync(current, cancellationToken);
-            current = await store.FindCurrentSubscriptionAsync(userId, cancellationToken);
-        }
+            if (PrepaidYears.IsOver(current, nowUtc))
+            {
+                // A finished year: access already lapsed with ProExpiresAt.
+            }
+            else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing, TrialEndsAt: { } trialEnd } && trialEnd <= nowUtc)
+            {
+                current.CanceledAt ??= trialEnd; // a trial that ended unpaid
+            }
+            else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.PendingStart }
+                && PrepaidYears.IsRefundedBeforeStart(current, await store.FindInitialPaymentAsync(current.Id, cancellationToken), nowUtc))
+            {
+                current.CanceledAt ??= nowUtc; // a renewal refunded in full before its start
+            }
+            else
+            {
+                throw new StateConflictException(BillingProblemCodes.SubscriptionExists, "The account already has a running subscription.");
+            }
 
-        if (current is not null)
-        {
-            throw new StateConflictException(BillingProblemCodes.SubscriptionExists, "The account already has a running subscription.");
+            current.Status = SubscriptionStatus.Ended;
+            await store.UpdateSubscriptionAsync(current, cancellationToken);
         }
     }
 

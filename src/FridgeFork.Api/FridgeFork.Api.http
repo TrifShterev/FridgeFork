@@ -1366,3 +1366,22 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 { "enabled": true }
+
+### ---------------------------------------------------------------- Scheduled jobs (only X-Ops-Key: Auth:OpsKey, at least 32 characters)
+@opsKey = paste-the-ops-key-here
+
+### Billing steps (hourly): 200, 409 while it runs already, 500 when a step failed
+POST {{baseUrl}}/api/v1/ops/jobs/billing
+X-Ops-Key: {{opsKey}}
+
+### Snap history past its retention (daily): 200, 409 while it runs already, 500 when a step failed
+POST {{baseUrl}}/api/v1/ops/jobs/scan-retention
+X-Ops-Key: {{opsKey}}
+
+### AI call log past its retention (daily): 200, 409 while it runs already, 500 when a step failed
+POST {{baseUrl}}/api/v1/ops/jobs/ai-log-retention
+X-Ops-Key: {{opsKey}}
+
+### Stale nutrition rows (daily): 200, 409 while it runs already, 500 when a step failed
+POST {{baseUrl}}/api/v1/ops/jobs/nutrition-recalc
+X-Ops-Key: {{opsKey}}

@@ -225,6 +225,12 @@ public sealed record ManagedUser(
     /// <summary>The stored level (the highest stored role).</summary>
     public RoleLevel Level => Roles.LevelOf(StoredRoles);
 
+    /// <summary>
+    /// The plan of a paid prepaid year that has started by the clock but is not in the stored roles yet (the billing job
+    /// writes it down), or null. For display only: the rules of user management use the stored <see cref="Level"/>.
+    /// </summary>
+    public Application.Billing.PrepaidPlan? StartedPrepaidPlan { get; init; }
+
     /// <summary>True when the account is soft-deleted.</summary>
     public bool IsDeleted => DeletedAt is not null;
 }

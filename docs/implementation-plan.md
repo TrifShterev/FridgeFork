@@ -764,7 +764,7 @@ Legal documents: version `2026-12-13` (Terms and Privacy, updated for plans and 
 - Run the importer verbs `inventory`, `map`, `classify`, `translate` and `load`. Run `load` twice and compare the row counts.
 - `dotnet build FridgeFork.sln` and `dotnet test FridgeFork.sln`.
 - `npm --prefix web run lint` and `npm --prefix web exec tsc -- --noEmit`.
-- `npm --prefix web exec cypress -- run --component`.
+- `npm --prefix web run cy:run:component`.
 
 **Phase 2**
 - Start the API and the web app, walk the guest flow at `http://localhost:5173/bg`, and look over `/scalar`.

@@ -243,7 +243,8 @@ public sealed partial class NutritionReviewWriter(
     IRecipeNutritionStore recipeNutrition,
     TimeProvider timeProvider,
     ILogger<NutritionReviewWriter> logger,
-    INutritionReviewStore? store = null)
+    INutritionReviewStore? store = null,
+    NutritionRecalcSignal? signal = null)
 {
     private const int MaxAuditLength = 4_000;
 
@@ -273,7 +274,7 @@ public sealed partial class NutritionReviewWriter(
             throw new EntityNotFoundException("Product", productId.ToString());
         }
 
-        var stale = await MarkStaleAsync([productId], cancellationToken);
+        var stale = await MarkStaleAsync([productId]);
         var after = await reviews.GetAsync(productId, cancellationToken)
             ?? throw new EntityNotFoundException("Product", productId.ToString());
         var usage = await reviews.GetUsageAsync(productId, Language.Bg, 0, cancellationToken);
@@ -418,8 +419,7 @@ public sealed partial class NutritionReviewWriter(
         {
             stale = await MarkStaleAsync(
                 [productId],
-                (ids, ct) => recipeNutrition.MarkStaleByProductsWithDishTypeAsync(ids, ct),
-                cancellationToken);
+                recipeNutrition.MarkStaleByProductsWithDishTypeAsync);
         }
 
         var after = await reviews.GetAsync(productId, cancellationToken)
@@ -431,15 +431,20 @@ public sealed partial class NutritionReviewWriter(
             stale);
     }
 
-    /// <summary>Marks the stored nutrition of every recipe using the products stale. Best effort: null when it failed.</summary>
-    internal Task<int?> MarkStaleAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken) =>
-        MarkStaleAsync(productIds, recipeNutrition.MarkStaleByProductsAsync, cancellationToken);
+    /// <summary>
+    /// Marks the stored nutrition of every recipe using the products stale and wakes the background recalculation. Best
+    /// effort: null when it failed.
+    /// </summary>
+    internal Task<int?> MarkStaleAsync(IReadOnlyCollection<Guid> productIds) =>
+        MarkStaleAsync(productIds, recipeNutrition.MarkStaleByProductsAsync);
 
-    /// <summary>Runs <paramref name="mark"/> for the products. Best effort: null when it failed.</summary>
+    /// <summary>
+    /// Runs <paramref name="mark"/> for the products, then signals the recalculation. Best effort: null when it failed. The
+    /// review is already committed and nothing would mark the recipes later, so a client that hangs up does not stop it.
+    /// </summary>
     private async Task<int?> MarkStaleAsync(
         IReadOnlyCollection<Guid> productIds,
-        Func<IReadOnlyCollection<Guid>, CancellationToken, Task<int>> mark,
-        CancellationToken cancellationToken)
+        Func<IReadOnlyCollection<Guid>, CancellationToken, Task<int>> mark)
     {
         if (productIds.Count == 0)
         {
@@ -448,11 +453,9 @@ public sealed partial class NutritionReviewWriter(
 
         try
         {
-            return await mark(productIds, cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
+            var marked = await mark(productIds, CancellationToken.None);
+            signal?.Set();
+            return marked;
         }
 #pragma warning disable CA1031 // The review already committed; a failed stale mark must not fail the response.
         catch (Exception ex)

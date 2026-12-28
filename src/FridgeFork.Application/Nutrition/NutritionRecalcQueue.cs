@@ -24,12 +24,13 @@ public sealed record NutritionQueueTick(int Queued, int Deferred, int Calculated
 /// (which patches the catalogue index). Singleton: it keeps, in memory only, the guard against looping on recipes that keep
 /// failing.
 /// <list type="bullet">
-/// <item><b>A recipe whose calculation throws</b> backs off: it is skipped for one interval, then 2, 4, ... up to
-/// <see cref="NutritionOptions.MaxBackoff"/>; a later success clears it. The queue read asks for extra ids to step over the
+/// <item><b>A recipe whose calculation throws</b> backs off: it is skipped for <see cref="NutritionOptions.FirstBackoff"/>,
+/// then 2, 4, ... times that, up to <see cref="NutritionOptions.MaxBackoff"/>; a later success clears it. The queue read asks for extra ids to step over the
 /// waiting ones (at most 500).</item>
 /// <item><b>A batch whose read or store throws</b> is retried next tick with half the batch size, down to one recipe; a
 /// single recipe that still fails backs off like above. Each success doubles the size back to the configured one.</item>
-/// <item>A failing queue read throws to the caller (the worker backs off the whole tick).</item>
+/// <item>A failing queue read throws to the caller (the worker backs off, a bounded number of times).</item>
+/// <item>Ticks never overlap: the worker and the daily job take turns, so no recipe is calculated twice at once.</item>
 /// </list>
 /// The queue cannot tell why a recipe is queued, so history rows from the worker carry the trigger
 /// <see cref="NutritionTrigger.Mapping"/>.
@@ -39,6 +40,7 @@ public sealed partial class NutritionRecalcQueue(NutritionOptions options, TimeP
     /// <summary>Above this many tracked recipes, entries whose wait is over are dropped.</summary>
     private const int MaxTracked = 10_000;
 
+    private readonly SemaphoreSlim _oneTick = new(1, 1);
     private readonly Lock _lock = new();
     private readonly Dictionary<Guid, (int Failures, DateTimeOffset RetryAt)> _backoff = [];
     private int _batchSize = options.BatchSize;
@@ -75,6 +77,20 @@ public sealed partial class NutritionRecalcQueue(NutritionOptions options, TimeP
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(recalculator);
 
+        await _oneTick.WaitAsync(cancellationToken);
+        try
+        {
+            return await RunTickAsync(store, recalculator, cancellationToken);
+        }
+        finally
+        {
+            _oneTick.Release();
+        }
+    }
+
+    private async Task<NutritionQueueTick> RunTickAsync(
+        IRecipeNutritionStore store, NutritionRecalculator recalculator, CancellationToken cancellationToken)
+    {
         int batch;
         int waiting;
         var now = timeProvider.GetUtcNow();
@@ -158,7 +174,7 @@ public sealed partial class NutritionRecalcQueue(NutritionOptions options, TimeP
     private void FailLocked(Guid recipeId, DateTimeOffset now)
     {
         var failures = (_backoff.TryGetValue(recipeId, out var entry) ? entry.Failures : 0) + 1;
-        var ticks = options.Interval.Ticks * Math.Pow(2, Math.Min(failures - 1, 20));
+        var ticks = NutritionOptions.FirstBackoff.Ticks * Math.Pow(2, Math.Min(failures - 1, 20));
         var delay = TimeSpan.FromTicks((long)Math.Min(ticks, options.MaxBackoff.Ticks));
         _backoff[recipeId] = (failures, now + delay);
     }

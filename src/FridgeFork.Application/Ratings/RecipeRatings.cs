@@ -113,8 +113,11 @@ public sealed class RateRecipeHandler(
 
         var stars = (byte)command.Stars;
         await store.UpsertAsync(userId, command.RecipeId, stars, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-        var totals = await store.GetTotalsAsync(command.RecipeId, cancellationToken);
-        cache.Update(command.RecipeId, totals);
+
+        // The vote is committed: the read back must reach the cache even when the client hangs up (nothing reloads it later).
+        var readToken = cache.BeginRead();
+        var totals = await store.GetTotalsAsync(command.RecipeId, CancellationToken.None);
+        cache.Update(command.RecipeId, totals, readToken);
         return RecipeRatingDto.From(totals, stars);
     }
 }
@@ -135,12 +138,13 @@ public sealed class RemoveRecipeRatingHandler(
         ArgumentNullException.ThrowIfNull(command);
         var userId = caller.RequireLevel(RoleLevel.User);
         var removed = await store.DeleteAsync(userId, command.RecipeId, cancellationToken);
-        var totals = removed
-            ? await store.GetTotalsAsync(command.RecipeId, cancellationToken)
-            : cache.Get(command.RecipeId);
+        var totals = cache.Get(command.RecipeId);
         if (removed)
         {
-            cache.Update(command.RecipeId, totals);
+            // Committed: read back whatever the client does (as after a vote).
+            var readToken = cache.BeginRead();
+            totals = await store.GetTotalsAsync(command.RecipeId, CancellationToken.None);
+            cache.Update(command.RecipeId, totals, readToken);
         }
 
         var listed = index.Snapshot?.RecipesById.ContainsKey(command.RecipeId) == true;

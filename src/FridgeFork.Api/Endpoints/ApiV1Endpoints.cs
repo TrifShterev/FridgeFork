@@ -69,6 +69,9 @@ internal static class ApiV1Endpoints
         // Subscription billing: checkout, my subscription, the payment webhook (and the Testing-only fake driver).
         v1.MapBilling(app.ServiceProvider.GetRequiredService<IHostEnvironment>());
 
+        // Scheduled jobs for the external scheduler (/ops/jobs/*): the ops key only, never behind the launch switch.
+        v1.MapOps();
+
         // Phase 3: v1.MapModeration();
         // Phase 4: v1.MapWebSuggestions();
         // Every endpoint needs a stable .WithName(): Orval names its hooks from it.

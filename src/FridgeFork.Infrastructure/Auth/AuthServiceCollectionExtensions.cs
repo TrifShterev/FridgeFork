@@ -2,6 +2,7 @@ using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Application.Abstractions.Users;
+using FridgeFork.Infrastructure.Auth.DataProtection;
 using FridgeFork.Infrastructure.Auth.External;
 using FridgeFork.Infrastructure.Auth.Identity;
 using FridgeFork.Infrastructure.Auth.Sessions;
@@ -9,7 +10,6 @@ using FridgeFork.Infrastructure.Auth.Tokens;
 using FridgeFork.Infrastructure.Auth.Turnstile;
 using FridgeFork.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,10 +27,10 @@ public static class AuthServiceCollectionExtensions
     /// Registers ASP.NET Core Identity (core, over <see cref="FridgeForkDbContext"/>: lockout enabled for progressive sign-in throttling, see
     /// <see cref="LoginThrottlePolicy"/>; passwords of
     /// 10+ chars, authenticator tokens, 1-hour password-reset tokens), JWT bearer authentication (15-minute HS256 tokens, session checks), Data
-    /// Protection (sign-in challenge tokens), the Turnstile verifier and the auth ports of
+    /// Protection (key ring in the database, see <see cref="DataProtectionKeyRing"/>), the Turnstile verifier and the auth ports of
     /// <c>Application/Abstractions/Auth</c>. Touches no database and no secret while registering: the signing key and
-    /// the Turnstile secret are read when first used, and <see cref="AuthStartupCheck"/> fails start-up when they are
-    /// missing outside Development/Testing.
+    /// the Turnstile secret are read when first used, and <see cref="AuthStartupCheck"/> fails start-up when they (or the
+    /// Key Vault key for the key ring) are missing outside Development/Testing.
     /// </summary>
     public static IServiceCollection AddAuth(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
@@ -46,7 +46,7 @@ public static class AuthServiceCollectionExtensions
         services.AddOptions<TurnstileOptions>().Bind(configuration.GetSection(TurnstileOptions.SectionName));
 
         // Identity: user and role stores over domain-data's context (no schema of our own).
-        services.AddDataProtection().SetApplicationName("FridgeFork");
+        services.AddDataProtectionKeyRing(configuration);
         services.AddIdentityCore<ApplicationUser>(identity =>
             {
                 identity.User.RequireUniqueEmail = true;
@@ -84,10 +84,12 @@ public static class AuthServiceCollectionExtensions
         services.TryAddScoped<IUserProfiles, IdentityUserProfiles>();
         services.TryAddScoped<IUserConsents, IdentityUserConsents>();
 
+        var isLocal = environment.IsDevelopment() || environment.IsEnvironment("Testing");
+
         // Turnstile: Fake by default in Development and Testing, Cloudflare elsewhere.
         var turnstile = configuration.GetSection(TurnstileOptions.SectionName).Get<TurnstileOptions>() ?? new TurnstileOptions();
         var provider = turnstile.Provider
-            ?? (environment.IsDevelopment() || environment.IsEnvironment("Testing") ? TurnstileProvider.Fake : TurnstileProvider.Cloudflare);
+            ?? (isLocal ? TurnstileProvider.Fake : TurnstileProvider.Cloudflare);
         if (provider == TurnstileProvider.Cloudflare)
         {
             services.AddHttpClient<ITurnstileVerifier, CloudflareTurnstileVerifier>(http => http.Timeout = TimeSpan.FromSeconds(10));
@@ -97,7 +99,9 @@ public static class AuthServiceCollectionExtensions
             services.TryAddSingleton<ITurnstileVerifier, FakeTurnstileVerifier>();
         }
 
-        services.AddSingleton(new AuthStartupCheck.Requirements(provider == TurnstileProvider.Cloudflare));
+        services.AddSingleton(new AuthStartupCheck.Requirements(
+            TurnstileSecretRequired: provider == TurnstileProvider.Cloudflare,
+            KeyRingEncryptionRequired: !isLocal));
         services.AddHostedService<AuthStartupCheck>();
 
         // JWT bearer: claims keep their JWT names (sub, role, amr, sid).
@@ -130,13 +134,18 @@ public static class AuthServiceCollectionExtensions
                 bearer.Events = new JwtBearerEvents { OnTokenValidated = SessionTokenValidation.OnTokenValidatedAsync };
             });
 
+        // Last: AddAuthentication() above registers the framework's blocking preload again.
+        services.UseBackgroundKeyRingWarmup();
+
         return services;
     }
 }
 
 /// <summary>
 /// Fails start-up (except inside the build-time OpenAPI generator) when the JWT signing key is
-/// missing or invalid outside Development/Testing, or when Cloudflare Turnstile is selected without a secret.
+/// missing or invalid outside Development/Testing, when Cloudflare Turnstile is selected without a secret, or when the Data
+/// Protection keys would be stored unencrypted outside Development/Testing (no <c>DataProtection:KeyVaultKeyId</c>).
+/// It checks configuration only: no database or Key Vault call.
 /// </summary>
 public sealed class AuthStartupCheck(IServiceProvider services, AuthStartupCheck.Requirements requirements) : IHostedService
 {
@@ -154,6 +163,8 @@ public sealed class AuthStartupCheck(IServiceProvider services, AuthStartupCheck
             throw new InvalidOperationException("Turnstile:SecretKey is not configured (or set Turnstile:Provider=Fake outside production).");
         }
 
+        DataProtectionKeyRing.Check(services, requirements.KeyRingEncryptionRequired);
+
         return Task.CompletedTask;
     }
 
@@ -164,5 +175,5 @@ public sealed class AuthStartupCheck(IServiceProvider services, AuthStartupCheck
         string.Equals(System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name, "GetDocument.Insider", StringComparison.Ordinal);
 
     /// <summary>What must be configured.</summary>
-    public sealed record Requirements(bool TurnstileSecretRequired);
+    public sealed record Requirements(bool TurnstileSecretRequired, bool KeyRingEncryptionRequired);
 }

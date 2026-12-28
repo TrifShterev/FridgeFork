@@ -60,7 +60,7 @@ public sealed class SubmitUserRecipeHandler(
             new UserRecipeCreate(userId, Slug.FromTitle(request.Title.Trim()), content, request.Visibility), cancellationToken);
         if (nutrition is not null)
         {
-            await nutrition.TryRecalculateAsync(id, NutritionTrigger.Edit, cancellationToken);
+            await nutrition.TryRecalculateAsync(id, NutritionTrigger.Edit);
         }
 
         var record = await store.GetAsync(id, userId, cancellationToken)
@@ -126,7 +126,7 @@ public sealed class UpdateUserRecipeHandler(
         await store.UpdateAsync(new UserRecipeUpdate(command.RecipeId, userId, expected, content, body.Visibility), cancellationToken);
         if (nutrition is not null)
         {
-            await nutrition.TryRecalculateAsync(command.RecipeId, NutritionTrigger.Edit, cancellationToken);
+            await nutrition.TryRecalculateAsync(command.RecipeId, NutritionTrigger.Edit);
         }
 
         var updated = await store.GetAsync(command.RecipeId, userId, cancellationToken)

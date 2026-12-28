@@ -1,0 +1,41 @@
+# Weekly dependency updates, grouped so that each ecosystem opens one pull request for minor and patch versions.
+# Major versions open their own pull request. Every pull request runs the full CI; nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Helsinki }
+    open-pull-requests-limit: 3
+    groups:
+      dotnet-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Helsinki }
+    open-pull-requests-limit: 3
+    groups:
+      web-minor:
+        update-types: [minor, patch]
+        # The visual baselines are made in the Cypress container: npm package and image move together, by hand.
+        exclude-patterns: [cypress]
+    ignore:
+      - dependency-name: cypress
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/*]
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Helsinki }
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: [/src/FridgeFork.Api, /tests/env]
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Helsinki }
+    open-pull-requests-limit: 2
+    groups:
+      docker:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: cypress/included

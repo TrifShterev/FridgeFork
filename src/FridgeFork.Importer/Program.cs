@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.Text;
 using FridgeFork.Importer;
+using FridgeFork.Importer.Copy;
 using FridgeFork.Importer.Csv;
 using FridgeFork.Importer.Inventory;
 using FridgeFork.Importer.Mapping;
@@ -32,6 +33,7 @@ using Microsoft.EntityFrameworkCore;
 //   match-nutrition / derive-unit-weights / export-nutrition-mappings / import-nutrition-mappings  product nutrition mapping (plan M2-M4)
 //   export-nutrition-reviews / import-nutrition-reviews  carry Admin-accepted recipe nutrition reviews between databases via db/catalogue/nutrition-reviews.json
 //   apply-label-consensus  dish types and yield groups agreed by two models (final-weight plan E2); no AI
+//   copy-catalogue  copy the reviewed catalogue into an empty, migrated database (target: env var FRIDGEFORK_CopyCatalogue__Target); no personal data, no photos; [--dry-run] [--resume]
 //   status        progress, failures, unmapped ingredients
 // Pipeline state lives in .local/importer/ (JSON lines, resumable; open translate batches in translate-batches.json).
 // Every AI stage stops cleanly on a provider error and resumes on the next run; translate exits 0 while batches are pending. Ai:Provider defaults to Fake (no real calls).
@@ -333,7 +335,24 @@ importAllergens.SetAction(async (parse, ct) =>
     await new PipelineRunner(ImporterSettings.Load()).ImportAllergensAsync(parse.GetValue(alTarget), parse.GetValue(alIn), parse.GetValue(alDry), ct));
 root.Subcommands.Add(importAllergens);
 
-// status
+// copy-catalogue
+var ccDry = new Option<bool>("--dry-run") { Description = "Run every check and print the counts; write nothing." };
+var ccResume = new Option<bool>("--resume") { Description = "Continue a copy this command started and did not finish: keeps the tables that equal the source, loads the empty ones. Never deletes." };
+var copyCatalogue = new Command("copy-catalogue", "Copy the reviewed catalogue (catalogue tables only, no users or other personal data, no logs) from ConnectionStrings:Target into the empty, migrated database given in the environment variable " + CatalogueCopyCommand.TargetVariable + ". Verifies counts and content afterwards. Photos are copied separately. No AI.");
+copyCatalogue.Options.Add(ccDry);
+copyCatalogue.Options.Add(ccResume);
+copyCatalogue.SetAction(async (parse, ct) =>
+    await CatalogueCopyCommand.RunAsync(
+        ImporterSettings.Load().TargetConnectionString,
+        Environment.GetEnvironmentVariable(CatalogueCopyCommand.TargetVariable),
+        parse.GetValue(ccDry),
+        parse.GetValue(ccResume),
+        Console.Out,
+        Console.Error,
+        ct));
+root.Subcommands.Add(copyCatalogue);
+
+// ------------------------------------------------------------------ status
 var statusReport = new Option<string>("--report") { Description = "Also write the status as markdown to this path (counts only)." };
 var status = new Command("status", "Show progress per stage, failures, and the unmapped-ingredient count (Gate 1).");
 status.Options.Add(statusReport);

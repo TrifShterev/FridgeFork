@@ -16,35 +16,26 @@ public sealed record NutritionOptions
     public bool Enabled { get; init; }
 
     /// <summary>
-    /// <c>Nutrition:RecalcEnabled</c>: run <c>NutritionRecalcWorker</c> (stale rows, version bumps and recipes without a
-    /// row). Default true; false in the Testing profile (a test turns it on). The synchronous recalculation on recipe writes
-    /// does not depend on it.
+    /// <c>Nutrition:RecalcEnabled</c>: recalculate queued recipes in the background (stale rows, version bumps and recipes
+    /// without a row). False switches off <b>both</b> ways: <c>NutritionRecalcWorker</c> (the drain after start-up and after
+    /// every change) and the daily job <c>POST /ops/jobs/nutrition-recalc</c> (it then answers 200 with
+    /// <c>enabled: false</c> and does nothing). Default true; false in the Testing profile (a test turns it on). The
+    /// synchronous recalculation on recipe writes does not depend on it.
     /// </summary>
     public bool RecalcEnabled { get; init; } = true;
-
-    /// <summary><c>Nutrition:RecalcIntervalSeconds</c>: pause between worker ticks (default 30; 5..3,600).</summary>
-    public int RecalcIntervalSeconds { get; init; } = 30;
 
     /// <summary><c>Nutrition:RecalcBatchSize</c>: recipes per tick (default 500; 1..500).</summary>
     public int RecalcBatchSize { get; init; } = NutritionRecalculationService.BatchSize;
 
     /// <summary>
-    /// <c>Nutrition:RecalcInitialDelaySeconds</c>: wait after start-up before the first tick (default 30; 0..3,600), so
-    /// start-up and the build-time OpenAPI run make no database call.
-    /// </summary>
-    public int RecalcInitialDelaySeconds { get; init; } = 30;
-
-    /// <summary>
     /// <c>Nutrition:RecalcMaxBackoffMinutes</c>: the longest wait before a recipe whose calculation keeps failing is tried
-    /// again (default 60; 1..1,440). The wait doubles from one interval per failure.
+    /// again (default 60; 1..1,440). The wait doubles per failure, from <see cref="FirstBackoff"/>. Nothing wakes up when
+    /// it is over: the recipe is tried with the next drain (a later change, or the daily job).
     /// </summary>
     public int RecalcMaxBackoffMinutes { get; init; } = 60;
 
-    /// <summary>The tick interval, clamped.</summary>
-    public TimeSpan Interval => TimeSpan.FromSeconds(Math.Clamp(RecalcIntervalSeconds, 5, 3600));
-
-    /// <summary>The first tick's delay, clamped.</summary>
-    public TimeSpan InitialDelay => TimeSpan.FromSeconds(Math.Clamp(RecalcInitialDelaySeconds, 0, 3600));
+    /// <summary>The wait after a recipe's first failed calculation.</summary>
+    public static readonly TimeSpan FirstBackoff = TimeSpan.FromSeconds(30);
 
     /// <summary>The batch size, clamped to 1..<see cref="NutritionRecalculationService.BatchSize"/>.</summary>
     public int BatchSize => Math.Clamp(RecalcBatchSize, 1, NutritionRecalculationService.BatchSize);

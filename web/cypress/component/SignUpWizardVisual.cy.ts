@@ -4,7 +4,7 @@
 // and without the Google / Facebook buttons, the profile step with a preset avatar, the plan step, the agreements step
 // before and after the boxes are ticked), the plan step in Finnish (the longest strings) and the wizard on a 390 px phone.
 // Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/SignUpWizardVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec SignUpWizardVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { SignUpWizard } from '../../src/features/auth/signup/SignUpWizard';
 import { PLANS, stubPlans } from '../support/accountFixtures';

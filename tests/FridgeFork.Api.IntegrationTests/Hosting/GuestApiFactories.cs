@@ -1,4 +1,5 @@
 using FridgeFork.Application.Abstractions.Catalogue;
+using FridgeFork.Application.Abstractions.Comments;
 using FridgeFork.Application.Abstractions.Companies;
 using FridgeFork.Application.Abstractions.Features;
 using FridgeFork.Application.Abstractions.Ratings;
@@ -51,6 +52,8 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
             services.AddScoped<IRecipeDetailReader, GuestCatalogue.DetailReader>();
 
             // Other DB-backed ports the guest endpoints may resolve: empty in-memory fakes.
+            services.RemoveAll<IRecipeCommentCountReader>();
+            services.AddScoped<IRecipeCommentCountReader, NoCommentCountReader>();
             services.RemoveAll<IRecipeRatingStore>();
             services.AddScoped<IRecipeRatingStore, NoRatingStore>();
             // NutritionAccess (the recipe page, cards and SEO feeds) reads the "nutrition" switch through IFeatureAvailability, whose store is
@@ -64,7 +67,7 @@ public abstract class GuestApiFactory(string environment, string? launchPublic) 
             // reader). A future DB-backed worker then cannot break these hosts.
             foreach (var descriptor in services
                          .Where(d => d.ServiceType == typeof(IHostedService)
-                             && d.ImplementationType?.Name != "CatalogueIndexWarmup")
+                             && d.ImplementationType?.Name != "StartupWarmup")
                          .ToList())
             {
                 services.Remove(descriptor);
@@ -81,6 +84,13 @@ internal sealed class NoRatingStore : IRecipeRatingStore
     public Task<RatingTotals> GetTotalsAsync(Guid recipeId, CancellationToken cancellationToken) => Task.FromResult(RatingTotals.None);
     public Task<IReadOnlyDictionary<Guid, RatingTotals>> GetAllTotalsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<Guid, RatingTotals>>(new Dictionary<Guid, RatingTotals>());
+}
+
+internal sealed class NoCommentCountReader : IRecipeCommentCountReader
+{
+    public Task<IReadOnlyDictionary<Guid, int>> GetAllCountsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(new Dictionary<Guid, int>());
+    public Task<int> GetCountAsync(Guid recipeId, CancellationToken cancellationToken) => Task.FromResult(0);
 }
 
 internal sealed class NoFeatureSwitchStore : IFeatureSwitchStore

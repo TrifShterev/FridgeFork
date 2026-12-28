@@ -20906,6 +20906,274 @@
           }
         ]
       }
+    },
+    "/api/v1/ops/jobs/billing": {
+      "post": {
+        "tags": [
+          "Ops"
+        ],
+        "summary": "Run the billing job once (hourly)",
+        "description": "Steps: `prepaid-start`, `prepaid-end`, `confirmations`, `prepaid-trial-pay-links`, `prepaid-trial-end` (`Billing:Jobs:Enabled`) and `renewal-reminders` (`Billing:RenewalReminders:Enabled`). Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
+        "operationId": "RunBillingJob",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsJobResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/jobs/scan-retention": {
+      "post": {
+        "tags": [
+          "Ops"
+        ],
+        "summary": "Delete old fridge-scan history (daily)",
+        "description": "Step `scan-history`: deletes scans older than `SnapFridge:HistoryRetentionDays` and old spin records. `processed` counts the scans. Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
+        "operationId": "RunScanRetentionJob",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsJobResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/jobs/ai-log-retention": {
+      "post": {
+        "tags": [
+          "Ops"
+        ],
+        "summary": "Delete old AI call-log rows (daily)",
+        "description": "Step `ai-call-logs`: deletes rows older than 400 days, at most 500,000 per call. Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
+        "operationId": "RunAiLogRetentionJob",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsJobResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/ops/jobs/nutrition-recalc": {
+      "post": {
+        "tags": [
+          "Ops"
+        ],
+        "summary": "Recalculate queued recipe nutrition (daily)",
+        "description": "Step `nutrition`: empties the recalculation queue (stale recipes, older calculator versions, recipes without values). The API does this itself after each change; this call also covers changes made by the importer. Off with `Nutrition:RecalcEnabled` = false. Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
+        "operationId": "RunNutritionRecalcJob",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsJobResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -23280,7 +23548,7 @@
             "description": "Display name, or null."
           },
           "roleLevel": {
-            "description": "The stored level. A Pro or Premium account whose `proExpiresAt` has passed is still `pro` / `premium`\nhere but gets User features.",
+            "description": "The stored level, or the level of a paid prepaid year that has started by the clock and is not recorded yet (the list's\nlevel filter looks at the stored level only). A Pro or Premium account whose `proExpiresAt` has passed is still\n`pro` / `premium` here but gets User features.",
             "$ref": "#/components/schemas/RoleLevel"
           },
           "proExpiresAt": {
@@ -34334,6 +34602,82 @@
         },
         "description": "Nutrient values (per 100 g for a food, per serving in a preview). Null means not analysed / not known, never 0."
       },
+      "OpsJobResponse": {
+        "required": [
+          "job",
+          "enabled",
+          "moreRemains",
+          "elapsedMs",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "job": {
+            "type": "string",
+            "description": "The job, as in the URL."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "False when configuration switches the whole job off: nothing ran."
+          },
+          "moreRemains": {
+            "type": "boolean",
+            "description": "More work is probably waiting (a full batch, or the time budget ended the run): call the job again now, or leave it to the\nnext scheduled call."
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "description": "How long it took.",
+            "format": "int64"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpsJobStepDto"
+            },
+            "description": "The steps that are switched on, in order."
+          }
+        },
+        "description": "What one run of a job did."
+      },
+      "OpsJobStepDto": {
+        "required": [
+          "step",
+          "status",
+          "processed",
+          "failed"
+        ],
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "description": "The step's name."
+          },
+          "status": {
+            "description": "How it ended.",
+            "$ref": "#/components/schemas/OpsJobStepStatus"
+          },
+          "processed": {
+            "type": "integer",
+            "description": "Rows done (deleted, started, sent, calculated).",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Rows that failed; the next run tries them again.",
+            "format": "int32"
+          }
+        },
+        "description": "One step of a job."
+      },
+      "OpsJobStepStatus": {
+        "enum": [
+          "done",
+          "failed",
+          "outOfTime"
+        ],
+        "type": "string",
+        "description": "How one step of a job ended."
+      },
       "OrganizationDetailDto": {
         "required": [
           "id",
@@ -35520,7 +35864,7 @@
           },
           "commentCount": {
             "type": "integer",
-            "description": "Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (refreshed after each\ncomment change and every 10 minutes); 0 when none or not loaded yet.",
+            "description": "Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (updated with each\ncomment change); 0 when none or not loaded yet.",
             "format": "int32"
           },
           "imageUrl": {
@@ -35535,7 +35879,7 @@
               "null",
               "number"
             ],
-            "description": "The recipe's average rating (\"Fork-o-meter\", 1..5, one decimal), or null when nobody has voted: show the badge only\nwhen RatingCount is 1 or more. From the in-memory rating cache (refreshed after each vote and every\n10 minutes), never a database query per search.",
+            "description": "The recipe's average rating (\"Fork-o-meter\", 1..5, one decimal), or null when nobody has voted: show the badge only\nwhen RatingCount is 1 or more. From the in-memory rating cache (updated with each vote), never a\ndatabase query per search.",
             "format": "double"
           },
           "ratingCount": {
@@ -38939,7 +39283,7 @@
             "$ref": "#/components/schemas/PaymentMethodType"
           },
           "status": {
-            "description": "`pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until\n        TrialEndsAt), `active`, `cancelAtPeriodEnd`\n        (renewal off, access until EndsAt), `ended` or `withdrawn`.",
+            "description": "`pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until\n        TrialEndsAt), `active`, `cancelAtPeriodEnd`\n        (renewal off, access until EndsAt), `ended` or `withdrawn`. A paid prepaid year is\n        `active` from its start and `ended` from its end by the clock, whatever the hourly billing job has recorded.",
             "$ref": "#/components/schemas/SubscriptionStatus"
           },
           "contractConcludedAt": {
@@ -40640,6 +40984,9 @@
     },
     {
       "name": "Company"
+    },
+    {
+      "name": "Ops"
     }
   ]
 }

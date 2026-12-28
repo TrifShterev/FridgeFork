@@ -158,14 +158,14 @@ public sealed record SuggestionsResponse(
 /// (and for the caller's own private recipes, which are not in the catalogue index). In memory.
 /// </param>
 /// <param name="CommentCount">
-/// Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (refreshed after each
-/// comment change and every 10 minutes); 0 when none or not loaded yet.
+/// Public comments on the recipe (not deleted or hidden), from the in-memory comment-count cache (updated with each
+/// comment change); 0 when none or not loaded yet.
 /// </param>
 /// <param name="ImageUrl">Path of the recipe's photo (<c>/api/v1/media/recipes/{key}.webp</c>), or null when it has none (the app shows a placeholder).</param>
 /// <param name="RatingAverage">
 /// The recipe's average rating ("Fork-o-meter", 1..5, one decimal), or null when nobody has voted: show the badge only
-/// when <paramref name="RatingCount"/> is 1 or more. From the in-memory rating cache (refreshed after each vote and every
-/// 10 minutes), never a database query per search.
+/// when <paramref name="RatingCount"/> is 1 or more. From the in-memory rating cache (updated with each vote), never a
+/// database query per search.
 /// </param>
 /// <param name="RatingCount">How many votes the average is from (0 = no badge).</param>
 /// <param name="EnergyKcalPerServing">

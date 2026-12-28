@@ -89,11 +89,11 @@ npm --prefix web run lint:css
 npm --prefix web run lint:i18n
 npm --prefix web run generate:api
 
-# One Cypress E2E spec
-npm --prefix web exec cypress -- run --e2e --spec cypress/e2e/guest-fridge.cy.ts
+# One Cypress E2E spec (drops and reseeds FridgeFork_E2E, starts and stops the servers)
+powershell -File web/cypress/scripts/e2e-local.ps1 -Spec cypress/e2e/guest-fridge.cy.ts
 
 # One Cypress component spec
-npm --prefix web exec cypress -- run --component --spec src/ui/RecipeCard/RecipeCard.cy.tsx
+powershell -File web/cypress/scripts/component.ps1 -Spec MyRecipeCard.cy.ts
 ```
 
 The Cypress local E2E setup runs against the Vite preview/API testing environment as configured in `web/cypress.config.ts`; use the project scripts and support utilities rather than introducing another browser test runner.

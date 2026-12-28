@@ -2,7 +2,7 @@
 // Visual baselines of one comment (visual-regression-cypress skill): a thread with every state on a desktop (normal,
 // Author badge, edited, a reply with "replying to", the owner's actions, the "Comment deleted" placeholder), a 360 px
 // phone, and the Bulgarian and Finnish labels. Baselines live in __image_snapshots__. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/CommentItemVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec CommentItemVisual.cy.ts -UpdateImages
 import { createElement, type ReactElement } from 'react';
 import type { CommentDto } from '../../src/api/generated/model/commentDto';
 import { CommentItem } from '../../src/features/comments/CommentItem';

@@ -550,7 +550,7 @@ public sealed partial class HandlePaymentWebhookHandler(
         }
         else
         {
-            // Deferred start: paid now, access from ServiceStartsAt (the W2c start worker grants it).
+            // Deferred start: paid now, access from ServiceStartsAt (by the clock, see PrepaidYears; the billing job records it).
             await store.UpdateSubscriptionAsync(subscription, ct);
         }
     }

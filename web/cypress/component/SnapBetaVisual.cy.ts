@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 // Visual baseline of the SnapMyFridge closed-beta note on the fridge card (English, desktop). Its own spec file so that
 // refreshing this one baseline never rewrites the baselines of SnapVisual.cy.ts. Create or refresh it only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/SnapBetaVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec SnapBetaVisual.cy.ts -UpdateImages
 // Owner: qa-test.
 import { createElement } from 'react';
 import { SnapFridgeCard } from '../../src/features/snapFridge/SnapFridgeCard';

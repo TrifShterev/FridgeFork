@@ -246,6 +246,6 @@ internal static class AdminCommentModeration
                 auditAction,
                 AdminRecipeWrites.Json(new { recipeId = comment.RecipeId, authorId = comment.AuthorId })),
             cancellationToken);
-        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, comment.RecipeId, cancellationToken);
+        await CommentCounts.RefreshAsync(commentCounts, commentCountReader, comment.RecipeId);
     }
 }

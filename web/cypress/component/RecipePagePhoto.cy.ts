@@ -5,7 +5,7 @@
 // is always shown. The photo is a stub (cypress/support/recipePhotos.ts); the recipe
 // is stubbed with cy.intercept, so no server is involved.
 // Visual baselines (desktop and a 360 px phone): create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/RecipePagePhoto.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec RecipePagePhoto.cy.ts -UpdateImages
 import { createElement } from 'react';
 import { Course } from '../../src/api/generated/model/course';
 import type { ImageCreditDto } from '../../src/api/generated/model/imageCreditDto';

@@ -7,6 +7,7 @@ using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Billing;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Billing;
+using Microsoft.Extensions.Hosting;
 
 namespace FridgeFork.Infrastructure.Payments;
 
@@ -76,9 +77,15 @@ public sealed record FakeWebhookDelivery(string Body, string Signature);
 /// (<see cref="HostedUrlBase"/>). Nothing leaves the process. Checkout "pages" are the success URL itself; the Testing-only endpoint
 /// (<c>POST /billing/fake/checkout/{id}/complete</c>) drives the outcome through <see cref="Simulate"/>, which returns
 /// signed webhook deliveries that go through the real webhook handler. State is lost on restart.
+/// The default webhook secret is public, so <see cref="ParseWebhook"/> rejects every delivery outside Development and Testing,
+/// also when no environment is given. The API's start-up check refuses this gateway there in the first place.
 /// </summary>
-public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plans, TimeProvider timeProvider) : IPaymentGateway
+public sealed class FakePaymentGateway(
+    BillingOptions options, PlansOptions plans, TimeProvider timeProvider, IHostEnvironment? environment = null) : IPaymentGateway
 {
+    private readonly bool _acceptsWebhooks =
+        environment is not null && (environment.IsDevelopment() || environment.IsEnvironment("Testing"));
+
     /// <summary>The fake's JSON wire format (camelCase, enums as names).</summary>
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -336,6 +343,11 @@ public sealed class FakePaymentGateway(BillingOptions options, PlansOptions plan
 
     public PaymentEvent ParseWebhook(string body, string? signature)
     {
+        if (!_acceptsWebhooks)
+        {
+            throw new WebhookSignatureException("The fake payment gateway accepts webhooks in Development and Testing only.");
+        }
+
         if (string.IsNullOrEmpty(body) || !Verify(body, signature))
         {
             throw new WebhookSignatureException();

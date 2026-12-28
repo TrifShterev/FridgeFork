@@ -55,6 +55,12 @@ public static class AuthPolicies
     /// <summary><see cref="Admin"/>, or the deploy pipeline's ops key (<c>X-Ops-Key</c>).</summary>
     public const string AdminOrOpsKey = "admin-or-ops-key";
 
+    /// <summary>
+    /// The ops key only (<c>X-Ops-Key</c>), for the scheduled jobs (<c>/ops/jobs/*</c>). An admin's token is not enough, and
+    /// without a configured key nobody passes.
+    /// </summary>
+    public const string OpsKey = "ops-key";
+
     /// <summary>The header that carries the ops key.</summary>
     public const string OpsKeyHeader = "X-Ops-Key";
 }

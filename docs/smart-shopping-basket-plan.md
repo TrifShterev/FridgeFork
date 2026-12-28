@@ -525,7 +525,7 @@ Retailer hosts are blocked with `cy.intercept`.
     | `ebag` | eBag | BG | Български | Consumer, Public, enabled | `https://ebag.bg/` | `https://ebag.bg/search/?products%5Bquery%5D={q}` |
 
     Leave the product link template empty and set sort order 10. K-Ruoka, Meira Nova and Valio Aimo are added later, after a person checks their links (see the status at the top).
-  - Where an environment sets `ShoppingBasket__AllowedHostSuffixes` as an environment variable or a Container Apps setting, that value overrides `appsettings.json`. Give it the same list: it must include `s-kaupat.fi` and `ebag.bg`.
+  - To change the list in an environment, set one variable per entry with its index (`ShoppingBasket__AllowedHostSuffixes__5`, and so on). Entries merge with `appsettings.json` by index; the name without an index is ignored (corrected 2026-12-24).
 - The migration must also be applied to `FridgeFork_E2E`.
 - **Reviewed shop hints and corrected names** live in `db/catalogue/shop-hints.json`. It is exported from the dev database with `export-shop-hints` and committed after each admin review session.
   - Run `import-shop-hints --dry-run` and then `import-shop-hints` on every other database: a fresh import, pre-launch or production. Run it after `load`, `import-ids` or `import-csv`.

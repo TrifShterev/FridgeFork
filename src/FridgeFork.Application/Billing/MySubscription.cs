@@ -32,7 +32,8 @@ public sealed record MySubscriptionResponse(
 /// <param name="Status">
 /// <c>pendingStart</c> (a delayed payment not yet arrived), <c>trialing</c> (free trial with access until
 /// <paramref name="TrialEndsAt"/>), <c>active</c>, <c>cancelAtPeriodEnd</c>
-/// (renewal off, access until <paramref name="EndsAt"/>), <c>ended</c> or <c>withdrawn</c>.
+/// (renewal off, access until <paramref name="EndsAt"/>), <c>ended</c> or <c>withdrawn</c>. A paid prepaid year is
+/// <c>active</c> from its start and <c>ended</c> from its end by the clock, whatever the hourly billing job has recorded.
 /// </param>
 /// <param name="ContractConcludedAt">When the contract was concluded (UTC).</param>
 /// <param name="ServiceStartsAt">Deferred start: when access begins (UTC), else null.</param>
@@ -162,7 +163,7 @@ public sealed class GetMySubscriptionHandler(
         {
             var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
             var withdrawalPending = SubscriptionMapping.HasWithdrawal(withdrawals);
-            dto = SubscriptionMapping.ToDto(subscription, now, withdrawalPending);
+            dto = SubscriptionMapping.ToDto(subscription, now, withdrawalPending, SubscriptionMapping.InitialPaymentOf(subscription, payments));
             if (dto.PaymentFailedAt is not null)
             {
                 dto = dto with { PayInvoiceUrl = await SubscriptionMapping.PayInvoiceUrlAsync(gateway, subscription, cancellationToken) };
@@ -293,11 +294,23 @@ public static class SubscriptionMapping
     public static bool HasWithdrawal(IEnumerable<WithdrawalRequest> withdrawals) =>
         withdrawals.Any(w => w.Status is WithdrawalStatus.Received or WithdrawalStatus.Refunded or WithdrawalStatus.NoPayment);
 
-    /// <summary>The subscription with its derived flags at <paramref name="nowUtc"/>.</summary>
-    public static SubscriptionDto ToDto(Subscription s, DateTime nowUtc, bool withdrawalPending)
+    /// <summary>The subscription's initial payment among <paramref name="payments"/>, or null.</summary>
+    public static SubscriptionPayment? InitialPaymentOf(Subscription s, IEnumerable<SubscriptionPayment> payments)
     {
         ArgumentNullException.ThrowIfNull(s);
-        var running = BillingPlans.IsRunning(s.Status);
+        return payments.FirstOrDefault(p => p.SubscriptionId == s.Id && p.IsInitial);
+    }
+
+    /// <summary>
+    /// The subscription with its derived flags at <paramref name="nowUtc"/>. Its status and dates are the effective ones
+    /// (<see cref="PrepaidYears.StateOf"/>): pass <paramref name="initialPayment"/> for a subscription that may be prepaid,
+    /// because without it a paid year that has started but is not recorded yet still shows as <c>pendingStart</c>.
+    /// </summary>
+    public static SubscriptionDto ToDto(Subscription s, DateTime nowUtc, bool withdrawalPending, SubscriptionPayment? initialPayment = null)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        var state = PrepaidYears.StateOf(s, initialPayment, nowUtc);
+        var running = BillingPlans.IsRunning(state.Status);
         var organization = BillingPlans.IsOrganization(s);
         var autoRenew = s.RenewalMode == RenewalMode.AutoRenew && s.ProviderSubscriptionId is not null;
         DateTime? renewsAt = autoRenew && s.Status is SubscriptionStatus.Active ? s.CurrentPeriodEnd
@@ -305,7 +318,7 @@ public static class SubscriptionMapping
             : autoRenew && s.Status is SubscriptionStatus.PendingStart ? s.ServiceStartsAt ?? s.CurrentPeriodEnd
             : null;
         DateTime? endsAt = s.Status == SubscriptionStatus.CancelAtPeriodEnd || (running && s.RenewalMode == RenewalMode.Prepaid)
-            ? s.CurrentPeriodEnd
+            ? state.CurrentPeriodEnd
             : null;
         var canWithdraw = !organization && running && !withdrawalPending && s.WithdrawalDeadline is { } deadline && nowUtc <= deadline;
         var selfService = autoRenew && !organization;
@@ -317,12 +330,12 @@ public static class SubscriptionMapping
             s.Period,
             s.RenewalMode,
             s.PaymentMethodType,
-            s.Status,
+            state.Status,
             Utc.From(s.ContractConcludedAt),
             Utc.From(s.ServiceStartsAt),
-            Utc.From(s.ServiceStartedAt),
-            Utc.From(s.CurrentPeriodStart),
-            Utc.From(s.CurrentPeriodEnd),
+            Utc.From(state.ServiceStartedAt),
+            Utc.From(state.CurrentPeriodStart),
+            Utc.From(state.CurrentPeriodEnd),
             Utc.From(renewsAt),
             Utc.From(endsAt),
             Utc.From(s.CanceledAt),

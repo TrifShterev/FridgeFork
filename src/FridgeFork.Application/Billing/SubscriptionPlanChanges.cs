@@ -36,7 +36,8 @@ public sealed class SubscriptionPlanChanges(
     public async Task<bool> TryDowngradeAsync(Guid userId, RoleLevel target, string? ip, CancellationToken cancellationToken)
     {
         var subscription = await store.FindCurrentSubscriptionAsync(userId, cancellationToken);
-        if (subscription is null || subscription.Provider is not (PaymentProvider.Stripe or PaymentProvider.Fake))
+        if (subscription is null || subscription.Provider is not (PaymentProvider.Stripe or PaymentProvider.Fake)
+            || PrepaidYears.IsOver(subscription, timeProvider.GetUtcNow().UtcDateTime))
         {
             return false;
         }

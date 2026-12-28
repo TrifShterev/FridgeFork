@@ -264,13 +264,15 @@ public sealed partial class WithdrawalProcessor(
             await store.AddWithdrawalAsync(row, cancellationToken);
         }
 
+        // Read before the refund and the cancel change the rows: a year that has started by the clock gives access although
+        // the billing job has not recorded the start (PrepaidYears).
         var now = timeProvider.GetUtcNow().UtcDateTime;
+        var accessGranted = subscription.ServiceStartedAt is not null || PrepaidYears.HasStarted(subscription, estimate.Payment, now);
         var refund = estimate.NoPayment || estimate.Payment is null
             ? new RefundStep(Issued: false, Failed: false, Amount: 0m)
             : await RefundAsync(subscription, estimate, notice, now, cancellationToken);
         var cancelled = await CancelAtProviderAsync(subscription, now, cancellationToken);
 
-        var accessGranted = subscription.ServiceStartedAt is not null;
         if (accessGranted)
         {
             await access.RevokeAsync(subscription, "withdrawn", cancellationToken);

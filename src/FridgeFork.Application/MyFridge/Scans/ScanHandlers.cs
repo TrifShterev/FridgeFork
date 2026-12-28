@@ -533,7 +533,7 @@ public sealed class FridgeScanStatsHandler(IFridgeScanStore scans, ICurrentUser 
 }
 
 /// <summary>
-/// Use case: the daily retention purge (a background job, no caller): deletes scan history older than
+/// Use case: the daily retention purge (a step of <c>POST /ops/jobs/scan-retention</c>, no signed-in caller): deletes scan history older than
 /// <see cref="SnapFridgeOptions.HistoryRetentionDays"/> (default 90). Never touches fridge items. The same job also
 /// deletes spin-ledger rows older than <see cref="Spins.SpinRules.Retention"/> (3 days; the spin limits only look at the
 /// last 24 hours). Returns the number of scans deleted.

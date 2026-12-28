@@ -1,7 +1,7 @@
 /// <reference types="cypress" />
 // Visual baselines of the recipe page's diet tags (visual-regression-cypress skill): a few pills, all seven wrapping on a
 // phone, and Finnish labels. Create or refresh them only on purpose:
-//   npm --prefix web exec cypress -- run --component --spec cypress/component/RecipeDietsVisual.cy.ts --expose "pluginVisualRegressionUpdateImages=true"
+//   powershell -File tests/env/run.ps1 -Suite component -Spec RecipeDietsVisual.cy.ts -UpdateImages
 import { createElement } from 'react';
 import type { DietCode } from '../../src/api/generated/model/dietCode';
 import type { RecipeDetailDto } from '../../src/api/generated/model/recipeDetailDto';

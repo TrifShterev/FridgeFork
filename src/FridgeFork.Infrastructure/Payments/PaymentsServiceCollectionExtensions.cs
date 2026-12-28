@@ -12,7 +12,9 @@ public static class PaymentsServiceCollectionExtensions
     /// Registers the <see cref="IPaymentGateway"/> singleton chosen by <see cref="BillingOptions.Provider"/> when it is first
     /// resolved (so test hosts override <c>Billing:*</c> per host): <see cref="FakePaymentGateway"/> (the default) or
     /// <see cref="StripePaymentGateway"/>. The fake is also registered as itself, for the Testing-only simulation endpoint.
-    /// Also the renewal-link token protector (ASP.NET Core Data Protection). Nothing is read, constructed or called here
+    /// Also the renewal-link and Business checkout-link token protectors: they use the one Data Protection key ring that
+    /// <c>AddAuth()</c> configures (<see cref="Auth.DataProtection.DataProtectionKeyRing"/>), so a host that calls this must
+    /// call <c>AddAuth()</c> too. Nothing is read, constructed or called here
     /// (the build-time OpenAPI run builds this container). <see cref="IBillingStore"/> comes from <c>AddPersistence()</c>.
     /// </summary>
     public static IServiceCollection AddPayments(this IServiceCollection services)
@@ -27,7 +29,6 @@ public static class PaymentsServiceCollectionExtensions
                 ? provider.GetRequiredService<StripePaymentGateway>()
                 : provider.GetRequiredService<FakePaymentGateway>());
 
-        services.AddDataProtection();
         services.TryAddSingleton<IRenewalLinkTokens, DataProtectionRenewalLinkTokens>();
         services.TryAddSingleton<IBusinessCheckoutTokens, DataProtectionBusinessCheckoutTokens>();
         return services;

@@ -131,7 +131,7 @@ Per-model flags today: temperature is left out for `openai/gpt-6*` and `google/g
 
 - **Elsewhere:**
   - `Capabilities.CanManageAi` (SuperAdmin), exposed on `GET /me`;
-  - `AiCallLogRetentionWorker`, following `FridgeScanRetentionWorker`;
+  - log retention (since 2026-12-24 the daily job `POST /ops/jobs/ai-log-retention`, not a worker);
   - the start-up drift warning;
   - verify that `AiFeatureUnavailableException` is handled in user-recipe and scan handlers;
   - rebuild → `openapi/v1.json`.
