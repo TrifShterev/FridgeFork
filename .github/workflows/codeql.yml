@@ -30,7 +30,7 @@ jobs:
       matrix:
         language: [csharp, javascript-typescript, actions]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # build-mode none: the sources are analysed without building the solution.
       - name: Initialize CodeQL
