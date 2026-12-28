@@ -27,7 +27,7 @@
          identity. Microsoft.Data.SqlClient brings Azure.Identity too; this version applies to both. -->
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.18.3" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
@@ -43,7 +43,7 @@
   <ItemGroup>
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
-    <PackageVersion Include="AWSSDK.S3" Version="4.0.104.10" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
   </ItemGroup>
 
   <!-- E-mail (Infrastructure/Email): SMTP transport (Purelymail in production). MailKit brings MimeKit. -->
@@ -54,7 +54,7 @@
   <!-- Payments (Infrastructure/Payments): Stripe Billing (Checkout, subscriptions, refunds, webhooks). The SDK pins its
        own Stripe API version (StripeConfiguration.ApiVersion); bump both together. -->
   <ItemGroup>
-    <PackageVersion Include="Stripe.net" Version="53.2.0" />
+    <PackageVersion Include="Stripe.net" Version="53.3.0" />
   </ItemGroup>
 
   <!-- Persistence -->
@@ -68,7 +68,7 @@
 
   <!-- Importer -->
   <ItemGroup>
-    <PackageVersion Include="Dapper" Version="2.1.89" />
+    <PackageVersion Include="Dapper" Version="2.1.100" />
     <!-- Stay on 6.1.x: EF Core 10 SqlServer is built against Microsoft.Data.SqlClient 6.1.x (7.x is a breaking major).
          Never below what Microsoft.EntityFrameworkCore.SqlServer requires (10.0.16 needs >= 6.1.8), or restore fails with NU1109. -->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />
@@ -80,19 +80,19 @@
   <!-- AI -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MicrosoftExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
   </ItemGroup>
 
   <!-- Tests (no FluentAssertions: v8+ is commercially licensed; use Shouldly) -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <!-- Hang dumps (the hangdump and hangdump-timeout options) for the Linux CI runs. Same version as the Microsoft.Testing.Platform
          that xunit.v3 4.0.2 brings in (2.5.1): the extension requires Platform [2.5.1, 3.0.0), so it lifts nothing. -->
-    <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.1" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetCoreVersion)" />
-    <PackageVersion Include="Testcontainers.MsSql" Version="4.16.0" />
+    <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
