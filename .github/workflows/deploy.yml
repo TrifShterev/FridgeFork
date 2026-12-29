@@ -132,6 +132,8 @@ jobs:
           ConnectionStrings__FridgeFork: Server=invalid.local;Database=none;Connect Timeout=1
         run: |
           dotnet tool restore
+          # A fresh checkout has no restored packages, and `dotnet ef` needs them before it can read the projects.
+          dotnet restore src/FridgeFork.Api/FridgeFork.Api.csproj
           dotnet ef migrations bundle \
             --project src/FridgeFork.Infrastructure \
             --startup-project src/FridgeFork.Api \
