@@ -138,13 +138,13 @@ jobs:
             --project src/FridgeFork.Infrastructure \
             --startup-project src/FridgeFork.Api \
             --configuration Release \
-            --self-contained --target-runtime linux-x64 \
-            --output efbundle
+            --self-contained --target-runtime win-x64 \
+            --output efbundle.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: migration-bundle
-          path: efbundle
+          path: efbundle.exe
           if-no-files-found: error
           retention-days: 3
 
@@ -218,7 +218,9 @@ jobs:
   migrate:
     name: migrate database
     needs: [image, bundle, web]
-    runs-on: ubuntu-latest
+    # Windows on purpose. The database firewall admits only addresses that belong to Azure, and GitHub runs a part of its
+    # Linux machines at Amazon. Its Windows machines are always at Azure.
+    runs-on: windows-latest
     timeout-minutes: 30
     environment: stage
     permissions:
@@ -242,10 +244,10 @@ jobs:
         env:
           MIGRATION_CONNECTION: ${{ secrets.MIGRATION_CONNECTION }}
           AZURE_TOKEN_CREDENTIALS: AzureCliCredential
+        shell: bash
         run: |
-          chmod +x efbundle
           for attempt in 1 2 3 4 5 6; do
-            if ./efbundle --connection "$MIGRATION_CONNECTION" > migrate.log 2>&1; then
+            if ./efbundle.exe --connection "$MIGRATION_CONNECTION" > migrate.log 2>&1; then
               cat migrate.log
               exit 0
             fi

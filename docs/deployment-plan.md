@@ -165,12 +165,12 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 | Cloudflare's visitor statistics | Off for all of `fridgefork.com` by a Configuration Rule (**Disable Real User Monitoring**). On the free plan Cloudflare adds its own script by itself for visitors outside the EU, the UK and Switzerland; our security policy does not allow it and the privacy text does not mention it |
 | Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks; the job Worker (T2.3) |
 | Pages Functions | `API_ORIGIN` stays **unset** on stage, because the Functions cannot pass Access. Recipe pages for search engines, hubs and sitemaps are checked locally and on production |
-| Database access | Entra sign-in only. The firewall allows Azure services, which also covers GitHub's own runners |
+| Database access | Entra sign-in only. The firewall allows only Azure services. GitHub runs a part of its Linux machines at Amazon, so the migration job uses a **Windows** machine, which is always at Azure |
 | Free allowance | About 6,000 of 100,000 vCore-seconds used, including the catalogue copy |
 
 **Close before production (T3.1):**
 1. **Another Cloudflare customer could call the API** from Cloudflare's address ranges and pass by Access. Use an authenticated Cloudflare connection (client certificate).
-2. **"Allow Azure services" opens the database port to every Azure customer**; only the sign-in protects it then. Consider a private network connection.
+2. **"Allow Azure services" opens the database port to every Azure customer**; only the sign-in protects it then. Consider a private network connection; the production migrations then have to run inside Azure, for example as a Container Apps job.
 3. **Source maps:** the web build publishes 278 of them, so everybody could read the original code, also after the repository turns private. Leave them out of the production build.
 4. **The production `pages.dev` address** would show the site next to the real domain. Redirect it to `fridgefork.com` as on stage (§1.3), and put no Access application on it.
 
