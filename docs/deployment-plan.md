@@ -160,8 +160,10 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 |---|---|
 | Certificate for `stage-api.` | A Cloudflare **Origin certificate** bound to the Container App, with encryption mode **Full (strict)**. Azure's managed certificates cannot be renewed behind the Cloudflare proxy |
 | Who reaches the API directly | Only Cloudflare's 15 published address ranges. `AllowedHosts` holds only `stage-api.fridgefork.com`, and the health probes send that host name |
-| Cloudflare Access | Application 1 covers `stage.` and `stage-api.` (testers by e-mail code). **Eager redirect cookie** and **Bypass options requests to origin** must be on, or the web app cannot call the API. Application 2 covers `*.pages.dev` and the project's main `pages.dev` address |
-| Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks; the service token for the smoke test and the job Worker |
+| Cloudflare Access | Application 1 covers `stage.` and `stage-api.` (testers by e-mail code). **Eager redirect cookie** and **Bypass options requests to origin** must be on, or the web app cannot call the API. The service token of the smoke test and the job Worker enters here through its own Service Auth policy. Application 2 covers only the upload addresses `*.fridgefork-stage.pages.dev` |
+| The main `pages.dev` address | A Bulk Redirect sends `fridgefork-stage.pages.dev` to `stage.` (subdomains not included). **Never put an Access application on it:** `stage.` is served from that address, so every visitor would have to pass a second login wall, which refuses testers and the service token. Check after a change: an `OPTIONS` request with `Origin` and `Access-Control-Request-Method` to `stage.` must answer 405, not 403 |
+| Cloudflare's visitor statistics | Off for all of `fridgefork.com` by a Configuration Rule (**Disable Real User Monitoring**). On the free plan Cloudflare adds its own script by itself for visitors outside the EU, the UK and Switzerland; our security policy does not allow it and the privacy text does not mention it |
+| Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks; the job Worker (T2.3) |
 | Pages Functions | `API_ORIGIN` stays **unset** on stage, because the Functions cannot pass Access. Recipe pages for search engines, hubs and sitemaps are checked locally and on production |
 | Database access | Entra sign-in only. The firewall allows Azure services, which also covers GitHub's own runners |
 | Free allowance | About 6,000 of 100,000 vCore-seconds used, including the catalogue copy |
@@ -170,6 +172,7 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 1. **Another Cloudflare customer could call the API** from Cloudflare's address ranges and pass by Access. Use an authenticated Cloudflare connection (client certificate).
 2. **"Allow Azure services" opens the database port to every Azure customer**; only the sign-in protects it then. Consider a private network connection.
 3. **Source maps:** the web build publishes 278 of them, so everybody could read the original code, also after the repository turns private. Leave them out of the production build.
+4. **The production `pages.dev` address** would show the site next to the real domain. Redirect it to `fridgefork.com` as on stage (§1.3), and put no Access application on it.
 
 ### 1.4 The stage deployment workflow
 
