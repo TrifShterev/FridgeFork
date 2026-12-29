@@ -25,7 +25,7 @@ Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-
 | Area | State | Left |
 |---|---|---|
 | Phase 1 Foundation | Done | – |
-| Phase 2 Guest MVP + pre-launch | Code done, **nothing deployed** | Wave 2.4: deploy workflow, Azure + Cloudflare, catalogue in Azure; CodeQL, Dependabot, package audits |
+| Phase 2 Guest MVP + pre-launch | Code done; **stage is live and tested since 2026-12-29** (§1.3), deployed by hand | The deploy workflow (§1.4), the weekly jobs (T2.3), Stripe test mode and test accounts on stage, then production |
 | Plans + billing | Done: Stripe checkout, webhooks, withdrawal, refunds, trials, regional prices, Business | Live Stripe set-up; `Billing:CheckoutEnabled` is still `false` |
 | Phase 3 Accounts | Done for the web MVP | Report/block for the app stores (§4). Breached-password check after launch. User recipe photos stay Admin-only (user decision) |
 | Sign-in providers | Google + Facebook built on the web (server redirect flow), hidden until keys are set | Provider apps and keys; **Apple** (not built); linking a provider to an existing account; native sign-in for the apps (§6) |
@@ -59,6 +59,7 @@ Use flat hostnames (`stage-api.`, not `api.stage.`): Cloudflare's free Universal
 | Access | **Cloudflare Access** (free up to 50 users) on both hostnames; Bypass for the Stripe webhook path, the sign-in provider callbacks and `/health`; a service token for CI and mobile test builds | Public after launch |
 | Database | Azure SQL **free offer** (serverless, sleeps when idle) | **Basic** DTU (about €5 a month), moving to S0 when monitoring shows the need — see §1.1 |
 | Replicas | min 0 / max 1 | min 1 / max 1 |
+| API size | **0.5 vCPU / 1 GB**: 613 MB used at most in the first real session (2026-12-28), so 0.5 GB is too small | The same to start; watch the memory |
 | `Launch:Public` | `true` (Access keeps strangers out) | `false` until launch day |
 | Stripe | Test mode, in a **separate sandbox** from local development | Live |
 | AI | Real OpenRouter, separate key with a credit cap | Real, with a spend alert |
@@ -66,7 +67,7 @@ Use flat hostnames (`stage-api.`, not `api.stage.`): Cloudflare's free Universal
 | Email, Turnstile, GA4 | Own stage sender and widget; GA off; `VITE_SEO_INDEXABLE=false` | Production values |
 | Data | Catalogue via the importer + test accounts (SuperAdmin, Admin, Pro, Premium, a Business org). **Never copy production personal data to stage (GDPR)** | Real data |
 
-**Release flow.** A PR runs CI and is merged to `main` → `deploy.yml` deploys to stage and runs the smoke spec → a manual approval (GitHub Environment `production`, required reviewer) promotes the **same API image digest** to production. The web app is built once per environment from the same commit, because `VITE_*` values are baked in at build time.
+**Release flow.** A PR runs CI and is merged to `main` → `deploy.yml` deploys to stage and runs the smoke spec → a workflow the owner starts by hand (§12 #20) promotes the **same API image digest** to production. The web app is built once per environment from the same commit, because `VITE_*` values are baked in at build time.
 
 **Key Vault key for sign-in and reset links** (T1.1). The API refuses to start outside Development and Testing without `DataProtection:KeyVaultKeyId`. Create one key per environment and give the app's managed identity the key permissions **get, wrapKey and unwrapKey**; without unwrapKey the stored keys cannot be read after a restart.
 
@@ -82,7 +83,7 @@ Use flat hostnames (`stage-api.`, not `api.stage.`): Cloudflare's free Universal
 - `deploy.yml` sets `SMOKE=1`, `SMOKE_TARGET`, `SMOKE_MODE`, `SMOKE_WEB_URL`, `SMOKE_API_URL` and, on stage, `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` for the smoke test.
 - On launch day, set `Launch:Public=true` before building the web app; the blog build fails while the API is closed.
 
-**Migrations** run on stage first. Keep them backward compatible (expand, then contract): there is one replica, and a deploy restarts it.
+**Migrations** run on stage first. Keep them backward compatible (expand, then contract): there is one replica, a deploy restarts it, and the old version keeps running on the new schema until the new one is ready.
 
 ### 1.1 Why production does not use the free Azure SQL offer
 
@@ -118,16 +119,16 @@ The catalogue index lives in the API's memory, so database load is small. Advice
 | `rg-fridgefork-prod` | Production database (Basic), Container App + environment, Key Vault, Log Analytics |
 
 - One subscription is enough: budgets, permissions and locks are set per resource group.
-- **One region for everything: West Europe** (`westeurope`, decided 2026-12-17). Confirm in the portal that Container Apps and the SQL free offer are offered there when creating the first resources.
+- **One region for everything: Sweden Central** (`swedencentral`, decided 2026-12-28; it replaces West Europe). Azure blocks this subscription from creating SQL databases in West Europe, North Europe and Germany West Central ("Provisioning is restricted in this region"). Checked 2026-12-28: Sweden Central allows Basic, S0, S2 and serverless SQL, and offers Container Apps, Key Vault, Log Analytics and managed identities. The stage database uses the SQL **free offer** there (created 2026-12-28); its region now applies to all free databases in the subscription.
 - **Tags** on every resource: `app=fridgefork`, `env=stage|prod`.
 
 **Housekeeping (portal → Subscriptions):**
 1. Rename the subscription to `FridgeFork`.
 2. Register the resource providers `Microsoft.App`, `Microsoft.Sql`, `Microsoft.KeyVault`, `Microsoft.OperationalInsights`, `Microsoft.ManagedIdentity`.
-3. Azure Policy **"Allowed locations"**: West Europe only (plus `global` for global resources), so no data lands outside the EU by accident (GDPR).
+3. Azure Policy **"Allowed locations"**: Sweden Central only (the built-in policy already exempts global resources), so no data lands outside the EU by accident (GDPR).
 
 **Costs (portal → Cost Management).** Pay-as-you-go has **no spending cap**; budgets only warn.
-- Subscription budget, e.g. **€40 a month**, alerts at 50 %, 80 % and 100 % actual and 100 % forecast.
+- Subscription budget **€50 a month** (set 2026-12-28), alerts at 50 %, 80 % and 100 % actual and 100 % forecast.
 - Resource-group budgets: **stage €5**, **production €30**. Stage costing money means something keeps the free database awake.
 - **Cost anomaly alerts** on.
 - Weekly look at Cost analysis by resource group during the first month.
@@ -138,7 +139,7 @@ The catalogue index lives in the API's memory, so database load is small. Advice
 
 **Access and safety.**
 - The owner account uses MFA with current recovery options (it is the only Owner).
-- GitHub deploys use one identity with **federated credentials (OIDC)**, **Contributor on each resource group only**, never Owner on the subscription; no passwords in GitHub (T2.1).
+- GitHub deploys use one identity per environment with **federated credentials (OIDC)** and no passwords (T2.1). Its role is **Container Apps Contributor on that environment's resource group**, not Contributor: a Contributor could also change the database server's administrators and the Key Vault. In the database it is a normal user that may change the schema and the data, not an administrator (§1.4).
 - A **CanNotDelete lock** on `rg-fridgefork-prod` once production exists (T3.1).
 - **Service Health alerts** for the chosen region and services: with the Basic plan this is how Azure-side outages are reported.
 
@@ -147,9 +148,48 @@ The catalogue index lives in the API's memory, so database load is small. Advice
 ```powershell
 az login
 az account set --subscription "FridgeFork"
-az group create --name rg-fridgefork-stage --location westeurope --tags app=fridgefork env=stage
-az group create --name rg-fridgefork-prod --location westeurope --tags app=fridgefork env=prod
+az group create --name rg-fridgefork-stage --location swedencentral --tags app=fridgefork env=stage
+az group create --name rg-fridgefork-prod --location swedencentral --tags app=fridgefork env=prod
 ```
+
+### 1.3 Stage as built (2026-12-29)
+
+Everything on stage works: the app, sign-in with two-step login, e-mail, AI, photo recognition and the photos. What differs from the first design, and what production must copy or avoid:
+
+| Part | As built |
+|---|---|
+| Certificate for `stage-api.` | A Cloudflare **Origin certificate** bound to the Container App, with encryption mode **Full (strict)**. Azure's managed certificates cannot be renewed behind the Cloudflare proxy |
+| Who reaches the API directly | Only Cloudflare's 15 published address ranges. `AllowedHosts` holds only `stage-api.fridgefork.com`, and the health probes send that host name |
+| Cloudflare Access | Application 1 covers `stage.` and `stage-api.` (testers by e-mail code). **Eager redirect cookie** and **Bypass options requests to origin** must be on, or the web app cannot call the API. Application 2 covers `*.pages.dev` and the project's main `pages.dev` address |
+| Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks; the service token for the smoke test and the job Worker |
+| Pages Functions | `API_ORIGIN` stays **unset** on stage, because the Functions cannot pass Access. Recipe pages for search engines, hubs and sitemaps are checked locally and on production |
+| Database access | Entra sign-in only. The firewall allows Azure services, which also covers GitHub's own runners |
+| Free allowance | About 6,000 of 100,000 vCore-seconds used, including the catalogue copy |
+
+**Close before production (T3.1):**
+1. **Another Cloudflare customer could call the API** from Cloudflare's address ranges and pass by Access. Use an authenticated Cloudflare connection (client certificate).
+2. **"Allow Azure services" opens the database port to every Azure customer**; only the sign-in protects it then. Consider a private network connection.
+3. **Source maps:** the web build publishes 278 of them, so everybody could read the original code, also after the repository turns private. Leave them out of the production build.
+
+### 1.4 The stage deployment workflow
+
+`.github/workflows/deploy.yml` runs after every merge to `main` that changes the app (not for documentation or tests), or by hand:
+
+1. **Build:** the API image (once per commit; a rerun uses the same image), the migration bundle and the web app. Nothing is changed on stage if one of them fails.
+2. **Migrate** the stage database.
+3. **Deploy the API** by image digest and wait until `/health/ready` answers 200. If the new version does not start, the old one keeps serving.
+4. **Deploy the web app** to Cloudflare Pages.
+5. **Smoke test** (`prod-smoke.cy.ts`, read-only).
+
+The tests do not run again here, so `main` must require the check **`tests`** of `ci.yml` before a merge. It fails when any test job fails or is skipped.
+
+**Who may deploy.** Azure trusts only jobs that run in the GitHub environment `stage`, and that environment accepts only the branch `main`. Trusting `main` alone is not enough: `claude.yml` starts on comments, also runs on `main` and may request sign-in tokens, so it could have signed in to Azure.
+
+**When the repository turns private** (§12 #20), GitHub offers environments only from the Pro plan. Then either take Pro, or change the sign-in name of the tokens to include the workflow file. Decide this together with the CI minutes, before the switch.
+
+**Rollback:** the API by deploying the previous image digest, the web app in Cloudflare Pages (Deployments → Rollback). The database is not rolled back, which is why migrations must stay backward compatible.
+
+**Production** gets its own workflow and its own identity (T3.1), started by hand with the digest that runs on stage.
 
 ## 2. Background workers → one start-up warm-up
 
@@ -160,7 +200,7 @@ az group create --name rg-fridgefork-prod --location westeurope --tags app=fridg
 
 **Schedule (production):** billing hourly; the other three daily from 03:00 UTC.
 
-**Schedule (stage), proposed 2026-12-24:** all four jobs **once a day, together**, plus by hand during billing tests. An hourly call would wake the free database 24 times a day. It stays awake for at least 15 minutes each time (check the shortest auto-pause delay in the portal), about 324,000 vCore-seconds a month, and the free allowance is 100,000. Once a day uses about 13,500. The Worker also needs the Cloudflare Access service token for `stage-api.`.
+**Schedule (stage), changed 2026-12-28:** all four jobs **once a week, together**, plus by hand during billing tests. A free database that pauses when the allowance runs out only accepts the default auto-pause delay of **60 minutes** (Azure refused 15). Each wake-up therefore uses at least 1,800 of the 100,000 free vCore-seconds a month: once a day would take about 54,000, once a week takes about 8,000. The Worker also needs the Cloudflare Access service token for `stage-api.`.
 
 The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `AuthStartupCheck` only validates configuration once at start-up.
 
@@ -288,7 +328,7 @@ Steps for each new database:
 | 1 | Migrations, through the pipeline |
 | 2 | `calc-nutrition --stale` on dev, then `copy-catalogue` with a dry run first |
 | 3 | Copy the recipe photos to the environment's R2 bucket |
-| 4 | `create-admin --role SuperAdmin`, then the other accounts |
+| 4 | **Required in every environment (user decision 2026-12-28):** the owner's SuperAdmin account, with `create-admin --role SuperAdmin`. The owner types the password; it differs per environment, and the address stays out of this public repository. Check that the account exists before the environment counts as ready. Then the other accounts |
 | 5 | Start or restart the API; compare `go-live-status` and `nutrition-report` with dev |
 | 6 | **AI Management:** the API seeds the models on first use; as SuperAdmin, check that they equal the intended ones (`docs/ai-model-management-plan.md`, Deployment instructions) |
 | 7 | **Admin → Feature switches:** `smart-basket` and `nutrition` start **off** in a new database |
@@ -497,13 +537,14 @@ All decided except **#16** (nutrition at launch), which waits for the stage chec
 10. ~~Apple sign-in on Android~~ — **decided 2026-12-16: yes**, through the web flow in an in-app browser.
 11. ~~Who makes the missing mockups (§7.3)~~ — **decided 2026-12-16: an agent with the design skill makes them; the user reviews and approves each screen.**
 12. ~~Dark mode in app v1~~ — **decided 2026-12-16: no.** Light only (`userInterfaceStyle: light`); revisit after v1.
-13. ~~Azure region~~ — **decided 2026-12-17: West Europe** (`westeurope`) for all resources (§1.2).
+13. ~~Azure region~~ — **decided 2026-12-28: Sweden Central** (`swedencentral`) for all resources (§1.2). Replaces West Europe (2026-12-17), where Azure does not let this subscription create SQL databases.
 14. ~~Azure support plan~~ — **decided 2026-12-17: Basic** (free) (§1.2).
 15. ~~Who publishes the apps~~ — **decided 2026-12-23: the user as a private person** for the first version, in both stores (§9.1). Replaces the organization accounts and the D-U-N-S number. Google may still require an organization account; ask support first.
 16. **Nutrition at launch** — open. Recommendation: switch it on for the public launch if the stage counts match dev and the flagged-recipe review is finished; otherwise launch with it off.
 17. ~~Nutrition recalculation without polling~~ — **decided 2026-12-24: on demand plus a daily job** (§2 item 4).
 18. ~~How the catalogue reaches stage and production~~ — **decided 2026-12-24: copy the catalogue tables from the dev database** (§5.1), not a rebuild from the import files.
 19. ~~Operator wording in the Terms and Privacy~~ — **decided 2026-12-23: keep "Shterev TD" and its description unchanged** (§9.1).
+20. ~~Private image and repository~~ — **decided 2026-12-28: the API image stays private, and the GitHub repository becomes private once the app is live.** Consequences: Azure pulls the image with a read-only GitHub token (classic, `read:packages` only) from the Key Vault, one entry per environment, to renew before it expires. On a private repository GitHub offers "required reviewers" only with Enterprise, and environments with their secrets only from Pro, so `deploy.yml` must not depend on required reviewers: **production is deployed by a separate workflow that the owner starts by hand**, with the image digest already running on stage. Before the switch: check the plan and the CI minutes (a full run uses about 220; Free includes roughly 2,000 a month), CodeQL, and the Git history for secrets.
 
 ## 13. Tasks
 
@@ -517,9 +558,9 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 |---|---|---|---|---|---|
 | T0.1 | *Fallback only:* D-U-N-S number for the toiminimi, if Google Play support asks for an organization account (§9.1) | You | T0.10 | S (up to 30 days) | Number issued, or not needed |
 | T0.2 | Accountant: VAT OSS, B2B invoices with reverse charge, store payouts to a personal store account booked in the toiminimi | You | – | S | Written answers on file |
-| T0.3 | Azure subscription set-up (§1.2): rename, resource providers, West Europe + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €40, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
+| T0.3 | Azure subscription set-up (§1.2): rename, resource providers, Sweden Central + "Allowed locations" policy, `rg-fridgefork-stage` and `rg-fridgefork-prod` with tags, budgets (subscription €50, stage €5, prod €30) + anomaly alerts, billing profile for Shterev TD with VAT number, MFA, Service Health alerts | You | – | S | Every item in §1.2 done; a test budget alert e-mail received |
 | T0.4 | Cloudflare: DNS, SPF/DKIM/DMARC for Purelymail, Access team | You | – | S | DNS live, test mail passes |
-| T0.5 | GitHub Environments `stage` and `production` (required reviewer) | You + orchestrator | – | S | Both exist with secret placeholders |
+| T0.5 | GitHub Environments `stage` and `production`, each limited to `main` (§1.4) | You + orchestrator | – | S | Both exist with secret placeholders |
 | T0.6 | The decisions in §12 | You | – | S | All done except #16 (decided at T2.5) |
 | T0.7 | GDPR: OpenRouter DPA, DPIA screening, breach runbook | You + orchestrator | – | M | Documents filed |
 | T0.8 | Apple Developer Program as an **individual** (§9.1) + Small Business Program | You | – | S (wait days) | Membership active |
@@ -544,9 +585,9 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
-| T2.1 | `deploy.yml` (image once, migrations, stage auto, production on approval, Pages per environment, smoke); GitHub OIDC identity with Contributor per resource group | orchestrator | T0.3, T0.5, T1.5 | M | A merge to `main` updates stage |
-| T2.2 | Stage infrastructure (§1) in West Europe: SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS (`stage.`, `stage-api.`, `stage-img.`), Access, Stripe sandbox + webhook, OpenRouter key capped at about €5 a month, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4 | M | `stage-api/health/ready` 200 behind Access |
-| T2.3 | Cloudflare Worker Cron Trigger for the job endpoints (billing hourly, retention daily 03:00 UTC) + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
+| T2.1 | `deploy.yml` (image once, migrations, stage auto, production started by hand, §12 #20, Pages per environment, smoke, §1.4); one GitHub OIDC identity per environment, limited to its container app and database | orchestrator | T0.3, T0.5, T1.5 | M | A merge to `main` updates stage |
+| T2.2 | Stage infrastructure (§1) in Sweden Central: SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS (`stage.`, `stage-api.`, `stage-img.`), Access, Stripe sandbox + webhook, OpenRouter key capped at about €5 a month, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4 | M | `stage-api/health/ready` 200 behind Access |
+| T2.3 | Cloudflare Worker Cron Trigger for the job endpoints (production: billing hourly, retention daily 03:00 UTC; stage: all once a week, §2) + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
 | T2.4 | Stage data as in §5.1, photos to R2, shops, AI model check, test accounts, Demo Kitchens org | domain-data + you | T1.7, T2.1, T2.2 | M | `go-live-status` and `nutrition-report` match dev; test logins work |
 | T2.5 | Stage verification: smoke, Stripe checklist, Business rehearsal incl. a SEPA payment, SnapMyFridge, Google/Facebook sign-in, Shop the Fork supplier links (decides the launch switch), nutrition panel and cards (decides §12 #16), ZAP; fix findings | orchestrator + qa-test + you; fixes by owners | T2.4, T3.7 | M | All green; no high ZAP findings |
 

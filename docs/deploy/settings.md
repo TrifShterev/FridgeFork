@@ -253,7 +253,7 @@ The scheduled jobs have no interval settings: their times are set in the Cloudfl
 | `VITE_GA_MEASUREMENT_ID` | off | leave unset | unset until launch day | GitHub | Google Analytics, loaded only after consent |
 | `FRIDGEFORK_API_URL` | unset | leave unset (Access blocks it) | unset until launch day, then `https://api.fridgefork.com` | GitHub | The build reads recipe links from the API |
 | `BLOG_REQUIRE_API` | unset | leave unset | unset until launch day, then `1` | GitHub | Fails the build if those links cannot be checked. Fails too while the site is closed |
-| `API_ORIGIN` | unset | `https://stage-api.fridgefork.com` | `https://api.fridgefork.com` | Pages | API address for the Functions (recipe pages, hubs, sitemaps). When unset, visitors get the app without the prepared page |
+| `API_ORIGIN` | unset | leave unset (the Functions cannot pass Cloudflare Access) | `https://api.fridgefork.com` | Pages | API address for the Functions (recipe pages, hubs, sitemaps). When unset, visitors get the app without the prepared page |
 | `ASSETS` | set by Pages | – | – | Pages | Built-in access to the site's files; nothing to do |
 
 - The Pages project also needs a **compatibility date**: use `2026-11-01`, the date the local edge tests run with. There is no `wrangler` file in the repository.
@@ -265,23 +265,22 @@ The scheduled jobs have no interval settings: their times are set in the Cloudfl
 
 ## 4. Pipeline and helper values
 
-`deploy.yml` does not exist yet (T2.1). Names marked * are proposals; the others are read by a tool or by our code.
+Stage: `.github/workflows/deploy.yml` (T2.1, `docs/deployment-plan.md` §1.4) reads the values below from the GitHub **environment** `stage`, never from the repository's own secrets. Production gets its own workflow and environment. Names marked * are proposals.
 
-| Name | Stage and production | Where | What it does |
+| Name | Value | Where | What it does |
 |---|---|---|---|
-| `AZURE_CLIENT_ID`*, `AZURE_TENANT_ID`*, `AZURE_SUBSCRIPTION_ID`* | one deploy identity per environment | GitHub secret | Azure login by OIDC, no password. Not secret, but as secrets they stay out of the public logs |
-| `AZURE_RESOURCE_GROUP`*, `AZURE_CONTAINER_APP`* | `rg-fridgefork-stage` / `rg-fridgefork-prod`; the app name | GitHub variable | Deploy target |
-| `ConnectionStrings__FridgeFork` (migrator) | same database, **different user** that may change the schema | GitHub secret | Read by the migration tools. With OIDC login use `Authentication=Active Directory Default` and no password. The runner's address must be allowed on the SQL server |
-| `CLOUDFLARE_API_TOKEN` | token limited to Pages: edit | GitHub secret | Read by `wrangler pages deploy` |
+| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | one deploy identity per environment | GitHub secret | Azure login by OIDC, no password. Not secret, but as secrets they stay out of the public logs |
+| `MIGRATION_CONNECTION` | same database as the API, **different user** that may change the schema | GitHub secret | Used by the migration bundle: `Authentication=Active Directory Default`, no password |
+| `CLOUDFLARE_API_TOKEN` | token limited to Pages: edit | GitHub secret | Read by `wrangler pages deploy`. It covers every Pages project of the account, so production gets its own token |
 | `CLOUDFLARE_ACCOUNT_ID` | `<Cloudflare account id>` | GitHub secret | Read by `wrangler` |
-| `CLOUDFLARE_PAGES_PROJECT`* | one project per environment | GitHub variable | Pages target |
-| `CYPRESS_BASE_URL` | `https://stage.fridgefork.com` / `https://fridgefork.com` | GitHub variable | Smoke test address (read by `web/cypress.config.ts`) |
-| `SMOKE_API_URL`*, `SMOKE_USER_EMAIL`*, `SMOKE_USER_PASSWORD`* | API address; one smoke account per environment | GitHub variable; secrets | Smoke test (T1.5 decides the names) |
-| `CF_ACCESS_CLIENT_ID`*, `CF_ACCESS_CLIENT_SECRET`* | stage only | GitHub secret and Worker secret | Access service token for the smoke test and the job Worker |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | stage only; expires, renew it in time | GitHub secret and Worker secret | Access service token for the readiness check, the smoke test and the job Worker |
+| `VITE_TURNSTILE_SITE_KEY` | the environment's site key (public) | GitHub variable | Built into the web app |
+| Addresses, resource group, app and Pages project names | – | in `deploy.yml` | Not secret |
+| `SMOKE`, `SMOKE_TARGET`, `SMOKE_MODE`, `SMOKE_WEB_URL`, `SMOKE_API_URL` | `1`, `stage`, `launched`, the two addresses | in `deploy.yml` | Smoke test (`web/cypress/e2e/prod-smoke.cy.ts`): signed-out and read-only, so it needs no account |
 | `OPS_KEY`*, `API_ORIGIN`* | the same value as `Auth__OpsKey`; the API address | Cloudflare Worker (`OPS_KEY` as a secret) | Calls the four `/api/v1/ops/jobs/*` endpoints (T2.3) |
 
 - The image is `ghcr.io/<owner>/fridgefork-api`, target `runtime`. If that package is private, the Container App also needs registry credentials.
-- **Smoke sign-in and Turnstile:** a real widget blocks an automated login. T1.5 must settle this: test signed-out pages only in production, and on stage (behind Access) Cloudflare's published test keys are an option.
+- **Smoke sign-in and Turnstile:** a real widget blocks an automated login. The smoke test therefore stays signed-out; check sign-in by hand after a deployment.
 - **Loading data from the dev PC** (T2.4, T3.2) uses the importer's own names with the prefix `FRIDGEFORK_`: `FRIDGEFORK_ConnectionStrings__Target`, `FRIDGEFORK_Ai__Provider=Fake`, `FRIDGEFORK_Storage__Provider`, `FRIDGEFORK_Storage__R2__*`. Set them for one session only.
 - **Never run the migration tools with `ConnectionStrings__FridgeFork` unset** on the dev PC: they then change the local dev database.
 

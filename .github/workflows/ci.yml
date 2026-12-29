@@ -9,6 +9,7 @@ name: CI
 #   web                   ESLint + Stylelint + i18n parity, tsc, vite build, Orval client drift
 #   component             Cypress component specs + visual baselines, in the Cypress container
 #   e2e                   4 shards of the default build + the analytics and edge variant legs, each a whole Compose environment
+#   tests                 aggregator of every job above: the one check that main should require
 #   api-image             the production API image: built on every PR, pushed to GHCR only by a manual run on main (no deploy)
 # No secrets are used by any test job: SQL passwords are random per environment, AI/Turnstile/email/SMS are fakes.
 
@@ -304,6 +305,22 @@ jobs:
           name: e2e-${{ matrix.name }}-results
           path: ${{ env.RESULTS_ROOT }}/
           if-no-files-found: ignore
+
+  # Require this check on main, not api-image: GitHub counts a skipped job as passed, and api-image is skipped when a test
+  # job fails.
+  tests:
+    name: tests
+    if: always()
+    needs: [backend, web, component, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All test jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "test jobs: $RESULTS"
+          for r in $RESULTS; do [ "$r" = "success" ] || exit 1; done
 
   api-image:
     name: api-image

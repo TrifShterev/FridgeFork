@@ -417,7 +417,7 @@ Photos come from free stock sources (FoodiesFeed, Pixabay, Wikimedia Commons) th
 
 ### Wave 2.4 — CI/CD and the pre-launch environment
 
-> **Superseded by `docs/deployment-plan.md`** (16 Dec 2026). The steps below are kept as history. What changed: there is a stage environment; production uses an Azure SQL **Basic** database instead of the free offer; production runs **min 1 / max 1** replica; the budgets are €40 / €30 / €5 instead of €1; everything runs in West Europe.
+> **Superseded by `docs/deployment-plan.md`** (16 Dec 2026). The steps below are kept as history. What changed: there is a stage environment; production uses an Azure SQL **Basic** database instead of the free offer; production runs **min 1 / max 1** replica; the budgets are €50 / €30 / €5 instead of €1; everything runs in Sweden Central.
 
 **Status (28 Nov 2026).**
 - **Built:** `ci.yml` runs on pull requests and manual dispatch (`688e57e`). It has 17 jobs: unit + architecture with the OpenAPI drift check, importer, 5 integration shards, web, component, 4 E2E shards, the analytics and edge legs, and an API image pushed to GHCR. Every suite runs in a disposable Docker environment through `tests/env/run.ps1`, not in GHA service containers. Runs 3 and 5 on PR #9 passed 17 of 17. `web/public/_headers` holds the CSP.
