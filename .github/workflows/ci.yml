@@ -121,7 +121,8 @@ jobs:
   backend-integration:
     name: backend-integration (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # A group takes 17 to 33 minutes, depending on the machine; a slow one was cut off at 40 while the tests still ran.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -333,11 +334,29 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build the image for the scan
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: src/FridgeFork.Api/Dockerfile
+          target: runtime
+          outputs: type=docker,dest=${{ runner.temp }}/api.tar
+          cache-from: type=gha,scope=api-runtime
+
+      # The operating system and .NET parts of the image (NuGet and npm packages have their own audit). Only problems that
+      # already have a fix fail the job: usually a newer base image in the Dockerfile. The scanner is pinned by digest and
+      # sees nothing but the image file: no token and no Docker access.
+      - name: Scan the image
+        run: |
+          docker run --rm --volume "$RUNNER_TEMP/api.tar:/api.tar:ro" \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /api.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
 
       - name: Image name and tags
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
           images: ghcr.io/${{ github.repository_owner }}/fridgefork-api
           tags: |
@@ -346,7 +365,7 @@ jobs:
 
       - name: Log in to GHCR
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -354,7 +373,7 @@ jobs:
 
       # The production `runtime` target; pushed only by a manual run on main, after every test job passed.
       - name: Build (and push on main)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: src/FridgeFork.Api/Dockerfile

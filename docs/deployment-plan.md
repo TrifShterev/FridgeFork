@@ -173,6 +173,7 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 2. **"Allow Azure services" opens the database port to every Azure customer**; only the sign-in protects it then. Consider a private network connection; the production migrations then have to run inside Azure, for example as a Container Apps job.
 3. **Source maps:** the web build publishes 278 of them, so everybody could read the original code, also after the repository turns private. Leave them out of the production build.
 4. **The production `pages.dev` address** would show the site next to the real domain. Redirect it to `fridgefork.com` as on stage (§1.3), and put no Access application on it.
+5. **Practise one rollback on stage** (§1.4): the API to its previous image, the web app to its previous deployment, and forward again. It is written down but has never been tried.
 
 ### 1.4 The stage deployment workflow
 
