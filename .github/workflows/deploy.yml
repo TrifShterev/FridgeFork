@@ -377,6 +377,25 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The API sleeps after five quiet minutes and needs about a minute to start, longer than the browser tests wait.
+      # This matters most when only this job is rerun.
+      - name: Wake the API
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          end=$((SECONDS + 300))
+          while [ "$SECONDS" -lt "$end" ]; do
+            status=$(curl --silent --max-time 60 --output /dev/null --write-out '%{http_code}' \
+              --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+              --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "$API_URL/health/ready" || true)
+            echo "/health/ready: $status"
+            if [ "$status" = "200" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::The API did not answer 200 in 5 minutes."
+          exit 1
+
       # No screenshots or logs are uploaded: this repository's artifacts are public and stage is not.
       - name: Smoke test
         env:
