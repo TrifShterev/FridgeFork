@@ -7,7 +7,7 @@
  */
 
 export type ListWithdrawalQueueParams = {
-overdueOnly?: boolean;
-page?: number;
-pageSize?: number;
+  overdueOnly?: boolean;
+  page?: number;
+  pageSize?: number;
 };

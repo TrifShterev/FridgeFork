@@ -11,10 +11,10 @@ import type { RecipeReviewStateFilter } from './recipeReviewStateFilter';
 import type { RecipeReviewStatusFilter } from './recipeReviewStatusFilter';
 
 export type ListRecipeNutritionReviewParams = {
-status?: RecipeReviewStatusFilter;
-reason?: RecipeReviewReasonFilter;
-review?: RecipeReviewStateFilter;
-q?: string;
-page?: number;
-lang?: Language;
+  status?: RecipeReviewStatusFilter;
+  reason?: RecipeReviewReasonFilter;
+  review?: RecipeReviewStateFilter;
+  q?: string;
+  page?: number;
+  lang?: Language;
 };

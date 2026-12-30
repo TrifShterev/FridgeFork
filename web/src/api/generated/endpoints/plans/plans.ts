@@ -90,9 +90,10 @@ export const getPlans = async (params?: GetPlansParams, options?: Parameters<typ
 
 
 export const getGetPlansQueryKey = (params?: GetPlansParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/plans`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPlans>>, ErrorType<HttpValidationProblemDetails>>;
     }
 
 
@@ -111,13 +112,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlans>>, TError> }
 }
 
 export type GetPlansQueryResult = NonNullable<Awaited<ReturnType<typeof getPlans>>>
 export type GetPlansQueryError = ErrorType<HttpValidationProblemDetails>
 
 
+/**
+ * The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Each plan price has `taxInclusive`: Pro and Premium `price` is the **gross amount, VAT included** (`taxInclusive` true; `pricesIncludeVat`, kept for them, is true): show it as is ("incl. VAT"). Business `price` is **net, VAT excluded** (`taxInclusive` false): show "excl. VAT"; VAT is added where it applies (e.g. Finland 25.5 %; reverse charge 0 % for an EU company with a VAT id). Format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: private, no-cache` (revalidated on every request, so a switch or region change shows at once) and varies by `Authorization` and `Accept-Language`. Bad `country`: 400. Public, never behind the launch switch.
+ * @summary Plan prices and limits
+ */
 export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
  params: undefined |  GetPlansParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -127,7 +132,11 @@ export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlans>>, TError> }
+/**
+ * The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Each plan price has `taxInclusive`: Pro and Premium `price` is the **gross amount, VAT included** (`taxInclusive` true; `pricesIncludeVat`, kept for them, is true): show it as is ("incl. VAT"). Business `price` is **net, VAT excluded** (`taxInclusive` false): show "excl. VAT"; VAT is added where it applies (e.g. Finland 25.5 %; reverse charge 0 % for an EU company with a VAT id). Format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: private, no-cache` (revalidated on every request, so a switch or region change shows at once) and varies by `Authorization` and `Accept-Language`. Bad `country`: 400. Public, never behind the launch switch.
+ * @summary Plan prices and limits
+ */
 export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
  params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -137,23 +146,27 @@ export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
- params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlans>>, TError> }
 /**
+ * The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Each plan price has `taxInclusive`: Pro and Premium `price` is the **gross amount, VAT included** (`taxInclusive` true; `pricesIncludeVat`, kept for them, is true): show it as is ("incl. VAT"). Business `price` is **net, VAT excluded** (`taxInclusive` false): show "excl. VAT"; VAT is added where it applies (e.g. Finland 25.5 %; reverse charge 0 % for an EU company with a VAT id). Format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: private, no-cache` (revalidated on every request, so a switch or region change shows at once) and varies by `Authorization` and `Accept-Language`. Bad `country`: 400. Public, never behind the launch switch.
  * @summary Plan prices and limits
  */
-
 export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
  params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlans>>, TError> }
+/**
+ * The Pro, Premium and Business prices of one price `region` (`europe` or `bulgaria`) in `currency`. Each plan price has `taxInclusive`: Pro and Premium `price` is the **gross amount, VAT included** (`taxInclusive` true; `pricesIncludeVat`, kept for them, is true): show it as is ("incl. VAT"). Business `price` is **net, VAT excluded** (`taxInclusive` false): show "excl. VAT"; VAT is added where it applies (e.g. Finland 25.5 %; reverse charge 0 % for an EU company with a VAT id). Format with `Intl.NumberFormat`. Region: a signed-in caller gets their account's `priceRegion` (set once at registration from the sign-up country; `?country` is ignored); a guest gets the region of `?country` (two letters, e.g. the country picked in the sign-up wizard: `BG` → `bulgaria`), else of the request language (`?lang`, then `Accept-Language`: `bg` → `bulgaria`), else `europe`. No IP lookup. Each plan price: `price` per `period` (`month` or `year`), `monthlyEquivalent` (the yearly price ÷ 12, rounded to cents) and `savePercent` (yearly vs 12 monthly payments, rounded half away from zero; 0 for monthly). `businessMonthly` / `businessYearly` are per kitchen (B2B, sold to organizations). `trialDays`: the free trial of a first paid plan. `limits`: per plan (`free`, `pro`, `premium`, `business`) `recipeSpins`, `menuSpins` and `snapPhotos` per rolling 24 hours, `savedRecipes` and `savedMenus`, `customMenus` (named, user-built menus) and `cookbooks` the account may keep, `plannerDaysAhead` (how many days after today the meal planner accepts) and `extraFridges` (named fridges besides the main fridge); null = unlimited, 0 = not included. Read every benefit number from here. `snapFridgeAvailable`: the plans include SnapMyFridge today (false while it is switched off or in a limited beta; then do not list it as a benefit). `shopTheForkEnabled`: "Shop the Fork" (the Smart Shopping Basket) is switched on for the caller, so show its comparison row; signed in = the caller's effective switch (same as `capabilities.smartBasketEnabled` on `GET /me`), guest = the global switch (Admin-saved, else configuration). Sent with `Cache-Control: private, no-cache` (revalidated on every request, so a switch or region change shows at once) and varies by `Authorization` and `Accept-Language`. Bad `country`: 400. Public, never behind the launch switch.
+ * @summary Plan prices and limits
+ */
+export function useGetPlans<TData = Awaited<ReturnType<typeof getPlans>>, TError = ErrorType<HttpValidationProblemDetails>>(
+ params?: GetPlansParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlans>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlans>>, TError> } {
 
   const queryOptions = getGetPlansQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlans>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

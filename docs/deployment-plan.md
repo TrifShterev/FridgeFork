@@ -25,7 +25,7 @@ Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-
 | Area | State | Left |
 |---|---|---|
 | Phase 1 Foundation | Done | – |
-| Phase 2 Guest MVP + pre-launch | Code done; **stage is live and tested since 2026-12-29** (§1.3), deployed by hand | The deploy workflow (§1.4), the weekly jobs (T2.3), Stripe test mode and test accounts on stage, then production |
+| Phase 2 Guest MVP + pre-launch | Code done; **stage is live and tested since 2026-12-29** (§1.3) and updated by every merge to `main` that changes the app (§1.4) | The weekly jobs (T2.3), Stripe test mode and test accounts on stage, then production |
 | Plans + billing | Done: Stripe checkout, webhooks, withdrawal, refunds, trials, regional prices, Business | Live Stripe set-up; `Billing:CheckoutEnabled` is still `false` |
 | Phase 3 Accounts | Done for the web MVP | Report/block for the app stores (§4). Breached-password check after launch. User recipe photos stay Admin-only (user decision) |
 | Sign-in providers | Google + Facebook built on the web (server redirect flow), hidden until keys are set | Provider apps and keys; **Apple** (not built); linking a provider to an existing account; native sign-in for the apps (§6) |
@@ -160,7 +160,7 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 |---|---|
 | Certificate for `stage-api.` | A Cloudflare **Origin certificate** bound to the Container App, with encryption mode **Full (strict)**. Azure's managed certificates cannot be renewed behind the Cloudflare proxy |
 | Who reaches the API directly | Only Cloudflare's 15 published address ranges. `AllowedHosts` holds only `stage-api.fridgefork.com`, and the health probes send that host name |
-| Cloudflare Access | Application 1 covers `stage.` and `stage-api.` (testers by e-mail code). **Eager redirect cookie** and **Bypass options requests to origin** must be on, or the web app cannot call the API. The service token of the smoke test and the job Worker enters here through its own Service Auth policy. Application 2 covers only the upload addresses `*.fridgefork-stage.pages.dev` |
+| Cloudflare Access | Application 1 covers `stage.` and `stage-api.` (testers by e-mail code). **Eager redirect cookie** and **Bypass options requests to origin** must be on, or the web app cannot call the API. The service tokens of the smoke test and of the job Worker, one each, enter here through a Service Auth policy. Application 2 covers only the upload addresses `*.fridgefork-stage.pages.dev` |
 | The main `pages.dev` address | A Bulk Redirect sends `fridgefork-stage.pages.dev` to `stage.` (subdomains not included). **Never put an Access application on it:** `stage.` is served from that address, so every visitor would have to pass a second login wall, which refuses testers and the service token. Check after a change: an `OPTIONS` request with `Origin` and `Access-Control-Request-Method` to `stage.` must answer 405, not 403 |
 | Cloudflare's visitor statistics | Off for all of `fridgefork.com` by a Configuration Rule (**Disable Real User Monitoring**). On the free plan Cloudflare adds its own script by itself for visitors outside the EU, the UK and Switzerland; our security policy does not allow it and the privacy text does not mention it |
 | Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks; the job Worker (T2.3) |
@@ -173,7 +173,7 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 2. **"Allow Azure services" opens the database port to every Azure customer**; only the sign-in protects it then. Consider a private network connection; the production migrations then have to run inside Azure, for example as a Container Apps job.
 3. **Source maps:** the web build publishes 278 of them, so everybody could read the original code, also after the repository turns private. Leave them out of the production build.
 4. **The production `pages.dev` address** would show the site next to the real domain. Redirect it to `fridgefork.com` as on stage (§1.3), and put no Access application on it.
-5. **Practise one rollback on stage** (§1.4): the API to its previous image, the web app to its previous deployment, and forward again. It is written down but has never been tried.
+5. **Write the rollback commands for production** from the ones tested on stage (§1.4), with the production names.
 
 ### 1.4 The stage deployment workflow
 
@@ -182,7 +182,7 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 1. **Build:** the API image (once per commit; a rerun uses the same image), the migration bundle and the web app. Nothing is changed on stage if one of them fails.
 2. **Migrate** the stage database.
 3. **Deploy the API** by image digest and wait until `/health/ready` answers 200. If the new version does not start, the old one keeps serving.
-4. **Deploy the web app** to Cloudflare Pages.
+4. **Deploy the web app** to Cloudflare Pages, and the Worker that starts the scheduled jobs (§2).
 5. **Smoke test** (`prod-smoke.cy.ts`, read-only).
 
 The tests do not run again here, so `main` must require the check **`tests`** of `ci.yml` before a merge. It fails when any test job fails or is skipped.
@@ -191,7 +191,23 @@ The tests do not run again here, so `main` must require the check **`tests`** of
 
 **When the repository turns private** (§12 #20), GitHub offers environments only from the Pro plan. Then either take Pro, or change the sign-in name of the tokens to include the workflow file. Decide this together with the CI minutes, before the switch.
 
-**Rollback:** the API by deploying the previous image digest, the web app in Cloudflare Pages (Deployments → Rollback). The database is not rolled back, which is why migrations must stay backward compatible.
+**Rollback** (practised on stage on 2026-12-30, back and forward again; both versions had the same app code). Take the web app back first and then the API, and go forward in the opposite order: a new web app may need API functions that the old API does not have.
+
+1. **Web app:** Cloudflare → Workers & Pages → `fridgefork-stage` → Deployments → All deployments → the three dots next to the wanted production deployment (find it by its commit) → **Rollback to this deployment**. Going forward works the same way, with the newer deployment.
+2. **API:** deploy the previous image again. Its digest is in the summary of the last deploy run ("Before (for a rollback)"), or in the version list:
+
+   ```powershell
+   az containerapp revision list --name ca-fridgefork-api-stage --resource-group rg-fridgefork-stage --all --query "[].{name:name,created:properties.createdTime,image:properties.template.containers[0].image}" --output table
+   ```
+
+   ```powershell
+   az containerapp update --name ca-fridgefork-api-stage --resource-group rg-fridgefork-stage --container-name api --image "ghcr.io/trifshterev/fridgefork-api@sha256:<digest>" --revision-suffix <new-name>
+   ```
+
+   Each `--revision-suffix` can be used only once. The settings, secrets and access rules stay. The version was ready about 2 minutes after the command; until then the other one serves.
+3. **Check:** `latestReadyRevisionName` is the new version, `/health/ready` answers 200, and a product search and a recipe page work.
+
+The database is **not** rolled back, which is why migrations must stay backward compatible. The next merge to `main` that changes the app deploys the newest version again, so fix or revert the cause before it.
 
 **Production** gets its own workflow and its own identity (T3.1), started by hand with the digest that runs on stage.
 
@@ -204,7 +220,13 @@ The tests do not run again here, so `main` must require the check **`tests`** of
 
 **Schedule (production):** billing hourly; the other three daily from 03:00 UTC.
 
-**Schedule (stage), changed 2026-12-28:** all four jobs **once a week, together**, plus by hand during billing tests. A free database that pauses when the allowance runs out only accepts the default auto-pause delay of **60 minutes** (Azure refused 15). Each wake-up therefore uses at least 1,800 of the 100,000 free vCore-seconds a month: once a day would take about 54,000, once a week takes about 8,000. The Worker also needs the Cloudflare Access service token for `stage-api.`.
+**Schedule (stage), changed 2026-12-28:** all four jobs **once a week, together**, plus by hand during billing tests. A free database that pauses when the allowance runs out only accepts the default auto-pause delay of **60 minutes** (Azure refused 15). Each wake-up therefore uses at least 1,800 of the 100,000 free vCore-seconds a month: once a day would take about 54,000, once a week takes about 8,000. The Worker also needs a Cloudflare Access service token for `stage-api.`, its own one.
+
+**The job Worker (T2.3, designed 2026-12-30):** `web/workers/scheduled-jobs`, on stage `fridgefork-jobs-stage`, every Monday at 05:00 UTC.
+- It wakes the API (up to 4 minutes), then runs the four jobs one after another: up to 3 calls while `moreRemains` is true, a wait on 409, one more try after a temporary error, none after 401, 403 or the Access login page. It stops before Cloudflare's limit of 15 minutes.
+- It has no address, so only the schedule can start it. The compatibility flag `global_fetch_strictly_public` must stay on: without it, a Worker's request to its own zone skips Access and goes straight to the API.
+- **Healthchecks.io** (free up to 20 checks) sends the alert for a failed **and** for a missing run. The Worker cannot report that it never started, and Azure log alerts look back 2 days at most. Reports contain only job names, counts and statuses.
+- Production adds an environment to `wrangler.jsonc` with two schedules and two checks. The free plan allows 5 schedules per account.
 
 The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `AuthStartupCheck` only validates configuration once at start-up.
 

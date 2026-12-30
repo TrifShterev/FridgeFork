@@ -8,6 +8,6 @@
 import type { KitchenSearchKind } from './kitchenSearchKind';
 
 export type SearchKitchenParams = {
-q?: string;
-kind?: KitchenSearchKind;
+  q?: string;
+  kind?: KitchenSearchKind;
 };

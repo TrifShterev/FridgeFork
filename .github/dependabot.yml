@@ -9,6 +9,20 @@ updates:
     groups:
       dotnet-minor:
         update-types: [minor, patch]
+    ignore:
+      # These follow the major version of .NET (10 LTS): they move together, by hand.
+      - dependency-name: dotnet-ef
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.Bcl.Cryptography
+        update-types: ["version-update:semver-major"]
+      - dependency-name: System.Security.Cryptography.Pkcs
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /web
@@ -21,6 +35,11 @@ updates:
         exclude-patterns: [cypress]
     ignore:
       - dependency-name: cypress
+      # ESLint 10 waits for eslint-plugin-react: its latest release (7.37.5) supports ESLint up to 9 only.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/*]

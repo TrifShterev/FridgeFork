@@ -7,13 +7,13 @@
  */
 
 export type ListAuditLogParams = {
-actorId?: string;
-actorEmail?: string;
-action?: string;
-targetType?: string;
-targetId?: string;
-from?: string;
-to?: string;
-page?: number;
-pageSize?: number;
+  actorId?: string;
+  actorEmail?: string;
+  action?: string;
+  targetType?: string;
+  targetId?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
 };

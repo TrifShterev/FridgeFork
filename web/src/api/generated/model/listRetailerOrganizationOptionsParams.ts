@@ -7,6 +7,6 @@
  */
 
 export type ListRetailerOrganizationOptionsParams = {
-q?: string;
-limit?: number;
+  q?: string;
+  limit?: number;
 };

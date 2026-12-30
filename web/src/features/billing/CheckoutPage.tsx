@@ -185,7 +185,7 @@ export function CheckoutPage() {
               }}
               data-cy="billing-plan-options"
             >
-              <PlanChoiceCards cyPrefix="billing-plan" hideTrial={trialUsed || (quote !== null && quote.trialDays === 0)} />
+              <PlanChoiceCards cyPrefix="billing-plan" hideTrial={trialUsed || quote?.trialDays === 0} />
             </RadioCardGroup>
           </section>
 

@@ -273,11 +273,14 @@ Stage: `.github/workflows/deploy.yml` (T2.1, `docs/deployment-plan.md` §1.4) re
 | `MIGRATION_CONNECTION` | same database as the API, **different user** that may change the schema | GitHub secret | Used by the migration bundle: `Authentication=Active Directory Default`, no password |
 | `CLOUDFLARE_API_TOKEN` | token limited to Pages: edit | GitHub secret | Read by `wrangler pages deploy`. It covers every Pages project of the account, so production gets its own token |
 | `CLOUDFLARE_ACCOUNT_ID` | `<Cloudflare account id>` | GitHub secret | Read by `wrangler` |
-| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | stage only; expires, renew it in time | GitHub secret and Worker secret | Access service token for the readiness check, the smoke test and the job Worker |
+| `CLOUDFLARE_JOBS_TOKEN` | account API token, scope **Specified Workers** → `fridgefork-jobs-stage`, **Editor** | GitHub secret | Deploys the job Worker (`web/workers/scheduled-jobs`) and nothing else |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | stage only; expires, renew it in time | GitHub secret; Worker secret | Access service token. GitHub (readiness check, smoke test) and the job Worker each have **their own**, so one can be blocked without the other |
 | `VITE_TURNSTILE_SITE_KEY` | the environment's site key (public) | GitHub variable | Built into the web app |
 | Addresses, resource group, app and Pages project names | – | in `deploy.yml` | Not secret |
 | `SMOKE`, `SMOKE_TARGET`, `SMOKE_MODE`, `SMOKE_WEB_URL`, `SMOKE_API_URL` | `1`, `stage`, `launched`, the two addresses | in `deploy.yml` | Smoke test (`web/cypress/e2e/prod-smoke.cy.ts`): signed-out and read-only, so it needs no account |
-| `OPS_KEY`*, `API_ORIGIN`* | the same value as `Auth__OpsKey`; the API address | Cloudflare Worker (`OPS_KEY` as a secret) | Calls the four `/api/v1/ops/jobs/*` endpoints (T2.3) |
+| `OPS_KEY` | the same value as `Auth__OpsKey` | Worker secret | Lets the job Worker call the four `/api/v1/ops/jobs/*` endpoints (T2.3) |
+| `HEALTHCHECK_WEEKLY` | ping URL of the Healthchecks.io check | Worker secret | Reports success or failure; Healthchecks.io also sends an alert when no report arrives |
+| `API_ORIGIN`, `SCHEDULES` | the API address; which jobs run when | in `web/workers/scheduled-jobs/wrangler.jsonc` | Not secret |
 
 - The image is `ghcr.io/<owner>/fridgefork-api`, target `runtime`. If that package is private, the Container App also needs registry credentials.
 - **Smoke sign-in and Turnstile:** a real widget blocks an automated login. The smoke test therefore stays signed-out; check sign-in by hand after a deployment.

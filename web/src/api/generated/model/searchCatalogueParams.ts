@@ -9,11 +9,11 @@ import type { Course } from './course';
 import type { DietCode } from './dietCode';
 
 export type SearchCatalogueParams = {
-q?: string;
-course?: Course;
-cuisine?: string;
-maxMinutes?: number;
-diets?: DietCode[];
-page?: number;
-pageSize?: number;
+  q?: string;
+  course?: Course;
+  cuisine?: string;
+  maxMinutes?: number;
+  diets?: DietCode[];
+  page?: number;
+  pageSize?: number;
 };

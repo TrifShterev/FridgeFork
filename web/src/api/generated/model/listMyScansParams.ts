@@ -7,6 +7,6 @@
  */
 
 export type ListMyScansParams = {
-page?: number;
-pageSize?: number;
+  page?: number;
+  pageSize?: number;
 };

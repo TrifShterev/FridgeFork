@@ -7,5 +7,5 @@
  */
 
 export type GetFeaturedRecipesParams = {
-count?: number;
+  count?: number;
 };

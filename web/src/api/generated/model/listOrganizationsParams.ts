@@ -8,8 +8,8 @@
 import type { OrganizationStatusFilter } from './organizationStatusFilter';
 
 export type ListOrganizationsParams = {
-q?: string;
-status?: OrganizationStatusFilter;
-page?: number;
-pageSize?: number;
+  q?: string;
+  status?: OrganizationStatusFilter;
+  page?: number;
+  pageSize?: number;
 };

@@ -7,6 +7,6 @@
  */
 
 export type PreviewShoppingListMissingParams = {
-recipeId: string;
-servings?: number;
+  recipeId: string;
+  servings?: number;
 };

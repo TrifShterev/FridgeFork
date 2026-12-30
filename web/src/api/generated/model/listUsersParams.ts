@@ -10,11 +10,11 @@ import type { RoleLevel } from './roleLevel';
 import type { UserStatusFilter } from './userStatusFilter';
 
 export type ListUsersParams = {
-q?: string;
-role?: RoleLevel;
-page?: number;
-pageSize?: number;
-requestedPlan?: PlanRequestFilter;
-status?: UserStatusFilter;
-organizationId?: string;
+  q?: string;
+  role?: RoleLevel;
+  page?: number;
+  pageSize?: number;
+  requestedPlan?: PlanRequestFilter;
+  status?: UserStatusFilter;
+  organizationId?: string;
 };

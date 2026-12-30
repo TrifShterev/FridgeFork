@@ -9,7 +9,7 @@
 web/dist/
 web/dist.default/
 web/functions-dist/
-web/.wrangler/
+**/.wrangler/
 web/.lighthouseci/
 web/cypress/screenshots/
 web/cypress/videos/

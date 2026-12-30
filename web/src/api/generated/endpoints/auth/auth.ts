@@ -103,6 +103,26 @@ import type { ErrorType , BodyType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -133,25 +153,11 @@ export const getLoginUrl = () => {
  */
 export const login = async (loginRequest: LoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LoginResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<LoginResponse>(getLoginUrl(),
+  return apiFetch<LoginResponse>(getLoginUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(loginRequest)
   }
 );}
@@ -195,6 +201,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginMutationVariables = {data: BodyType<LoginRequest>}
 
     /**
+ * Checks the Turnstile token, then the password. Failed passwords and codes are throttled progressively: the 5th failure within 24 hours of the first one, and every failure after it, locks the account for a delay that doubles every 5 failures (30 s, 1 min, 2 min, ... up to 24 h). While locked: 429 `locked-out` with `Retry-After` (seconds to wait); such attempts are not counted. Wrong e-mail or password: 401 `invalid-credentials` (never says which). Failed bot check: 400 `turnstile-failed`. On `signedIn` the refresh cookie is set; admins always continue with `twoFactorRequired` or `enrolmentRequired`.
  * @summary Sign in with e-mail and password
  */
 export const useLogin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -221,25 +228,11 @@ export const useLogin = <TError = ErrorType<HttpValidationProblemDetails | Probl
  */
 export const loginTwoFactor = async (twoFactorCodeRequest: TwoFactorCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SessionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<SessionResponse>(getLoginTwoFactorUrl(),
+  return apiFetch<SessionResponse>(getLoginTwoFactorUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(twoFactorCodeRequest)
   }
 );}
@@ -283,6 +276,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginTwoFactorMutationVariables = {data: BodyType<TwoFactorCodeRequest>}
 
     /**
+ * Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of a Google / Facebook sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.
  * @summary Finish signing in with a TOTP code
  */
 export const useLoginTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -309,25 +303,11 @@ export const useLoginTwoFactor = <TError = ErrorType<HttpValidationProblemDetail
  */
 export const sendLoginSmsCode = async (challengeRequest: ChallengeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SmsCodeSentResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<SmsCodeSentResponse>(getSendLoginSmsCodeUrl(),
+  return apiFetch<SmsCodeSentResponse>(getSendLoginSmsCodeUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(challengeRequest)
   }
 );}
@@ -371,6 +351,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SendLoginSmsCodeMutationVariables = {data: BodyType<ChallengeRequest>}
 
     /**
+ * Not available yet: 404 while SMS two-factor is switched off. With the `challenge.token` from `POST /auth/login` of an account whose second factor is SMS, texts a 6-digit code to the profile's phone; send it to `POST /auth/login/2fa`. Returns the masked number. At most 3 codes per challenge, 30 s apart, and 10 an hour per account: 429 `sms-send-limit` with `Retry-After`. Invalid or expired challenge, or an account without SMS two-factor: 401 `invalid-challenge`. Admin accounts: 403 `code` = `two-factor-sms-not-allowed-for-role`. While locked out: 429 `locked-out`. No phone number: 409 `code` = `phone-number-missing`.
  * @summary Text the sign-in code (accounts with SMS two-factor)
  */
 export const useSendLoginSmsCode = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -397,25 +378,11 @@ export const useSendLoginSmsCode = <TError = ErrorType<HttpValidationProblemDeta
  */
 export const startTwoFactorEnrolment = async (challengeRequest: ChallengeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<EnrolmentResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<EnrolmentResponse>(getStartTwoFactorEnrolmentUrl(),
+  return apiFetch<EnrolmentResponse>(getStartTwoFactorEnrolmentUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(challengeRequest)
   }
 );}
@@ -459,6 +426,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartTwoFactorEnrolmentMutationVariables = {data: BodyType<ChallengeRequest>}
 
     /**
+ * With the enrolment `challenge.token` from `POST /auth/login`, returns the shared key and the `otpauth://` URI to show as a QR code. Calling it again before confirming returns the same key.
  * @summary Get the authenticator key to enrol (admins at first sign-in)
  */
 export const useStartTwoFactorEnrolment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -485,25 +453,11 @@ export const useStartTwoFactorEnrolment = <TError = ErrorType<HttpValidationProb
  */
 export const confirmTwoFactorEnrolment = async (twoFactorCodeRequest: TwoFactorCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SessionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<SessionResponse>(getConfirmTwoFactorEnrolmentUrl(),
+  return apiFetch<SessionResponse>(getConfirmTwoFactorEnrolmentUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(twoFactorCodeRequest)
   }
 );}
@@ -547,6 +501,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmTwoFactorEnrolmentMutationVariables = {data: BodyType<TwoFactorCodeRequest>}
 
     /**
+ * Turns on 2FA, signs the admin in and sets the refresh cookie. Wrong code: 401 `invalid-code`.
  * @summary Confirm the authenticator with a first code and sign in
  */
 export const useConfirmTwoFactorEnrolment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -621,6 +576,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Uses the HttpOnly refresh cookie (no body). The cookie is replaced on every call; presenting an old one again revokes the whole session (reuse detection). Admin sessions end after 30 minutes without a request. Any failure: 401 `session-expired` and the cookie is cleared. The `Origin` header must be the web app's (403 `invalid-origin`). Call it once at app start and after a 401; never in parallel.
  * @summary Rotate the refresh cookie and get a new access token
  */
 export const useRefreshSession = <TError = ErrorType<ProblemDetails>,
@@ -695,6 +651,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Revokes the session of the bearer token (its access tokens stop working at once) and clears the refresh cookie. Idempotent: without a valid token it only clears the cookie.
  * @summary Sign out
  */
 export const useLogout = <TError = ErrorType<ProblemDetails>,
@@ -721,25 +678,11 @@ export const useLogout = <TError = ErrorType<ProblemDetails>,
  */
 export const forgotPassword = async (forgotPasswordRequest: ForgotPasswordRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<void>(getForgotPasswordUrl(),
+  return apiFetch<void>(getForgotPasswordUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(forgotPasswordRequest)
   }
 );}
@@ -783,6 +726,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ForgotPasswordMutationVariables = {data: BodyType<ForgotPasswordRequest>}
 
     /**
+ * Always 202 with an empty body, whether or not an account uses the e-mail (no account enumeration). When it does, and the account is not disabled, a link `{web}/{lang}/reset-password?uid={userId}&token={token}` is e-mailed; it works for 1 hour and once. The e-mail's language is `?lang`, then `Accept-Language`, then the account's preferred language, then `bg`. At most one e-mail per account per 2 minutes (extra requests are ignored quietly). 5 requests per 15 minutes per IP, then 429 `too-many-requests` with `Retry-After`. Works before launch too.
  * @summary E-mail a password reset link
  */
 export const useForgotPassword = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -809,25 +753,11 @@ export const useForgotPassword = <TError = ErrorType<HttpValidationProblemDetail
  */
 export const resetPassword = async (resetPasswordRequest: ResetPasswordRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<void>(getResetPasswordUrl(),
+  return apiFetch<void>(getResetPasswordUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(resetPasswordRequest)
   }
 );}
@@ -871,6 +801,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResetPasswordMutationVariables = {data: BodyType<ResetPasswordRequest>}
 
     /**
+ * Send the link's `uid` as `userId` and its `token` as is. Success: 204; every session of the account ends (sign in again), a lockout is cleared, and two-factor stays on (admins still need their TOTP code). Invalid, expired or used link: 400 `invalid-token`. A password the policy rejects (10–128 characters; upper- and lower-case letters, a digit and a symbol): 400 `validation` with errors on `newPassword`; the link still works.
  * @summary Set a new password with a reset link
  */
 export const useResetPassword = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -897,25 +828,11 @@ export const useResetPassword = <TError = ErrorType<HttpValidationProblemDetails
  */
 export const register = async (registerRequest: RegisterRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SessionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<SessionResponse>(getRegisterUrl(),
+  return apiFetch<SessionResponse>(getRegisterUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(registerRequest)
   }
 );}
@@ -959,6 +876,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RegisterMutationVariables = {data: BodyType<RegisterRequest>}
 
     /**
+ * Creates a free `user` account and signs it in (the refresh cookie is set; same `SessionResponse` as login). Required: `email`, `password` (10–128 characters with a lower-case and an upper-case letter, a digit and a symbol), `displayName`, `phone` (`+`, digits, spaces, brackets, dashes; 7+ digits), `countryCode` (ISO 3166-1 alpha-2, e.g. `FI`), all four `consents` `true` with `consents.version` = the current `legalVersion` (`2026-12-13`), `language` and `turnstileToken`. Optional: `addressLine`, `city`, `postCode`, `avatarPresetId` (one of the 12 presets). `plan` = `proMonthly`/`proYearly`/`premiumMonthly`/`premiumYearly` is stored as a pending request (`requestedPlan`); the account stays free until a SuperAdmin activates the plan. A confirmation link is e-mailed (`emailConfirmed` is false until it is opened; writing recipes needs it). Errors: 400 `validation` (field errors keyed by JSON path, e.g. `consents.privacy`), 400 `turnstile-failed`, 409 `code` = `email-taken`, 403 `prelaunch` before launch.
  * @summary Sign up with e-mail and password
  */
 export const useRegister = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -985,25 +903,11 @@ export const useRegister = <TError = ErrorType<HttpValidationProblemDetails | Pr
  */
 export const registerExternal = async (externalRegisterRequest: ExternalRegisterRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SessionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<SessionResponse>(getRegisterExternalUrl(),
+  return apiFetch<SessionResponse>(getRegisterExternalUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(externalRegisterRequest)
   }
 );}
@@ -1047,6 +951,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RegisterExternalMutationVariables = {data: BodyType<ExternalRegisterRequest>}
 
     /**
+ * The same body as `POST /auth/register` with `ticket` (the sign-up page's `ext` value) instead of `email` and `password`; `countryCode` is required here too (the wizard asks for it before the account is created). The provider's e-mail becomes the account's e-mail and counts as confirmed; the login is linked (later sign-ins go through the provider; no password). Signs the user in. Expired or invalid ticket (15 minutes): 400 `invalid-token` (start again with the provider). 409 `code` = `email-taken` or `external-login-taken`.
  * @summary Finish signing up after Google or Facebook
  */
 export const useRegisterExternal = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1073,25 +978,11 @@ export const useRegisterExternal = <TError = ErrorType<HttpValidationProblemDeta
  */
 export const readExternalSignUpTicket = async (externalTicketRequest: ExternalTicketRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ExternalTicketResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ExternalTicketResponse>(getReadExternalSignUpTicketUrl(),
+  return apiFetch<ExternalTicketResponse>(getReadExternalSignUpTicketUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(externalTicketRequest)
   }
 );}
@@ -1135,6 +1026,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReadExternalSignUpTicketMutationVariables = {data: BodyType<ExternalTicketRequest>}
 
     /**
+ * For the sign-up wizard's `?ext=` mode: the provider, the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.
  * @summary What a Google / Facebook sign-up ticket holds
  */
 export const useReadExternalSignUpTicket = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1161,25 +1053,11 @@ export const useReadExternalSignUpTicket = <TError = ErrorType<HttpValidationPro
  */
 export const confirmEmail = async (confirmEmailRequest: ConfirmEmailRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<void>(getConfirmEmailUrl(),
+  return apiFetch<void>(getConfirmEmailUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmEmailRequest)
   }
 );}
@@ -1223,6 +1101,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmEmailMutationVariables = {data: BodyType<ConfirmEmailRequest>}
 
     /**
+ * Send the link's `uid` as `userId` and its `token` as is; no sign-in needed. 204 on success, also when it was already confirmed. Invalid or expired link (3 days): 400 `invalid-token` (resend it from the account).
  * @summary Confirm the e-mail with the link from the confirmation e-mail
  */
 export const useConfirmEmail = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1263,9 +1142,10 @@ export const getExternalProviders = async ( options?: Parameters<typeof apiFetch
 
 
 export const getGetExternalProvidersQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/auth/providers`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getExternalProviders>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -1284,13 +1164,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> }
 }
 
 export type GetExternalProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof getExternalProviders>>>
 export type GetExternalProvidersQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * @summary The external sign-in providers that are switched on
+ */
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1300,7 +1184,11 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> }
+/**
+ * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * @summary The external sign-in providers that are switched on
+ */
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1310,23 +1198,27 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> }
 /**
+ * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
  * @summary The external sign-in providers that are switched on
  */
-
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> }
+/**
+ * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * @summary The external sign-in providers that are switched on
+ */
+export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExternalProviders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> } {
 
   const queryOptions = getGetExternalProvidersQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1374,9 +1266,10 @@ export const startExternalSignIn = async (provider: string,
 
 export const getStartExternalSignInQueryKey = (provider: string,
     params?: StartExternalSignInParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/auth/external/${provider}/start`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof startExternalSignIn>>, ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -1396,13 +1289,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof startExternalSignIn>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof startExternalSignIn>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> }
 }
 
 export type StartExternalSignInQueryResult = NonNullable<Awaited<ReturnType<typeof startExternalSignIn>>>
 export type StartExternalSignInQueryError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
+ * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ */
 export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  provider: string,
     params: undefined |  StartExternalSignInParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof startExternalSignIn>>, TError, TData>> & Pick<
@@ -1413,7 +1310,11 @@ export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startEx
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> }
+/**
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
+ * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ */
 export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  provider: string,
     params?: StartExternalSignInParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof startExternalSignIn>>, TError, TData>> & Pick<
@@ -1424,25 +1325,29 @@ export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startEx
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
- provider: string,
-    params?: StartExternalSignInParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof startExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> }
 /**
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
  * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
  */
-
 export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  provider: string,
     params?: StartExternalSignInParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof startExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> }
+/**
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
+ * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ */
+export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
+ provider: string,
+    params?: StartExternalSignInParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof startExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> } {
 
   const queryOptions = getStartExternalSignInQueryOptions(provider,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1480,9 +1385,10 @@ export const completeExternalSignIn = async ( options?: Parameters<typeof apiFet
 
 
 export const getCompleteExternalSignInQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/auth/external/complete`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, ErrorType<void | ProblemDetails>>;
     }
 
 
@@ -1501,13 +1407,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> }
 }
 
 export type CompleteExternalSignInQueryResult = NonNullable<Awaited<ReturnType<typeof completeExternalSignIn>>>
 export type CompleteExternalSignInQueryError = ErrorType<void | ProblemDetails>
 
 
+/**
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
+ * @summary End of a Google / Facebook round-trip (browser navigation)
+ */
 export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1517,7 +1427,11 @@ export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof comp
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> }
+/**
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
+ * @summary End of a Google / Facebook round-trip (browser navigation)
+ */
 export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1527,23 +1441,27 @@ export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof comp
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> }
 /**
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
  * @summary End of a Google / Facebook round-trip (browser navigation)
  */
-
 export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> }
+/**
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
+ * @summary End of a Google / Facebook round-trip (browser navigation)
+ */
+export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> } {
 
   const queryOptions = getCompleteExternalSignInQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

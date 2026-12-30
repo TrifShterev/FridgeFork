@@ -7,6 +7,6 @@
  */
 
 export type GetMyMealPlanParams = {
-from: string;
-to: string;
+  from: string;
+  to: string;
 };

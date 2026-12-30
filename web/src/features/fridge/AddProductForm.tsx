@@ -130,7 +130,7 @@ export function AddProductForm() {
 
   const submit = async (raw: string) => {
     const typed = raw.trim();
-    if (selected !== null && selected.name.toLocaleLowerCase(lang) === typed.toLocaleLowerCase(lang)) {
+    if (selected?.name.toLocaleLowerCase(lang) === typed.toLocaleLowerCase(lang)) {
       if (await addWithAmount(selected)) productInputRef.current?.focus({ preventScroll: true });
       return;
     }

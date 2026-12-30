@@ -7,5 +7,5 @@
  */
 
 export type GetShoppingBasketParams = {
-retailer?: string;
+  retailer?: string;
 };

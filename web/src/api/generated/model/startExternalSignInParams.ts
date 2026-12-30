@@ -7,6 +7,6 @@
  */
 
 export type StartExternalSignInParams = {
-lang?: string;
-next?: string;
+  lang?: string;
+  next?: string;
 };

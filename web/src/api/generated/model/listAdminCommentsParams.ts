@@ -8,8 +8,8 @@
 import type { AdminCommentStatus } from './adminCommentStatus';
 
 export type ListAdminCommentsParams = {
-q?: string;
-status?: AdminCommentStatus;
-page?: number;
-pageSize?: number;
+  q?: string;
+  status?: AdminCommentStatus;
+  page?: number;
+  pageSize?: number;
 };

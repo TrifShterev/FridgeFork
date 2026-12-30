@@ -135,6 +135,26 @@ import type { ErrorType , BodyType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -179,9 +199,10 @@ export const getMyCompany = async ( options?: Parameters<typeof apiFetch>[1]): P
 
 
 export const getGetMyCompanyQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/company`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMyCompany>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -200,13 +221,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCompany>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCompany>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> }
 }
 
 export type GetMyCompanyQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCompany>>>
 export type GetMyCompanyQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * @summary My company
+ */
 export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCompany>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -216,7 +241,11 @@ export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> }
+/**
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * @summary My company
+ */
 export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCompany>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -226,23 +255,27 @@ export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCompany>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> }
 /**
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
  * @summary My company
  */
-
 export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCompany>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> }
+/**
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * @summary My company
+ */
+export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCompany>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> } {
 
   const queryOptions = getGetMyCompanyQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -280,9 +313,10 @@ export const getCompanyBusiness = async ( options?: Parameters<typeof apiFetch>[
 
 
 export const getGetCompanyBusinessQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/company/business`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCompanyBusiness>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -301,13 +335,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyBusiness>>, TError> }
 }
 
 export type GetCompanyBusinessQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyBusiness>>>
 export type GetCompanyBusinessQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt` (only while the free trial runs, else null), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (the VAT from the payment provider's preview of the next invoice, 0 with reverse charge; null when unknown) and `nextAmount` (the total the next invoice charges; equals `nextAmountNet` when `nextVatAmount` is null: then say "excl. VAT"), `reverseCharge` (the latest paid invoice had no VAT), `currency`, and `paymentFailedAt` + `payInvoiceUrl` (a charge failed: the provider retries and access continues; show a message with the https link to pay the open invoice with another card, or the plain message when the link is null). All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.
+ * @summary My company's Business plan
+ */
 export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -317,7 +355,11 @@ export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyBusiness>>, TError> }
+/**
+ * The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt` (only while the free trial runs, else null), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (the VAT from the payment provider's preview of the next invoice, 0 with reverse charge; null when unknown) and `nextAmount` (the total the next invoice charges; equals `nextAmountNet` when `nextVatAmount` is null: then say "excl. VAT"), `reverseCharge` (the latest paid invoice had no VAT), `currency`, and `paymentFailedAt` + `payInvoiceUrl` (a charge failed: the provider retries and access continues; show a message with the https link to pay the open invoice with another card, or the plain message when the link is null). All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.
+ * @summary My company's Business plan
+ */
 export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -327,23 +369,27 @@ export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyBusiness>>, TError> }
 /**
+ * The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt` (only while the free trial runs, else null), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (the VAT from the payment provider's preview of the next invoice, 0 with reverse charge; null when unknown) and `nextAmount` (the total the next invoice charges; equals `nextAmountNet` when `nextVatAmount` is null: then say "excl. VAT"), `reverseCharge` (the latest paid invoice had no VAT), `currency`, and `paymentFailedAt` + `payInvoiceUrl` (a charge failed: the provider retries and access continues; show a message with the https link to pay the open invoice with another card, or the plain message when the link is null). All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.
  * @summary My company's Business plan
  */
-
 export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyBusiness>>, TError> }
+/**
+ * The caller's organization's Business plan: `plan`, paid `kitchens`, `businessExpiresAt` and `active`, and its current (else newest) Business subscription: `status` (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), `period`, `trialEndsAt` (only while the free trial runs, else null), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (the VAT from the payment provider's preview of the next invoice, 0 with reverse charge; null when unknown) and `nextAmount` (the total the next invoice charges; equals `nextAmountNet` when `nextVatAmount` is null: then say "excl. VAT"), `reverseCharge` (the latest paid invoice had no VAT), `currency`, and `paymentFailedAt` + `payInvoiceUrl` (a charge failed: the provider retries and access continues; show a message with the https link to pay the open invoice with another card, or the plain message when the link is null). All null fields when the company never had a subscription. FridgeFork changes kitchens and cancels on request: there are no self-service writes.
+ * @summary My company's Business plan
+ */
+export function useGetCompanyBusiness<TData = Awaited<ReturnType<typeof getCompanyBusiness>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyBusiness>>, TError> } {
 
   const queryOptions = getGetCompanyBusinessQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyBusiness>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -388,9 +434,10 @@ export const listCompanyUsers = async (params?: ListCompanyUsersParams, options?
 
 
 export const getListCompanyUsersQueryKey = (params?: ListCompanyUsersParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/users`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCompanyUsers>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -409,13 +456,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> }
 }
 
 export type ListCompanyUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listCompanyUsers>>>
 export type ListCompanyUsersQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * @summary The company's accounts
+ */
 export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListCompanyUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUsers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -425,7 +476,11 @@ export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompan
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> }
+/**
+ * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * @summary The company's accounts
+ */
 export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListCompanyUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUsers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -435,23 +490,27 @@ export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompan
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListCompanyUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> }
 /**
+ * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
  * @summary The company's accounts
  */
-
 export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListCompanyUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> }
+/**
+ * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * @summary The company's accounts
+ */
+export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanyUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> } {
 
   const queryOptions = getListCompanyUsersQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -475,25 +534,11 @@ export const getCreateCompanyUserUrl = () => {
  */
 export const createCompanyUser = async (createCompanyUserRequest: CreateCompanyUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyUserDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CompanyUserDto>(getCreateCompanyUserUrl(),
+  return apiFetch<CompanyUserDto>(getCreateCompanyUserUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createCompanyUserRequest)
   }
 );}
@@ -537,6 +582,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCompanyUserMutationVariables = {data: BodyType<CreateCompanyUserRequest>}
 
     /**
+ * A new account in the caller's company with a confirmed e-mail and `plan` = `user`, `pro` or `premium` (no expiry while in the company; the member cannot change it). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. Existing accounts cannot be attached. Counts against the caller's user limit: 409 `code` = `company-user-limit-reached` (extensions `limit`, `used`) when all seats are taken (see `GET /company`); soft-deleting a member frees a seat. 409 `email-taken`. Audited (`company.users.create`). 201 with `Location`.
  * @summary Create an account in the company
  */
 export const useCreateCompanyUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -577,9 +623,10 @@ export const getCompanyUser = async (userId: string, options?: Parameters<typeof
 
 
 export const getGetCompanyUserQueryKey = (userId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/users/${userId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCompanyUser>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -598,13 +645,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUser>>, TError> }
 }
 
 export type GetCompanyUserQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyUser>>>
 export type GetCompanyUserQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * 404 for an account outside the caller's company (or an unknown id).
+ * @summary One account of the company
+ */
 export function useGetCompanyUser<TData = Awaited<ReturnType<typeof getCompanyUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUser>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -614,7 +665,11 @@ export function useGetCompanyUser<TData = Awaited<ReturnType<typeof getCompanyUs
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUser>>, TError> }
+/**
+ * 404 for an account outside the caller's company (or an unknown id).
+ * @summary One account of the company
+ */
 export function useGetCompanyUser<TData = Awaited<ReturnType<typeof getCompanyUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUser>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -624,23 +679,27 @@ export function useGetCompanyUser<TData = Awaited<ReturnType<typeof getCompanyUs
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCompanyUser<TData = Awaited<ReturnType<typeof getCompanyUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUser>>, TError> }
 /**
+ * 404 for an account outside the caller's company (or an unknown id).
  * @summary One account of the company
  */
-
 export function useGetCompanyUser<TData = Awaited<ReturnType<typeof getCompanyUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUser>>, TError> }
+/**
+ * 404 for an account outside the caller's company (or an unknown id).
+ * @summary One account of the company
+ */
+export function useGetCompanyUser<TData = Awaited<ReturnType<typeof getCompanyUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUser>>, TError> } {
 
   const queryOptions = getGetCompanyUserQueryOptions(userId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUser>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -712,6 +771,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SoftDeleteCompanyUserMutationVariables = {userId: string}
 
     /**
+ * The account keeps its data but can no longer sign in, and every session ends at once; restore and erase stay with the SuperAdmin. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted` when already deleted; 404 outside the company. Audited (`company.users.soft-delete`). 204.
  * @summary Soft-delete a member
  */
 export const useSoftDeleteCompanyUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -739,25 +799,11 @@ export const useSoftDeleteCompanyUser = <TError = ErrorType<HttpValidationProble
 export const changeCompanyUserPlan = async (userId: string,
     changeCompanyUserPlanRequest: ChangeCompanyUserPlanRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyUserDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CompanyUserDto>(getChangeCompanyUserPlanUrl(userId),
+  return apiFetch<CompanyUserDto>(getChangeCompanyUserPlanUrl(userId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(changeCompanyUserPlanRequest)
   }
 );}
@@ -801,6 +847,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeCompanyUserPlanMutationVariables = {userId: string;data: BodyType<ChangeCompanyUserPlanRequest>}
 
     /**
+ * `plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another company admin); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).
  * @summary Change a member's plan
  */
 export const useChangeCompanyUserPlan = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -841,9 +888,10 @@ export const listCompanyUserFridges = async (userId: string, options?: Parameter
 
 
 export const getListCompanyUserFridgesQueryKey = (userId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/users/${userId}/fridges`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCompanyUserFridges>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -862,13 +910,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserFridges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserFridges>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserFridges>>, TError> }
 }
 
 export type ListCompanyUserFridgesQueryResult = NonNullable<Awaited<ReturnType<typeof listCompanyUserFridges>>>
 export type ListCompanyUserFridgesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The member's visible fridges (main first), which one is active and the extra-fridge cap of the member's plan. The member's plan is synced first, so fridges over it are hidden. 404 outside the company.
+ * @summary A member's fridges
+ */
 export function useListCompanyUserFridges<TData = Awaited<ReturnType<typeof listCompanyUserFridges>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserFridges>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -878,7 +930,11 @@ export function useListCompanyUserFridges<TData = Awaited<ReturnType<typeof list
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserFridges>>, TError> }
+/**
+ * The member's visible fridges (main first), which one is active and the extra-fridge cap of the member's plan. The member's plan is synced first, so fridges over it are hidden. 404 outside the company.
+ * @summary A member's fridges
+ */
 export function useListCompanyUserFridges<TData = Awaited<ReturnType<typeof listCompanyUserFridges>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserFridges>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -888,23 +944,27 @@ export function useListCompanyUserFridges<TData = Awaited<ReturnType<typeof list
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListCompanyUserFridges<TData = Awaited<ReturnType<typeof listCompanyUserFridges>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserFridges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserFridges>>, TError> }
 /**
+ * The member's visible fridges (main first), which one is active and the extra-fridge cap of the member's plan. The member's plan is synced first, so fridges over it are hidden. 404 outside the company.
  * @summary A member's fridges
  */
-
 export function useListCompanyUserFridges<TData = Awaited<ReturnType<typeof listCompanyUserFridges>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserFridges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserFridges>>, TError> }
+/**
+ * The member's visible fridges (main first), which one is active and the extra-fridge cap of the member's plan. The member's plan is synced first, so fridges over it are hidden. 404 outside the company.
+ * @summary A member's fridges
+ */
+export function useListCompanyUserFridges<TData = Awaited<ReturnType<typeof listCompanyUserFridges>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserFridges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserFridges>>, TError> } {
 
   const queryOptions = getListCompanyUserFridgesQueryOptions(userId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserFridges>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -945,9 +1005,10 @@ export const getCompanyUserFridge = async (userId: string,
 
 export const getGetCompanyUserFridgeQueryKey = (userId: string,
     fridgeId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/users/${userId}/fridges/${fridgeId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCompanyUserFridge>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -967,13 +1028,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined && fridgeId !== null && fridgeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserFridge>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined && fridgeId !== null && fridgeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserFridge>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserFridge>>, TError> }
 }
 
 export type GetCompanyUserFridgeQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyUserFridge>>>
 export type GetCompanyUserFridgeQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Names in the request language. A hidden fridge, another user's fridge or an unknown id: 404.
+ * @summary One of a member's fridges with its items
+ */
 export function useGetCompanyUserFridge<TData = Awaited<ReturnType<typeof getCompanyUserFridge>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string,
     fridgeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserFridge>>, TError, TData>> & Pick<
@@ -984,7 +1049,11 @@ export function useGetCompanyUserFridge<TData = Awaited<ReturnType<typeof getCom
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserFridge>>, TError> }
+/**
+ * Names in the request language. A hidden fridge, another user's fridge or an unknown id: 404.
+ * @summary One of a member's fridges with its items
+ */
 export function useGetCompanyUserFridge<TData = Awaited<ReturnType<typeof getCompanyUserFridge>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string,
     fridgeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserFridge>>, TError, TData>> & Pick<
@@ -995,25 +1064,29 @@ export function useGetCompanyUserFridge<TData = Awaited<ReturnType<typeof getCom
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCompanyUserFridge<TData = Awaited<ReturnType<typeof getCompanyUserFridge>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- userId: string,
-    fridgeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserFridge>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserFridge>>, TError> }
 /**
+ * Names in the request language. A hidden fridge, another user's fridge or an unknown id: 404.
  * @summary One of a member's fridges with its items
  */
-
 export function useGetCompanyUserFridge<TData = Awaited<ReturnType<typeof getCompanyUserFridge>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string,
     fridgeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserFridge>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserFridge>>, TError> }
+/**
+ * Names in the request language. A hidden fridge, another user's fridge or an unknown id: 404.
+ * @summary One of a member's fridges with its items
+ */
+export function useGetCompanyUserFridge<TData = Awaited<ReturnType<typeof getCompanyUserFridge>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ userId: string,
+    fridgeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserFridge>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserFridge>>, TError> } {
 
   const queryOptions = getGetCompanyUserFridgeQueryOptions(userId,fridgeId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserFridge>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1040,25 +1113,11 @@ export const addCompanyFridgeItems = async (userId: string,
     fridgeId: string,
     addFridgeItemsRequest: AddFridgeItemsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AddFridgeItemsResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AddFridgeItemsResponse>(getAddCompanyFridgeItemsUrl(userId,fridgeId),
+  return apiFetch<AddFridgeItemsResponse>(getAddCompanyFridgeItemsUrl(userId,fridgeId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(addFridgeItemsRequest)
   }
 );}
@@ -1102,6 +1161,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AddCompanyFridgeItemsMutationVariables = {userId: string;fridgeId: string;data: BodyType<AddFridgeItemsRequest>}
 
     /**
+ * The body of `POST /me/fridge/items` (`guestMerge` must be false): active catalogue products only (400 on `items[i].productId`); a given quantity or expiry replaces the stored one. Any visible fridge of the member; the active fridge never changes. Over the cap: 409 `fridge-full`, nothing added. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted`; 404 for a fridge or member outside reach. Audited (`company.fridge.items-add`).
  * @summary Add products to a member's fridge
  */
 export const useAddCompanyFridgeItems = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1133,25 +1193,11 @@ export const updateCompanyFridgeItem = async (userId: string,
     productId: string,
     updateFridgeItemRequest: UpdateFridgeItemRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<void>(getUpdateCompanyFridgeItemUrl(userId,fridgeId,productId),
+  return apiFetch<void>(getUpdateCompanyFridgeItemUrl(userId,fridgeId,productId),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateFridgeItemRequest)
   }
 );}
@@ -1195,6 +1241,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateCompanyFridgeItemMutationVariables = {userId: string;fridgeId: string;productId: string;data: BodyType<UpdateFridgeItemRequest>}
 
     /**
+ * The body of `PATCH /me/fridge/items/{productId}`. 404 when the fridge is not a visible fridge of the member or the product is not in it. Same write guards as the add. Audited (`company.fridge.item-update`). 204.
  * @summary Change an item of a member's fridge
  */
 export const useUpdateCompanyFridgeItem = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1273,6 +1320,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveCompanyFridgeItemMutationVariables = {userId: string;fridgeId: string;productId: string}
 
     /**
+ * Idempotent (204 also when the product was not in it). 404 when the fridge is not a visible fridge of the member. Same write guards as the add. Audited (`company.fridge.item-remove`) when an item was removed.
  * @summary Remove an item from a member's fridge
  */
 export const useRemoveCompanyFridgeItem = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1313,9 +1361,10 @@ export const listCompanyUserMenus = async (userId: string, options?: Parameters<
 
 
 export const getListCompanyUserMenusQueryKey = (userId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/users/${userId}/menus`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCompanyUserMenus>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -1334,13 +1383,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserMenus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserMenus>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserMenus>>, TError> }
 }
 
 export type ListCompanyUserMenusQueryResult = NonNullable<Awaited<ReturnType<typeof listCompanyUserMenus>>>
 export type ListCompanyUserMenusQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Saved and custom menus, newest first, with the counts and caps of the member's plan. 404 outside the company.
+ * @summary A member's menus (read-only)
+ */
 export function useListCompanyUserMenus<TData = Awaited<ReturnType<typeof listCompanyUserMenus>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserMenus>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1350,7 +1403,11 @@ export function useListCompanyUserMenus<TData = Awaited<ReturnType<typeof listCo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserMenus>>, TError> }
+/**
+ * Saved and custom menus, newest first, with the counts and caps of the member's plan. 404 outside the company.
+ * @summary A member's menus (read-only)
+ */
 export function useListCompanyUserMenus<TData = Awaited<ReturnType<typeof listCompanyUserMenus>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserMenus>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1360,23 +1417,27 @@ export function useListCompanyUserMenus<TData = Awaited<ReturnType<typeof listCo
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListCompanyUserMenus<TData = Awaited<ReturnType<typeof listCompanyUserMenus>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserMenus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserMenus>>, TError> }
 /**
+ * Saved and custom menus, newest first, with the counts and caps of the member's plan. 404 outside the company.
  * @summary A member's menus (read-only)
  */
-
 export function useListCompanyUserMenus<TData = Awaited<ReturnType<typeof listCompanyUserMenus>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserMenus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserMenus>>, TError> }
+/**
+ * Saved and custom menus, newest first, with the counts and caps of the member's plan. 404 outside the company.
+ * @summary A member's menus (read-only)
+ */
+export function useListCompanyUserMenus<TData = Awaited<ReturnType<typeof listCompanyUserMenus>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanyUserMenus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserMenus>>, TError> } {
 
   const queryOptions = getListCompanyUserMenusQueryOptions(userId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUserMenus>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1424,9 +1485,10 @@ export const getCompanyUserMealPlan = async (userId: string,
 
 export const getGetCompanyUserMealPlanQueryKey = (userId: string,
     params?: GetCompanyUserMealPlanParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/users/${userId}/meal-plan`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCompanyUserMealPlan>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -1446,13 +1508,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError> }
 }
 
 export type GetCompanyUserMealPlanQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyUserMealPlan>>>
 export type GetCompanyUserMealPlanQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * `from`–`to` (at most 100 days), entries resolved like `GET /me/meal-plan`, with the member's horizon. 403 `code` = `feature-requires-pro` when the member's plan has no planner. 404 outside the company.
+ * @summary A member's meal plan (read-only)
+ */
 export function useGetCompanyUserMealPlan<TData = Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string,
     params: GetCompanyUserMealPlanParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError, TData>> & Pick<
@@ -1463,7 +1529,11 @@ export function useGetCompanyUserMealPlan<TData = Awaited<ReturnType<typeof getC
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError> }
+/**
+ * `from`–`to` (at most 100 days), entries resolved like `GET /me/meal-plan`, with the member's horizon. 403 `code` = `feature-requires-pro` when the member's plan has no planner. 404 outside the company.
+ * @summary A member's meal plan (read-only)
+ */
 export function useGetCompanyUserMealPlan<TData = Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string,
     params: GetCompanyUserMealPlanParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError, TData>> & Pick<
@@ -1474,25 +1544,29 @@ export function useGetCompanyUserMealPlan<TData = Awaited<ReturnType<typeof getC
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCompanyUserMealPlan<TData = Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- userId: string,
-    params: GetCompanyUserMealPlanParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError> }
 /**
+ * `from`–`to` (at most 100 days), entries resolved like `GET /me/meal-plan`, with the member's horizon. 403 `code` = `feature-requires-pro` when the member's plan has no planner. 404 outside the company.
  * @summary A member's meal plan (read-only)
  */
-
 export function useGetCompanyUserMealPlan<TData = Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string,
     params: GetCompanyUserMealPlanParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError> }
+/**
+ * `from`–`to` (at most 100 days), entries resolved like `GET /me/meal-plan`, with the member's horizon. 403 `code` = `feature-requires-pro` when the member's plan has no planner. 404 outside the company.
+ * @summary A member's meal plan (read-only)
+ */
+export function useGetCompanyUserMealPlan<TData = Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ userId: string,
+    params: GetCompanyUserMealPlanParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError> } {
 
   const queryOptions = getGetCompanyUserMealPlanQueryOptions(userId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserMealPlan>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1530,9 +1604,10 @@ export const getCompanyUserShoppingList = async (userId: string, options?: Param
 
 
 export const getGetCompanyUserShoppingListQueryKey = (userId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/users/${userId}/shopping-list`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCompanyUserShoppingList>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -1551,13 +1626,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: userId !== null && userId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError> }
 }
 
 export type GetCompanyUserShoppingListQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanyUserShoppingList>>>
 export type GetCompanyUserShoppingListQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The same view as `GET /me/shopping-list`. 404 outside the company.
+ * @summary A member's shopping list (read-only)
+ */
 export function useGetCompanyUserShoppingList<TData = Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1567,7 +1646,11 @@ export function useGetCompanyUserShoppingList<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError> }
+/**
+ * The same view as `GET /me/shopping-list`. 404 outside the company.
+ * @summary A member's shopping list (read-only)
+ */
 export function useGetCompanyUserShoppingList<TData = Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1577,23 +1660,27 @@ export function useGetCompanyUserShoppingList<TData = Awaited<ReturnType<typeof 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCompanyUserShoppingList<TData = Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError> }
 /**
+ * The same view as `GET /me/shopping-list`. 404 outside the company.
  * @summary A member's shopping list (read-only)
  */
-
 export function useGetCompanyUserShoppingList<TData = Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError> }
+/**
+ * The same view as `GET /me/shopping-list`. 404 outside the company.
+ * @summary A member's shopping list (read-only)
+ */
+export function useGetCompanyUserShoppingList<TData = Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ userId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError> } {
 
   const queryOptions = getGetCompanyUserShoppingListQueryOptions(userId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanyUserShoppingList>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1618,25 +1705,11 @@ export const getBuildCompanyShoppingListUrl = (userId: string,) => {
 export const buildCompanyShoppingList = async (userId: string,
     companyShoppingListRequest: CompanyShoppingListRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyShoppingListBuildResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CompanyShoppingListBuildResponse>(getBuildCompanyShoppingListUrl(userId),
+  return apiFetch<CompanyShoppingListBuildResponse>(getBuildCompanyShoppingListUrl(userId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(companyShoppingListRequest)
   }
 );}
@@ -1680,6 +1753,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BuildCompanyShoppingListMutationVariables = {userId: string;data: BodyType<CompanyShoppingListRequest>}
 
     /**
+ * The same body and rules as the preview. Puts the missing products (quantity-aware, against the chosen fridge) on the member's own list in one atomic add and sets the recipes' servings there; over the cap: 409 `shopping-list-full` and nothing is added. `skippedCount`: picked or planned items no longer available. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted`. Audited (`company.shopping-list.build`).
  * @summary Build a member's shopping list
  */
 export const useBuildCompanyShoppingList = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1707,25 +1781,11 @@ export const useBuildCompanyShoppingList = <TError = ErrorType<HttpValidationPro
 export const previewCompanyShoppingList = async (userId: string,
     companyShoppingListRequest: CompanyShoppingListRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyShoppingListPreviewResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CompanyShoppingListPreviewResponse>(getPreviewCompanyShoppingListUrl(userId),
+  return apiFetch<CompanyShoppingListPreviewResponse>(getPreviewCompanyShoppingListUrl(userId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(companyShoppingListRequest)
   }
 );}
@@ -1769,6 +1829,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PreviewCompanyShoppingListMutationVariables = {userId: string;data: BodyType<CompanyShoppingListRequest>}
 
     /**
+ * Nothing is written. `fridgeId` (any visible fridge of the member) and at least one of `customMenuIds`, `savedMenuIds` (at most 50 each; every id must be one of the member's visible menus, else 404) and `mealPlan` {`from`, `to`} (at most 100 days; needs the planner in the member's plan, else 403 `feature-requires-pro`). Per product: `coverage` by the chosen fridge, `need`, `fridge`, `toBuy`, `alreadyOnList`; plus `projectedTotal` and `limit` (a build above it answers 409 `shopping-list-full`). Same write guards as the build (403 / 409 `user-deleted`).
  * @summary Preview a shopping list for a member
  */
 export const usePreviewCompanyShoppingList = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1816,9 +1877,10 @@ export const listCompanySubmissions = async (params?: ListCompanySubmissionsPara
 
 
 export const getListCompanySubmissionsQueryKey = (params?: ListCompanySubmissionsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/submissions`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCompanySubmissions>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -1837,13 +1899,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanySubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCompanySubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanySubmissions>>, TError> }
 }
 
 export type ListCompanySubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof listCompanySubmissions>>>
 export type ListCompanySubmissionsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Recipes of the company's members (the caller's own included) that ask to be private: new or edited recipes (`kind` = `newRecipe`) and approved public recipes whose author asks to make them private (`visibilityChange`). Oldest first. Public requests stay with the Admins. Paged: `page`, `pageSize` 1–100.
+ * @summary The company's private recipes waiting for a decision
+ */
 export function useListCompanySubmissions<TData = Awaited<ReturnType<typeof listCompanySubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListCompanySubmissionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanySubmissions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1853,7 +1919,11 @@ export function useListCompanySubmissions<TData = Awaited<ReturnType<typeof list
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanySubmissions>>, TError> }
+/**
+ * Recipes of the company's members (the caller's own included) that ask to be private: new or edited recipes (`kind` = `newRecipe`) and approved public recipes whose author asks to make them private (`visibilityChange`). Oldest first. Public requests stay with the Admins. Paged: `page`, `pageSize` 1–100.
+ * @summary The company's private recipes waiting for a decision
+ */
 export function useListCompanySubmissions<TData = Awaited<ReturnType<typeof listCompanySubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListCompanySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanySubmissions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1863,23 +1933,27 @@ export function useListCompanySubmissions<TData = Awaited<ReturnType<typeof list
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListCompanySubmissions<TData = Awaited<ReturnType<typeof listCompanySubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListCompanySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanySubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanySubmissions>>, TError> }
 /**
+ * Recipes of the company's members (the caller's own included) that ask to be private: new or edited recipes (`kind` = `newRecipe`) and approved public recipes whose author asks to make them private (`visibilityChange`). Oldest first. Public requests stay with the Admins. Paged: `page`, `pageSize` 1–100.
  * @summary The company's private recipes waiting for a decision
  */
-
 export function useListCompanySubmissions<TData = Awaited<ReturnType<typeof listCompanySubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListCompanySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanySubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanySubmissions>>, TError> }
+/**
+ * Recipes of the company's members (the caller's own included) that ask to be private: new or edited recipes (`kind` = `newRecipe`) and approved public recipes whose author asks to make them private (`visibilityChange`). Oldest first. Public requests stay with the Admins. Paged: `page`, `pageSize` 1–100.
+ * @summary The company's private recipes waiting for a decision
+ */
+export function useListCompanySubmissions<TData = Awaited<ReturnType<typeof listCompanySubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListCompanySubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCompanySubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanySubmissions>>, TError> } {
 
   const queryOptions = getListCompanySubmissionsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanySubmissions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1917,9 +1991,10 @@ export const getCompanySubmission = async (recipeId: string, options?: Parameter
 
 
 export const getGetCompanySubmissionQueryKey = (recipeId: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/company/submissions/${recipeId}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCompanySubmission>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -1938,13 +2013,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: recipeId !== null && recipeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanySubmission>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: recipeId !== null && recipeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCompanySubmission>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanySubmission>>, TError> }
 }
 
 export type GetCompanySubmissionQueryResult = NonNullable<Awaited<ReturnType<typeof getCompanySubmission>>>
 export type GetCompanySubmissionQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Every language, with the recipe `etag` (also the `ETag` header): send it as `If-Match` to approve, reject or decline. 404 for a recipe outside the company (or of a deleted member).
+ * @summary One recipe of a member
+ */
 export function useGetCompanySubmission<TData = Awaited<ReturnType<typeof getCompanySubmission>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  recipeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanySubmission>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1954,7 +2033,11 @@ export function useGetCompanySubmission<TData = Awaited<ReturnType<typeof getCom
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanySubmission>>, TError> }
+/**
+ * Every language, with the recipe `etag` (also the `ETag` header): send it as `If-Match` to approve, reject or decline. 404 for a recipe outside the company (or of a deleted member).
+ * @summary One recipe of a member
+ */
 export function useGetCompanySubmission<TData = Awaited<ReturnType<typeof getCompanySubmission>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  recipeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanySubmission>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1964,23 +2047,27 @@ export function useGetCompanySubmission<TData = Awaited<ReturnType<typeof getCom
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCompanySubmission<TData = Awaited<ReturnType<typeof getCompanySubmission>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- recipeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanySubmission>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanySubmission>>, TError> }
 /**
+ * Every language, with the recipe `etag` (also the `ETag` header): send it as `If-Match` to approve, reject or decline. 404 for a recipe outside the company (or of a deleted member).
  * @summary One recipe of a member
  */
-
 export function useGetCompanySubmission<TData = Awaited<ReturnType<typeof getCompanySubmission>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  recipeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanySubmission>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanySubmission>>, TError> }
+/**
+ * Every language, with the recipe `etag` (also the `ETag` header): send it as `If-Match` to approve, reject or decline. 404 for a recipe outside the company (or of a deleted member).
+ * @summary One recipe of a member
+ */
+export function useGetCompanySubmission<TData = Awaited<ReturnType<typeof getCompanySubmission>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ recipeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCompanySubmission>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanySubmission>>, TError> } {
 
   const queryOptions = getGetCompanySubmissionQueryOptions(recipeId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCompanySubmission>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2052,6 +2139,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ApproveCompanySubmissionMutationVariables = {recipeId: string}
 
     /**
+ * Requires `If-Match` (missing: 428; stale: 412). Only when the recipe asks to be private (403 `code` = `company-public-approval-forbidden` otherwise; a missing request counts as public); the caller's own private recipes may be approved too. The recipe becomes private and is shared with the whole company. 409 `recipe-not-pending` / `translation-missing` as for the Admins. Audited (`user-recipes.approve`, `scope` = `company`). Returns the recipe and its new `ETag`.
  * @summary Approve a member's private recipe
  */
 export const useApproveCompanySubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2079,25 +2167,11 @@ export const useApproveCompanySubmission = <TError = ErrorType<HttpValidationPro
 export const rejectCompanySubmission = async (recipeId: string,
     rejectUserRecipeRequest: RejectUserRecipeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getRejectCompanySubmissionUrl(recipeId),
+  return apiFetch<AdminRecipeResponse>(getRejectCompanySubmissionUrl(recipeId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(rejectUserRecipeRequest)
   }
 );}
@@ -2141,6 +2215,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RejectCompanySubmissionMutationVariables = {recipeId: string;data: BodyType<RejectUserRecipeRequest>}
 
     /**
+ * Requires `If-Match`. `note` (1–1,000 chars) is shown to the author. Only when the recipe asks to be private (403 `company-public-approval-forbidden`). 409 `recipe-not-pending`. Audited (`user-recipes.reject`, `scope` = `company`). Returns the recipe and its new `ETag`.
  * @summary Reject a member's private recipe
  */
 export const useRejectCompanySubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2168,25 +2243,11 @@ export const useRejectCompanySubmission = <TError = ErrorType<HttpValidationProb
 export const declineCompanyVisibilityChange = async (recipeId: string,
     declineVisibilityChangeRequest: DeclineVisibilityChangeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getDeclineCompanyVisibilityChangeUrl(recipeId),
+  return apiFetch<AdminRecipeResponse>(getDeclineCompanyVisibilityChangeUrl(recipeId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(declineVisibilityChangeRequest)
   }
 );}
@@ -2230,6 +2291,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeclineCompanyVisibilityChangeMutationVariables = {recipeId: string;data: BodyType<DeclineVisibilityChangeRequest>}
 
     /**
+ * Requires `If-Match`. The recipe stays public; `note` is shown to the author. A private → public request stays with the Admins (403 `company-public-approval-forbidden`); 409 `no-visibility-request` when none is open. Audited (`user-recipes.decline-visibility`, `scope` = `company`). Returns the recipe and its new `ETag`.
  * @summary Decline a member's request to make a recipe private
  */
 export const useDeclineCompanyVisibilityChange = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,

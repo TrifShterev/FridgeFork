@@ -59,6 +59,26 @@ import type { ErrorType , BodyType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -113,9 +133,10 @@ export const listRecipeComments = async (recipeId: string,
 
 export const getListRecipeCommentsQueryKey = (recipeId: string,
     params?: ListRecipeCommentsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/recipes/${recipeId}/comments`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRecipeComments>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -135,13 +156,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: recipeId !== null && recipeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecipeComments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: recipeId !== null && recipeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecipeComments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeComments>>, TError> }
 }
 
 export type ListRecipeCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof listRecipeComments>>>
 export type ListRecipeCommentsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Open to guests (send the bearer token when signed in: `canEdit` / `canDelete` are for the caller). 404 when the recipe does not exist or is not public (as `GET /recipes/{slug}`). 20 threads per `page` (default 1), newest thread first; each thread is its root comment plus every reply in one flat list, oldest first, with `replyToId` / `replyToName` for the "replying to" label. A deleted or hidden comment that has replies is a placeholder (`isRemoved` = true, no `body` or `authorName`); without replies it is left out, and so is a thread with nothing left. `isAuthorDeleted`: show "Deleted user". `isRecipeAuthor`: the Author badge (user recipes). `hasMore` drives "Show more". Bodies are plain text, in the language they were written in. Sent with `Cache-Control: private, no-store`.
+ * @summary Comments of a recipe
+ */
 export function useListRecipeComments<TData = Awaited<ReturnType<typeof listRecipeComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  recipeId: string,
     params: undefined |  ListRecipeCommentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeComments>>, TError, TData>> & Pick<
@@ -152,7 +177,11 @@ export function useListRecipeComments<TData = Awaited<ReturnType<typeof listReci
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeComments>>, TError> }
+/**
+ * Open to guests (send the bearer token when signed in: `canEdit` / `canDelete` are for the caller). 404 when the recipe does not exist or is not public (as `GET /recipes/{slug}`). 20 threads per `page` (default 1), newest thread first; each thread is its root comment plus every reply in one flat list, oldest first, with `replyToId` / `replyToName` for the "replying to" label. A deleted or hidden comment that has replies is a placeholder (`isRemoved` = true, no `body` or `authorName`); without replies it is left out, and so is a thread with nothing left. `isAuthorDeleted`: show "Deleted user". `isRecipeAuthor`: the Author badge (user recipes). `hasMore` drives "Show more". Bodies are plain text, in the language they were written in. Sent with `Cache-Control: private, no-store`.
+ * @summary Comments of a recipe
+ */
 export function useListRecipeComments<TData = Awaited<ReturnType<typeof listRecipeComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  recipeId: string,
     params?: ListRecipeCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeComments>>, TError, TData>> & Pick<
@@ -163,25 +192,29 @@ export function useListRecipeComments<TData = Awaited<ReturnType<typeof listReci
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListRecipeComments<TData = Awaited<ReturnType<typeof listRecipeComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- recipeId: string,
-    params?: ListRecipeCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeComments>>, TError> }
 /**
+ * Open to guests (send the bearer token when signed in: `canEdit` / `canDelete` are for the caller). 404 when the recipe does not exist or is not public (as `GET /recipes/{slug}`). 20 threads per `page` (default 1), newest thread first; each thread is its root comment plus every reply in one flat list, oldest first, with `replyToId` / `replyToName` for the "replying to" label. A deleted or hidden comment that has replies is a placeholder (`isRemoved` = true, no `body` or `authorName`); without replies it is left out, and so is a thread with nothing left. `isAuthorDeleted`: show "Deleted user". `isRecipeAuthor`: the Author badge (user recipes). `hasMore` drives "Show more". Bodies are plain text, in the language they were written in. Sent with `Cache-Control: private, no-store`.
  * @summary Comments of a recipe
  */
-
 export function useListRecipeComments<TData = Awaited<ReturnType<typeof listRecipeComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  recipeId: string,
     params?: ListRecipeCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeComments>>, TError> }
+/**
+ * Open to guests (send the bearer token when signed in: `canEdit` / `canDelete` are for the caller). 404 when the recipe does not exist or is not public (as `GET /recipes/{slug}`). 20 threads per `page` (default 1), newest thread first; each thread is its root comment plus every reply in one flat list, oldest first, with `replyToId` / `replyToName` for the "replying to" label. A deleted or hidden comment that has replies is a placeholder (`isRemoved` = true, no `body` or `authorName`); without replies it is left out, and so is a thread with nothing left. `isAuthorDeleted`: show "Deleted user". `isRecipeAuthor`: the Author badge (user recipes). `hasMore` drives "Show more". Bodies are plain text, in the language they were written in. Sent with `Cache-Control: private, no-store`.
+ * @summary Comments of a recipe
+ */
+export function useListRecipeComments<TData = Awaited<ReturnType<typeof listRecipeComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ recipeId: string,
+    params?: ListRecipeCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeComments>>, TError> } {
 
   const queryOptions = getListRecipeCommentsQueryOptions(recipeId,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeComments>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -206,25 +239,11 @@ export const getPostRecipeCommentUrl = (recipeId: string,) => {
 export const postRecipeComment = async (recipeId: string,
     postCommentRequest: PostCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CommentDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CommentDto>(getPostRecipeCommentUrl(recipeId),
+  return apiFetch<CommentDto>(getPostRecipeCommentUrl(recipeId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(postCommentRequest)
   }
 );}
@@ -268,6 +287,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostRecipeCommentMutationVariables = {recipeId: string;data: BodyType<PostCommentRequest>}
 
     /**
+ * Signed-in users (401 guests). `body`: plain text, 1–2,000 characters, line breaks allowed. `replyToId` answers a comment of the same recipe (a root or a reply; the reply joins that thread); a deleted or hidden target, or one of another recipe, answers 409 `comment-unavailable`. Published at once. Rate limit (`Comments:MaxPerWindow`, default 10 per `Comments:WindowMinutes`, default 10; deleted comments count): 429 `comment-limit` with `Retry-After` and `retryAfterSeconds`, `limit`, `windowMinutes`. The author of the answered comment and, on a user recipe, the recipe's author get an e-mail unless they turned it off (`PUT /me/preferences`). Returns 201 with the comment.
  * @summary Comment on a recipe, or reply
  */
 export const usePostRecipeComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -295,25 +315,11 @@ export const usePostRecipeComment = <TError = ErrorType<HttpValidationProblemDet
 export const editMyComment = async (id: string,
     editCommentRequest: EditCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CommentDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CommentDto>(getEditMyCommentUrl(id),
+  return apiFetch<CommentDto>(getEditMyCommentUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(editCommentRequest)
   }
 );}
@@ -357,6 +363,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EditMyCommentMutationVariables = {id: string;data: BodyType<EditCommentRequest>}
 
     /**
+ * Only your own comment (404 for an unknown id or someone else's). 409 `comment-unavailable` when it was deleted or hidden. Same `body` rules as posting. Sets `editedAt` (show "edited"). No `If-Match`: the last write wins. Returns the comment.
  * @summary Edit one of my comments
  */
 export const useEditMyComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -431,6 +438,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteMyCommentMutationVariables = {id: string}
 
     /**
+ * Only your own comment (404 for an unknown id or someone else's); 409 `comment-unavailable` when it is already deleted or hidden. A soft delete: with replies it stays as a "Comment deleted" placeholder, without replies it disappears. 204 on success.
  * @summary Delete one of my comments
  */
 export const useDeleteMyComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
