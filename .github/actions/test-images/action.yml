@@ -15,7 +15,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: docker/setup-buildx-action@v3
+    - uses: docker/setup-buildx-action@v4
 
     # Mirrors Build-TestImages in tests/env/run.ps1: the FF_TEST_* values only satisfy the compose file's required variables;
     # no build step uses them. The GA id is a fixed fake (G-TEST000000), never a real property.
@@ -35,7 +35,7 @@ runs:
         } >> "$GITHUB_ENV"
 
     - name: Bake
-      uses: docker/bake-action@v6
+      uses: docker/bake-action@v7
       with:
         source: .
         workdir: tests/env
