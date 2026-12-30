@@ -116,6 +116,10 @@ describe('Company submissions: approve private recipes and share them in the com
 
     signInThroughForm('en', E2E_COMPANY_USER);
     cy.visit(`/en/recipes/${memberRecipe.slug}`);
+    // The page has loaded with the session up (the first load refreshes the token): only then is the absent tag meaningful.
+    cy.dataCy('header-avatar', { timeout: 20000 }).should('be.visible');
+    cy.dataCy('recipe-page').should('be.visible');
+    cy.dataCy('recipe-title').should('contain.text', MEMBER_TITLE);
     cy.dataCy('recipe-tag-company-shared').should('not.exist');
   });
 
