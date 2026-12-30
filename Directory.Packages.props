@@ -43,7 +43,7 @@
   <ItemGroup>
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.3" />
   </ItemGroup>
 
   <!-- E-mail (Infrastructure/Email): SMTP transport (Purelymail in production). MailKit brings MimeKit. -->
