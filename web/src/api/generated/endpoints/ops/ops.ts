@@ -93,6 +93,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Steps: `prepaid-start`, `prepaid-end`, `confirmations`, `prepaid-trial-pay-links`, `prepaid-trial-end` (`Billing:Jobs:Enabled`) and `renewal-reminders` (`Billing:RenewalReminders:Enabled`). Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.
  * @summary Run the billing job once (hourly)
  */
 export const useRunBillingJob = <TError = ErrorType<ProblemDetails>,
@@ -167,6 +168,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Step `scan-history`: deletes scans older than `SnapFridge:HistoryRetentionDays` and old spin records. `processed` counts the scans. Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.
  * @summary Delete old fridge-scan history (daily)
  */
 export const useRunScanRetentionJob = <TError = ErrorType<ProblemDetails>,
@@ -241,6 +243,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Step `ai-call-logs`: deletes rows older than 400 days, at most 500,000 per call. Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.
  * @summary Delete old AI call-log rows (daily)
  */
 export const useRunAiLogRetentionJob = <TError = ErrorType<ProblemDetails>,
@@ -315,6 +318,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Step `nutrition`: empties the recalculation queue (stale recipes, older calculator versions, recipes without values). The API does this itself after each change; this call also covers changes made by the importer. Off with `Nutrition:RecalcEnabled` = false. Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.
  * @summary Recalculate queued recipe nutrition (daily)
  */
 export const useRunNutritionRecalcJob = <TError = ErrorType<ProblemDetails>,

@@ -11,14 +11,14 @@ import type { Language } from './language';
 import type { TranslationStatus } from './translationStatus';
 
 export type GetReviewQueueParams = {
-page?: number;
-pageSize?: number;
-reviewLang?: Language;
-status?: TranslationStatus;
-course?: Course;
-cuisine?: string;
-classification?: ClassificationStatus;
-search?: string;
-minMinutes?: number;
-maxMinutes?: number;
+  page?: number;
+  pageSize?: number;
+  reviewLang?: Language;
+  status?: TranslationStatus;
+  course?: Course;
+  cuisine?: string;
+  classification?: ClassificationStatus;
+  search?: string;
+  minMinutes?: number;
+  maxMinutes?: number;
 };

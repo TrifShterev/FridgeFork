@@ -7,5 +7,5 @@
  */
 
 export type GetRecipeParams = {
-servings?: number;
+  servings?: number;
 };

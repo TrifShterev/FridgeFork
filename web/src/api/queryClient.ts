@@ -36,7 +36,7 @@ function firstLoadSettled(cache: QueryCache, query: Query): Promise<void> {
  * A query whose first GET is still in flight has no data, and TanStack Query then reuses that request instead of sending a
  * new one: an answer from before a write would be cached as fresh. So invalidating first restarts such a load; queries
  * that have data are refetched as usual. This is the one place that handles it: after a write, callers just invalidate.
- * Awaiting it waits for a restarted load to end, also when a later invalidation restarts that load again.
+ * Awaiting it waits for a restarted load to end (or to pause offline), also when a later invalidation restarts it again.
  */
 class AppQueryClient extends QueryClient {
   override invalidateQueries<TTaggedQueryKey extends QueryKey = QueryKey>(
@@ -45,7 +45,8 @@ class AppQueryClient extends QueryClient {
   ): Promise<void> {
     return notifyManager.batch(() => {
       const cache = this.getQueryCache();
-      const restarted: Query[] = [];
+      /** The restarted queries, each with the promise of its new load (which follows any later restart). */
+      const restarted = new Map<Query, Promise<unknown>>();
       for (const query of cache.findAll(filters)) {
         if (query.state.data !== undefined || query.state.fetchStatus === 'idle') continue;
         if (query.getObserversCount() > 0 && !query.isActive()) {
@@ -55,17 +56,33 @@ class AppQueryClient extends QueryClient {
           // Also without observers: somebody may be awaiting `queryClient.query(...)`. A silent cancel hands them the
           // new request's promise, so the fetch must follow at once, or the query would stay "fetching" for ever.
           void query.cancel({ silent: true });
+          const load = query.fetch();
           // A failure is kept in the query's state and reaches whoever awaits it.
-          query.fetch().catch(() => undefined);
-          restarted.push(query);
+          load.catch(() => undefined);
+          restarted.set(query, load);
         }
       }
-      const refetched = super.invalidateQueries(filters, options);
-      if (restarted.length === 0 || filters?.refetchType === 'none') return refetched;
-      // `refetched` follows the request it joined, and resolves early when a later invalidation replaces that request.
-      return refetched
-        .then(() => Promise.all(restarted.map((query) => firstLoadSettled(cache, query))))
-        .then(() => undefined);
+      if (restarted.size === 0) return super.invalidateQueries(filters, options);
+
+      // Stock TanStack Query only marks everything matching as invalidated; the refetch is done below, without the
+      // restarted queries: joining their request would follow a later replacement even while that one is paused offline.
+      const marked = super.invalidateQueries({ ...filters, refetchType: 'none' }, options);
+      if (filters?.refetchType === 'none') return marked;
+      const refetch = { ...filters, type: filters?.refetchType ?? filters?.type ?? 'active' };
+      // As in stock, `throwOnError` reports the failures of the queries a refetch would include.
+      const reporting = new Set<Query>(
+        options?.throwOnError ? cache.findAll(refetch).filter((query) => !query.isDisabled() && !query.isStatic()) : [],
+      );
+      const others = this.refetchQueries(
+        { ...refetch, predicate: (query) => !restarted.has(query) && (filters?.predicate?.(query) ?? true) },
+        options,
+      );
+      const loads = [...restarted].map(([query, load]) =>
+        firstLoadSettled(cache, query).then(() =>
+          reporting.has(query) && query.state.fetchStatus !== 'paused' ? load : undefined,
+        ),
+      );
+      return Promise.all([others, ...loads]).then(() => undefined);
     });
   }
 }

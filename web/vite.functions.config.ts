@@ -22,6 +22,6 @@ export default defineConfig({
     minify: true,
     manifest: false,
     // A server build is one chunk: lazy route modules and the language bundles are inlined, as Functions load nothing at run time.
-    rollupOptions: { output: { entryFileNames: 'edge.mjs', format: 'es' } },
+    rolldownOptions: { output: { entryFileNames: 'edge.mjs', format: 'es' } },
   },
 });

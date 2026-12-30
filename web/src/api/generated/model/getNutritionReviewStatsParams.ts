@@ -7,5 +7,5 @@
  */
 
 export type GetNutritionReviewStatsParams = {
-top?: number;
+  top?: number;
 };

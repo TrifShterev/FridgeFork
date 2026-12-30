@@ -7,6 +7,6 @@
  */
 
 export type GetFridgeScanStatsParams = {
-days?: number;
-top?: number;
+  days?: number;
+  top?: number;
 };

@@ -7,6 +7,6 @@
  */
 
 export type GetRecipeSitemapFeedParams = {
-page?: number;
-pageSize?: number;
+  page?: number;
+  pageSize?: number;
 };

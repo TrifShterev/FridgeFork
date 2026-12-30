@@ -7,5 +7,5 @@
  */
 
 export type ListShopRetailersParams = {
-country?: string;
+  country?: string;
 };

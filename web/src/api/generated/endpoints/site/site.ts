@@ -75,9 +75,10 @@ export const getSiteStatus = async ( options?: Parameters<typeof apiFetch>[1]): 
 
 
 export const getGetSiteStatusQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/site-status`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSiteStatus>>, ErrorType<unknown>>;
     }
 
 
@@ -96,13 +97,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSiteStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSiteStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSiteStatus>>, TError> }
 }
 
 export type GetSiteStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getSiteStatus>>>
 export type GetSiteStatusQueryError = ErrorType<unknown>
 
 
+/**
+ * Reports the launch switch (`isPublic`) and whether the catalogue has loaded. Never behind the launch switch.
+ * @summary Is the site launched?
+ */
 export function useGetSiteStatus<TData = Awaited<ReturnType<typeof getSiteStatus>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSiteStatus>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -112,7 +117,11 @@ export function useGetSiteStatus<TData = Awaited<ReturnType<typeof getSiteStatus
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSiteStatus>>, TError> }
+/**
+ * Reports the launch switch (`isPublic`) and whether the catalogue has loaded. Never behind the launch switch.
+ * @summary Is the site launched?
+ */
 export function useGetSiteStatus<TData = Awaited<ReturnType<typeof getSiteStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSiteStatus>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -122,23 +131,27 @@ export function useGetSiteStatus<TData = Awaited<ReturnType<typeof getSiteStatus
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetSiteStatus<TData = Awaited<ReturnType<typeof getSiteStatus>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSiteStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSiteStatus>>, TError> }
 /**
+ * Reports the launch switch (`isPublic`) and whether the catalogue has loaded. Never behind the launch switch.
  * @summary Is the site launched?
  */
-
 export function useGetSiteStatus<TData = Awaited<ReturnType<typeof getSiteStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSiteStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSiteStatus>>, TError> }
+/**
+ * Reports the launch switch (`isPublic`) and whether the catalogue has loaded. Never behind the launch switch.
+ * @summary Is the site launched?
+ */
+export function useGetSiteStatus<TData = Awaited<ReturnType<typeof getSiteStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSiteStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSiteStatus>>, TError> } {
 
   const queryOptions = getGetSiteStatusQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSiteStatus>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

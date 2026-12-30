@@ -75,9 +75,10 @@ export const getMedia = async (key: string, options?: Parameters<typeof apiFetch
 
 
 export const getGetMediaQueryKey = (key: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/media/${key}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMedia>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -96,13 +97,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMedia>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMedia>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMedia>>, TError> }
 }
 
 export type GetMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getMedia>>>
 export type GetMediaQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`) or `recipes/{32 hex}.webp` (the `imageUrl` of a recipe card or page). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.
+ * @summary A stored image (avatars and recipe photos)
+ */
 export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError = ErrorType<ProblemDetails>>(
  key: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMedia>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -112,7 +117,11 @@ export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMedia>>, TError> }
+/**
+ * Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`) or `recipes/{32 hex}.webp` (the `imageUrl` of a recipe card or page). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.
+ * @summary A stored image (avatars and recipe photos)
+ */
 export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError = ErrorType<ProblemDetails>>(
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMedia>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -122,23 +131,27 @@ export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError = ErrorType<ProblemDetails>>(
- key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMedia>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMedia>>, TError> }
 /**
+ * Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`) or `recipes/{32 hex}.webp` (the `imageUrl` of a recipe card or page). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.
  * @summary A stored image (avatars and recipe photos)
  */
-
 export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError = ErrorType<ProblemDetails>>(
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMedia>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMedia>>, TError> }
+/**
+ * Serves an image by its key, e.g. `avatars/{32 hex}.webp` (the `avatar.url` of `GET /me`) or `recipes/{32 hex}.webp` (the `imageUrl` of a recipe card or page). Keys are random and never reused, so the response is cached for a year (`immutable`). Anything that is not a well-formed key, or an unknown key: 404. Public.
+ * @summary A stored image (avatars and recipe photos)
+ */
+export function useGetMedia<TData = Awaited<ReturnType<typeof getMedia>>, TError = ErrorType<ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMedia>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMedia>>, TError> } {
 
   const queryOptions = getGetMediaQueryOptions(key,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMedia>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

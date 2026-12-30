@@ -8,9 +8,9 @@
 import type { AiUsageGroupBy } from './aiUsageGroupBy';
 
 export type GetAiUsageParams = {
-from?: string;
-to?: string;
-feature?: string;
-model?: string;
-groupBy?: AiUsageGroupBy;
+  from?: string;
+  to?: string;
+  feature?: string;
+  model?: string;
+  groupBy?: AiUsageGroupBy;
 };

@@ -8,5 +8,5 @@
 import type { Language } from './language';
 
 export type PreviewNutritionChangeParams = {
-lang?: Language;
+  lang?: Language;
 };
