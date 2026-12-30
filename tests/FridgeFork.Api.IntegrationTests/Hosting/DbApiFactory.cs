@@ -15,10 +15,26 @@ namespace FridgeFork.Api.IntegrationTests.Hosting;
 public sealed class MutableTimeProvider : TimeProvider
 {
     private long _offsetTicks;
+    private long _frozenTicks;
 
     public void Advance(TimeSpan by) => Interlocked.Add(ref _offsetTicks, by.Ticks);
 
-    public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + TimeSpan.FromTicks(Interlocked.Read(ref _offsetTicks));
+    /// <summary>
+    /// Stops the clock at the current whole second: from now on only <see cref="Advance"/> moves it, so a test can sit
+    /// exactly on a time limit.
+    /// </summary>
+    public void Freeze()
+    {
+        var now = DateTimeOffset.UtcNow.Ticks;
+        Interlocked.Exchange(ref _frozenTicks, now - (now % TimeSpan.TicksPerSecond));
+    }
+
+    public override DateTimeOffset GetUtcNow()
+    {
+        var frozen = Interlocked.Read(ref _frozenTicks);
+        var now = frozen == 0 ? DateTimeOffset.UtcNow : new DateTimeOffset(frozen, TimeSpan.Zero);
+        return now + TimeSpan.FromTicks(Interlocked.Read(ref _offsetTicks));
+    }
 }
 
 /// <summary>

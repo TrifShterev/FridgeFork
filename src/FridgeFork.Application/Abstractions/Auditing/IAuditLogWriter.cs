@@ -45,7 +45,20 @@ public static class AuditActions
     public const string LoginFailed = "auth.login-failed";
     public const string Lockout = "auth.lockout";
     public const string Logout = "auth.logout";
+
+    /// <summary>
+    /// A replaced refresh token was presented again and the session ended (details: reason <c>window-expired</c>,
+    /// <c>successor-used</c>, <c>superseded</c> (a sibling that lost), <c>admin</c>, <c>grace-off</c>, <c>revoked</c> or
+    /// <c>account-disabled</c>).
+    /// </summary>
     public const string RefreshReuse = "auth.refresh-reuse";
+
+    /// <summary>
+    /// A just replaced refresh token was accepted once more within <c>AuthSettings.RefreshReuseGrace</c> (details: seconds
+    /// since the replacement).
+    /// </summary>
+    public const string RefreshGrace = "auth.refresh-grace";
+
     public const string SessionIdleExpired = "auth.session-idle-expired";
     public const string TwoFactorEnrolled = "auth.2fa-enrolled";
     public const string PasswordChanged = "auth.password-changed";

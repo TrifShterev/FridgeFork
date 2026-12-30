@@ -343,7 +343,7 @@ Photos come from free stock sources (FoodiesFeed, Pixabay, Wikimedia Commons) th
 - Identity with a 15-minute JWT.
 - A 14-day rotating refresh cookie:
   - HttpOnly, Secure, SameSite=Strict, `Path=/api/v1/auth/refresh`;
-  - reuse of an old token revokes the whole token family;
+  - reuse of an old token revokes the whole token family, except within 30 seconds of its replacement while no newer token was used (`Auth:RefreshReuseGrace`, 0 = off, never for admins), so an interrupted page load does not sign the user out;
   - an Origin check on refresh.
 - Progressive login throttling (passwords and TOTP codes share the count, in a 24-hour window from the first failure): failures 1–4 are free, then 30 s per failure for 5–9, 1 min for 10–14, 2 min for 15–19, doubling every 5 failures up to 24 h. A successful sign-in or a password reset resets the count.
 - Admin accounts must use TOTP and enrol at first login; admin sessions expire after 30 minutes idle.

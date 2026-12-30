@@ -15,10 +15,22 @@ public interface IRefreshTokenStore
 
     /// <summary>
     /// Atomically replaces <paramref name="current"/> with a new token of the same family: the old row gets
-    /// <c>ReplacedById</c> and <c>LastUsedAt</c> in one conditional update, then the new row is inserted. Returns
-    /// null when another request rotated or revoked <paramref name="current"/> first (treat as reuse).
+    /// <c>ReplacedById</c> and <c>LastUsedAt</c>. Every other live token of the family (a sibling from
+    /// <see cref="IssueSiblingAsync"/>) is replaced by the new token too, with <c>LastUsedAt</c> left null: the first
+    /// sibling used wins. Returns null when another request replaced or revoked <paramref name="current"/> first: read it
+    /// again and decide as for a replaced token.
     /// </summary>
     Task<IssuedRefreshToken?> RotateAsync(RefreshTokenRecord current, DateTime expiresAtUtc, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Grace for a browser that lost the new cookie: issues another token (a sibling of the successor) in the family of
+    /// <paramref name="replaced"/>, only when, checked under the store's lock, <paramref name="replaced"/> was itself
+    /// rotated (<c>LastUsedAt</c> set) at most <paramref name="grace"/> ago, is neither revoked nor expired, and its
+    /// successor is still live. Otherwise null. Changes no existing row, so the window is never extended and the successor
+    /// keeps working. The caller checks the account. By default a store gives no grace.
+    /// </summary>
+    Task<IssuedRefreshToken?> IssueSiblingAsync(RefreshTokenRecord replaced, TimeSpan grace, DateTime expiresAtUtc, CancellationToken cancellationToken) =>
+        Task.FromResult<IssuedRefreshToken?>(null);
 
     /// <summary>Revokes every still-active token of the family (sign-out, reuse detection, idle expiry).</summary>
     Task RevokeFamilyAsync(Guid familyId, CancellationToken cancellationToken);
@@ -57,7 +69,7 @@ public sealed record RefreshTokenRecord(
     DateTime? RevokedAt,
     Guid? ReplacedById)
 {
-    /// <summary>True when the token was already rotated: presenting it again is reuse.</summary>
+    /// <summary>True when the token was already replaced: presenting it again is reuse, outside the short grace window.</summary>
     public bool IsReplaced => ReplacedById is not null;
 
     public bool IsRevoked => RevokedAt is not null;
