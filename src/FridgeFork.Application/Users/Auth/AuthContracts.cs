@@ -328,13 +328,19 @@ public sealed class AuthSessionIssuer(
         return Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken), await features.NutritionForAsync(user, cancellationToken));
     }
 
-    /// <summary>Rotates <paramref name="current"/>; null when another request rotated it first.</summary>
+    /// <summary>
+    /// Rotates <paramref name="current"/>, or issues a sibling of its successor when it was just replaced
+    /// (<see cref="AuthSettings.RefreshReuseGrace"/>). Null when the token no longer allows it, e.g. another request was first.
+    /// </summary>
     public async Task<AuthResult<SessionResponse>?> ContinueAsync(UserAccount user, RefreshTokenRecord current, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
         ArgumentNullException.ThrowIfNull(current);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var issued = await refreshTokens.RotateAsync(current, now + RefreshLifetime(user), cancellationToken);
+        var expiresAt = now + RefreshLifetime(user);
+        var issued = current.IsReplaced
+            ? await refreshTokens.IssueSiblingAsync(current, settings.RefreshReuseGrace, expiresAt, cancellationToken)
+            : await refreshTokens.RotateAsync(current, expiresAt, cancellationToken);
         return issued is null ? null : Complete(user, issued, await features.SmartBasketForAsync(user, cancellationToken), await features.NutritionForAsync(user, cancellationToken));
     }
 

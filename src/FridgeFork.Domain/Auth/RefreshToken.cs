@@ -4,7 +4,8 @@ namespace FridgeFork.Domain.Auth;
 
 /// <summary>
 /// A rotating refresh token. Only its hash is stored. Every rotation stays in the same
-/// <see cref="FamilyId"/>; reusing a replaced token revokes the whole family.
+/// <see cref="FamilyId"/>; reusing a replaced token revokes the whole family, except within a short grace window
+/// after its replacement while no newer token was used.
 /// </summary>
 public class RefreshToken : Entity
 {
@@ -19,11 +20,15 @@ public class RefreshToken : Entity
 
     public DateTime ExpiresAt { get; set; }
 
+    /// <summary>
+    /// When this token itself was rotated (the grace window starts here). Null on a replaced token: another token of the
+    /// family was used first.
+    /// </summary>
     public DateTime? LastUsedAt { get; set; }
 
     public DateTime? RevokedAt { get; set; }
 
-    /// <summary>The token that replaced this one on rotation.</summary>
+    /// <summary>The token that replaced this one on rotation, or won over it (an unused sibling from a grace use).</summary>
     public Guid? ReplacedById { get; set; }
 
     public bool IsActive(DateTime utcNow) => RevokedAt is null && ReplacedById is null && ExpiresAt > utcNow;

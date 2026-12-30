@@ -26,8 +26,11 @@ public sealed class RefreshSessionCommandValidator : AbstractValidator<RefreshSe
 /// Use case: rotate the refresh token and issue a new access token.
 /// <list type="bullet">
 /// <item>Unknown, revoked or expired token: <see cref="AuthFailure.SessionExpired"/>.</item>
-/// <item>A token that was already rotated (reuse, i.e. a stolen copy or a lost race): the whole family is revoked,
-/// <c>auth.refresh-reuse</c> is audited, <see cref="AuthFailure.SessionExpired"/>.</item>
+/// <item>A token that was just replaced (<see cref="AuthSettings.RefreshReuseGrace"/>) while its successor is still unused:
+/// the browser probably never stored the new cookie (an interrupted page load, two parallel refreshes). It gets another
+/// token of the same family and <c>auth.refresh-grace</c> is audited. Never for admins.</item>
+/// <item>Any other replaced token (reuse, i.e. a stolen copy): the whole family is revoked, <c>auth.refresh-reuse</c> is
+/// audited with the reason, <see cref="AuthFailure.SessionExpired"/>.</item>
 /// <item>Admins: the session must have seen a request in the last 30 minutes (<see cref="ISessionActivity"/>, falling
 /// back to when the current token was issued after a restart); otherwise the family is revoked and <c>auth.session-idle-expired</c>
 /// is audited. An admin without working 2FA has no valid session.</item>
@@ -56,21 +59,18 @@ public sealed class RefreshSessionHandler(
             return expired;
         }
 
-        if (current.IsReplaced)
-        {
-            await EndAsync(current, AuditActions.RefreshReuse, now, cancellationToken);
-            return expired;
-        }
-
-        if (current.IsRevoked || current.ExpiresAt <= now)
+        if (!current.IsReplaced && (current.IsRevoked || current.ExpiresAt <= now))
         {
             return expired;
         }
 
         var user = await accounts.FindByIdAsync(current.UserId, cancellationToken);
-        // A failed-login throttle (at most MaxLockoutDuration from now) only blocks new sign-ins: otherwise anyone could
-        // sign a user out by failing logins on purpose. A lockout beyond that is a deliberate disable, and it ends the session.
-        if (user is null || user.LockoutEnd > timeProvider.GetUtcNow() + settings.MaxLockoutDuration)
+        if (current.IsReplaced)
+        {
+            return await ContinueReplacedAsync(command, current, user, cancellationToken);
+        }
+
+        if (user is null || IsDisabled(user))
         {
             await EndAsync(current, null, now, cancellationToken);
             return expired;
@@ -101,25 +101,73 @@ public sealed class RefreshSessionHandler(
         }
 
         var rotated = await sessions.ContinueAsync(user, current, cancellationToken);
-        if (rotated is null)
+        if (rotated is not null)
         {
-            // Another request rotated this token first: the same token was presented twice.
-            await EndAsync(current, AuditActions.RefreshReuse, now, cancellationToken);
-            return expired;
+            return rotated;
         }
 
-        return rotated;
+        // Another request replaced (or revoked) this token first: decide again, once, on its new state.
+        var latest = await refreshTokens.FindAsync(command.Token, cancellationToken) ?? current;
+        return await ContinueReplacedAsync(command, latest, user, cancellationToken);
     }
 
-    private async Task EndAsync(RefreshTokenRecord token, string? auditAction, DateTime now, CancellationToken cancellationToken)
+    /// <summary>A replaced token: one more token within the grace window, otherwise reuse (the session ends).</summary>
+    private async Task<AuthResult<SessionResponse>> ContinueReplacedAsync(
+        RefreshSessionCommand command, RefreshTokenRecord token, UserAccount? user, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var reason = ReuseReason(token, user, now);
+        if (reason is null && user is not null)
+        {
+            // The store checks the token and its successor again under its lock.
+            if (await sessions.ContinueAsync(user, token, cancellationToken) is { } continued)
+            {
+                var seconds = token.LastUsedAt is { } replacedAt ? (int)Math.Max(0, (now - replacedAt).TotalSeconds) : 0;
+                await AuthAudit.WriteAsync(
+                    audit, caller, AuditActions.RefreshGrace, token.UserId, null, cancellationToken, secondsSinceReplacement: seconds);
+                return continued;
+            }
+
+            // Refused under the lock: the successor was used, unless the token itself changed in the meantime.
+            now = timeProvider.GetUtcNow().UtcDateTime;
+            token = await refreshTokens.FindAsync(command.Token, cancellationToken) ?? token;
+            reason = ReuseReason(token, user, now) ?? "successor-used";
+        }
+
+        await EndAsync(token, AuditActions.RefreshReuse, now, cancellationToken, reason);
+        return AuthResult<SessionResponse>.Fail(AuthFailure.SessionExpired);
+    }
+
+    private async Task EndAsync(
+        RefreshTokenRecord token, string? auditAction, DateTime now, CancellationToken cancellationToken, string? reason = null)
     {
         await refreshTokens.RevokeFamilyAsync(token.FamilyId, cancellationToken);
         activity.End(token.FamilyId, now);
         if (auditAction is not null)
         {
-            await AuthAudit.WriteAsync(audit, caller, auditAction, token.UserId, null, cancellationToken);
+            await AuthAudit.WriteAsync(audit, caller, auditAction, token.UserId, reason, cancellationToken);
         }
     }
+
+    /// <summary>
+    /// Why a replaced token gets no grace (the <c>reason</c> of <c>auth.refresh-reuse</c>), or null when only its successor
+    /// is left to check, which the store does.
+    /// </summary>
+    private string? ReuseReason(RefreshTokenRecord token, UserAccount? user, DateTime now) => token switch
+    {
+        { IsRevoked: true } => "revoked",
+        _ when user?.IsInRole(Roles.Admin) == true => "admin",
+        // Replaced without being used: another token of the family was used first.
+        { LastUsedAt: null } => "superseded",
+        _ when settings.RefreshReuseGrace <= TimeSpan.Zero => "grace-off",
+        _ when now - token.LastUsedAt > settings.RefreshReuseGrace || token.ExpiresAt <= now => "window-expired",
+        _ when user is null || IsDisabled(user) => "account-disabled",
+        _ => null,
+    };
+
+    // A failed-login throttle (at most MaxLockoutDuration from now) only blocks new sign-ins: otherwise anyone could
+    // sign a user out by failing logins on purpose. A lockout beyond that is a deliberate disable, and it ends the session.
+    private bool IsDisabled(UserAccount user) => user.LockoutEnd > timeProvider.GetUtcNow() + settings.MaxLockoutDuration;
 }
 
 /// <summary>

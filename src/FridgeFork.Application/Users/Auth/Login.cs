@@ -106,7 +106,8 @@ internal static class AuthAudit
         CancellationToken cancellationToken,
         IReadOnlyList<string>? roles = null,
         int? delaySeconds = null,
-        string? method = null)
+        string? method = null,
+        int? secondsSinceReplacement = null)
     {
         var details = new Dictionary<string, object?>(StringComparer.Ordinal);
         if (reason is not null)
@@ -122,6 +123,11 @@ internal static class AuthAudit
         if (delaySeconds is not null)
         {
             details["delaySeconds"] = delaySeconds;
+        }
+
+        if (secondsSinceReplacement is not null)
+        {
+            details["secondsSinceReplacement"] = secondsSinceReplacement;
         }
 
         if (roles is not null)

@@ -109,6 +109,13 @@ public sealed record AuthSettings
     /// <summary>Refresh token lifetime for users: 14 days (renewed on each rotation).</summary>
     public TimeSpan RefreshTokenLifetime { get; init; } = TimeSpan.FromDays(14);
 
+    /// <summary>
+    /// How long a refresh token that was just replaced still works, for a browser that never stored the new cookie (a page
+    /// load interrupted the refresh): 30 seconds from its first replacement, never extended. Only while no successor was
+    /// used, and never for admins. Zero or negative turns it off: every second use of a token then ends the session.
+    /// </summary>
+    public TimeSpan RefreshReuseGrace { get; init; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Admin sessions end after this long without a request: 30 minutes.</summary>
     public TimeSpan AdminIdleTimeout { get; init; } = TimeSpan.FromMinutes(30);
 

@@ -144,8 +144,9 @@ internal static class AuthEndpoints
             .WithName("RefreshSession")
             .WithSummary("Rotate the refresh cookie and get a new access token")
             .WithDescription(
-                "Uses the HttpOnly refresh cookie (no body). The cookie is replaced on every call; presenting an old " +
-                "one again revokes the whole session (reuse detection). Admin sessions end after 30 minutes without a " +
+                "Uses the HttpOnly refresh cookie (no body). The cookie is replaced on every call. Presenting an old one " +
+                "again revokes the whole session (reuse detection), except shortly after it was replaced (30 seconds by " +
+                "default) while no newer one was used; never for admins. Admin sessions end after 30 minutes without a " +
                 "request. Any failure: 401 `session-expired` and the cookie is cleared. The `Origin` header must be the " +
                 "web app's (403 `invalid-origin`). Call it once at app start and after a 401; never in parallel.");
 
