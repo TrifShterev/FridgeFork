@@ -6,6 +6,7 @@ name: Deploy stage
 #   migrate                the stage database (migrations stay backward compatible: the old API still runs on it)
 #   api                    the Container App, by image digest; the old revision serves until the new one is ready
 #   pages                  the web app on Cloudflare Pages
+#   scheduled-jobs         the Cloudflare Worker that starts the API's scheduled jobs (web/workers/scheduled-jobs)
 #   smoke                  web/cypress/e2e/prod-smoke.cy.ts, read-only
 #
 # The tests run on the pull request (ci.yml) and not again here. What must be green before a merge is set in the ruleset of main.
@@ -15,7 +16,8 @@ name: Deploy stage
 # main and may request tokens.
 #
 # Environment `stage`, secrets:   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, MIGRATION_CONNECTION,
-#                                 CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET
+#                                 CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, CLOUDFLARE_JOBS_TOKEN,
+#                                 CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET
 # Environment `stage`, variables: VITE_TURNSTILE_SITE_KEY (public: it is part of every page)
 on:
   push:
@@ -168,13 +170,14 @@ jobs:
           MIGRATION_CONNECTION: ${{ secrets.MIGRATION_CONNECTION }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_JOBS_TOKEN: ${{ secrets.CLOUDFLARE_JOBS_TOKEN }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
         run: |
           missing=0
           for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID MIGRATION_CONNECTION CLOUDFLARE_ACCOUNT_ID \
-              CLOUDFLARE_API_TOKEN CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET VITE_TURNSTILE_SITE_KEY; do
+              CLOUDFLARE_API_TOKEN CLOUDFLARE_JOBS_TOKEN CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET VITE_TURNSTILE_SITE_KEY; do
             if [ -z "${!name}" ]; then echo "::error::$name is not set in the GitHub environment 'stage'"; missing=1; fi
           done
           exit "$missing"
@@ -351,6 +354,37 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx --no-install wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA"
+
+  scheduled-jobs:
+    name: deploy scheduled jobs
+    needs: [web, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: stage
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: "0"
+
+      # The token may change only this one Worker. The Worker's own secrets are entered in the Cloudflare dashboard and stay
+      # there; wrangler stops when one of them is missing.
+      - name: Deploy the Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_JOBS_TOKEN }}
+        run: npx --no-install wrangler deploy --config workers/scheduled-jobs/wrangler.jsonc --env stage
 
   smoke:
     name: smoke test
