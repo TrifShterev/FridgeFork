@@ -81,7 +81,7 @@ public sealed class ProfileInputValidator : AbstractValidator<IProfileInput>
 }
 
 /// <summary>
-/// Rules shared by both sign-up requests (e-mail + password, and the Google / Facebook completion): the profile rules,
+/// Rules shared by both sign-up requests (e-mail + password, and the completion after an external provider): the profile rules,
 /// plus a required country (a 2-letter ISO 3166 code).
 /// </summary>
 public sealed class SignUpInputValidator : AbstractValidator<ISignUpInput>
@@ -185,8 +185,14 @@ public static class AccountProblemCodes
     /// <summary>409: the e-mail is already used by an account.</summary>
     public const string EmailTaken = UserProblemCodes.EmailTaken;
 
-    /// <summary>409: the Google / Facebook login is already linked to an account (sign in instead).</summary>
+    /// <summary>409: the external login (Google, Facebook, Apple) is already linked to an account (sign in instead).</summary>
     public const string ExternalLoginTaken = "external-login-taken";
+
+    /// <summary>409: another account of the same provider is already connected (disconnect it first).</summary>
+    public const string ExternalProviderLinked = "external-provider-linked";
+
+    /// <summary>409: the only way left to sign in cannot be disconnected (set a password or connect another provider first).</summary>
+    public const string LastSignInMethod = "last-sign-in-method";
 
     /// <summary>409: the e-mail is already confirmed.</summary>
     public const string EmailAlreadyConfirmed = "email-already-confirmed";

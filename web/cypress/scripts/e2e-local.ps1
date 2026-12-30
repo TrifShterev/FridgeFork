@@ -461,6 +461,8 @@ CREATE DATABASE [$Database] COLLATE Latin1_General_100_CI_AI;
   $env:ASPNETCORE_URLS = "http://localhost:$ApiPort"
   $env:ConnectionStrings__FridgeFork = $connection
   $env:Ai__Provider = 'Fake'
+  # Sign in with Google, Facebook and Apple without a network: the test cookie ff-fake-external answers for the provider.
+  $env:Auth__External__Fake = 'true'
   $env:Serilog__MinimumLevel__Default = 'Warning'
   $env:Cors__AllowedOrigins__0 = "http://localhost:$WebPort"
   # Sign-up specs: the confirmation e-mail goes to a pickup folder (the cypress task 'mailLink' reads it), the link in it

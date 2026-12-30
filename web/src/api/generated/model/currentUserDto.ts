@@ -60,7 +60,7 @@ export interface CurrentUserDto {
      * @nullable
      */
   planRequestedAt: string | null;
-  /** The account has a password (false for Google- or Facebook-only accounts). */
+  /** The account has a password (false for accounts that only sign in with an external provider). */
   hasPassword: boolean;
   /** The linked external providers. */
   externalLogins: ExternalProvider[];

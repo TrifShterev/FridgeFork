@@ -3,7 +3,9 @@
 // Problem Details responses, and cy.intercept helpers. The network is always stubbed in component specs, so no API runs.
 // Owner: qa-test.
 import type { AdminUserDto } from '../../src/api/generated/model/adminUserDto';
+import type { ConnectedLoginDto } from '../../src/api/generated/model/connectedLoginDto';
 import type { CurrentUserDto } from '../../src/api/generated/model/currentUserDto';
+import type { ExternalProvider } from '../../src/api/generated/model/externalProvider';
 import type { PlansResponse } from '../../src/api/generated/model/plansResponse';
 import type { SessionResponse } from '../../src/api/generated/model/sessionResponse';
 import { USER } from './mountConnected';
@@ -290,7 +292,7 @@ export function holdPlans(ms = 5_000): void {
 }
 
 /** Answers `GET /auth/providers` with the providers that are "switched on". */
-export function stubProviders(providers: readonly ('google' | 'facebook')[]): void {
+export function stubProviders(providers: readonly ExternalProvider[]): void {
   cy.intercept({ method: 'GET', pathname: '/api/v1/auth/providers' }, { body: { providers } }).as('getProviders');
 }
 
@@ -373,4 +375,19 @@ export function heldReply() {
     release = resolve;
   });
   return { after, release: () => cy.then(() => release()) };
+}
+
+/** One row of `GET /me/logins`: switched on, not connected, can be connected, unless `over` says otherwise. */
+export function loginMethod(provider: ExternalProvider, over: Partial<ConnectedLoginDto> = {}): ConnectedLoginDto {
+  return { provider, linked: false, canLink: true, canUnlink: false, ...over };
+}
+
+/** A connected provider; `canUnlink` false is the last way to sign in. */
+export function linkedMethod(provider: ExternalProvider, canUnlink = true): ConnectedLoginDto {
+  return loginMethod(provider, { linked: true, canLink: false, canUnlink });
+}
+
+/** Answers `GET /me/logins` (alias `getLogins`). */
+export function stubLogins(methods: readonly ConnectedLoginDto[] = [], hasPassword = true): void {
+  cy.intercept({ method: 'GET', pathname: '/api/v1/me/logins' }, { body: { hasPassword, methods } }).as('getLogins');
 }

@@ -11,7 +11,7 @@ import styles from './Auth.module.css';
 import { safeNext } from './safeNext';
 
 /**
- * Landing page after a Google or Facebook sign-in of an existing account. The API set the HttpOnly refresh
+ * Landing page after a Google, Facebook or Apple sign-in of an existing account. The API set the HttpOnly refresh
  * cookie, so no token is ever in the URL: this page exchanges the cookie for an access token, then goes on.
  */
 export function AuthExternalDonePage() {

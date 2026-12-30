@@ -73,6 +73,10 @@ import type {
 } from '../../model/confirmScanResponse';
 
 import type {
+  ConnectedLoginsResponse
+} from '../../model/connectedLoginsResponse';
+
+import type {
   CookbookDto
 } from '../../model/cookbookDto';
 
@@ -155,6 +159,14 @@ import type {
 import type {
   KitchenSearchResponse
 } from '../../model/kitchenSearchResponse';
+
+import type {
+  LinkLoginRequest
+} from '../../model/linkLoginRequest';
+
+import type {
+  LinkLoginResponse
+} from '../../model/linkLoginResponse';
 
 import type {
   ListCompanyRecipesParams
@@ -309,6 +321,10 @@ import type {
 } from '../../model/totpCodeRequest';
 
 import type {
+  UnlinkLoginRequest
+} from '../../model/unlinkLoginRequest';
+
+import type {
   UpdateFridgeItemRequest
 } from '../../model/updateFridgeItemRequest';
 
@@ -392,7 +408,7 @@ export const getGetCurrentUserUrl = () => {
 }
 
 /**
- * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`, `apple`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export const getCurrentUser = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CurrentUserDto> => {
@@ -441,7 +457,7 @@ export type GetCurrentUserQueryError = ErrorType<ProblemDetails>
 
 
 /**
- * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`, `apple`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ProblemDetails>>(
@@ -455,7 +471,7 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
 /**
- * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`, `apple`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ProblemDetails>>(
@@ -469,7 +485,7 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
 /**
- * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`, `apple`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ProblemDetails>>(
@@ -477,7 +493,7 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
 /**
- * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
+ * Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`, `apple`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide "payment failed" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.
  * @summary The signed-in user
  */
 export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ProblemDetails>>(
@@ -506,7 +522,7 @@ export const getDeleteMyAccountUrl = () => {
 }
 
 /**
- * JSON body `{ "password": "..." }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).
+ * JSON body `{ "password": "..." }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).
  * @summary Delete my account
  */
 export const deleteMyAccount = async (deleteMyAccountRequest: DeleteMyAccountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -559,7 +575,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteMyAccountMutationVariables = {data: BodyType<DeleteMyAccountRequest>}
 
     /**
- * JSON body `{ "password": "..." }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).
+ * JSON body `{ "password": "..." }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).
  * @summary Delete my account
  */
 export const useDeleteMyAccount = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -6183,7 +6199,7 @@ export const useResendEmailConfirmation = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.
+ * Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.
  * @summary Start turning on two-factor authentication
  */
 export const startMyTwoFactor = async (startTwoFactorRequest: StartTwoFactorRequest, options?: Parameters<typeof apiFetch>[1]): Promise<EnrolmentResponse> => {
@@ -6236,7 +6252,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartMyTwoFactorMutationVariables = {data: BodyType<StartTwoFactorRequest>}
 
     /**
- * Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.
+ * Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.
  * @summary Start turning on two-factor authentication
  */
 export const useStartMyTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -6483,7 +6499,7 @@ export const useRegenerateMyRecoveryCodes = <TError = ErrorType<HttpValidationPr
 }
 
 /**
- * Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for Google/Facebook-only accounts), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.
+ * Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for accounts without a password), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.
  * @summary Start turning on SMS two-factor authentication
  */
 export const startMySmsTwoFactor = async (startTwoFactorRequest: StartTwoFactorRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SmsCodeSentResponse> => {
@@ -6536,7 +6552,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartMySmsTwoFactorMutationVariables = {data: BodyType<StartTwoFactorRequest>}
 
     /**
- * Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for Google/Facebook-only accounts), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.
+ * Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for accounts without a password), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.
  * @summary Start turning on SMS two-factor authentication
  */
 export const useStartMySmsTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -6623,6 +6639,272 @@ export const useConfirmMySmsTwoFactor = <TError = ErrorType<HttpValidationProble
         TContext
       > => {
       return useMutation(getConfirmMySmsTwoFactorMutationOptions(options), queryClient);
+    }
+    export const getGetMyLoginsUrl = () => {
+
+
+
+
+  return `/api/v1/me/logins`
+}
+
+/**
+ * `hasPassword`, and `methods`: every provider that is switched on plus any other one still connected, in the order `google`, `facebook`, `apple`. `linked`: connected to this account. `canLink`: offer "Connect" (false for Admin and SuperAdmin accounts, which cannot sign in with a provider, and while the account's e-mail is not confirmed: `emailConfirmed` of `GET /me`). `canUnlink`: offer "Disconnect" (false for the last way to sign in). Which login is connected is not told: no e-mail and no provider id.
+ * @summary My sign-in methods
+ */
+export const getMyLogins = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ConnectedLoginsResponse> => {
+
+  return apiFetch<ConnectedLoginsResponse>(getGetMyLoginsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyLoginsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/me/logins`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMyLogins>>, ErrorType<ProblemDetails>>;
+    }
+
+
+export const getGetMyLoginsQueryOptions = <TData = Awaited<ReturnType<typeof getMyLogins>>, TError = ErrorType<ProblemDetails>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyLogins>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyLoginsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyLogins>>> = ({ signal }) => getMyLogins({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyLogins>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyLogins>>, TError> }
+}
+
+export type GetMyLoginsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyLogins>>>
+export type GetMyLoginsQueryError = ErrorType<ProblemDetails>
+
+
+/**
+ * `hasPassword`, and `methods`: every provider that is switched on plus any other one still connected, in the order `google`, `facebook`, `apple`. `linked`: connected to this account. `canLink`: offer "Connect" (false for Admin and SuperAdmin accounts, which cannot sign in with a provider, and while the account's e-mail is not confirmed: `emailConfirmed` of `GET /me`). `canUnlink`: offer "Disconnect" (false for the last way to sign in). Which login is connected is not told: no e-mail and no provider id.
+ * @summary My sign-in methods
+ */
+export function useGetMyLogins<TData = Awaited<ReturnType<typeof getMyLogins>>, TError = ErrorType<ProblemDetails>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyLogins>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyLogins>>,
+          TError,
+          Awaited<ReturnType<typeof getMyLogins>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyLogins>>, TError> }
+/**
+ * `hasPassword`, and `methods`: every provider that is switched on plus any other one still connected, in the order `google`, `facebook`, `apple`. `linked`: connected to this account. `canLink`: offer "Connect" (false for Admin and SuperAdmin accounts, which cannot sign in with a provider, and while the account's e-mail is not confirmed: `emailConfirmed` of `GET /me`). `canUnlink`: offer "Disconnect" (false for the last way to sign in). Which login is connected is not told: no e-mail and no provider id.
+ * @summary My sign-in methods
+ */
+export function useGetMyLogins<TData = Awaited<ReturnType<typeof getMyLogins>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyLogins>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyLogins>>,
+          TError,
+          Awaited<ReturnType<typeof getMyLogins>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyLogins>>, TError> }
+/**
+ * `hasPassword`, and `methods`: every provider that is switched on plus any other one still connected, in the order `google`, `facebook`, `apple`. `linked`: connected to this account. `canLink`: offer "Connect" (false for Admin and SuperAdmin accounts, which cannot sign in with a provider, and while the account's e-mail is not confirmed: `emailConfirmed` of `GET /me`). `canUnlink`: offer "Disconnect" (false for the last way to sign in). Which login is connected is not told: no e-mail and no provider id.
+ * @summary My sign-in methods
+ */
+export function useGetMyLogins<TData = Awaited<ReturnType<typeof getMyLogins>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyLogins>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyLogins>>, TError> }
+/**
+ * `hasPassword`, and `methods`: every provider that is switched on plus any other one still connected, in the order `google`, `facebook`, `apple`. `linked`: connected to this account. `canLink`: offer "Connect" (false for Admin and SuperAdmin accounts, which cannot sign in with a provider, and while the account's e-mail is not confirmed: `emailConfirmed` of `GET /me`). `canUnlink`: offer "Disconnect" (false for the last way to sign in). Which login is connected is not told: no e-mail and no provider id.
+ * @summary My sign-in methods
+ */
+export function useGetMyLogins<TData = Awaited<ReturnType<typeof getMyLogins>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyLogins>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyLogins>>, TError> } {
+
+  const queryOptions = getGetMyLoginsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyLogins>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getLinkMyLoginUrl = (provider: string,) => {
+
+
+
+
+  return `/api/v1/me/logins/${provider}/link`
+}
+
+/**
+ * Body `{ "password": "...", "lang": "en" }`. Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without one must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Then navigate the same browser to `startUrl` (not a fetch); an HttpOnly cookie sent with this response makes it work once, for 5 minutes, in this browser only. The round-trip ends on the web app at `/{lang}/account?tab=security` with `linked={provider}`, or `linkError=` `external-login-taken` (another FridgeFork account uses that login), `external-provider-linked` (another account of this provider is connected already), `external-refused` (admin or disabled account, or an unconfirmed e-mail) or `external-failed` (cancelled, failed, expired, or signed out meanwhile). It never signs anyone in. The provider's e-mail does not have to match. Errors here: 403 `code` = `external-login-not-allowed-for-role` (Admin and SuperAdmin) or `email-not-confirmed` (confirm the account's e-mail first; checked before the password), 404 when the provider is not switched on, 409 `code` = `external-provider-linked`.
+ * @summary Connect a sign-in provider
+ */
+export const linkMyLogin = async (provider: string,
+    linkLoginRequest: LinkLoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LinkLoginResponse> => {
+
+  return apiFetch<LinkLoginResponse>(getLinkMyLoginUrl(provider),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(linkLoginRequest)
+  }
+);}
+
+
+
+
+
+export const getLinkMyLoginMutationKey = () => ['linkMyLogin'] as const;
+
+export const getLinkMyLoginMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkMyLogin>>, TError,LinkMyLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof linkMyLogin>>, TError,LinkMyLoginMutationVariables, TContext> => {
+
+const mutationKey = getLinkMyLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof linkMyLogin>>, LinkMyLoginMutationVariables> = (props) => {
+          const {provider,data} = props ?? {};
+
+          return  linkMyLogin(provider,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LinkMyLoginMutationResult = NonNullable<Awaited<ReturnType<typeof linkMyLogin>>>
+    export type LinkMyLoginMutationBody = BodyType<LinkLoginRequest>
+    export type LinkMyLoginMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type LinkMyLoginMutationVariables = {provider: string;data: BodyType<LinkLoginRequest>}
+
+    /**
+ * Body `{ "password": "...", "lang": "en" }`. Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without one must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Then navigate the same browser to `startUrl` (not a fetch); an HttpOnly cookie sent with this response makes it work once, for 5 minutes, in this browser only. The round-trip ends on the web app at `/{lang}/account?tab=security` with `linked={provider}`, or `linkError=` `external-login-taken` (another FridgeFork account uses that login), `external-provider-linked` (another account of this provider is connected already), `external-refused` (admin or disabled account, or an unconfirmed e-mail) or `external-failed` (cancelled, failed, expired, or signed out meanwhile). It never signs anyone in. The provider's e-mail does not have to match. Errors here: 403 `code` = `external-login-not-allowed-for-role` (Admin and SuperAdmin) or `email-not-confirmed` (confirm the account's e-mail first; checked before the password), 404 when the provider is not switched on, 409 `code` = `external-provider-linked`.
+ * @summary Connect a sign-in provider
+ */
+export const useLinkMyLogin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkMyLogin>>, TError,LinkMyLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof linkMyLogin>>,
+        TError,
+        LinkMyLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLinkMyLoginMutationOptions(options), queryClient);
+    }
+    export const getUnlinkMyLoginUrl = (provider: string,) => {
+
+
+
+
+  return `/api/v1/me/logins/${provider}`
+}
+
+/**
+ * JSON body `{ "password": "..." }` (accounts without a password send `{}`), checked as in `POST /me/logins/{provider}/link`. 409 `code` = `last-sign-in-method` when neither a password nor another connected provider that is switched on would remain: set a password with "Forgot password" or connect another provider first. Every other session of the account ends; this one stays. For Apple the sign-in is also revoked at Apple. Not connected: 404. 204.
+ * @summary Disconnect a sign-in provider
+ */
+export const unlinkMyLogin = async (provider: string,
+    unlinkLoginRequest: UnlinkLoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getUnlinkMyLoginUrl(provider),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(unlinkLoginRequest)
+  }
+);}
+
+
+
+
+
+export const getUnlinkMyLoginMutationKey = () => ['unlinkMyLogin'] as const;
+
+export const getUnlinkMyLoginMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlinkMyLogin>>, TError,UnlinkMyLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unlinkMyLogin>>, TError,UnlinkMyLoginMutationVariables, TContext> => {
+
+const mutationKey = getUnlinkMyLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unlinkMyLogin>>, UnlinkMyLoginMutationVariables> = (props) => {
+          const {provider,data} = props ?? {};
+
+          return  unlinkMyLogin(provider,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnlinkMyLoginMutationResult = NonNullable<Awaited<ReturnType<typeof unlinkMyLogin>>>
+    export type UnlinkMyLoginMutationBody = BodyType<UnlinkLoginRequest>
+    export type UnlinkMyLoginMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type UnlinkMyLoginMutationVariables = {provider: string;data: BodyType<UnlinkLoginRequest>}
+
+    /**
+ * JSON body `{ "password": "..." }` (accounts without a password send `{}`), checked as in `POST /me/logins/{provider}/link`. 409 `code` = `last-sign-in-method` when neither a password nor another connected provider that is switched on would remain: set a password with "Forgot password" or connect another provider first. Every other session of the account ends; this one stays. For Apple the sign-in is also revoked at Apple. Not connected: 404. 204.
+ * @summary Disconnect a sign-in provider
+ */
+export const useUnlinkMyLogin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlinkMyLogin>>, TError,UnlinkMyLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unlinkMyLogin>>,
+        TError,
+        UnlinkMyLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnlinkMyLoginMutationOptions(options), queryClient);
     }
     export const getListMyRecipesUrl = () => {
 

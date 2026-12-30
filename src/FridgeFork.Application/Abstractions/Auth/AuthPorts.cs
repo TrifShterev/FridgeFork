@@ -140,7 +140,7 @@ public sealed record AuthSettings
     public TimeSpan MaxLockoutDuration { get; init; } = TimeSpan.FromHours(24);
 
     /// <summary>
-    /// Accounts without a password (Google / Facebook only) prove who they are for a security change (turning on 2FA)
+    /// Accounts without a password (an external provider only) prove who they are for a security change (turning on 2FA, connecting a provider, ...)
     /// with a fresh sign-in: the session must have started within this window. 10 minutes.
     /// </summary>
     public TimeSpan ReauthenticationWindow { get; init; } = TimeSpan.FromMinutes(10);

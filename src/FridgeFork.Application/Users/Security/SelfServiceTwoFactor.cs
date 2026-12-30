@@ -15,8 +15,8 @@ namespace FridgeFork.Application.Users.Security;
 
 /// <summary>Start turning on 2FA (<c>POST /api/v1/me/2fa/start</c>).</summary>
 /// <param name="Password">
-/// The current password; required when the account has one (<c>hasPassword</c>). Google- and Facebook-only accounts send
-/// nothing but must have signed in within the last 10 minutes (403 <c>reauthentication-required</c> otherwise).
+/// The current password; required when the account has one (<c>hasPassword</c>). Accounts without one (an external
+/// provider only) send nothing but must have signed in within the last 10 minutes (403 <c>reauthentication-required</c> otherwise).
 /// </param>
 public sealed record StartTwoFactorRequest(string? Password)
 {
@@ -76,7 +76,7 @@ public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes)
     public override string ToString() => "RecoveryCodesResponse { }";
 }
 
-/// <summary>Shared steps of the self-service 2FA use cases.</summary>
+/// <summary>Shared steps of the self-service security use cases (2FA, connected sign-in methods, account deletion).</summary>
 internal static class SecuritySteps
 {
     public static async Task<UserAccount> CallerAsync(IUserAccounts accounts, ICurrentUser caller, CancellationToken cancellationToken)
@@ -108,7 +108,7 @@ internal static class SecuritySteps
     /// <summary>
     /// Proves who is asking for a security change: the current password for accounts with one (400 <c>validation</c> when
     /// missing; a wrong one counts toward the sign-in throttle), or a sign-in within <see cref="AuthSettings.ReauthenticationWindow"/>
-    /// for Google- / Facebook-only accounts (403 <c>reauthentication-required</c> otherwise). Null when proven.
+    /// for accounts without one (403 <c>reauthentication-required</c> otherwise). Null when proven.
     /// </summary>
     public static async Task<(AuthFailure Failure, DateTimeOffset? LockoutEnd)?> ReauthenticateAsync(
         IUserAccounts accounts,
@@ -137,7 +137,7 @@ internal static class SecuritySteps
         var started = caller.SessionId is { } sessionId ? await refreshTokens.GetSessionStartAsync(sessionId, cancellationToken) : null;
         if (started is not { } start || timeProvider.GetUtcNow().UtcDateTime - start > settings.ReauthenticationWindow)
         {
-            throw new ActionForbiddenException(ForbiddenCodes.ReauthenticationRequired, "Sign in again, then turn on two-factor authentication.");
+            throw new ActionForbiddenException(ForbiddenCodes.ReauthenticationRequired, "Sign in again, then repeat the change.");
         }
 
         return null;

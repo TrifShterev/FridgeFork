@@ -235,7 +235,7 @@ public static class SmsMessages
 
 /// <summary>
 /// Use case: send the SMS code of a sign-in (<c>POST /api/v1/auth/login/2fa/sms/send</c>) for an account whose 2FA method
-/// is SMS. Needs the <c>challenge.token</c> of <c>POST /auth/login</c> (or of a Google / Facebook sign-in). At most 3 sends
+/// is SMS. Needs the <c>challenge.token</c> of <c>POST /auth/login</c> (or of an external sign-in). At most 3 sends
 /// per challenge, 30 s apart, and 10 an hour per account (429 <c>sms-send-limit</c>). The code goes to
 /// <c>POST /auth/login/2fa</c>. Invalid or expired challenge, or an account without SMS 2FA: <see cref="AuthFailure.InvalidChallenge"/>.
 /// Admin and SuperAdmin: 403 <c>two-factor-sms-not-allowed-for-role</c>. While locked out: <see cref="AuthFailure.LockedOut"/>

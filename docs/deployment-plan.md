@@ -25,10 +25,10 @@ Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-
 | Area | State | Left |
 |---|---|---|
 | Phase 1 Foundation | Done | – |
-| Phase 2 Guest MVP + pre-launch | Code done; **stage is live and tested since 2026-12-29** (§1.3) and updated by every merge to `main` that changes the app (§1.4) | The weekly jobs (T2.3), Stripe test mode and test accounts on stage, then production |
+| Phase 2 Guest MVP + pre-launch | Code done; **stage is live and tested since 2026-12-29** (§1.3) and updated by every merge to `main` that changes the app (§1.4) | The first run of the weekly jobs (T2.3, 4 January 2027), Stripe test mode and test accounts on stage, then production |
 | Plans + billing | Done: Stripe checkout, webhooks, withdrawal, refunds, trials, regional prices, Business | Live Stripe set-up; `Billing:CheckoutEnabled` is still `false` |
 | Phase 3 Accounts | Done for the web MVP | Report/block for the app stores (§4). Breached-password check after launch. User recipe photos stay Admin-only (user decision) |
-| Sign-in providers | Google + Facebook built on the web (server redirect flow), hidden until keys are set | Provider apps and keys; **Apple** (not built); linking a provider to an existing account; native sign-in for the apps (§6) |
+| Sign-in providers | Google, Facebook and Apple built on the web, with connect and disconnect in Account (§6.6). Tested with a fake provider only; each button stays hidden until its keys are set | Provider apps and keys (T3.7, T4.1), the check with real accounts on stage, the privacy wording (T4.7); native sign-in for the apps (T4.6) |
 | Phase 4 Launch | Not started | Production smoke spec, ZAP / Observatory / ASVS, OpenRouter spend alert, the launch switch |
 | SnapMyFridge | S0–S4 done | Beta in production (`SnapFridge:MinLevel=Admin`), real home-fridge photos, GDPR items (OpenRouter DPA, DPIA screening, breach runbook) |
 | Allergens | P1 done; 8,214 products reviewed, `db/catalogue/allergens.json` committed | P2 waits for the lawyer check (D5); BG/FI cereal and nut names |
@@ -163,7 +163,7 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 | Cloudflare Access | Application 1 covers `stage.` and `stage-api.` (testers by e-mail code). **Eager redirect cookie** and **Bypass options requests to origin** must be on, or the web app cannot call the API. The service tokens of the smoke test and of the job Worker, one each, enter here through a Service Auth policy. Application 2 covers only the upload addresses `*.fridgefork-stage.pages.dev` |
 | The main `pages.dev` address | A Bulk Redirect sends `fridgefork-stage.pages.dev` to `stage.` (subdomains not included). **Never put an Access application on it:** `stage.` is served from that address, so every visitor would have to pass a second login wall, which refuses testers and the service token. Check after a change: an `OPTIONS` request with `Origin` and `Access-Control-Request-Method` to `stage.` must answer 405, not 403 |
 | Cloudflare's visitor statistics | Off for all of `fridgefork.com` by a Configuration Rule (**Disable Real User Monitoring**). On the free plan Cloudflare adds its own script by itself for visitors outside the EU, the UK and Switzerland; our security policy does not allow it and the privacy text does not mention it |
-| Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks; the job Worker (T2.3) |
+| Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks |
 | Pages Functions | `API_ORIGIN` stays **unset** on stage, because the Functions cannot pass Access. Recipe pages for search engines, hubs and sitemaps are checked locally and on production |
 | Database access | Entra sign-in only. The firewall allows only Azure services. GitHub runs a part of its Linux machines at Amazon, so the migration job uses a **Windows** machine, which is always at Azure |
 | Free allowance | About 6,000 of 100,000 vCore-seconds used, including the catalogue copy |
@@ -189,7 +189,7 @@ The tests do not run again here, so `main` must require the check **`tests`** of
 
 **Who may deploy.** Azure trusts only jobs that run in the GitHub environment `stage`, and that environment accepts only the branch `main`. Trusting `main` alone is not enough: `claude.yml` starts on comments, also runs on `main` and may request sign-in tokens, so it could have signed in to Azure.
 
-**When the repository turns private** (§12 #20), GitHub offers environments only from the Pro plan. Then either take Pro, or change the sign-in name of the tokens to include the workflow file. Decide this together with the CI minutes, before the switch.
+**When the repository turns private** (§12 #20), GitHub offers environments only from the Pro plan. Work through the checklist in §1.5 before the switch.
 
 **Rollback** (practised on stage on 2026-12-30, back and forward again; both versions had the same app code). Take the web app back first and then the API, and go forward in the opposite order: a new web app may need API functions that the old API does not have.
 
@@ -211,6 +211,43 @@ The database is **not** rolled back, which is why migrations must stay backward 
 
 **Production** gets its own workflow and its own identity (T3.1), started by hand with the digest that runs on stage.
 
+### 1.5 Checklist: turning the repository private
+
+Decided 2026-12-30: nothing changes while the repository is public, because GitHub's standard machines cost nothing there. The switch comes once the app is live (§12 #20).
+
+**Why it matters.** A private repository includes $12 of machine time a month (Free) or $18 (Pro). A Linux minute costs $0.006, a Windows minute $0.010, and every job is rounded up to a full minute. Measured in December 2026:
+
+| What | Runs | Cost if private |
+|---|---|---|
+| One full test run (about 254 minutes) | 1 | $1.52 |
+| Tests on our own branches | 55 | $63.55 |
+| Tests on Dependabot's pull requests, 28–30 December | 15 | $14.50 |
+| Deployments to stage | 5 | $0.51 |
+
+Private repositories also get machines with 2 processors instead of 4, so the tests probably take longer than measured. Without a payment method GitHub stops all runs when the amount is used up, deployments included.
+
+**Before the switch**
+
+- [ ] **Take GitHub Pro.** On Free, a private repository has no environments with secrets and no protection of `main`. `deploy.yml` needs the first, and the rule "merge only with green `tests`" needs the second. With Pro the Azure sign-in stays as it is.
+- [ ] **Set a monthly budget** for GitHub Actions with e-mail alerts, and decide on a payment method. Check the current prices first.
+- [ ] **Dependabot only for security** (user decision 2026-12-30): set `open-pull-requests-limit: 0` for every entry in `.github/dependabot.yml`, which stops the regular update pull requests. Dependabot **alerts** stay on and are free. Automatic security pull requests stay **off** (as today), because Dependabot opens them as soon as a problem is published and cannot collect them for a monthly date.
+- [ ] **Run the long tests only when a pull request is ready:** quick checks on every push, the browser and database tests once before the merge. `main` still requires the full `tests` check. This saves the most.
+- [ ] **CodeQL stops working** on a private repository without a paid licence. Remove `codeql.yml`, and any rule that requires it, or decide to pay.
+- [ ] **Search the Git history for secrets.** Everything in it has been public; a secret found there must be replaced, not only hidden. This is worth doing long before the switch.
+- [ ] **Look at the forks:** public forks stay public after the switch.
+
+**After the switch**
+
+- [ ] One small pull request runs its tests, and its merge deploys to stage with a green smoke test.
+- [ ] `main` still refuses a merge without a green `tests` check, and the environment `stage` still accepts only `main`.
+- [ ] After a week, compare the used amount with the budget.
+
+**Once a month from then on** (put it in the calendar)
+
+- [ ] Open GitHub → Security → Dependabot and fix all alerts in **one** pull request, so the full tests run once.
+- [ ] In the same pull request, take the newest .NET 10 patch and rebuild the API image. The image scan in `ci.yml` reports problems in the image itself, which Dependabot's alerts do not cover.
+- [ ] **Do not wait for the monthly date** when an alert is critical or high and concerns something the live app uses.
+
 ## 2. Background workers → one start-up warm-up
 
 **Built 2026-12-24 (T1.3).** The API no longer polls the database. The table further down describes the state before.
@@ -222,7 +259,7 @@ The database is **not** rolled back, which is why migrations must stay backward 
 
 **Schedule (stage), changed 2026-12-28:** all four jobs **once a week, together**, plus by hand during billing tests. A free database that pauses when the allowance runs out only accepts the default auto-pause delay of **60 minutes** (Azure refused 15). Each wake-up therefore uses at least 1,800 of the 100,000 free vCore-seconds a month: once a day would take about 54,000, once a week takes about 8,000. The Worker also needs a Cloudflare Access service token for `stage-api.`, its own one.
 
-**The job Worker (T2.3, designed 2026-12-30):** `web/workers/scheduled-jobs`, on stage `fridgefork-jobs-stage`, every Monday at 05:00 UTC.
+**The job Worker (T2.3, live on stage since 2026-12-30, first run on 4 January 2027):** `web/workers/scheduled-jobs`, on stage `fridgefork-jobs-stage`, every Monday at 05:00 UTC.
 - It wakes the API (up to 4 minutes), then runs the four jobs one after another: up to 3 calls while `moreRemains` is true, a wait on 409, one more try after a temporary error, none after 401, 403 or the Access login page. It stops before Cloudflare's limit of 15 minutes.
 - It has no address, so only the schedule can start it. The compatibility flag `global_fetch_strictly_public` must stay on: without it, a Worker's request to its own zone skips Access and goes straight to the API.
 - **Healthchecks.io** (free up to 20 checks) sends the alert for a failed **and** for a missing run. The Worker cannot report that it never started, and Azure log alerts look back 2 days at most. Reports contain only job names, counts and statuses.
@@ -368,7 +405,7 @@ Steps for each new database:
 
 ## 6. Sign-in with Google, Facebook and Apple (web and mobile)
 
-### 6.1 What exists today
+### 6.1 What existed before the web round (§6.6)
 
 - **Google and Facebook on the web** (`src/FridgeFork.Infrastructure/Auth/External/ExternalLogins.cs`): a server redirect flow. The browser goes to `/api/v1/auth/external/{google|facebook}`, the provider calls back, and `/auth/external/complete` redirects to the web app. A provider is switched on only when its ClientId and ClientSecret are set; `GET /auth/providers` lists the switched-on ones, and the web buttons stay hidden otherwise (`web/src/features/auth/externalProviders.ts`).
 - **Rules already enforced** (`ExternalSignIn.cs`): a linked login signs in (2FA respected); a new identity finishes the sign-up wizard with a short-lived ticket; an e-mail that belongs to an existing account is **never auto-linked** (`external-email-exists`, account-takeover protection); Admin and SuperAdmin accounts never sign in with a provider; no token ever goes in a URL.
@@ -422,6 +459,50 @@ Steps for each new database:
 
 1. **Web launch:** Google and Facebook only need their provider apps and keys (the code exists).
 2. **Before the iOS app:** Apple on the web and in the apps, connected sign-in methods, and the native endpoint. Launch Apple on the web first, so iPhone users can also sign in on the web.
+
+### 6.6 Design of the web round (T4.2–T4.5, 2026-12-30)
+
+Decided from the code, so there is **no migration**: Identity's `AspNetUserLogins` holds the links and `AspNetUserTokens` holds Apple's refresh token. The native endpoint (T4.6) is not part of this round.
+
+**Apple**
+- Package `AspNet.Security.OAuth.Apple` 10.x. Settings `Auth:External:Apple:{ClientId,TeamId,KeyId,PrivateKey}`: the Services ID, the team, the key ID and the text of the `.p8` file (real line breaks or `\n`). Apple is on only when all four are set; a key that cannot be read stops start-up with a clear message that never prints the key.
+- Order everywhere: Google, Facebook, Apple.
+- An e-mail counts only when the provider says it is verified (`email_verified`, Google and Apple). Otherwise the outcome is `external-email-missing`, because sign-up marks the address as confirmed.
+- Apple's refresh token is encrypted with Data Protection (its own purpose) and stored as a user token (`Apple` / `refresh_token`). During sign-up it travels inside the encrypted 15-minute ticket. A later Apple sign-in replaces it. It never appears in a log, a response, the data export or the audit log.
+- Apple's `/auth/revoke` is called after the commit when the user deletes the account, when a SuperAdmin erases it and when Apple is disconnected. A failed call never blocks the action: it is logged, and after a self-deletion the token stays stored so that the erase tries again. After a success the token is deleted.
+
+**Connected sign-in methods**
+- `GET /me/logins` → `{ hasPassword, methods: [{ provider, linked, canLink, canUnlink }] }`: the switched-on providers and every linked one.
+- `POST /me/logins/{provider}/link` with `{ password?, lang }` → `{ startUrl }`, a path on the API that the browser then opens. It asks for the password again (or a sign-in within the last 10 minutes when the account has none), because a new sign-in method gives lasting access.
+- **The round-trip is bound to the browser that asked.** The POST sets a short-lived HttpOnly cookie, and the start address only works with it. Without this, an attacker could send a victim a link that silently connects the victim's Google account to the attacker's FridgeFork account.
+- The account and its session are checked again at the end. The browser lands on `/{lang}/account?tab=security` with `linked={provider}` or `linkError={code}`: `external-login-taken`, `external-provider-linked` (another account of the same provider is already connected), `external-refused`, `external-failed`.
+- `DELETE /me/logins/{provider}` with `{ password? }`: 409 `last-sign-in-method` unless a password or another **switched-on** provider remains.
+- **Connecting needs a confirmed e-mail** (403 `email-not-confirmed`). Otherwise someone could register with another person's e-mail, connect their own Google account and still get in after the real owner takes the account over with "Forgot password".
+- Admin and SuperAdmin accounts cannot connect a provider. Linking and unlinking are audited. A sign-in never links by e-mail.
+
+**Fake provider (tests)**
+- `Auth:External:Fake=true` registers all three providers without a network. It is allowed only in the `Testing` environment; anywhere else start-up fails. It is off by default and on in the E2E environments.
+- It uses the real remote-authentication base class, so state, correlation cookie, callback, `/complete` and the failure path are the production ones. The identity comes from a test cookie that Cypress sets.
+
+**Buttons:** same size and prominence, white with a thin outline and the original brand mark, texts "Continue with …" in the three languages. The Auth mockups show only Google, so the look is reviewed from screenshots instead of waiting for T5.2.
+
+**Before Apple goes live**
+- The Apple logo in `web/src/features/auth/ProviderMark.tsx` is a redrawn copy: replace it with Apple's official file.
+- The buttons are pill-shaped like the rest of the app; Apple describes rectangular ones, and "Продължи с Apple" is our own wording. Settle both against Apple's guidelines, and check Meta's brand page.
+
+**Open points**
+- Proposed, not decided: an e-mail to the account owner whenever a provider is connected or disconnected.
+- Disconnecting changes the account's security stamp, so open password-reset and confirmation links stop working.
+
+**Draft privacy wording (T4.7, not published)**
+
+Three sentences in `legal.privacy.sections` change. The cookie sentence is needed for Google and Facebook too: today's text says there is one necessary cookie. A new legal version asks every user to accept again, so publish it together with the other pending changes, but before the Apple button appears. For the lawyer check: the list calls the sign-in providers processors "on our instructions", although each one handles the sign-in under its own privacy policy.
+
+| Section | en | bg | fi |
+|---|---|---|---|
+| `data` | If you sign in with Google, Facebook or Apple, we receive your name, email address and an account identifier from them. We do not receive your password. With Apple you can hide your email address; we then receive a relay address from Apple. Apple also gives us an access key (token). We store it encrypted and use it only to end the connection when you disconnect Apple or delete your account. | Ако влезеш с Google, Facebook или Apple, получаваме от тях името ти, имейл адреса и идентификатор на профила. Не получаваме паролата ти. При Apple можеш да скриеш имейл адреса си; тогава получаваме от Apple адрес за препращане. Apple ни дава и ключ за достъп (token). Пазим го криптиран и го използваме само за да прекратим връзката, когато прекъснеш връзката с Apple или изтриеш профила си. | Jos kirjaudut Googlella, Facebookilla tai Applella, saamme niiltä nimesi, sähköpostiosoitteesi ja tilitunnisteen. Emme saa salasanaasi. Applella voit piilottaa sähköpostiosoitteesi, jolloin saamme Applen välitysosoitteen. Apple antaa meille myös käyttöavaimen (token). Säilytämme sen salattuna ja käytämme sitä vain yhteyden katkaisemiseen, kun poistat Applen liitoksen tai tilisi. |
+| `processors` | Google, Facebook (Meta) and Apple, only if you choose to sign in with them. | Google, Facebook (Meta) и Apple – само ако избереш да влезеш чрез тях; | Google, Facebook (Meta) ja Apple, vain jos valitset kirjautumisen niillä; |
+| `storage`, after the first sentence | While you sign in with Google, Facebook or Apple, or connect one of them, we set a few more strictly necessary cookies. They work for at most 15 minutes. | Докато влизаш с Google, Facebook или Apple или свързваш някой от тях, поставяме още няколко строго необходими бисквитки. Те важат най-много 15 минути. | Kun kirjaudut Googlella, Facebookilla tai Applella tai liität jonkin niistä, asetamme lisäksi muutaman ehdottoman välttämättömän evästeen. Ne ovat voimassa enintään 15 minuuttia. |
 
 ## 7. Mobile design: the app follows the web
 
@@ -570,7 +651,7 @@ All decided except **#16** (nutrition at launch), which waits for the stage chec
 17. ~~Nutrition recalculation without polling~~ — **decided 2026-12-24: on demand plus a daily job** (§2 item 4).
 18. ~~How the catalogue reaches stage and production~~ — **decided 2026-12-24: copy the catalogue tables from the dev database** (§5.1), not a rebuild from the import files.
 19. ~~Operator wording in the Terms and Privacy~~ — **decided 2026-12-23: keep "Shterev TD" and its description unchanged** (§9.1).
-20. ~~Private image and repository~~ — **decided 2026-12-28: the API image stays private, and the GitHub repository becomes private once the app is live.** Consequences: Azure pulls the image with a read-only GitHub token (classic, `read:packages` only) from the Key Vault, one entry per environment, to renew before it expires. On a private repository GitHub offers "required reviewers" only with Enterprise, and environments with their secrets only from Pro, so `deploy.yml` must not depend on required reviewers: **production is deployed by a separate workflow that the owner starts by hand**, with the image digest already running on stage. Before the switch: check the plan and the CI minutes (a full run uses about 220; Free includes roughly 2,000 a month), CodeQL, and the Git history for secrets.
+20. ~~Private image and repository~~ — **decided 2026-12-28: the API image stays private, and the GitHub repository becomes private once the app is live.** Consequences: Azure pulls the image with a read-only GitHub token (classic, `read:packages` only) from the Key Vault, one entry per environment, to renew before it expires. On a private repository GitHub offers "required reviewers" only with Enterprise, and environments with their secrets only from Pro, so `deploy.yml` must not depend on required reviewers: **production is deployed by a separate workflow that the owner starts by hand**, with the image digest already running on stage. Before the switch: the checklist in §1.5.
 
 ## 13. Tasks
 
@@ -613,7 +694,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 |---|---|---|---|---|---|
 | T2.1 | `deploy.yml` (image once, migrations, stage auto, production started by hand, §12 #20, Pages per environment, smoke, §1.4); one GitHub OIDC identity per environment, limited to its container app and database | orchestrator | T0.3, T0.5, T1.5 | M | A merge to `main` updates stage |
 | T2.2 | Stage infrastructure (§1) in Sweden Central: SQL free offer, Container App, Key Vault, logs, Pages, R2, DNS (`stage.`, `stage-api.`, `stage-img.`), Access, Stripe sandbox + webhook, OpenRouter key capped at about €5 a month, Turnstile, e-mail | You (guided) + orchestrator | T0.3, T0.4 | M | `stage-api/health/ready` 200 behind Access |
-| T2.3 | Cloudflare Worker Cron Trigger for the job endpoints (production: billing hourly, retention daily 03:00 UTC; stage: all once a week, §2) + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
+| T2.3 | **Deployed 2026-12-30; open: the first real run.** Cloudflare Worker Cron Trigger for the job endpoints (production: billing hourly, retention daily 03:00 UTC; stage: all once a week, §2) + missed-run alert | orchestrator | T1.3, T2.2 | S | Jobs run on schedule; a missed run alerts |
 | T2.4 | Stage data as in §5.1, photos to R2, shops, AI model check, test accounts, Demo Kitchens org | domain-data + you | T1.7, T2.1, T2.2 | M | `go-live-status` and `nutrition-report` match dev; test logins work |
 | T2.5 | Stage verification: smoke, Stripe checklist, Business rehearsal incl. a SEPA payment, SnapMyFridge, Google/Facebook sign-in, Shop the Fork supplier links (decides the launch switch), nutrition panel and cards (decides §12 #16), ZAP; fix findings | orchestrator + qa-test + you; fixes by owners | T2.4, T3.7 | M | All green; no high ZAP findings |
 
@@ -630,6 +711,8 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | T3.7 | Google and Facebook provider apps (§6.2): consent screen, web clients, redirect URIs for stage and production, Meta app Live with data-deletion URL; keys into stage and production | You (guided) + orchestrator | T0.4 | S | Both buttons appear and sign in on stage, then production |
 
 ### Track 4 — Sign-in: Apple, linking, native
+
+**Status 2026-12-30: T4.2–T4.5 and the web part of T4.8 are built on `feature/sign-in-providers`** (design in §6.6), tested with the fake provider. T4.3 is finished only when Apple works on stage (`docs/testing/sign-in-providers-checklist.md`), which needs T4.1 and T3.7. The wording for T4.7 is drafted in §6.6 and waits for approval. T4.6 is not started.
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|

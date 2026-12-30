@@ -6,6 +6,7 @@ using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Account;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Application.Users.Legal;
+using FridgeFork.Application.Users.Logins;
 using FridgeFork.Application.Users.Registration;
 using FridgeFork.Api.Middleware;
 using FridgeFork.Application.Users.Security;
@@ -22,7 +23,7 @@ using Microsoft.Extensions.Options;
 namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
-/// Self-service accounts: sign-up (e-mail + password, or Google / Facebook), e-mail confirmation, the Pro prices, the
+/// Self-service accounts: sign-up (e-mail + password, or Google / Facebook / Apple), e-mail confirmation, the Pro prices, the
 /// profile, the avatar (with the public media route), the Pro request and self-service 2FA. Every <c>/auth</c> and
 /// <c>/me</c> response is <c>no-store</c>. Sign-up is behind the launch switch; signing in with a provider is not.
 /// </summary>
@@ -86,7 +87,7 @@ internal static class AccountEndpoints
             .RequireRateLimiting(RateLimits.Auth)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("RegisterExternal")
-            .WithSummary("Finish signing up after Google or Facebook")
+            .WithSummary("Finish signing up after Google, Facebook or Apple")
             .WithDescription(
                 "The same body as `POST /auth/register` with `ticket` (the sign-up page's `ext` value) instead of `email` and " +
                 "`password`; `countryCode` is required here too (the wizard asks for it before the account is created). " +
@@ -103,9 +104,9 @@ internal static class AccountEndpoints
             .WithValidation<ExternalTicketRequest>()
             .RequireRateLimiting(RateLimits.Auth)
             .WithName("ReadExternalSignUpTicket")
-            .WithSummary("What a Google / Facebook sign-up ticket holds")
+            .WithSummary("What an external sign-up ticket holds")
             .WithDescription(
-                "For the sign-up wizard's `?ext=` mode: the provider, the e-mail (read-only) and the provider's name (to " +
+                "For the sign-up wizard's `?ext=` mode: the provider (`google`, `facebook` or `apple`), the e-mail (read-only) and the provider's name (to " +
                 "prefill). Invalid or expired: 400 `invalid-token`.");
 
         auth.MapPost("/email/confirm", async Task<Results<NoContent, ProblemHttpResult>> (
@@ -128,7 +129,7 @@ internal static class AccountEndpoints
         auth.MapGet("/providers", (GetExternalProvidersHandler handler) => TypedResults.Ok(handler.Handle()))
             .WithName("GetExternalProviders")
             .WithSummary("The external sign-in providers that are switched on")
-            .WithDescription("`providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.");
+            .WithDescription("`providers`: any of `google`, `facebook`, `apple`, in this order, or empty. Show a provider's button only when it is listed.");
     }
 
     private static void MapExternal(RouteGroupBuilder v1)
@@ -139,11 +140,14 @@ internal static class AccountEndpoints
             .RequireRateLimiting(RateLimits.Auth)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-        external.MapGet("/{provider}/start", async Task<Results<ChallengeHttpResult, ValidationProblem, ProblemHttpResult>> (
+        external.MapGet("/{provider}/start", async Task<Results<ChallengeHttpResult, RedirectHttpResult, ValidationProblem, ProblemHttpResult>> (
                 string provider,
                 [FromQuery(Name = "lang")] string? lang,
                 [FromQuery(Name = "next")] string? next,
+                [FromQuery(Name = "link")] bool? link,
                 IExternalLoginProviders providers,
+                IExternalLinkTickets linkTickets,
+                AppOptions app,
                 HttpContext context) =>
             {
                 var query = new ExternalStartQuery(provider, lang, next);
@@ -158,35 +162,61 @@ internal static class AccountEndpoints
                 }
 
                 var language = LanguageCodes.TryParse(lang, out var requested) ? requested : context.GetRequestLanguage();
+                if (link == true)
+                {
+                    // Connecting works only in the browser that asked: its cookie names the account, the session and the provider.
+                    if (linkTickets.Read(ExternalLinkCookies.Take(context)) is { } ticket && ticket.Provider == chosen)
+                    {
+                        return TypedResults.Challenge(ExternalAuth.ChallengeProperties(chosen, language, next: null, ticket), [chosen.SchemeName()]);
+                    }
+
+                    return app.NormalizedBaseUrl() is { } webUrl
+                        ? TypedResults.Redirect(LoginLinkRedirects.For(LoginLinkStatus.Failed, chosen, webUrl, language).AbsoluteUri)
+                        : NoWebUrl(context);
+                }
+
                 return TypedResults.Challenge(ExternalAuth.ChallengeProperties(chosen, language, next), [chosen.SchemeName()]);
             })
             .Produces(StatusCodes.Status302Found)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("StartExternalSignIn")
-            .WithSummary("Go to Google or Facebook to sign in or sign up (browser navigation)")
+            .WithSummary("Go to Google, Facebook or Apple to sign in or sign up (browser navigation)")
             .WithDescription(
-                "Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 " +
+                "Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google`, `facebook` or `apple`; 404 " +
                 "when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = " +
                 "a local path such as `/en/fridge` (anything else is ignored). The provider returns to " +
                 "`/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to " +
-                "`/api/v1/auth/external/complete`, which redirects to the web app.");
+                "`/api/v1/auth/external/complete`, which redirects to the web app. `link=true` is set by the `startUrl` of " +
+                "`POST /me/logins/{provider}/link` (connect a provider to the signed-in account); without that request's cookie " +
+                "it redirects to the account page with `linkError=external-failed`.");
 
         external.MapGet("/complete", async Task<Results<RedirectHttpResult, ProblemHttpResult>> (
                 ExternalSignInHandler handler,
+                CompleteLoginLinkHandler linkHandler,
                 AppOptions app,
                 HttpContext context,
                 CancellationToken cancellationToken) =>
             {
                 var result = await context.AuthenticateAsync(ExternalAuth.CookieScheme);
                 var language = ExternalAuth.LanguageOf(result.Properties);
+                if (ExternalAuth.IsLink(result.Properties))
+                {
+                    // Connecting a provider: whatever the outcome, no session, no refresh cookie and no sign-up.
+                    var link = ExternalAuth.LinkOf(result.Properties);
+                    var status = await linkHandler.HandleAsync(link, ExternalAuth.IdentityOf(result), cancellationToken);
+                    await context.SignOutAsync(ExternalAuth.CookieScheme);
+                    return app.NormalizedBaseUrl() is { } webUrl
+                        ? TypedResults.Redirect(LoginLinkRedirects.For(status, link?.Provider, webUrl, language).AbsoluteUri)
+                        : NoWebUrl(context);
+                }
+
                 var next = ExternalAuth.NextOf(result.Properties);
                 var outcome = await handler.HandleAsync(ExternalAuth.IdentityOf(result), cancellationToken);
                 await context.SignOutAsync(ExternalAuth.CookieScheme);
 
                 if (app.NormalizedBaseUrl() is not { } baseUrl)
                 {
-                    return Problems.Create(context, StatusCodes.Status503ServiceUnavailable, ProblemTypes.ServiceUnavailable,
-                        Localization.ProblemMessages.TitleServiceUnavailable);
+                    return NoWebUrl(context);
                 }
 
                 if (outcome.Cookie is not null)
@@ -198,15 +228,22 @@ internal static class AccountEndpoints
             })
             .Produces(StatusCodes.Status302Found)
             .WithName("CompleteExternalSignIn")
-            .WithSummary("End of a Google / Facebook round-trip (browser navigation)")
+            .WithSummary("End of an external provider's round-trip (browser navigation)")
             .WithDescription(
                 "Reached by the browser after the provider; never call it yourself. Always 302 to the web app " +
                 "(`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call " +
                 "`POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), " +
                 "`signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: " +
-                "sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, " +
-                "`locked-out` or `external-failed`. No access or refresh token is ever put in a URL.");
+                "sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing` (none, " +
+                "or one Google or Apple does not call verified), `locked-out` or `external-failed`. When the round-trip connects " +
+                "a provider (`POST /me/logins/{provider}/link`) it goes to `account?tab=security` with `linked=` or " +
+                "`linkError=` instead and signs nobody in. No access or refresh token is ever put in a URL.");
     }
+
+    /// <summary>503: `App:PublicWebBaseUrl` is not configured, so there is no web app to go back to.</summary>
+    private static ProblemHttpResult NoWebUrl(HttpContext context) =>
+        Problems.Create(context, StatusCodes.Status503ServiceUnavailable, ProblemTypes.ServiceUnavailable,
+            Localization.ProblemMessages.TitleServiceUnavailable);
 
     private static void MapMyAccount(RouteGroupBuilder v1)
     {
@@ -260,7 +297,7 @@ internal static class AccountEndpoints
                 "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a " +
                 "password (`hasPassword`) must send it: missing → 400 " +
                 "`validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with " +
-                "`Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last " +
+                "`Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last " +
                 "10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = " +
                 "`account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase " +
                 "it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is " +
@@ -419,7 +456,7 @@ internal static class AccountEndpoints
             .WithSummary("Start turning on two-factor authentication")
             .WithDescription(
                 "Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in " +
-                "throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must " +
+                "throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must " +
                 "have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). " +
                 "Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 " +
                 "`code` = `two-factor-already-enabled`.");
@@ -492,7 +529,7 @@ internal static class AccountEndpoints
             .WithDescription(
                 "Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 " +
                 "`code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a " +
-                "sign-in in the last 10 minutes for Google/Facebook-only accounts), then texts a 6-digit code to the profile's " +
+                "sign-in in the last 10 minutes for accounts without a password), then texts a 6-digit code to the profile's " +
                 "phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with " +
                 "`Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = " +
                 "`two-factor-already-enabled`. Wrong password: 400 `wrong-password`.");

@@ -64,7 +64,7 @@ internal static class AuthEndpoints
             .WithSummary("Finish signing in with a TOTP code")
             .WithDescription(
                 "Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` " +
-                "from `POST /auth/login` (or from the `challenge` of a Google / Facebook sign-in). A code works " +
+                "from `POST /auth/login` (or from the `challenge` of an external sign-in). A code works " +
                 "once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 " +
                 "`invalid-challenge`. Success sets the refresh cookie.");
 
@@ -218,7 +218,7 @@ internal static class AuthEndpoints
                 "`superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing " +
                 "roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` " +
                 "(`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), " +
-                "`hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and " +
+                "`hasPassword`, `externalLogins` (`google`, `facebook`, `apple`), `legalVersion` (the documents in force) and " +
                 "`acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the " +
                 "changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is " +
                 "set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents " +

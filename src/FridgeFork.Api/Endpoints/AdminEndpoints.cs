@@ -733,7 +733,7 @@ internal static class AdminEndpoints
             .WithSummary("Soft-delete an account (Admin)")
             .WithDescription(
                 "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, " +
-                "SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has " +
+                "SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has " +
                 "`deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). " +
                 "Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.");
 

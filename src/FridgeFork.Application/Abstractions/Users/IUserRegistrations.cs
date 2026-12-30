@@ -63,7 +63,7 @@ public sealed record NewRegistration(
 }
 
 /// <summary>An external login to link to a new account.</summary>
-/// <param name="Provider">The provider's scheme name ("Google", "Facebook").</param>
+/// <param name="Provider">The provider's scheme name ("Google", "Facebook", "Apple").</param>
 /// <param name="ProviderKey">The provider's user id.</param>
 /// <param name="DisplayName">The provider's display name for the login, or null.</param>
 public sealed record ExternalLoginLink(string Provider, string ProviderKey, string? DisplayName)
