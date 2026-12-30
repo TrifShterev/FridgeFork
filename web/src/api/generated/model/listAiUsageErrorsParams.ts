@@ -7,9 +7,9 @@
  */
 
 export type ListAiUsageErrorsParams = {
-from?: string;
-to?: string;
-feature?: string;
-model?: string;
-take?: number;
+  from?: string;
+  to?: string;
+  feature?: string;
+  model?: string;
+  take?: number;
 };

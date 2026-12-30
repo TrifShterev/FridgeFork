@@ -7,5 +7,5 @@
  */
 
 export type RetryUserSubmissionTranslationParams = {
-force?: boolean;
+  force?: boolean;
 };

@@ -7,9 +7,9 @@
  */
 
 export type ListAiCatalogueParams = {
-search?: string;
-input?: string;
-batch?: boolean;
-take?: number;
-refresh?: boolean;
+  search?: string;
+  input?: string;
+  batch?: boolean;
+  take?: number;
+  refresh?: boolean;
 };

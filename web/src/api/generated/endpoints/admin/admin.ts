@@ -583,6 +583,26 @@ import type { ErrorType , BodyType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -634,9 +654,10 @@ export const getReviewQueue = async (params?: GetReviewQueueParams, options?: Pa
 
 
 export const getGetReviewQueueQueryKey = (params?: GetReviewQueueParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/review-queue`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getReviewQueue>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -655,13 +676,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReviewQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReviewQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReviewQueue>>, TError> }
 }
 
 export type GetReviewQueueQueryResult = NonNullable<Awaited<ReturnType<typeof getReviewQueue>>>
 export type GetReviewQueueQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any title or the slug, accent-insensitive), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `counts` are translations per status over every filter except `status`: the tab numbers and the `expectedCount` for approving everything matching.
+ * @summary The review queue of catalogue translations
+ */
 export function useGetReviewQueue<TData = Awaited<ReturnType<typeof getReviewQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  GetReviewQueueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewQueue>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -671,7 +696,11 @@ export function useGetReviewQueue<TData = Awaited<ReturnType<typeof getReviewQue
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReviewQueue>>, TError> }
+/**
+ * Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any title or the slug, accent-insensitive), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `counts` are translations per status over every filter except `status`: the tab numbers and the `expectedCount` for approving everything matching.
+ * @summary The review queue of catalogue translations
+ */
 export function useGetReviewQueue<TData = Awaited<ReturnType<typeof getReviewQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetReviewQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewQueue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -681,23 +710,27 @@ export function useGetReviewQueue<TData = Awaited<ReturnType<typeof getReviewQue
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetReviewQueue<TData = Awaited<ReturnType<typeof getReviewQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: GetReviewQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReviewQueue>>, TError> }
 /**
+ * Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any title or the slug, accent-insensitive), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `counts` are translations per status over every filter except `status`: the tab numbers and the `expectedCount` for approving everything matching.
  * @summary The review queue of catalogue translations
  */
-
 export function useGetReviewQueue<TData = Awaited<ReturnType<typeof getReviewQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetReviewQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReviewQueue>>, TError> }
+/**
+ * Paged (`page`, `pageSize` 1–100, default 25), ordered by Bulgarian title. Filters: `reviewLang` (en/fi; the language `status` applies to), `status`, `course`, `cuisine`, `classification`, `search` (any title or the slug, accent-insensitive), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `counts` are translations per status over every filter except `status`: the tab numbers and the `expectedCount` for approving everything matching.
+ * @summary The review queue of catalogue translations
+ */
+export function useGetReviewQueue<TData = Awaited<ReturnType<typeof getReviewQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetReviewQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReviewQueue>>, TError> } {
 
   const queryOptions = getGetReviewQueueQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getReviewQueue>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -735,9 +768,10 @@ export const getAdminRecipe = async (id: string, options?: Parameters<typeof api
 
 
 export const getGetAdminRecipeQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/recipes/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminRecipe>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -756,13 +790,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipe>>, TError> }
 }
 
 export type GetAdminRecipeQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminRecipe>>>
 export type GetAdminRecipeQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Any origin, soft-deleted recipes included (`deletedAt`). Every field, `sourceLang` (the language with status `source`: bg for the catalogue, the author's language for a user recipe) beside the other translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
+ * @summary A recipe with everything needed to edit it
+ */
 export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -772,7 +810,11 @@ export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminReci
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipe>>, TError> }
+/**
+ * Any origin, soft-deleted recipes included (`deletedAt`). Every field, `sourceLang` (the language with status `source`: bg for the catalogue, the author's language for a user recipe) beside the other translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
+ * @summary A recipe with everything needed to edit it
+ */
 export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -782,23 +824,27 @@ export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminReci
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipe>>, TError> }
 /**
+ * Any origin, soft-deleted recipes included (`deletedAt`). Every field, `sourceLang` (the language with status `source`: bg for the catalogue, the author's language for a user recipe) beside the other translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
  * @summary A recipe with everything needed to edit it
  */
-
 export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipe>>, TError> }
+/**
+ * Any origin, soft-deleted recipes included (`deletedAt`). Every field, `sourceLang` (the language with status `source`: bg for the catalogue, the author's language for a user recipe) beside the other translations (status, reviewer), ingredient lines (product names per language and their status), notes and steps in every language. Two kinds of entity tags: the recipe `etag` (also the `ETag` header) is the `If-Match` for `PUT`, `DELETE` and restore; each translation's `etag` is the `If-Match` for `PUT /admin/recipes/{id}/translations/{lang}`.
+ * @summary A recipe with everything needed to edit it
+ */
+export function useGetAdminRecipe<TData = Awaited<ReturnType<typeof getAdminRecipe>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipe>>, TError> } {
 
   const queryOptions = getGetAdminRecipeQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipe>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -823,25 +869,11 @@ export const getUpdateAdminRecipeUrl = (id: string,) => {
 export const updateAdminRecipe = async (id: string,
     adminRecipeWriteRequest: AdminRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getUpdateAdminRecipeUrl(id),
+  return apiFetch<AdminRecipeResponse>(getUpdateAdminRecipeUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminRecipeWriteRequest)
   }
 );}
@@ -885,6 +917,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAdminRecipeMutationVariables = {id: string;data: BodyType<AdminRecipeWriteRequest>}
 
     /**
+ * Any origin. Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload; it changes whenever the recipe or any translation changes). Same body as create; ingredient lines and steps are replaced as a whole (new ingredient ids). Every existing language must be sent (translations cannot be removed). Statuses after the edit: the stored `sourceLang` stays `source` (also for a user recipe written in en or fi); `reviewed` stays reviewed and is re-stamped with you when its text changed; `draft`/`machine` stay unless `approve`; a new language is a draft (catalogue) or machine (web/user) unless `approve`. Changing course or cuisine confirms the classification. `visibility` null or the current value keeps it; `pending`/`rejected` are never a new value, and a pending or rejected user recipe keeps its visibility (400 otherwise; publish it with `POST /admin/submissions/{id}/approve`). Origin, author, slug and photo are kept; a user recipe's daily submission count is not touched. 409 `recipe-deleted` for a soft-deleted recipe. Audited with the changed fields and statuses before/after. Returns the recipe and its new `ETag`.
  * @summary Replace a recipe's content
  */
 export const useUpdateAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -959,6 +992,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteAdminRecipeMutationVariables = {id: string}
 
     /**
+ * Requires `If-Match` with the recipe `etag`. The recipe disappears from suggestions, menus, the recipe page, the review queue and the go-live counts at once, but nothing is erased: saved recipes and saved menus keep their rows (hidden while deleted), imports never bring it back, and `POST /admin/recipes/{id}/restore` undoes it. 409 `recipe-already-deleted`. Audited. 204 on success.
  * @summary Soft-delete a recipe
  */
 export const useDeleteAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -986,25 +1020,11 @@ export const useDeleteAdminRecipe = <TError = ErrorType<HttpValidationProblemDet
 export const confirmRecipeClassification = async (id: string,
     confirmClassificationRequest: ConfirmClassificationRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getConfirmRecipeClassificationUrl(id),
+  return apiFetch<AdminRecipeResponse>(getConfirmRecipeClassificationUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmClassificationRequest)
   }
 );}
@@ -1048,6 +1068,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmRecipeClassificationMutationVariables = {id: string;data: BodyType<ConfirmClassificationRequest>}
 
     /**
+ * Sets `course` and `cuisine` (a lower-case code such as `bulgarian`) and marks them confirmed. Returns the recipe.
  * @summary Set and confirm a recipe's course and cuisine
  */
 export const useConfirmRecipeClassification = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1095,9 +1116,10 @@ export const listAdminRecipes = async (params?: ListAdminRecipesParams, options?
 
 
 export const getListAdminRecipesQueryKey = (params?: ListAdminRecipesParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/recipes`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminRecipes>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -1116,13 +1138,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecipes>>, TError> }
 }
 
 export type ListAdminRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRecipes>>>
 export type ListAdminRecipesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.
+ * @summary Search and page every recipe
+ */
 export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListAdminRecipesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1132,7 +1158,11 @@ export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminR
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecipes>>, TError> }
+/**
+ * Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.
+ * @summary Search and page every recipe
+ */
 export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1142,23 +1172,27 @@ export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminR
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecipes>>, TError> }
 /**
+ * Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.
  * @summary Search and page every recipe
  */
-
 export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecipes>>, TError> }
+/**
+ * Every recipe in the database, whatever its origin, visibility or translation statuses (soft-deleted ones with `deleted=include|only`). `q` (max 100 chars) matches the slug, the title in any language, or the name of a product used by an ingredient line; accent- and case-insensitive. Filters: `origin`, `visibility`, `course`, `cuisine`, `difficulty`, `classification`, and per language `bgStatus`/`enStatus`/`fiStatus` (`source`, `draft`, `reviewed`, `machine`, or `missing` = no translation), `minMinutes`/`maxMinutes` (inclusive total cooking time, 1–1440; with either set, recipes with unknown time are left out). `sort` (default `updatedDesc`; title sorts use the request language). Paged: `page`, `pageSize` 1–100 (default 25). `title` is in the request language (`?lang=`), falling back to Bulgarian.
+ * @summary Search and page every recipe
+ */
+export function useListAdminRecipes<TData = Awaited<ReturnType<typeof listAdminRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecipes>>, TError> } {
 
   const queryOptions = getListAdminRecipesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRecipes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1182,25 +1216,11 @@ export const getCreateAdminRecipeUrl = () => {
  */
 export const createAdminRecipe = async (adminRecipeWriteRequest: AdminRecipeWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getCreateAdminRecipeUrl(),
+  return apiFetch<AdminRecipeResponse>(getCreateAdminRecipeUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(adminRecipeWriteRequest)
   }
 );}
@@ -1244,6 +1264,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateAdminRecipeMutationVariables = {data: BodyType<AdminRecipeWriteRequest>}
 
     /**
+ * An admin-authored recipe (origin `catalogue` without an import id, so imports never touch it). Needs the `bg` translation (the source); `en`/`fi` are drafts unless `approve: true` (then reviewed by you). Every step has a text for exactly the languages in `translations`. Products must exist (pick them with `GET /products`). `visibility` defaults to `public` (`pending`/`rejected`: 400). The slug is built from the Bulgarian title and made unique. Plain text only. Returns 201 with `Location`, the recipe and its `ETag`.
  * @summary Create a recipe
  */
 export const useCreateAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1318,6 +1339,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RestoreAdminRecipeMutationVariables = {id: string}
 
     /**
+ * Requires `If-Match` with the recipe `etag` (from `GET /admin/recipes/{id}`). 409 `recipe-not-deleted`. Audited. Returns the recipe and its new `ETag`.
  * @summary Restore a soft-deleted recipe
  */
 export const useRestoreAdminRecipe = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1401,6 +1423,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UploadAdminRecipePhotoMutationVariables = {id: string;data: BodyType<UploadAdminRecipePhotoBody>}
 
     /**
+ * Admin and SuperAdmin (signed in with TOTP); any recipe origin. `multipart/form-data` with the photo in the field `file`: JPEG, PNG or WebP (checked by its signature, not its name or type), at most 5 MB and 50 megapixels. Optional text fields: `credit` (the credit name, at most 50 characters, one line; blank = none) and `creditUrl` (an absolute https link, at most 400 characters; only with `credit`, otherwise 400). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412 — reload). The photo is re-encoded (EXIF and GPS removed, longest edge 1,200 px, WebP) under a new random URL and replaces any current photo (stock or uploaded); the previous file is deleted. An uploaded photo (`imageSource` = `uploaded`) is never replaced by the stock-photo search. The recipe's other fields, translations and `adminEditedAt` are not changed. Errors: 400 `validation` (no or empty file, bad credit), 404, 409 `recipe-deleted`, 412, 413 `code` = `image-too-large`, 415 `code` = `unsupported-image` or `invalid-image` (415 without a `code` for a body that is not `multipart/form-data`), 428, 429 (20 uploads an hour). Audited (`recipes.photo.set`). Returns the recipe (`imageUrl`, `imageSource`, `imageCredit`, `imageCreditUrl`) and its new `ETag`.
  * @summary Upload or replace a recipe's photo
  */
 export const useUploadAdminRecipePhoto = <TError = ErrorType<ProblemDetails>,
@@ -1475,6 +1498,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveAdminRecipePhotoMutationVariables = {id: string}
 
     /**
+ * Admin and SuperAdmin (signed in with TOTP); any photo source (stock, imported or uploaded). Requires `If-Match` with the recipe `etag` (missing: 428; stale: 412). Clears the photo and its credit and resets the photo search, so the stock-photo search may give the recipe a stock photo again later; the file is deleted. 409 `recipe-has-no-photo` when there is none, 409 `recipe-deleted` for a soft-deleted recipe. Audited (`recipes.photo.remove`). Returns the recipe (`imageSource` = `none`) and its new `ETag`.
  * @summary Remove a recipe's photo
  */
 export const useRemoveAdminRecipePhoto = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1504,25 +1528,11 @@ export const saveRecipeTranslation = async (id: string,
     lang: Language,
     saveTranslationRequest: SaveTranslationRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getSaveRecipeTranslationUrl(id,lang),
+  return apiFetch<AdminRecipeResponse>(getSaveRecipeTranslationUrl(id,lang),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saveTranslationRequest)
   }
 );}
@@ -1566,6 +1576,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveRecipeTranslationMutationVariables = {id: string;lang: Language;data: BodyType<SaveTranslationRequest>}
 
     /**
+ * Any language except the recipe's `sourceLang` (bg for the catalogue; the author's language for a user recipe, whose other languages are machine translations): 400 `lang` for the source, which is edited with `PUT /admin/recipes/{id}`. Requires `If-Match` with the translation's `etag` (missing: 428; stale: 412 — reload and redo the edit). Replaces title and description; `steps`, `ingredientNotes` and `productNames` change only the entries listed (a blank note deletes it). With `approve: true` the translation becomes reviewed, its draft product names are approved and the course and cuisine are confirmed. A **reviewed** translation can be corrected too: it stays reviewed, `reviewedBy`/`reviewedAt` become this admin and now, and it leaves its approval batch (undoing the batch no longer reverts it). Audited with the status before and after. 409 `recipe-deleted` for a soft-deleted recipe; 409 `translation-is-source` if the row became the source while saving (a race). Returns the recipe; the new `ETag` header is the saved translation's (the recipe `etag` in the body changes too).
  * @summary Edit (and optionally approve) a translation, at any time
  */
 export const useSaveRecipeTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1592,25 +1603,11 @@ export const useSaveRecipeTranslation = <TError = ErrorType<HttpValidationProble
  */
 export const previewTranslationApproval = async (approvalPreviewRequest: ApprovalPreviewRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ApprovalPreviewResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ApprovalPreviewResponse>(getPreviewTranslationApprovalUrl(),
+  return apiFetch<ApprovalPreviewResponse>(getPreviewTranslationApprovalUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(approvalPreviewRequest)
   }
 );}
@@ -1654,6 +1651,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PreviewTranslationApprovalMutationVariables = {data: BodyType<ApprovalPreviewRequest>}
 
     /**
+ * The number to show in the confirmation dialog and to send back as `expectedCount`. Read-only.
  * @summary Count what a bulk approve or unapprove would change
  */
 export const usePreviewTranslationApproval = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1680,25 +1678,11 @@ export const usePreviewTranslationApproval = <TError = ErrorType<HttpValidationP
  */
 export const approveTranslations = async (approvalRequest: ApprovalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ApprovalResultResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ApprovalResultResponse>(getApproveTranslationsUrl(),
+  return apiFetch<ApprovalResultResponse>(getApproveTranslationsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(approvalRequest)
   }
 );}
@@ -1742,6 +1726,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ApproveTranslationsMutationVariables = {data: BodyType<ApprovalRequest>}
 
     /**
+ * `scope`: `selection` (`recipeIds`, up to 500), `filter` (everything matching `filter`) or `all`; `langs`: en, fi or both. `expectedCount` is the count the admin confirmed: when the server counts differently nothing changes and the answer is 409 `count-mismatch` with `expectedCount` and `actualCount`. Draft product names of the approved recipes are approved too, and their course and cuisine confirmed. The public catalogue updates at once. Undo with `POST /admin/approval-batches/{batchId}/undo`.
  * @summary Approve draft translations in bulk (one undoable batch)
  */
 export const useApproveTranslations = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1768,25 +1753,11 @@ export const useApproveTranslations = <TError = ErrorType<HttpValidationProblemD
  */
 export const unapproveTranslations = async (approvalRequest: ApprovalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ApprovalResultResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ApprovalResultResponse>(getUnapproveTranslationsUrl(),
+  return apiFetch<ApprovalResultResponse>(getUnapproveTranslationsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(approvalRequest)
   }
 );}
@@ -1830,6 +1801,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UnapproveTranslationsMutationVariables = {data: BodyType<ApprovalRequest>}
 
     /**
+ * Same body as approve (selection up to 90 recipes). Their recipes leave the public catalogue at once. 409 `count-mismatch` when the count differs from `expectedCount`.
  * @summary Put reviewed translations back to draft
  */
 export const useUnapproveTranslations = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1904,6 +1876,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UndoApprovalBatchMutationVariables = {batchId: string}
 
     /**
+ * Translations still in the batch go back to draft (`count` may be lower than the batch's when some were edited since). 404 unknown batch; 409 with `code` = `batch-already-undone`.
  * @summary Undo a bulk approval
  */
 export const useUndoApprovalBatch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -1978,6 +1951,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Re-reads every recipe and product (after an importer run). Approvals update the index on their own.
  * @summary Reload the in-memory catalogue index
  */
 export const useReloadCatalogue = <TError = ErrorType<ProblemDetails>,
@@ -2025,9 +1999,10 @@ export const listUsers = async (params?: ListUsersParams, options?: Parameters<t
 
 
 export const getListUsersQueryKey = (params?: ListUsersParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/users`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listUsers>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -2046,13 +2021,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> }
 }
 
 export type ListUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listUsers>>>
 export type ListUsersQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * @summary List accounts (Admin)
+ */
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2062,7 +2041,11 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> }
+/**
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * @summary List accounts (Admin)
+ */
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2072,23 +2055,27 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> }
 /**
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (Admin)
  */
-
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> }
+/**
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * @summary List accounts (Admin)
+ */
+export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> } {
 
   const queryOptions = getListUsersQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2112,25 +2099,11 @@ export const getCreateUserUrl = () => {
  */
 export const createUser = async (createUserRequest: CreateUserRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminUserDto>(getCreateUserUrl(),
+  return apiFetch<AdminUserDto>(getCreateUserUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createUserRequest)
   }
 );}
@@ -2174,6 +2147,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateUserMutationVariables = {data: BodyType<CreateUserRequest>}
 
     /**
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable` otherwise; SuperAdmin accounts are created only with the importer). The e-mail is the sign-in name and counts as confirmed. `password` (10–128 characters, the password policy applies; 400 on `password` when it is rejected) is never echoed, logged or audited. `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry). `countryCode` (optional, two letters) is stored as the profile country and sets the price region once (`BG` → `bulgaria`, else `europe`). New admins enrol an authenticator at their first sign-in. 409 `email-taken`. Audited (`users.create`). Returns 201 with `Location` and the account.
  * @summary Create a User, Pro, Premium or Admin account (Admin)
  */
 export const useCreateUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2214,9 +2188,10 @@ export const getUser = async (id: string, options?: Parameters<typeof apiFetch>[
 
 
 export const getGetUserQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/users/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getUser>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -2235,13 +2210,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
 }
 
 export type GetUserQueryResult = NonNullable<Awaited<ReturnType<typeof getUser>>>
 export type GetUserQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Admin and above. The same fields as the list (active or soft-deleted). 404 for an unknown id.
+ * @summary One account (Admin)
+ */
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2251,7 +2230,11 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
+/**
+ * Admin and above. The same fields as the list (active or soft-deleted). 404 for an unknown id.
+ * @summary One account (Admin)
+ */
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2261,23 +2244,27 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
 /**
+ * Admin and above. The same fields as the list (active or soft-deleted). 404 for an unknown id.
  * @summary One account (Admin)
  */
-
 export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> }
+/**
+ * Admin and above. The same fields as the list (active or soft-deleted). 404 for an unknown id.
+ * @summary One account (Admin)
+ */
+export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> } {
 
   const queryOptions = getGetUserQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUser>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2349,6 +2336,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SoftDeleteUserMutationVariables = {id: string}
 
     /**
+ * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
  * @summary Soft-delete an account (Admin)
  */
 export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2376,25 +2364,11 @@ export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetail
 export const changeUserRole = async (id: string,
     changeUserRoleRequest: ChangeUserRoleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminUserDto>(getChangeUserRoleUrl(id),
+  return apiFetch<AdminUserDto>(getChangeUserRoleUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(changeUserRoleRequest)
   }
 );}
@@ -2438,6 +2412,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeUserRoleMutationVariables = {id: string;data: BodyType<ChangeUserRoleRequest>}
 
     /**
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
  * @summary Change an account's role (Admin)
  */
 export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2465,25 +2440,11 @@ export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetail
 export const setUserPriceRegion = async (id: string,
     setUserPriceRegionRequest: SetUserPriceRegionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminUserDto>(getSetUserPriceRegionUrl(id),
+  return apiFetch<AdminUserDto>(getSetUserPriceRegionUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setUserPriceRegionRequest)
   }
 );}
@@ -2527,6 +2488,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetUserPriceRegionMutationVariables = {id: string;data: BodyType<SetUserPriceRegionRequest>}
 
     /**
+ * `region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.
  * @summary Change an account's price region (Admin)
  */
 export const useSetUserPriceRegion = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2601,6 +2563,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RestoreUserMutationVariables = {id: string}
 
     /**
+ * SuperAdmin only (403 below). Clears the delete and the lockout: the account can sign in again (its sessions stay ended). Never on a SuperAdmin or your own account (403). Idempotent: an active account is returned unchanged. 404 unknown id. Audited (`users.restore`). Returns the account.
  * @summary Restore a soft-deleted account (SuperAdmin)
  */
 export const useRestoreUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2675,6 +2638,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EraseUserMutationVariables = {id: string}
 
     /**
+ * SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.
  * @summary Permanently erase a soft-deleted account (SuperAdmin)
  */
 export const useEraseUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2715,9 +2679,10 @@ export const getGoLiveStatus = async ( options?: Parameters<typeof apiFetch>[1])
 
 
 export const getGetGoLiveStatusQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/go-live-status`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getGoLiveStatus>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -2736,13 +2701,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGoLiveStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGoLiveStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGoLiveStatus>>, TError> }
 }
 
 export type GetGoLiveStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getGoLiveStatus>>>
 export type GetGoLiveStatusQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * Reviewed vs total per language, approvals per week (last 8 weeks), the 4-week pace and the estimated finish date. `launchGateMet` is true when every EN and FI translation is reviewed. Admins, or the deploy pipeline with the `X-Ops-Key` header.
+ * @summary Review progress and the launch gate
+ */
 export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveStatus>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGoLiveStatus>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2752,7 +2721,11 @@ export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveSt
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGoLiveStatus>>, TError> }
+/**
+ * Reviewed vs total per language, approvals per week (last 8 weeks), the 4-week pace and the estimated finish date. `launchGateMet` is true when every EN and FI translation is reviewed. Admins, or the deploy pipeline with the `X-Ops-Key` header.
+ * @summary Review progress and the launch gate
+ */
 export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveStatus>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGoLiveStatus>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2762,23 +2735,27 @@ export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveSt
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveStatus>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGoLiveStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGoLiveStatus>>, TError> }
 /**
+ * Reviewed vs total per language, approvals per week (last 8 weeks), the 4-week pace and the estimated finish date. `launchGateMet` is true when every EN and FI translation is reviewed. Admins, or the deploy pipeline with the `X-Ops-Key` header.
  * @summary Review progress and the launch gate
  */
-
 export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveStatus>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGoLiveStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGoLiveStatus>>, TError> }
+/**
+ * Reviewed vs total per language, approvals per week (last 8 weeks), the 4-week pace and the estimated finish date. `launchGateMet` is true when every EN and FI translation is reviewed. Admins, or the deploy pipeline with the `X-Ops-Key` header.
+ * @summary Review progress and the launch gate
+ */
+export function useGetGoLiveStatus<TData = Awaited<ReturnType<typeof getGoLiveStatus>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGoLiveStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGoLiveStatus>>, TError> } {
 
   const queryOptions = getGetGoLiveStatusQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getGoLiveStatus>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2823,9 +2800,10 @@ export const listUserSubmissions = async (params?: ListUserSubmissionsParams, op
 
 
 export const getListUserSubmissionsQueryKey = (params?: ListUserSubmissionsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/submissions`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listUserSubmissions>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -2844,13 +2822,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUserSubmissions>>, TError> }
 }
 
 export type ListUserSubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof listUserSubmissions>>>
 export type ListUserSubmissionsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an approval gives), the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
+ * @summary User recipes waiting for a decision
+ */
 export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListUserSubmissionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2860,7 +2842,11 @@ export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUse
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUserSubmissions>>, TError> }
+/**
+ * User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an approval gives), the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
+ * @summary User recipes waiting for a decision
+ */
 export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2870,23 +2856,27 @@ export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUse
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUserSubmissions>>, TError> }
 /**
+ * User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an approval gives), the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
  * @summary User recipes waiting for a decision
  */
-
 export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUserSubmissions>>, TError> }
+/**
+ * User recipes waiting for an admin, oldest first: `kind` = `newRecipe` (a pending recipe or edit: approve or reject) or `visibilityChange` (the author of an approved recipe asks to switch it between private and public: approve the change or decline it), with `visibility` (current), `requestedVisibility` (what an approval gives), the author, the languages they can be shown in and `translationMissing` (approve is refused until a retry succeeds). Recipes of deleted accounts are left out. Paged: `page`, `pageSize` 1–100 (default 25); `totalCount` is the tab number (also `counts.submissions` on the review queue). Open one with `GET /admin/recipes/{id}` (every language, plus the recipe `etag` for approve and reject).
+ * @summary User recipes waiting for a decision
+ */
+export function useListUserSubmissions<TData = Awaited<ReturnType<typeof listUserSubmissions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListUserSubmissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUserSubmissions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUserSubmissions>>, TError> } {
 
   const queryOptions = getListUserSubmissionsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUserSubmissions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -2958,6 +2948,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ApproveUserSubmissionMutationVariables = {id: string}
 
     /**
+ * Requires `If-Match` with the recipe `etag` from `GET /admin/recipes/{id}` (missing: 428; stale: 412). A new recipe (pending, or rejected earlier: approving clears its note) gets the visibility the author asked for (`requestedVisibility`, which a rejection keeps; `public` only for older recipes without one), shown with its machine translations, and is added to the author's My Kitchen. A visibility change switches the approved recipe to `requestedVisibility` (My Kitchen untouched). A private recipe is never in search, suggestions or featured recipes. 409 `recipe-not-pending` when there is nothing to approve; 409 `translation-missing` while a language is missing (also for private). 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.approve`). Returns the recipe and its new `ETag`.
  * @summary Approve a user recipe
  */
 export const useApproveUserSubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2985,25 +2976,11 @@ export const useApproveUserSubmission = <TError = ErrorType<HttpValidationProble
 export const rejectUserSubmission = async (id: string,
     rejectUserRecipeRequest: RejectUserRecipeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getRejectUserSubmissionUrl(id),
+  return apiFetch<AdminRecipeResponse>(getRejectUserSubmissionUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(rejectUserRecipeRequest)
   }
 );}
@@ -3047,6 +3024,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RejectUserSubmissionMutationVariables = {id: string;data: BodyType<RejectUserRecipeRequest>}
 
     /**
+ * `note` (1–1,000 characters of plain text) is shown to the author, who may then edit the recipe (it comes back to the queue) or delete it. `requestedVisibility` is kept, so approving the rejected recipe later still gives the visibility the author asked for. Requires `If-Match` with the recipe `etag` (428 / 412). 409 `recipe-not-pending` when it is not pending (decline a visibility change with `.../decline-visibility`). Audited (`user-recipes.reject`). Returns the recipe and its new `ETag`.
  * @summary Reject a user recipe with a note
  */
 export const useRejectUserSubmission = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3074,25 +3052,11 @@ export const useRejectUserSubmission = <TError = ErrorType<HttpValidationProblem
 export const declineUserSubmissionVisibility = async (id: string,
     declineVisibilityChangeRequest: DeclineVisibilityChangeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeResponse>(getDeclineUserSubmissionVisibilityUrl(id),
+  return apiFetch<AdminRecipeResponse>(getDeclineUserSubmissionVisibilityUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(declineVisibilityChangeRequest)
   }
 );}
@@ -3136,6 +3100,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeclineUserSubmissionVisibilityMutationVariables = {id: string;data: BodyType<DeclineVisibilityChangeRequest>}
 
     /**
+ * For a queue item with `kind` = `visibilityChange`. `note` (1–1,000 characters of plain text) is shown to the author. The recipe keeps its visibility and its place in the author's My Kitchen; the request is cleared (the author may ask again). Requires `If-Match` with the recipe `etag` (428 / 412). 409 `no-visibility-request` when no request is open. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.decline-visibility`). Returns the recipe and its new `ETag`.
  * @summary Decline an author's request to make a recipe private or public
  */
 export const useDeclineUserSubmissionVisibility = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3219,6 +3184,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RetryUserSubmissionTranslationMutationVariables = {id: string;params?: RetryUserSubmissionTranslationParams}
 
     /**
+ * For a `pending` or `rejected` recipe whose translation is missing (409 `recipe-not-editable` / `translation-not-missing` otherwise). Runs the language check and the translation again from the stored source text: success stores the missing machine translations (the status does not change and no submission is counted); 422 `unsupported-language` (`detectedLanguage`) and 409 `source-language-mismatch` (written in another supported language than stored: edit the recipe) change nothing; 503 `translation-failed` (with `Retry-After`) when the AI gave no usable answer. Rate limited per user (`RateLimits:TranslationRetry:PermitLimit`, default 10 an hour; 429 `too-many-requests`). Admins only: `force=true` translates again even when no language is missing (e.g. after editing the source text with `PUT /admin/recipes/{id}`): every machine translation is regenerated from the current source text and overwritten; `source` and `reviewed` translations are never touched. 404 for an unknown, deleted or non-user recipe. Audited (`user-recipes.retry-translation`, with `force`). Returns the recipe and its new `ETag`.
  * @summary Translate a user recipe again
  */
 export const useRetryUserSubmissionTranslation = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3266,9 +3232,10 @@ export const listAdminComments = async (params?: ListAdminCommentsParams, option
 
 
 export const getListAdminCommentsQueryKey = (params?: ListAdminCommentsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/comments`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminComments>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -3287,13 +3254,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminComments>>, TError> }
 }
 
 export type ListAdminCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminComments>>>
 export type ListAdminCommentsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.
+ * @summary All comments, for moderation
+ */
 export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListAdminCommentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -3303,7 +3274,11 @@ export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdmin
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminComments>>, TError> }
+/**
+ * Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.
+ * @summary All comments, for moderation
+ */
 export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -3313,23 +3288,27 @@ export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdmin
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminComments>>, TError> }
 /**
+ * Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.
  * @summary All comments, for moderation
  */
-
 export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminComments>>, TError> }
+/**
+ * Every recipe's comments, newest first. `q` (max 100 chars) matches the text, the author's name or e-mail, or the recipe title in any language (contains, case-insensitive). `status`: `all` (default), `visible`, `hidden` or `deleted`. Paged: `page`, `pageSize` 1–100 (default 25). Rows carry the recipe slug and title (request language, else its own), the author's name and e-mail, the text (also of removed comments) and the status flags. Link to a comment with `/{lang}/recipes/{recipeSlug}#comment-{id}`.
+ * @summary All comments, for moderation
+ */
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminCommentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminComments>>, TError> } {
 
   const queryOptions = getListAdminCommentsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminComments>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3354,25 +3333,11 @@ export const getEditAdminCommentUrl = (id: string,) => {
 export const editAdminComment = async (id: string,
     editCommentRequest: EditCommentRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<void>(getEditAdminCommentUrl(id),
+  return apiFetch<void>(getEditAdminCommentUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(editCommentRequest)
   }
 );}
@@ -3416,6 +3381,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EditAdminCommentMutationVariables = {id: string;data: BodyType<EditCommentRequest>}
 
     /**
+ * Replaces the text of any comment, whatever its state (same `body` rules as posting). The comment shows as edited (`editedByAdmin` here). The same text again changes nothing. 404 for an unknown id. Audited (`comments.edit`, with the previous text). 204 on success.
  * @summary Edit any comment
  */
 export const useEditAdminComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3490,6 +3456,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteAdminCommentMutationVariables = {id: string}
 
     /**
+ * A soft delete (undo with `POST /admin/comments/{id}/restore`): with replies it shows as a "Comment deleted" placeholder, without replies it disappears. Already deleted: nothing changes. 404 for an unknown id. Audited (`comments.delete`). 204 on success.
  * @summary Delete any comment
  */
 export const useDeleteAdminComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3564,6 +3531,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type HideCommentMutationVariables = {id: string}
 
     /**
+ * Takes the comment off the public page without deleting it (with replies it shows as a placeholder; its text is never sent publicly). Already hidden: nothing changes. 404 for an unknown id. Audited (`comments.hide`). 204 on success.
  * @summary Hide a comment
  */
 export const useHideComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3638,6 +3606,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UnhideCommentMutationVariables = {id: string}
 
     /**
+ * Undoes a hide (a deleted comment stays deleted). Not hidden: nothing changes. 404 for an unknown id. Audited (`comments.unhide`). 204 on success.
  * @summary Show a hidden comment again
  */
 export const useUnhideComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3712,6 +3681,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RestoreCommentMutationVariables = {id: string}
 
     /**
+ * Undoes a delete, also one by the author (a hidden comment stays hidden). Not deleted: nothing changes. 404 for an unknown id. Audited (`comments.restore`). 204 on success.
  * @summary Restore a deleted comment
  */
 export const useRestoreComment = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3759,9 +3729,10 @@ export const getFridgeScanStats = async (params?: GetFridgeScanStatsParams, opti
 
 
 export const getGetFridgeScanStatsQueryKey = (params?: GetFridgeScanStatsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/fridge-scans/stats`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getFridgeScanStats>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -3780,13 +3751,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFridgeScanStats>>, TError> }
 }
 
 export type GetFridgeScanStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getFridgeScanStats>>>
 export type GetFridgeScanStatsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Per UTC day over the last `days` (1–90, default 30): scans, failures, fallbacks, poor photos, confirmations, cost, average latency, and the failure, fallback, acceptance, edit and rejection rates (the Ready tier's acceptance separately). Also the month-to-date count against the monthly cap and the `top` (1–100, default 25) labels that matched no catalogue product. Admin and above.
+ * @summary SnapMyFridge statistics
+ */
 export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  GetFridgeScanStatsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -3796,7 +3771,11 @@ export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridg
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFridgeScanStats>>, TError> }
+/**
+ * Per UTC day over the last `days` (1–90, default 30): scans, failures, fallbacks, poor photos, confirmations, cost, average latency, and the failure, fallback, acceptance, edit and rejection rates (the Ready tier's acceptance separately). Also the month-to-date count against the monthly cap and the `top` (1–100, default 25) labels that matched no catalogue product. Admin and above.
+ * @summary SnapMyFridge statistics
+ */
 export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -3806,23 +3785,27 @@ export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridg
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFridgeScanStats>>, TError> }
 /**
+ * Per UTC day over the last `days` (1–90, default 30): scans, failures, fallbacks, poor photos, confirmations, cost, average latency, and the failure, fallback, acceptance, edit and rejection rates (the Ready tier's acceptance separately). Also the month-to-date count against the monthly cap and the `top` (1–100, default 25) labels that matched no catalogue product. Admin and above.
  * @summary SnapMyFridge statistics
  */
-
 export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFridgeScanStats>>, TError> }
+/**
+ * Per UTC day over the last `days` (1–90, default 30): scans, failures, fallbacks, poor photos, confirmations, cost, average latency, and the failure, fallback, acceptance, edit and rejection rates (the Ready tier's acceptance separately). Also the month-to-date count against the monthly cap and the `top` (1–100, default 25) labels that matched no catalogue product. Admin and above.
+ * @summary SnapMyFridge statistics
+ */
+export function useGetFridgeScanStats<TData = Awaited<ReturnType<typeof getFridgeScanStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFridgeScanStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFridgeScanStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFridgeScanStats>>, TError> } {
 
   const queryOptions = getGetFridgeScanStatsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFridgeScanStats>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3867,9 +3850,10 @@ export const listAuditLog = async (params?: ListAuditLogParams, options?: Parame
 
 
 export const getListAuditLogQueryKey = (params?: ListAuditLogParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/audit`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAuditLog>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -3888,13 +3872,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAuditLog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAuditLog>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditLog>>, TError> }
 }
 
 export type ListAuditLogQueryResult = NonNullable<Awaited<ReturnType<typeof listAuditLog>>>
 export type ListAuditLogQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Admin and above. Newest first (`at`, then `id`). Every filter is optional and they combine: `actorId` (exact), `actorEmail` (the actor's current e-mail contains it, case-insensitive; max 256), `action` (a code such as `auth.login`, or a family such as `auth` for every `auth.*` code; lower-case letters, digits, `.` and `-`, max 64), `targetType` and `targetId` (exact, max 64), `from` (inclusive) and `to` (exclusive), ISO 8601 date-times; `from` must be before `to`. Paged: `page` (default 1), `pageSize` 1–100 (default 25); `totalCount` counts every matching row. `details` is the stored JSON text: show it as plain text. Read-only, not audited itself.
+ * @summary The audit log (Admin)
+ */
 export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListAuditLogParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditLog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -3904,7 +3892,11 @@ export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditLog>>, TError> }
+/**
+ * Admin and above. Newest first (`at`, then `id`). Every filter is optional and they combine: `actorId` (exact), `actorEmail` (the actor's current e-mail contains it, case-insensitive; max 256), `action` (a code such as `auth.login`, or a family such as `auth` for every `auth.*` code; lower-case letters, digits, `.` and `-`, max 64), `targetType` and `targetId` (exact, max 64), `from` (inclusive) and `to` (exclusive), ISO 8601 date-times; `from` must be before `to`. Paged: `page` (default 1), `pageSize` 1–100 (default 25); `totalCount` counts every matching row. `details` is the stored JSON text: show it as plain text. Read-only, not audited itself.
+ * @summary The audit log (Admin)
+ */
 export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditLog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -3914,23 +3906,27 @@ export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditLog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditLog>>, TError> }
 /**
+ * Admin and above. Newest first (`at`, then `id`). Every filter is optional and they combine: `actorId` (exact), `actorEmail` (the actor's current e-mail contains it, case-insensitive; max 256), `action` (a code such as `auth.login`, or a family such as `auth` for every `auth.*` code; lower-case letters, digits, `.` and `-`, max 64), `targetType` and `targetId` (exact, max 64), `from` (inclusive) and `to` (exclusive), ISO 8601 date-times; `from` must be before `to`. Paged: `page` (default 1), `pageSize` 1–100 (default 25); `totalCount` counts every matching row. `details` is the stored JSON text: show it as plain text. Read-only, not audited itself.
  * @summary The audit log (Admin)
  */
-
 export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditLog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditLog>>, TError> }
+/**
+ * Admin and above. Newest first (`at`, then `id`). Every filter is optional and they combine: `actorId` (exact), `actorEmail` (the actor's current e-mail contains it, case-insensitive; max 256), `action` (a code such as `auth.login`, or a family such as `auth` for every `auth.*` code; lower-case letters, digits, `.` and `-`, max 64), `targetType` and `targetId` (exact, max 64), `from` (inclusive) and `to` (exclusive), ISO 8601 date-times; `from` must be before `to`. Paged: `page` (default 1), `pageSize` 1–100 (default 25); `totalCount` counts every matching row. `details` is the stored JSON text: show it as plain text. Read-only, not audited itself.
+ * @summary The audit log (Admin)
+ */
+export function useListAuditLog<TData = Awaited<ReturnType<typeof listAuditLog>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAuditLog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditLog>>, TError> } {
 
   const queryOptions = getListAuditLogQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAuditLog>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -3975,9 +3971,10 @@ export const listOrganizations = async (params?: ListOrganizationsParams, option
 
 
 export const getListOrganizationsQueryKey = (params?: ListOrganizationsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/organizations`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listOrganizations>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -3996,13 +3993,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> }
 }
 
 export type ListOrganizationsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrganizations>>>
 export type ListOrganizationsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * @summary List organizations (SuperAdmin)
+ */
 export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListOrganizationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -4012,7 +4013,11 @@ export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrgan
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> }
+/**
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * @summary List organizations (SuperAdmin)
+ */
 export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -4022,23 +4027,27 @@ export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrgan
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> }
 /**
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
  * @summary List organizations (SuperAdmin)
  */
-
 export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> }
+/**
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * @summary List organizations (SuperAdmin)
+ */
+export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListOrganizationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrganizations>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> } {
 
   const queryOptions = getListOrganizationsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4062,25 +4071,11 @@ export const getCreateOrganizationUrl = () => {
  */
 export const createOrganization = async (organizationWriteRequest: OrganizationWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<OrganizationDetailDto>(getCreateOrganizationUrl(),
+  return apiFetch<OrganizationDetailDto>(getCreateOrganizationUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(organizationWriteRequest)
   }
 );}
@@ -4124,6 +4119,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateOrganizationMutationVariables = {data: BodyType<OrganizationWriteRequest>}
 
     /**
+ * `name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. Plain text only. Audited (`organizations.create`). 201 with `Location`.
  * @summary Create an organization (SuperAdmin)
  */
 export const useCreateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4164,9 +4160,10 @@ export const getOrganization = async (id: string, options?: Parameters<typeof ap
 
 
 export const getGetOrganizationQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/organizations/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOrganization>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -4185,13 +4182,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> }
 }
 
 export type GetOrganizationQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganization>>>
 export type GetOrganizationQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * @summary One organization (SuperAdmin)
+ */
 export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -4201,7 +4202,11 @@ export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganiza
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> }
+/**
+ * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * @summary One organization (SuperAdmin)
+ */
 export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -4211,23 +4216,27 @@ export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganiza
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> }
 /**
+ * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
  * @summary One organization (SuperAdmin)
  */
-
 export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> }
+/**
+ * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * @summary One organization (SuperAdmin)
+ */
+export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganization>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> } {
 
   const queryOptions = getGetOrganizationQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4252,25 +4261,11 @@ export const getUpdateOrganizationUrl = (id: string,) => {
 export const updateOrganization = async (id: string,
     organizationWriteRequest: OrganizationWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<OrganizationDetailDto>(getUpdateOrganizationUrl(id),
+  return apiFetch<OrganizationDetailDto>(getUpdateOrganizationUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(organizationWriteRequest)
   }
 );}
@@ -4314,6 +4309,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateOrganizationMutationVariables = {id: string;data: BodyType<OrganizationWriteRequest>}
 
     /**
+ * Replaces `name`, `registryId` and `countryCode` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). 404 unknown id. Audited (`organizations.update`) when something changed.
  * @summary Change an organization (SuperAdmin)
  */
 export const useUpdateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4388,6 +4384,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteOrganizationMutationVariables = {id: string}
 
     /**
+ * Only an organization without any member, soft-deleted ones included (409 `code` = `organization-not-empty`; erase or move them first — accounts are never detached). 404 unknown id. Audited (`organizations.delete`). 204.
  * @summary Delete an empty organization (SuperAdmin)
  */
 export const useDeleteOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4462,6 +4459,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeactivateOrganizationMutationVariables = {id: string}
 
     /**
+ * Closes its company admin tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).
  * @summary Deactivate an organization (SuperAdmin)
  */
 export const useDeactivateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4536,6 +4534,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReactivateOrganizationMutationVariables = {id: string}
 
     /**
+ * Opens the company admin tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).
  * @summary Reactivate an organization (SuperAdmin)
  */
 export const useReactivateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4563,25 +4562,11 @@ export const useReactivateOrganization = <TError = ErrorType<HttpValidationProbl
 export const createCompanyAdmin = async (id: string,
     createCompanyAdminRequest: CreateCompanyAdminRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminUserDto>(getCreateCompanyAdminUrl(id),
+  return apiFetch<AdminUserDto>(getCreateCompanyAdminUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createCompanyAdminRequest)
   }
 );}
@@ -4625,6 +4610,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCompanyAdminMutationVariables = {id: string;data: BodyType<CreateCompanyAdminRequest>}
 
     /**
+ * A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this company admin may create; change it with `PUT .../company-admins/{userId}/user-limit`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.
  * @summary Create a company admin (SuperAdmin)
  */
 export const useCreateCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4654,25 +4640,11 @@ export const setCompanyUserLimit = async (id: string,
     userId: string,
     setCompanyUserLimitRequest: SetCompanyUserLimitRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyAdminDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CompanyAdminDto>(getSetCompanyUserLimitUrl(id,userId),
+  return apiFetch<CompanyAdminDto>(getSetCompanyUserLimitUrl(id,userId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setCompanyUserLimitRequest)
   }
 );}
@@ -4716,6 +4688,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetCompanyUserLimitMutationVariables = {id: string;userId: string;data: BodyType<SetCompanyUserLimitRequest>}
 
     /**
+ * `userLimit` 0–10000: how many live (not soft-deleted) accounts this company admin may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is a company admin of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the company admin with `userLimit` and `usersCreated`.
  * @summary Change a company admin's user limit (SuperAdmin)
  */
 export const useSetCompanyUserLimit = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4792,6 +4765,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RevokeCompanyAdminMutationVariables = {id: string;userId: string}
 
     /**
+ * Takes the `CompanyAdmin` role away: the account stays a member of the organization with its plan, every session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a company admin of this organization. Audited (`company-admins.revoke`). 204.
  * @summary Revoke a company admin (SuperAdmin)
  */
 export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4832,9 +4806,10 @@ export const getOrganizationBusiness = async (id: string, options?: Parameters<t
 
 
 export const getGetOrganizationBusinessQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/organizations/${id}/business`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -4853,13 +4828,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> }
 }
 
 export type GetOrganizationBusinessQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationBusiness>>>
 export type GetOrganizationBusinessQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * @summary An organization's Business plan and subscription (SuperAdmin)
+ */
 export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -4869,7 +4848,11 @@ export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> }
+/**
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * @summary An organization's Business plan and subscription (SuperAdmin)
+ */
 export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -4879,23 +4862,27 @@ export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> }
 /**
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
  * @summary An organization's Business plan and subscription (SuperAdmin)
  */
-
 export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> }
+/**
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * @summary An organization's Business plan and subscription (SuperAdmin)
+ */
+export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationBusiness>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> } {
 
   const queryOptions = getGetOrganizationBusinessQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -4920,25 +4907,11 @@ export const getSendBusinessCheckoutUrl = (id: string,) => {
 export const sendBusinessCheckout = async (id: string,
     businessCheckoutRequest: BusinessCheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessCheckoutLinkDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<BusinessCheckoutLinkDto>(getSendBusinessCheckoutUrl(id),
+  return apiFetch<BusinessCheckoutLinkDto>(getSendBusinessCheckoutUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(businessCheckoutRequest)
   }
 );}
@@ -4982,6 +4955,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SendBusinessCheckoutMutationVariables = {id: string;data: BodyType<BusinessCheckoutRequest>}
 
     /**
+ * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
  * @summary E-mail a Business checkout link to the company admin (SuperAdmin)
  */
 export const useSendBusinessCheckout = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -5009,25 +4983,11 @@ export const useSendBusinessCheckout = <TError = ErrorType<HttpValidationProblem
 export const setBusinessKitchens = async (id: string,
     businessKitchensRequest: BusinessKitchensRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<BusinessSubscriptionDto>(getSetBusinessKitchensUrl(id),
+  return apiFetch<BusinessSubscriptionDto>(getSetBusinessKitchensUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(businessKitchensRequest)
   }
 );}
@@ -5071,6 +5031,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetBusinessKitchensMutationVariables = {id: string;data: BodyType<BusinessKitchensRequest>}
 
     /**
+ * `kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
  * @summary Change the paid kitchens of a Business subscription (SuperAdmin)
  */
 export const useSetBusinessKitchens = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -5145,6 +5106,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CancelBusinessSubscriptionMutationVariables = {id: string}
 
     /**
+ * The subscription will not renew; Business access stays until exactly the period (or trial) end (`businessExpiresAt` loses the late-payment grace). Repeating it is harmless. 409 `no-business-subscription`. Audited (`organizations.business-canceled`). Returns the Business plan.
  * @summary Cancel a Business subscription at the period end (SuperAdmin)
  */
 export const useCancelBusinessSubscription = <TError = ErrorType<ProblemDetails>,
@@ -5192,9 +5154,10 @@ export const listAdminRetailers = async (params?: ListAdminRetailersParams, opti
 
 
 export const getListAdminRetailersQueryKey = (params?: ListAdminRetailersParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/retailers`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminRetailers>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -5213,13 +5176,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRetailers>>, TError> }
 }
 
 export type ListAdminRetailersQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRetailers>>>
 export type ListAdminRetailersQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Every retailer, enabled or not, public or restricted, ordered by country, sort order, name and code, each with its `grantCount`. Optional `country` (two letters) filters.
+ * @summary List retailers (Admin)
+ */
 export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListAdminRetailersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -5229,7 +5196,11 @@ export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdmi
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRetailers>>, TError> }
+/**
+ * Every retailer, enabled or not, public or restricted, ordered by country, sort order, name and code, each with its `grantCount`. Optional `country` (two letters) filters.
+ * @summary List retailers (Admin)
+ */
 export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -5239,23 +5210,27 @@ export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdmi
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRetailers>>, TError> }
 /**
+ * Every retailer, enabled or not, public or restricted, ordered by country, sort order, name and code, each with its `grantCount`. Optional `country` (two letters) filters.
  * @summary List retailers (Admin)
  */
-
 export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRetailers>>, TError> }
+/**
+ * Every retailer, enabled or not, public or restricted, ordered by country, sort order, name and code, each with its `grantCount`. Optional `country` (two letters) filters.
+ * @summary List retailers (Admin)
+ */
+export function useListAdminRetailers<TData = Awaited<ReturnType<typeof listAdminRetailers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAdminRetailersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRetailers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRetailers>>, TError> } {
 
   const queryOptions = getListAdminRetailersQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminRetailers>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5279,25 +5254,11 @@ export const getCreateRetailerUrl = () => {
  */
 export const createRetailer = async (retailerWriteRequest: RetailerWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRetailerDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRetailerDto>(getCreateRetailerUrl(),
+  return apiFetch<AdminRetailerDto>(getCreateRetailerUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(retailerWriteRequest)
   }
 );}
@@ -5341,6 +5302,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateRetailerMutationVariables = {data: BodyType<RetailerWriteRequest>}
 
     /**
+ * `code` 1–40 letters, digits and single hyphens (stored lower-case; 409 `code` = `retailer-code-taken`), `name` 1–80 chars plain text, `countryCode` two letters, `kind`, `visibility`, `isEnabled`, `sortOrder` 0–10000, `searchLanguage`. URLs (max 300): `homeUrl` absolute https without credentials or fragment, its host allowed by `ShoppingBasket:AllowedHostSuffixes` (empty = any); `searchUrlTemplate` and optional `productUrlTemplate` https on the same host and port as `homeUrl`, exactly one `{q}` in the query or the last path segment, no other braces, credentials or fragment. `capabilities` are set by the server (`searchLink`, plus `productLink` with a product template). Audited (`retailers.create`). 201 with `Location`.
  * @summary Add a retailer (Admin)
  */
 export const useCreateRetailer = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -5388,9 +5350,10 @@ export const listRetailerOrganizationOptions = async (params?: ListRetailerOrgan
 
 
 export const getListRetailerOrganizationOptionsQueryKey = (params?: ListRetailerOrganizationOptionsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/retailers/organization-options`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -5409,13 +5372,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError> }
 }
 
 export type ListRetailerOrganizationOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>>
 export type ListRetailerOrganizationOptionsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The organization picker of the grant form: `{ id, name, isActive }` only, no member data. Optional `q` (max 100 chars plain text) matches the name (and the registry id); `limit` 1–50 (default 20). Active and deactivated organizations, ordered by name. Not audited.
+ * @summary Organizations to grant a retailer to (Admin)
+ */
 export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListRetailerOrganizationOptionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -5425,7 +5392,11 @@ export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError> }
+/**
+ * The organization picker of the grant form: `{ id, name, isActive }` only, no member data. Optional `q` (max 100 chars plain text) matches the name (and the registry id); `limit` 1–50 (default 20). Active and deactivated organizations, ordered by name. Not audited.
+ * @summary Organizations to grant a retailer to (Admin)
+ */
 export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -5435,23 +5406,27 @@ export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<ty
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError> }
 /**
+ * The organization picker of the grant form: `{ id, name, isActive }` only, no member data. Optional `q` (max 100 chars plain text) matches the name (and the registry id); `limit` 1–50 (default 20). Active and deactivated organizations, ordered by name. Not audited.
  * @summary Organizations to grant a retailer to (Admin)
  */
-
 export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError> }
+/**
+ * The organization picker of the grant form: `{ id, name, isActive }` only, no member data. Optional `q` (max 100 chars plain text) matches the name (and the registry id); `limit` 1–50 (default 20). Active and deactivated organizations, ordered by name. Not audited.
+ * @summary Organizations to grant a retailer to (Admin)
+ */
+export function useListRetailerOrganizationOptions<TData = Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRetailerOrganizationOptionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError> } {
 
   const queryOptions = getListRetailerOrganizationOptionsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerOrganizationOptions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5489,9 +5464,10 @@ export const getAdminRetailer = async (id: string, options?: Parameters<typeof a
 
 
 export const getGetAdminRetailerQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/retailers/${id}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminRetailer>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -5510,13 +5486,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRetailer>>, TError> }
 }
 
 export type GetAdminRetailerQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminRetailer>>>
 export type GetAdminRetailerQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * 404 unknown id.
+ * @summary One retailer (Admin)
+ */
 export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -5526,7 +5506,11 @@ export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRe
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRetailer>>, TError> }
+/**
+ * 404 unknown id.
+ * @summary One retailer (Admin)
+ */
 export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -5536,23 +5520,27 @@ export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRe
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRetailer>>, TError> }
 /**
+ * 404 unknown id.
  * @summary One retailer (Admin)
  */
-
 export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRetailer>>, TError> }
+/**
+ * 404 unknown id.
+ * @summary One retailer (Admin)
+ */
+export function useGetAdminRetailer<TData = Awaited<ReturnType<typeof getAdminRetailer>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRetailer>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRetailer>>, TError> } {
 
   const queryOptions = getGetAdminRetailerQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRetailer>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5577,25 +5565,11 @@ export const getUpdateRetailerUrl = (id: string,) => {
 export const updateRetailer = async (id: string,
     retailerWriteRequest: RetailerWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRetailerDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRetailerDto>(getUpdateRetailerUrl(id),
+  return apiFetch<AdminRetailerDto>(getUpdateRetailerUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(retailerWriteRequest)
   }
 );}
@@ -5639,6 +5613,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateRetailerMutationVariables = {id: string;data: BodyType<RetailerWriteRequest>}
 
     /**
+ * Replaces every field (the same rules as create; 409 `retailer-code-taken`). Set `isEnabled` false to hide it from everyone; there is no delete. Grants and remembered shops are kept. 404 unknown id. Audited (`retailers.update`, each changed field before and after) when something changed.
  * @summary Change a retailer (Admin)
  */
 export const useUpdateRetailer = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -5679,9 +5654,10 @@ export const listRetailerGrants = async (id: string, options?: Parameters<typeof
 
 
 export const getListRetailerGrantsQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/retailers/${id}/grants`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRetailerGrants>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -5700,13 +5676,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerGrants>>, TError> }
 }
 
 export type ListRetailerGrantsQueryResult = NonNullable<Awaited<ReturnType<typeof listRetailerGrants>>>
 export type ListRetailerGrantsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Newest first, each with the user's e-mail or the organization's name. 404 unknown retailer.
+ * @summary A retailer's access grants (Admin)
+ */
 export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -5716,7 +5696,11 @@ export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listReta
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerGrants>>, TError> }
+/**
+ * Newest first, each with the user's e-mail or the organization's name. 404 unknown retailer.
+ * @summary A retailer's access grants (Admin)
+ */
 export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -5726,23 +5710,27 @@ export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listReta
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerGrants>>, TError> }
 /**
+ * Newest first, each with the user's e-mail or the organization's name. 404 unknown retailer.
  * @summary A retailer's access grants (Admin)
  */
-
 export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerGrants>>, TError> }
+/**
+ * Newest first, each with the user's e-mail or the organization's name. 404 unknown retailer.
+ * @summary A retailer's access grants (Admin)
+ */
+export function useListRetailerGrants<TData = Awaited<ReturnType<typeof listRetailerGrants>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRetailerGrants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerGrants>>, TError> } {
 
   const queryOptions = getListRetailerGrantsQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRetailerGrants>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -5767,25 +5755,11 @@ export const getAddRetailerGrantUrl = (id: string,) => {
 export const addRetailerGrant = async (id: string,
     addRetailerGrantRequest: AddRetailerGrantRequest, options?: Parameters<typeof apiFetch>[1]): Promise<RetailerGrantDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<RetailerGrantDto>(getAddRetailerGrantUrl(id),
+  return apiFetch<RetailerGrantDto>(getAddRetailerGrantUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(addRetailerGrantRequest)
   }
 );}
@@ -5829,6 +5803,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AddRetailerGrantMutationVariables = {id: string;data: BodyType<AddRetailerGrantRequest>}
 
     /**
+ * Exactly one of `userEmail`, `userId` and `organizationId` (400 on `target` otherwise); optional `note` (max 200 chars plain text). An organization grant applies to its members while the organization is active. Granting a public retailer is allowed and harmless. 404 unknown retailer, user or organization; 409 `code` = `retailer-grant-exists`. Audited (`retailers.grant`; ids only, never the e-mail). 201.
  * @summary Grant a retailer to a user or an organization (Admin)
  */
 export const useAddRetailerGrant = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -5905,6 +5880,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RevokeRetailerGrantMutationVariables = {id: string;grantId: string}
 
     /**
+ * The retailer disappears for that user or organization on their next request. 404 when no such grant exists on the retailer. Audited (`retailers.revoke`). 204.
  * @summary Revoke a retailer access grant (Admin)
  */
 export const useRevokeRetailerGrant = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -5952,9 +5928,10 @@ export const listShopHints = async (params?: ListShopHintsParams, options?: Para
 
 
 export const getListShopHintsQueryKey = (params?: ListShopHintsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/shop-hints`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listShopHints>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -5973,13 +5950,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listShopHints>>, TError> }
 }
 
 export type ListShopHintsQueryResult = NonNullable<Awaited<ReturnType<typeof listShopHints>>>
 export type ListShopHintsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, 1–100 characters of plain text) it lists instead every catalogue product whose external id or name in any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the response still echoes it); this is how a product without hints is reached. Each row has the product's stored names in every language (any translation status), both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
+ * @summary Shop-hint review queue (Admin)
+ */
 export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListShopHintsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -5989,7 +5970,11 @@ export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listShopHints>>, TError> }
+/**
+ * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, 1–100 characters of plain text) it lists instead every catalogue product whose external id or name in any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the response still echoes it); this is how a product without hints is reached. Each row has the product's stored names in every language (any translation status), both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
+ * @summary Shop-hint review queue (Admin)
+ */
 export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -5999,23 +5984,27 @@ export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listShopHints>>, TError> }
 /**
+ * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, 1–100 characters of plain text) it lists instead every catalogue product whose external id or name in any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the response still echoes it); this is how a product without hints is reached. Each row has the product's stored names in every language (any translation status), both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
  * @summary Shop-hint review queue (Admin)
  */
-
 export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listShopHints>>, TError> }
+/**
+ * Products whose search term in `lang` (`bg`, `en`, `fi`; default the request language) or whose typical pack has `status` (`draft` by default, or `reviewed`), most shopping lists first. With `q` (trimmed, 1–100 characters of plain text) it lists instead every catalogue product whose external id or name in any language contains `q` (case-insensitive), with or without hints, and `status` is not applied (the response still echoes it); this is how a product without hints is reached. Each row has the product's stored names in every language (any translation status), both hints as stored (any status) and `listCount`. Paged: `page`, `pageSize` 1–100 (default 25). Users only ever see `reviewed` hints.
+ * @summary Shop-hint review queue (Admin)
+ */
+export function useListShopHints<TData = Awaited<ReturnType<typeof listShopHints>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListShopHintsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShopHints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listShopHints>>, TError> } {
 
   const queryOptions = getListShopHintsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listShopHints>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6040,25 +6029,11 @@ export const getReviewShopHintsUrl = (id: string,) => {
 export const reviewShopHints = async (id: string,
     reviewShopHintsRequest: ReviewShopHintsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ShopHintDto>(getReviewShopHintsUrl(id),
+  return apiFetch<ShopHintDto>(getReviewShopHintsUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(reviewShopHintsRequest)
   }
 );}
@@ -6102,6 +6077,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReviewShopHintsMutationVariables = {id: string;data: BodyType<ReviewShopHintsRequest>}
 
     /**
+ * `lang` (required) names the search term's language. `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`; `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`; `approve` marks the new or existing values `reviewed` (without it new values are stored as `draft`). At least one must ask for something. 404 unknown product; 409 `code` = `product-translation-missing` when the product has no `lang` translation to hold the term. Audited (`products.shop-hints-reviewed`). Returns the product's hints afterwards.
  * @summary Approve or edit a product's shop hints (Admin)
  */
 export const useReviewShopHints = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -6138,25 +6114,11 @@ export const updateProductCatalogueHints = async (id: string,
     updateCatalogueHintsRequest: UpdateCatalogueHintsRequest,
     params?: UpdateProductCatalogueHintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShopHintDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ShopHintDto>(getUpdateProductCatalogueHintsUrl(id,params),
+  return apiFetch<ShopHintDto>(getUpdateProductCatalogueHintsUrl(id,params),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateCatalogueHintsRequest)
   }
 );}
@@ -6200,6 +6162,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateProductCatalogueHintsMutationVariables = {id: string;data: BodyType<UpdateCatalogueHintsRequest>;params?: UpdateProductCatalogueHintsParams}
 
     /**
+ * One call from the shop-hint card, applied in one unit of work. `bg`, `en`, `fi` (each optional): `name` (1–100 chars plain text) replaces that language's name — a translated name becomes `Reviewed`, the source name stays `Source`, a language without a name gets one; `shopSearchTerm` (1–80 chars plain text) or `removeShopSearchTerm`. `typicalPack` (a single amount above 0 in a real unit) or `removeTypicalPack`. `approve` marks every given term (for a given language without a term, its existing term) and the new or existing pack `reviewed`; without it new terms and packs are `draft`. At least one part must ask for something. Synonyms are never touched. Product search and the queue show new names at once. Optional `lang` (default the request language) picks `name`/`shopSearchTerm` of the response; `terms` has every language. 404 unknown product; 409 `code` = `product-translation-missing` when a term is set for a language with no name and none is given. Audited (`products.names-updated` with per-language old/new names; `products.shop-hints-reviewed` for terms, pack, approve).
  * @summary Correct a product's names and set its shop hints in every language (Admin)
  */
 export const useUpdateProductCatalogueHints = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -6247,9 +6210,10 @@ export const listAllergenReview = async (params?: ListAllergenReviewParams, opti
 
 
 export const getListAllergenReviewQueryKey = (params?: ListAllergenReviewParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/allergens`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAllergenReview>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -6268,13 +6232,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllergenReview>>, TError> }
 }
 
 export type ListAllergenReviewQueryResult = NonNullable<Awaited<ReturnType<typeof listAllergenReview>>>
 export type ListAllergenReviewQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Catalogue products for the allergen review. `status`: `all` (default), `unclassified`, `suggested`, `confirmed` or `pending` (not confirmed yet). `confidence`: `any` (default), `low` or `high` (the AI draft's confidence; rows without a draft note are excluded by `low`/`high`). `q` (max 100 chars plain text) searches the name in any language and the external id. `sort`: `usage` (default, most recipe ingredient lines first) or `lowFirst` (low-confidence drafts first, then by usage). Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names in every language, `usageCount`, the stored `allergens` codes (the AI draft when `suggested`), `status`, `draftConfidence`, `draftReason` and `reviewedAt`. Users only ever see `confirmed` allergens.
+ * @summary Allergen review queue (Admin)
+ */
 export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListAllergenReviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -6284,7 +6252,11 @@ export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAlle
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllergenReview>>, TError> }
+/**
+ * Catalogue products for the allergen review. `status`: `all` (default), `unclassified`, `suggested`, `confirmed` or `pending` (not confirmed yet). `confidence`: `any` (default), `low` or `high` (the AI draft's confidence; rows without a draft note are excluded by `low`/`high`). `q` (max 100 chars plain text) searches the name in any language and the external id. `sort`: `usage` (default, most recipe ingredient lines first) or `lowFirst` (low-confidence drafts first, then by usage). Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names in every language, `usageCount`, the stored `allergens` codes (the AI draft when `suggested`), `status`, `draftConfidence`, `draftReason` and `reviewedAt`. Users only ever see `confirmed` allergens.
+ * @summary Allergen review queue (Admin)
+ */
 export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -6294,23 +6266,27 @@ export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAlle
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllergenReview>>, TError> }
 /**
+ * Catalogue products for the allergen review. `status`: `all` (default), `unclassified`, `suggested`, `confirmed` or `pending` (not confirmed yet). `confidence`: `any` (default), `low` or `high` (the AI draft's confidence; rows without a draft note are excluded by `low`/`high`). `q` (max 100 chars plain text) searches the name in any language and the external id. `sort`: `usage` (default, most recipe ingredient lines first) or `lowFirst` (low-confidence drafts first, then by usage). Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names in every language, `usageCount`, the stored `allergens` codes (the AI draft when `suggested`), `status`, `draftConfidence`, `draftReason` and `reviewedAt`. Users only ever see `confirmed` allergens.
  * @summary Allergen review queue (Admin)
  */
-
 export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllergenReview>>, TError> }
+/**
+ * Catalogue products for the allergen review. `status`: `all` (default), `unclassified`, `suggested`, `confirmed` or `pending` (not confirmed yet). `confidence`: `any` (default), `low` or `high` (the AI draft's confidence; rows without a draft note are excluded by `low`/`high`). `q` (max 100 chars plain text) searches the name in any language and the external id. `sort`: `usage` (default, most recipe ingredient lines first) or `lowFirst` (low-confidence drafts first, then by usage). Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names in every language, `usageCount`, the stored `allergens` codes (the AI draft when `suggested`), `status`, `draftConfidence`, `draftReason` and `reviewedAt`. Users only ever see `confirmed` allergens.
+ * @summary Allergen review queue (Admin)
+ */
+export function useListAllergenReview<TData = Awaited<ReturnType<typeof listAllergenReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAllergenReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllergenReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllergenReview>>, TError> } {
 
   const queryOptions = getListAllergenReviewQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAllergenReview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6348,9 +6324,10 @@ export const getAllergenCodes = async ( options?: Parameters<typeof apiFetch>[1]
 
 
 export const getGetAllergenCodesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/allergens/codes`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAllergenCodes>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -6369,13 +6346,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllergenCodes>>, TError> }
 }
 
 export type GetAllergenCodesQueryResult = NonNullable<Awaited<ReturnType<typeof getAllergenCodes>>>
 export type GetAllergenCodesQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * The allergen codes in display order, grouped: the 14 EU Annex II `categories`, the gluten `cereals` and the tree `nuts`. A cereal code implies `gluten`, a nut code implies `nuts`; `gluten` needs a cereal and `nuts` needs a nut. The UI translates the codes.
+ * @summary Allergen codes for the review editor (Admin)
+ */
 export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -6385,7 +6366,11 @@ export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllerge
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllergenCodes>>, TError> }
+/**
+ * The allergen codes in display order, grouped: the 14 EU Annex II `categories`, the gluten `cereals` and the tree `nuts`. A cereal code implies `gluten`, a nut code implies `nuts`; `gluten` needs a cereal and `nuts` needs a nut. The UI translates the codes.
+ * @summary Allergen codes for the review editor (Admin)
+ */
 export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -6395,23 +6380,27 @@ export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllerge
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllergenCodes>>, TError> }
 /**
+ * The allergen codes in display order, grouped: the 14 EU Annex II `categories`, the gluten `cereals` and the tree `nuts`. A cereal code implies `gluten`, a nut code implies `nuts`; `gluten` needs a cereal and `nuts` needs a nut. The UI translates the codes.
  * @summary Allergen codes for the review editor (Admin)
  */
-
 export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllergenCodes>>, TError> }
+/**
+ * The allergen codes in display order, grouped: the 14 EU Annex II `categories`, the gluten `cereals` and the tree `nuts`. A cereal code implies `gluten`, a nut code implies `nuts`; `gluten` needs a cereal and `nuts` needs a nut. The UI translates the codes.
+ * @summary Allergen codes for the review editor (Admin)
+ */
+export function useGetAllergenCodes<TData = Awaited<ReturnType<typeof getAllergenCodes>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllergenCodes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllergenCodes>>, TError> } {
 
   const queryOptions = getGetAllergenCodesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAllergenCodes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6436,25 +6425,11 @@ export const getConfirmProductAllergensUrl = (id: string,) => {
 export const confirmProductAllergens = async (id: string,
     confirmProductAllergensRequest: ConfirmProductAllergensRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AllergenReviewRowDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AllergenReviewRowDto>(getConfirmProductAllergensUrl(id),
+  return apiFetch<AllergenReviewRowDto>(getConfirmProductAllergensUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmProductAllergensRequest)
   }
 );}
@@ -6498,6 +6473,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmProductAllergensMutationVariables = {id: string;data: BodyType<ConfirmProductAllergensRequest>}
 
     /**
+ * `allergens` (required): every code the generic product contains (see `GET /admin/allergens/codes`); an empty list confirms "none of the 14". Unknown codes are rejected (400). A cereal adds `gluten` and a nut adds `nuts`; `gluten` without a cereal or `nuts` without a nut is rejected (400). Stored as `confirmed` with the reviewer and time; the AI draft note is kept. The in-memory catalogue is updated at once. 404 unknown product. Audited (`products.allergens-reviewed`: old and new codes, status before). Returns the product's review row afterwards.
  * @summary Confirm a product's allergens (Admin)
  */
 export const useConfirmProductAllergens = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -6524,25 +6500,11 @@ export const useConfirmProductAllergens = <TError = ErrorType<HttpValidationProb
  */
 export const confirmProductAllergensBulk = async (confirmProductAllergensBulkRequest: ConfirmProductAllergensBulkRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmProductAllergensBulkResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ConfirmProductAllergensBulkResponse>(getConfirmProductAllergensBulkUrl(),
+  return apiFetch<ConfirmProductAllergensBulkResponse>(getConfirmProductAllergensBulkUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmProductAllergensBulkRequest)
   }
 );}
@@ -6586,6 +6548,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmProductAllergensBulkMutationVariables = {data: BodyType<ConfirmProductAllergensBulkRequest>}
 
     /**
+ * `items` (required, 1–100, each `productId` at most once): per product, `allergens` with exactly the rules of `PUT /admin/products/{id}/allergens` (empty list = none of the 14; unknown codes, `gluten` without a cereal or `nuts` without a nut are rejected). Any invalid item rejects the whole request (400, keys like `items[3].allergens`) before anything is stored. Each product is then confirmed like the single endpoint (in-memory catalogue updated, one `products.allergens-reviewed` audit row per product with `bulk: true`, written in the same commit). A product without an AI draft (`unclassified` at write time) is never confirmed in bulk: it is skipped (nothing stored, no audit row) and returned in `notDrafted`; confirm it on its own with `PUT /admin/products/{id}/allergens`. Unknown product ids are skipped and returned in `notFound`. Neither is an error. Returns the confirmed review rows in request order (`notFound` and `notDrafted` in request order too).
  * @summary Confirm a page of products' allergens (Admin)
  */
 export const useConfirmProductAllergensBulk = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -6633,9 +6596,10 @@ export const listNutritionReview = async (params?: ListNutritionReviewParams, op
 
 
 export const getListNutritionReviewQueryKey = (params?: ListNutritionReviewParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/nutrition/products`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listNutritionReview>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -6654,13 +6618,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionReview>>, TError> }
 }
 
 export type ListNutritionReviewQueryResult = NonNullable<Awaited<ReturnType<typeof listNutritionReview>>>
 export type ListNutritionReviewQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Catalogue products for the nutrition review, most recipe lines first (`usageCount`). `status`: `all` (default), `unmatched` (no profile or unmatched), `suggested`, `confirmed`, `noMatch` (reviewed or an unreviewed AI "none"), `pending` (not done) or `done` (confirmed, reviewed no-match or negligible). `method`: `any` (default), `none`, `exact`, `synonym`, `fuzzy`, `ai`, `admin`. `confidence`: `any` (default), `high`, `low` (the AI pick's). `source`: the mapped food's source code (see `GET /admin/nutrition/sources`). `hasDensity`, `needsUnitWeight`: true/false. `q` (max 100 chars plain text) searches the name in any language and the external id. Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names, `usageCount`, the profile (status, method, score, AI confidence and reason, negligible, density), `rowVersion`, the mapped food with its key values per 100 g, the unit-weight counts by status, `needsUnitWeight` and `isDone`.
+ * @summary Nutrition review queue (Admin)
+ */
 export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListNutritionReviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -6670,7 +6638,11 @@ export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNut
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionReview>>, TError> }
+/**
+ * Catalogue products for the nutrition review, most recipe lines first (`usageCount`). `status`: `all` (default), `unmatched` (no profile or unmatched), `suggested`, `confirmed`, `noMatch` (reviewed or an unreviewed AI "none"), `pending` (not done) or `done` (confirmed, reviewed no-match or negligible). `method`: `any` (default), `none`, `exact`, `synonym`, `fuzzy`, `ai`, `admin`. `confidence`: `any` (default), `high`, `low` (the AI pick's). `source`: the mapped food's source code (see `GET /admin/nutrition/sources`). `hasDensity`, `needsUnitWeight`: true/false. `q` (max 100 chars plain text) searches the name in any language and the external id. Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names, `usageCount`, the profile (status, method, score, AI confidence and reason, negligible, density), `rowVersion`, the mapped food with its key values per 100 g, the unit-weight counts by status, `needsUnitWeight` and `isDone`.
+ * @summary Nutrition review queue (Admin)
+ */
 export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -6680,23 +6652,27 @@ export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNut
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionReview>>, TError> }
 /**
+ * Catalogue products for the nutrition review, most recipe lines first (`usageCount`). `status`: `all` (default), `unmatched` (no profile or unmatched), `suggested`, `confirmed`, `noMatch` (reviewed or an unreviewed AI "none"), `pending` (not done) or `done` (confirmed, reviewed no-match or negligible). `method`: `any` (default), `none`, `exact`, `synonym`, `fuzzy`, `ai`, `admin`. `confidence`: `any` (default), `high`, `low` (the AI pick's). `source`: the mapped food's source code (see `GET /admin/nutrition/sources`). `hasDensity`, `needsUnitWeight`: true/false. `q` (max 100 chars plain text) searches the name in any language and the external id. Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names, `usageCount`, the profile (status, method, score, AI confidence and reason, negligible, density), `rowVersion`, the mapped food with its key values per 100 g, the unit-weight counts by status, `needsUnitWeight` and `isDone`.
  * @summary Nutrition review queue (Admin)
  */
-
 export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionReview>>, TError> }
+/**
+ * Catalogue products for the nutrition review, most recipe lines first (`usageCount`). `status`: `all` (default), `unmatched` (no profile or unmatched), `suggested`, `confirmed`, `noMatch` (reviewed or an unreviewed AI "none"), `pending` (not done) or `done` (confirmed, reviewed no-match or negligible). `method`: `any` (default), `none`, `exact`, `synonym`, `fuzzy`, `ai`, `admin`. `confidence`: `any` (default), `high`, `low` (the AI pick's). `source`: the mapped food's source code (see `GET /admin/nutrition/sources`). `hasDensity`, `needsUnitWeight`: true/false. `q` (max 100 chars plain text) searches the name in any language and the external id. Paged: `page`, `pageSize` 1–100 (default 25). Each row has the names, `usageCount`, the profile (status, method, score, AI confidence and reason, negligible, density), `rowVersion`, the mapped food with its key values per 100 g, the unit-weight counts by status, `needsUnitWeight` and `isDone`.
+ * @summary Nutrition review queue (Admin)
+ */
+export function useListNutritionReview<TData = Awaited<ReturnType<typeof listNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionReview>>, TError> } {
 
   const queryOptions = getListNutritionReviewQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionReview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6744,9 +6720,10 @@ export const getNutritionProduct = async (id: string,
 
 export const getGetNutritionProductQueryKey = (id: string,
     params?: GetNutritionProductParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/nutrition/products/${id}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getNutritionProduct>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -6766,13 +6743,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionProduct>>, TError> }
 }
 
 export type GetNutritionProductQueryResult = NonNullable<Awaited<ReturnType<typeof getNutritionProduct>>>
 export type GetNutritionProductQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The product's review row, its reviewed typical pack, the mapped food in full (values per 100 g, portions with their densities), every unit weight, up to 8 deterministic candidate foods (the ranking `match-nutrition` uses; `isCurrent` marks the mapped one), every unit the product is used with (line counts, and how one unit converts to grams with the stored data: path, quality or failure) and up to 10 example recipes chosen to cover the most frequent units, with the product's lines. Titles in `lang` (`bg`, `en`, `fi`; default the request language). 404 unknown product.
+ * @summary One product for the nutrition review (Admin)
+ */
 export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params: undefined |  GetNutritionProductParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>> & Pick<
@@ -6783,7 +6764,11 @@ export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionProduct>>, TError> }
+/**
+ * The product's review row, its reviewed typical pack, the mapped food in full (values per 100 g, portions with their densities), every unit weight, up to 8 deterministic candidate foods (the ranking `match-nutrition` uses; `isCurrent` marks the mapped one), every unit the product is used with (line counts, and how one unit converts to grams with the stored data: path, quality or failure) and up to 10 example recipes chosen to cover the most frequent units, with the product's lines. Titles in `lang` (`bg`, `en`, `fi`; default the request language). 404 unknown product.
+ * @summary One product for the nutrition review (Admin)
+ */
 export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>> & Pick<
@@ -6794,25 +6779,29 @@ export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string,
-    params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionProduct>>, TError> }
 /**
+ * The product's review row, its reviewed typical pack, the mapped food in full (values per 100 g, portions with their densities), every unit weight, up to 8 deterministic candidate foods (the ranking `match-nutrition` uses; `isCurrent` marks the mapped one), every unit the product is used with (line counts, and how one unit converts to grams with the stored data: path, quality or failure) and up to 10 example recipes chosen to cover the most frequent units, with the product's lines. Titles in `lang` (`bg`, `en`, `fi`; default the request language). 404 unknown product.
  * @summary One product for the nutrition review (Admin)
  */
-
 export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionProduct>>, TError> }
+/**
+ * The product's review row, its reviewed typical pack, the mapped food in full (values per 100 g, portions with their densities), every unit weight, up to 8 deterministic candidate foods (the ranking `match-nutrition` uses; `isCurrent` marks the mapped one), every unit the product is used with (line counts, and how one unit converts to grams with the stored data: path, quality or failure) and up to 10 example recipes chosen to cover the most frequent units, with the product's lines. Titles in `lang` (`bg`, `en`, `fi`; default the request language). 404 unknown product.
+ * @summary One product for the nutrition review (Admin)
+ */
+export function useGetNutritionProduct<TData = Awaited<ReturnType<typeof getNutritionProduct>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetNutritionProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionProduct>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionProduct>>, TError> } {
 
   const queryOptions = getGetNutritionProductQueryOptions(id,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionProduct>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6857,9 +6846,10 @@ export const searchNutritionFoods = async (params?: SearchNutritionFoodsParams, 
 
 
 export const getSearchNutritionFoodsQueryKey = (params?: SearchNutritionFoodsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/nutrition/foods`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof searchNutritionFoods>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -6878,13 +6868,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchNutritionFoods>>, TError> }
 }
 
 export type SearchNutritionFoodsQueryResult = NonNullable<Awaited<ReturnType<typeof searchNutritionFoods>>>
 export type SearchNutritionFoodsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Reference foods whose source name contains `q` (required, 2–100 chars plain text), across sources: exact names first, then prefixes, then the rest. `source`: only one source code; `lang`: only names in `bg`, `en` or `fi`; `includeUnusable` (default false) also lists retired, energy-flagged and energy-less foods (they cannot be confirmed). Paged: `page`, `pageSize` 1–50 (default 20). Each hit has the food (source, names, state, flags, values per 100 g) and the name that matched.
+ * @summary Search the reference foods (Admin)
+ */
 export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  SearchNutritionFoodsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -6894,7 +6888,11 @@ export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof search
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchNutritionFoods>>, TError> }
+/**
+ * Reference foods whose source name contains `q` (required, 2–100 chars plain text), across sources: exact names first, then prefixes, then the rest. `source`: only one source code; `lang`: only names in `bg`, `en` or `fi`; `includeUnusable` (default false) also lists retired, energy-flagged and energy-less foods (they cannot be confirmed). Paged: `page`, `pageSize` 1–50 (default 20). Each hit has the food (source, names, state, flags, values per 100 g) and the name that matched.
+ * @summary Search the reference foods (Admin)
+ */
 export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -6904,23 +6902,27 @@ export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof search
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchNutritionFoods>>, TError> }
 /**
+ * Reference foods whose source name contains `q` (required, 2–100 chars plain text), across sources: exact names first, then prefixes, then the rest. `source`: only one source code; `lang`: only names in `bg`, `en` or `fi`; `includeUnusable` (default false) also lists retired, energy-flagged and energy-less foods (they cannot be confirmed). Paged: `page`, `pageSize` 1–50 (default 20). Each hit has the food (source, names, state, flags, values per 100 g) and the name that matched.
  * @summary Search the reference foods (Admin)
  */
-
 export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchNutritionFoods>>, TError> }
+/**
+ * Reference foods whose source name contains `q` (required, 2–100 chars plain text), across sources: exact names first, then prefixes, then the rest. `source`: only one source code; `lang`: only names in `bg`, `en` or `fi`; `includeUnusable` (default false) also lists retired, energy-flagged and energy-less foods (they cannot be confirmed). Paged: `page`, `pageSize` 1–50 (default 20). Each hit has the food (source, names, state, flags, values per 100 g) and the name that matched.
+ * @summary Search the reference foods (Admin)
+ */
+export function useSearchNutritionFoods<TData = Awaited<ReturnType<typeof searchNutritionFoods>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchNutritionFoodsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchNutritionFoods>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchNutritionFoods>>, TError> } {
 
   const queryOptions = getSearchNutritionFoodsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchNutritionFoods>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -6958,9 +6960,10 @@ export const listNutritionSources = async ( options?: Parameters<typeof apiFetch
 
 
 export const getListNutritionSourcesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/nutrition/sources`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listNutritionSources>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -6979,13 +6982,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionSources>>, TError> }
 }
 
 export type ListNutritionSourcesQueryResult = NonNullable<Awaited<ReturnType<typeof listNutritionSources>>>
 export type ListNutritionSourcesQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * Every nutrition source with its code (the `source` filter), name, licence, credit, release and food count.
+ * @summary Reference data sources (Admin)
+ */
 export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -6995,7 +7002,11 @@ export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNu
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionSources>>, TError> }
+/**
+ * Every nutrition source with its code (the `source` filter), name, licence, credit, release and food count.
+ * @summary Reference data sources (Admin)
+ */
 export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -7005,23 +7016,27 @@ export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNu
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionSources>>, TError> }
 /**
+ * Every nutrition source with its code (the `source` filter), name, licence, credit, release and food count.
  * @summary Reference data sources (Admin)
  */
-
 export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionSources>>, TError> }
+/**
+ * Every nutrition source with its code (the `source` filter), name, licence, credit, release and food count.
+ * @summary Reference data sources (Admin)
+ */
+export function useListNutritionSources<TData = Awaited<ReturnType<typeof listNutritionSources>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNutritionSources>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionSources>>, TError> } {
 
   const queryOptions = getListNutritionSourcesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listNutritionSources>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -7066,9 +7081,10 @@ export const getNutritionReviewStats = async (params?: GetNutritionReviewStatsPa
 
 
 export const getGetNutritionReviewStatsQueryKey = (params?: GetNutritionReviewStatsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/nutrition/stats`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getNutritionReviewStats>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -7087,13 +7103,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionReviewStats>>, TError> }
 }
 
 export type GetNutritionReviewStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getNutritionReviewStats>>>
 export type GetNutritionReviewStatsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Over the `top` most-used products (1–5,000, default 1,000): how many are confirmed, reviewed no-match, negligible and done, still suggested, an unreviewed AI no-match or unmatched; their share of all lines; and how many of their required lines convert to grams with the stored data (a negligible product's lines always count), with the failures by reason. `gate`: at least 1,000 done and at least 95 % convertible.
+ * @summary Nutrition review progress and the N2 gate (Admin)
+ */
 export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  GetNutritionReviewStatsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -7103,7 +7123,11 @@ export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionReviewStats>>, TError> }
+/**
+ * Over the `top` most-used products (1–5,000, default 1,000): how many are confirmed, reviewed no-match, negligible and done, still suggested, an unreviewed AI no-match or unmatched; their share of all lines; and how many of their required lines convert to grams with the stored data (a negligible product's lines always count), with the failures by reason. `gate`: at least 1,000 done and at least 95 % convertible.
+ * @summary Nutrition review progress and the N2 gate (Admin)
+ */
 export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -7113,23 +7137,27 @@ export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionReviewStats>>, TError> }
 /**
+ * Over the `top` most-used products (1–5,000, default 1,000): how many are confirmed, reviewed no-match, negligible and done, still suggested, an unreviewed AI no-match or unmatched; their share of all lines; and how many of their required lines convert to grams with the stored data (a negligible product's lines always count), with the failures by reason. `gate`: at least 1,000 done and at least 95 % convertible.
  * @summary Nutrition review progress and the N2 gate (Admin)
  */
-
 export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionReviewStats>>, TError> }
+/**
+ * Over the `top` most-used products (1–5,000, default 1,000): how many are confirmed, reviewed no-match, negligible and done, still suggested, an unreviewed AI no-match or unmatched; their share of all lines; and how many of their required lines convert to grams with the stored data (a negligible product's lines always count), with the failures by reason. `gate`: at least 1,000 done and at least 95 % convertible.
+ * @summary Nutrition review progress and the N2 gate (Admin)
+ */
+export function useGetNutritionReviewStats<TData = Awaited<ReturnType<typeof getNutritionReviewStats>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetNutritionReviewStatsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNutritionReviewStats>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionReviewStats>>, TError> } {
 
   const queryOptions = getGetNutritionReviewStatsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNutritionReviewStats>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -7163,25 +7191,11 @@ export const previewNutritionChange = async (id: string,
     previewNutritionRequest: PreviewNutritionRequest,
     params?: PreviewNutritionChangeParams, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionPreviewResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionPreviewResponse>(getPreviewNutritionChangeUrl(id,params),
+  return apiFetch<NutritionPreviewResponse>(getPreviewNutritionChangeUrl(id,params),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(previewNutritionRequest)
   }
 );}
@@ -7225,6 +7239,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PreviewNutritionChangeMutationVariables = {id: string;data: BodyType<PreviewNutritionRequest>;params?: PreviewNutritionChangeParams}
 
     /**
+ * Runs the nutrition calculator on up to 5 recipes that use the product (covering its most frequent units), with the stored data (`before`) and with the change applied to this product (`after`): status, plausibility, per-serving values and the product's lines (grams, conversion, energy). The change: at most one of `foodId` (as a confirmed match), `noMatch`, `confirm` (the current suggestion); plus optional `isNegligible`, `densityGPerMl` (0.05–3), `defaultAmountGrams` (0.1–1,000 g per line without an amount) and `unitWeights` (≤ 20, each unit once, 0.01–20,000 g). A line that used the default amount shows path `defaultAmount` and quality `assumed`. Nothing is stored and nothing is audited. 400 `foodId` unknown food; 404 unknown product.
  * @summary Preview a nutrition change on recipes (Admin, read-only)
  */
 export const usePreviewNutritionChange = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7252,25 +7267,11 @@ export const usePreviewNutritionChange = <TError = ErrorType<HttpValidationProbl
 export const confirmNutritionMatch = async (id: string,
     nutritionReviewActionRequest: NutritionReviewActionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getConfirmNutritionMatchUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getConfirmNutritionMatchUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(nutritionReviewActionRequest)
   }
 );}
@@ -7314,6 +7315,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmNutritionMatchMutationVariables = {id: string;data: BodyType<NutritionReviewActionRequest>}
 
     /**
+ * A suggested food becomes `confirmed` (method kept; the food must be usable, else 409 `nutrition-food-unusable`). A `noMatch` (also an AI "none") becomes a reviewed no-match (method `admin`). Unmatched: 409 `nutrition-nothing-to-confirm`. Stamps the reviewer. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Confirm a product's current nutrition match (Admin)
  */
 export const useConfirmNutritionMatch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7341,25 +7343,11 @@ export const useConfirmNutritionMatch = <TError = ErrorType<HttpValidationProble
 export const changeNutritionFood = async (id: string,
     changeNutritionFoodRequest: ChangeNutritionFoodRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getChangeNutritionFoodUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getChangeNutritionFoodUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(changeNutritionFoodRequest)
   }
 );}
@@ -7403,6 +7391,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeNutritionFoodMutationVariables = {id: string;data: BodyType<ChangeNutritionFoodRequest>}
 
     /**
+ * Stores `foodId` as the product's `confirmed` match with method `admin` (no score, no AI note). The food must exist (400 `foodId`) and be usable (409 `nutrition-food-unusable`). When the food changes, what was derived from the old one goes: a `portion` density and the `suggested` `portion` unit weights. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Map a product to another reference food (Admin)
  */
 export const useChangeNutritionFood = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7430,25 +7419,11 @@ export const useChangeNutritionFood = <TError = ErrorType<HttpValidationProblemD
 export const markNutritionNoMatch = async (id: string,
     nutritionReviewActionRequest: NutritionReviewActionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getMarkNutritionNoMatchUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getMarkNutritionNoMatchUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(nutritionReviewActionRequest)
   }
 );}
@@ -7492,6 +7467,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type MarkNutritionNoMatchMutationVariables = {id: string;data: BodyType<NutritionReviewActionRequest>}
 
     /**
+ * Stores `noMatch` with method `admin` and no food (its recipe lines are excluded from nutrition). Stamps the reviewer. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Mark that no reference food matches a product (Admin)
  */
 export const useMarkNutritionNoMatch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7519,25 +7495,11 @@ export const useMarkNutritionNoMatch = <TError = ErrorType<HttpValidationProblem
 export const setNutritionNegligible = async (id: string,
     setNutritionNegligibleRequest: SetNutritionNegligibleRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getSetNutritionNegligibleUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getSetNutritionNegligibleUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setNutritionNegligibleRequest)
   }
 );}
@@ -7581,6 +7543,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetNutritionNegligibleMutationVariables = {id: string;data: BodyType<SetNutritionNegligibleRequest>}
 
     /**
+ * `isNegligible` (required): a negligible product's lines without an amount (or without a conversion) count as 0 and cost nothing (salt, pepper, dried spices, water...); a default amount per line, when set, is used first. The match is untouched. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Mark or unmark a product as negligible (Admin)
  */
 export const useSetNutritionNegligible = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7608,25 +7571,11 @@ export const useSetNutritionNegligible = <TError = ErrorType<HttpValidationProbl
 export const setNutritionDensity = async (id: string,
     setNutritionDensityRequest: SetNutritionDensityRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getSetNutritionDensityUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getSetNutritionDensityUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setNutritionDensityRequest)
   }
 );}
@@ -7670,6 +7619,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetNutritionDensityMutationVariables = {id: string;data: BodyType<SetNutritionDensityRequest>}
 
     /**
+ * `densityGPerMl` 0.05–3 (at most 4 decimals) is stored with source `admin` (send the current value to confirm it); null removes the density, so volume lines use the food's own volume portions. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Set, confirm or remove a product's density (Admin)
  */
 export const useSetNutritionDensity = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7697,25 +7647,11 @@ export const useSetNutritionDensity = <TError = ErrorType<HttpValidationProblemD
 export const setNutritionDefaultAmount = async (id: string,
     setNutritionDefaultAmountRequest: SetNutritionDefaultAmountRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getSetNutritionDefaultAmountUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getSetNutritionDefaultAmountUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setNutritionDefaultAmountRequest)
   }
 );}
@@ -7759,6 +7695,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetNutritionDefaultAmountMutationVariables = {id: string;data: BodyType<SetNutritionDefaultAmountRequest>}
 
     /**
+ * `defaultAmountGrams` 0.1–1,000 (at most 2 decimals): the grams assumed for one recipe line of the product that has no amount ("to taste", unspecified), for the whole recipe at its base servings, not per serving (for example 25 for sunflower oil, 15 for butter). Such lines are then calculated with quality `assumed` (path `defaultAmount`; the recipe is at most `medium`) instead of being left out; the default applies before the negligible rule, and a line with an amount never uses it. Send the current value to confirm it; null removes it. The match is untouched; a product without a profile gets one. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Set, confirm or remove a product's default amount per line without an amount (Admin)
  */
 export const useSetNutritionDefaultAmount = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7786,25 +7723,11 @@ export const useSetNutritionDefaultAmount = <TError = ErrorType<HttpValidationPr
 export const setNutritionYieldGroup = async (id: string,
     setNutritionYieldGroupRequest: SetNutritionYieldGroupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getSetNutritionYieldGroupUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getSetNutritionYieldGroupUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setNutritionYieldGroupRequest)
   }
 );}
@@ -7848,6 +7771,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetNutritionYieldGroupMutationVariables = {id: string;data: BodyType<SetNutritionYieldGroupRequest>}
 
     /**
+ * `yieldGroup`: the product's food group for its cooking yield factor (`noChange`, `cookingLiquid`, `redMeat`, `poultry`, `mincedMeat`, ... `fruit`), stored with source `admin` and confidence `high`. Null (or absent) clears the label, so the rules may fill it again later. No `rowVersion` (a label is last-writer-wins); the answer carries the product's new `rowVersion`, so use it for the next review action. Audited (`nutrition.yield-group-updated`, old and new values, also when nothing changed). When the group changed, only the recipes using the product that have a dish type are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards. 404 unknown product; 409 `nutrition-no-profile` when the product has no nutrition profile yet.
  * @summary Set or clear a product's yield group for the estimated final weight (Admin)
  */
 export const useSetNutritionYieldGroup = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -7877,25 +7801,11 @@ export const saveNutritionUnitWeight = async (id: string,
     unit: Unit,
     saveNutritionUnitWeightRequest: SaveNutritionUnitWeightRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getSaveNutritionUnitWeightUrl(id,unit),
+  return apiFetch<NutritionProductStateResponse>(getSaveNutritionUnitWeightUrl(id,unit),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(saveNutritionUnitWeightRequest)
   }
 );}
@@ -7939,6 +7849,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveNutritionUnitWeightMutationVariables = {id: string;unit: Unit;data: BodyType<SaveNutritionUnitWeightRequest>}
 
     /**
+ * `unit`: a countable, volume or pinch unit (not g, kg, `toTaste` or `unspecified`: 400). `gramsPerUnit` 0.01–20,000 (at most 3 decimals) is stored with source `admin`, status `confirmed`; null confirms the stored weight as it is (404 when the unit has none). Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Add, edit or confirm a product's unit weight (Admin)
  */
 export const useSaveNutritionUnitWeight = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8024,6 +7935,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteNutritionUnitWeightMutationVariables = {id: string;unit: Unit;params?: DeleteNutritionUnitWeightParams}
 
     /**
+ * Deletes the weight of `unit` (404 when there is none). `rowVersion` goes in the query string. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Delete a product's unit weight (Admin)
  */
 export const useDeleteNutritionUnitWeight = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8051,25 +7963,11 @@ export const useDeleteNutritionUnitWeight = <TError = ErrorType<HttpValidationPr
 export const resetNutritionMatch = async (id: string,
     nutritionReviewActionRequest: NutritionReviewActionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<NutritionProductStateResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<NutritionProductStateResponse>(getResetNutritionMatchUrl(id),
+  return apiFetch<NutritionProductStateResponse>(getResetNutritionMatchUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(nutritionReviewActionRequest)
   }
 );}
@@ -8113,6 +8011,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResetNutritionMatchMutationVariables = {id: string;data: BodyType<NutritionReviewActionRequest>}
 
     /**
+ * Clears the food, method, score, AI note and review stamp (so `match-nutrition` may suggest again); negligible, density and unit weights are kept. Send the product's `rowVersion` exactly as last read (null when `hasProfile` was false); a stale one answers 412 (reload and redo). Audited (`nutrition.product-reviewed`) in the same commit; the recipes using the product are marked for recalculation (`recipesMarkedStale`, null when that failed). Returns the product afterwards with its new `rowVersion`. 404 unknown product; 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Reset a product's nutrition match to unmatched (Admin)
  */
 export const useResetNutritionMatch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8139,25 +8038,11 @@ export const useResetNutritionMatch = <TError = ErrorType<HttpValidationProblemD
  */
 export const confirmNutritionMatchesBulk = async (confirmNutritionBulkRequest: ConfirmNutritionBulkRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmNutritionBulkResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ConfirmNutritionBulkResponse>(getConfirmNutritionMatchesBulkUrl(),
+  return apiFetch<ConfirmNutritionBulkResponse>(getConfirmNutritionMatchesBulkUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmNutritionBulkRequest)
   }
 );}
@@ -8201,6 +8086,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmNutritionMatchesBulkMutationVariables = {data: BodyType<ConfirmNutritionBulkRequest>}
 
     /**
+ * `items` (required, 1–100, each `productId` at most once, with its `rowVersion` as shown in the queue). Per product, in request order and in its own commit with its own audit row (`bulk: true`): a suggested, usable food becomes `confirmed`; an unreviewed no-match becomes a reviewed one. Anything else is skipped with a `reason`: `notSuggested`, `alreadyReviewed`, `foodUnusable` or `conflict` (stale `rowVersion`). Unknown ids go to `notFound`. Neither is an error. Returns the confirmed products with their new `rowVersion`, and how many recipes were marked for recalculation.
  * @summary Confirm a selection of suggested nutrition matches (Admin)
  */
 export const useConfirmNutritionMatchesBulk = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8227,25 +8113,11 @@ export const useConfirmNutritionMatchesBulk = <TError = ErrorType<HttpValidation
  */
 export const confirmNutritionMatchesAll = async (confirmNutritionAllRequest: ConfirmNutritionAllRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ConfirmNutritionAllResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<ConfirmNutritionAllResponse>(getConfirmNutritionMatchesAllUrl(),
+  return apiFetch<ConfirmNutritionAllResponse>(getConfirmNutritionMatchesAllUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmNutritionAllRequest)
   }
 );}
@@ -8289,6 +8161,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmNutritionMatchesAllMutationVariables = {data: BodyType<ConfirmNutritionAllRequest>}
 
     /**
+ * `scope` (required): `suggested` (suggested foods only) or `all` (also unreviewed no-matches, an AI "none"). The queue filters of `GET /admin/nutrition/products` (`status`, `method`, `confidence`, `source`, `hasDensity`, `needsUnitWeight`, `q`; same rules) narrow it; the scope is intersected with `status` (e.g. `confirmed` + `suggested` selects nothing). The server reads the selection and the current versions itself, most-used first, and confirms up to `limit` products (1–500, default 200) exactly like the bulk confirmation: each in its own commit with its own audit row (`bulk: true`, `scope`). Returns `matched` (confirmable before the call), `lowConfidence` (of those, low-confidence AI picks), `unusableFood` (suggested foods that cannot be confirmed: never selected), `confirmed`, `skipped` by reason, `notFound`, `recipesMarkedStale` and `remaining`: call again while `remaining` > 0 and the last call confirmed something. `dryRun: true` only counts (nothing written or audited; `remaining` = `matched`).
  * @summary Confirm every suggested nutrition match matching the queue filters, across all pages (Admin)
  */
 export const useConfirmNutritionMatchesAll = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8336,9 +8209,10 @@ export const listRecipeNutritionReview = async (params?: ListRecipeNutritionRevi
 
 
 export const getListRecipeNutritionReviewQueryKey = (params?: ListRecipeNutritionReviewParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/nutrition/recipes`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listRecipeNutritionReview>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -8357,13 +8231,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError> }
 }
 
 export type ListRecipeNutritionReviewQueryResult = NonNullable<Awaited<ReturnType<typeof listRecipeNutritionReview>>>
 export type ListRecipeNutritionReviewQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Recipes that are not deleted and on which a plausibility rule fired at the last calculation, High first, then by slug. `status`: `highAndMedium` (default), `high`, `medium`, `low`, `unavailable` or `all`. `reason`: `any` (default), `energyPerServing`, `energyDensity`, `dominantLine` or `outOfRange`. `review`: `needsReview` (default: hidden from the public), `accepted` or `all`. `q` (max 100 chars plain text) searches the title in `lang` (`bg`, `en`, `fi`; default the request language) and the slug. `page` from 1, 50 rows a page. `reasons` are data, not sentences: the rule, its value and, for `dominantLine`, the product with its name in `lang`; the value and product are null while the recipe waits for a recalculation that changes the reasons. 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Recipes whose nutrition a plausibility rule flagged (Admin)
+ */
 export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListRecipeNutritionReviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -8373,7 +8251,11 @@ export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof l
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError> }
+/**
+ * Recipes that are not deleted and on which a plausibility rule fired at the last calculation, High first, then by slug. `status`: `highAndMedium` (default), `high`, `medium`, `low`, `unavailable` or `all`. `reason`: `any` (default), `energyPerServing`, `energyDensity`, `dominantLine` or `outOfRange`. `review`: `needsReview` (default: hidden from the public), `accepted` or `all`. `q` (max 100 chars plain text) searches the title in `lang` (`bg`, `en`, `fi`; default the request language) and the slug. `page` from 1, 50 rows a page. `reasons` are data, not sentences: the rule, its value and, for `dominantLine`, the product with its name in `lang`; the value and product are null while the recipe waits for a recalculation that changes the reasons. 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Recipes whose nutrition a plausibility rule flagged (Admin)
+ */
 export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -8383,23 +8265,27 @@ export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof l
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError> }
 /**
+ * Recipes that are not deleted and on which a plausibility rule fired at the last calculation, High first, then by slug. `status`: `highAndMedium` (default), `high`, `medium`, `low`, `unavailable` or `all`. `reason`: `any` (default), `energyPerServing`, `energyDensity`, `dominantLine` or `outOfRange`. `review`: `needsReview` (default: hidden from the public), `accepted` or `all`. `q` (max 100 chars plain text) searches the title in `lang` (`bg`, `en`, `fi`; default the request language) and the slug. `page` from 1, 50 rows a page. `reasons` are data, not sentences: the rule, its value and, for `dominantLine`, the product with its name in `lang`; the value and product are null while the recipe waits for a recalculation that changes the reasons. 503 `nutrition-review-unavailable` until the persistence ports exist.
  * @summary Recipes whose nutrition a plausibility rule flagged (Admin)
  */
-
 export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError> }
+/**
+ * Recipes that are not deleted and on which a plausibility rule fired at the last calculation, High first, then by slug. `status`: `highAndMedium` (default), `high`, `medium`, `low`, `unavailable` or `all`. `reason`: `any` (default), `energyPerServing`, `energyDensity`, `dominantLine` or `outOfRange`. `review`: `needsReview` (default: hidden from the public), `accepted` or `all`. `q` (max 100 chars plain text) searches the title in `lang` (`bg`, `en`, `fi`; default the request language) and the slug. `page` from 1, 50 rows a page. `reasons` are data, not sentences: the rule, its value and, for `dominantLine`, the product with its name in `lang`; the value and product are null while the recipe waits for a recalculation that changes the reasons. 503 `nutrition-review-unavailable` until the persistence ports exist.
+ * @summary Recipes whose nutrition a plausibility rule flagged (Admin)
+ */
+export function useListRecipeNutritionReview<TData = Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListRecipeNutritionReviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError> } {
 
   const queryOptions = getListRecipeNutritionReviewQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipeNutritionReview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -8433,25 +8319,11 @@ export const setRecipeNutritionReview = async (id: string,
     setRecipeNutritionReviewRequest: SetRecipeNutritionReviewRequest,
     params?: SetRecipeNutritionReviewParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeNutritionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeNutritionReviewUrl(id,params),
+  return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeNutritionReviewUrl(id,params),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setRecipeNutritionReviewRequest)
   }
 );}
@@ -8495,6 +8367,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetRecipeNutritionReviewMutationVariables = {id: string;data: BodyType<SetRecipeNutritionReviewRequest>;params?: SetRecipeNutritionReviewParams}
 
     /**
+ * `accepted` (required) true makes the flagged values public although a plausibility rule fired; false undoes it. No value changes, and a value hidden by an Admin stays hidden. The acceptance survives recalculations while the same reasons (or fewer) apply and the energy per serving stays within 10 % of the accepted value. To accept, send `calculatedAt` exactly as last read (the same string, all decimals); it is ignored on an undo. Accepting again keeps the first acceptance, and an undo is always allowed. Audited (`nutrition.recipe-review`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` (no stored result), `nutrition-changed` (recalculated since, or waiting for a recalculation: reload), `nutrition-not-acceptable` (unavailable or out of range) or `nutrition-nothing-to-accept` (no rule fired); 503 `nutrition-review-unavailable`.
  * @summary Accept a recipe's flagged nutrition, or undo it (Admin)
  */
 export const useSetRecipeNutritionReview = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8545,9 +8418,10 @@ export const getAdminRecipeNutrition = async (id: string,
 
 export const getGetAdminRecipeNutritionQueryKey = (id: string,
     params?: GetAdminRecipeNutritionParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/nutrition/recipes/${id}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminRecipeNutrition>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -8567,13 +8441,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError> }
 }
 
 export type GetAdminRecipeNutritionQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminRecipeNutrition>>>
 export type GetAdminRecipeNutritionQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired and no Admin acceptance covers it) or hidden by an Admin (`hiddenByAdmin`) can be checked. `reasons` are the rules that fired, `acceptedAt` when an Admin accepted them, `canAccept` whether `PUT .../review` can accept them now (send `calculatedAt` back unchanged). `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.
+ * @summary A recipe's stored nutrition, hidden values included (Admin)
+ */
 export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params: undefined |  GetAdminRecipeNutritionParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>> & Pick<
@@ -8584,7 +8462,11 @@ export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError> }
+/**
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired and no Admin acceptance covers it) or hidden by an Admin (`hiddenByAdmin`) can be checked. `reasons` are the rules that fired, `acceptedAt` when an Admin accepted them, `canAccept` whether `PUT .../review` can accept them now (send `calculatedAt` back unchanged). `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.
+ * @summary A recipe's stored nutrition, hidden values included (Admin)
+ */
 export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>> & Pick<
@@ -8595,25 +8477,29 @@ export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof get
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string,
-    params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError> }
 /**
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired and no Admin acceptance covers it) or hidden by an Admin (`hiddenByAdmin`) can be checked. `reasons` are the rules that fired, `acceptedAt` when an Admin accepted them, `canAccept` whether `PUT .../review` can accept them now (send `calculatedAt` back unchanged). `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.
  * @summary A recipe's stored nutrition, hidden values included (Admin)
  */
-
 export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError> }
+/**
+ * The recipe's stored result whatever its status or flags, so values waiting for review (`needsReview`: a plausibility rule fired and no Admin acceptance covers it) or hidden by an Admin (`hiddenByAdmin`) can be checked. `reasons` are the rules that fired, `acceptedAt` when an Admin accepted them, `canAccept` whether `PUT .../review` can accept them now (send `calculatedAt` back unchanged). `nutrition` has the same shape as on the recipe page, at the recipe's base servings (null values when `unavailable`, no `jsonLd`); excluded-line names in `lang` (`bg`, `en`, `fi`; default the request language). `isCalculated` false: no result yet (the background recalculation adds it). `isShownToPublic` says whether the public would see the values once the `nutrition` feature is on. `assumedLines`: required lines without an amount that use their product's default amount per line (quality `assumed`: label them "assumed amount"), worked out from the current inputs. Estimated final weight: `dishType`, `dishTypeSource` and `dishTypeConfidence` as stored, `effectiveDishType` (null when the label is a low-confidence AI one), and, worked out live, `estimatedFinalWeightGrams`, `estimateSkipReason` (why there is none) and `per100GSource` (`entered` or `estimated`). `nutrition.per100GSource` is the stored values' source. Not behind the feature switch. 404 unknown recipe.
+ * @summary A recipe's stored nutrition, hidden values included (Admin)
+ */
+export function useGetAdminRecipeNutrition<TData = Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: GetAdminRecipeNutritionParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError> } {
 
   const queryOptions = getGetAdminRecipeNutritionQueryOptions(id,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminRecipeNutrition>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -8647,25 +8533,11 @@ export const setRecipeNutritionHidden = async (id: string,
     setRecipeNutritionHiddenRequest: SetRecipeNutritionHiddenRequest,
     params?: SetRecipeNutritionHiddenParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeNutritionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeNutritionHiddenUrl(id,params),
+  return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeNutritionHiddenUrl(id,params),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setRecipeNutritionHiddenRequest)
   }
 );}
@@ -8709,6 +8581,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetRecipeNutritionHiddenMutationVariables = {id: string;data: BodyType<SetRecipeNutritionHiddenRequest>;params?: SetRecipeNutritionHiddenParams}
 
     /**
+ * `hidden` (required) true hides the recipe's values from the recipe page, cards and JSON-LD for everyone below Admin; false shows them again (the status rules still apply, and values with `needsReview` stay hidden until an Admin accepts them with `PUT .../review` or a recalculation no longer flags them). Recalculations and accepting never change the flag. Audited (`nutrition.recipe-hidden`, also when nothing changed); cards follow at once. Returns the recipe's nutrition afterwards. 404 unknown recipe; 409 `nutrition-not-calculated` when it has no stored result yet.
  * @summary Hide or show a recipe's nutrition for the public (Admin)
  */
 export const useSetRecipeNutritionHidden = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8745,25 +8618,11 @@ export const setRecipeDishType = async (id: string,
     setRecipeDishTypeRequest: SetRecipeDishTypeRequest,
     params?: SetRecipeDishTypeParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminRecipeNutritionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeDishTypeUrl(id,params),
+  return apiFetch<AdminRecipeNutritionResponse>(getSetRecipeDishTypeUrl(id,params),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setRecipeDishTypeRequest)
   }
 );}
@@ -8807,6 +8666,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetRecipeDishTypeMutationVariables = {id: string;data: BodyType<SetRecipeDishTypeRequest>;params?: SetRecipeDishTypeParams}
 
     /**
+ * `dishType`: a cooking method for the ingredient method (`boil`, `steam`, `braise`, `panFry`, `oven`, `grill`, `deepFry`), a whole-dish type (`bread` ... `noCook`) or a liquid dish that gets no estimate (`soup`, `stew`, `sauce`); stored with source `admin` and confidence `high`. Null (or absent) clears the label (source and confidence too), so the rules may fill it again later. Audited (`recipes.dish-type-updated`, old and new values, also when nothing changed). When the label changed, the recipe's stored nutrition is marked stale and recalculated shortly. Returns the recipe's nutrition afterwards: `estimatedFinalWeightGrams`, `estimateSkipReason` and `per100GSource` are worked out live with the new dish type; `nutrition` stays the stored values until the recalculation. 404 unknown recipe.
  * @summary Set or clear a recipe's dish type for the estimated final weight (Admin)
  */
 export const useSetRecipeDishType = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -8847,9 +8707,10 @@ export const getFeatureSwitch = async (key: string, options?: Parameters<typeof 
 
 
 export const getGetFeatureSwitchQueryKey = (key: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/features/${key}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getFeatureSwitch>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -8868,13 +8729,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatureSwitch>>, TError> }
 }
 
 export type GetFeatureSwitchQueryResult = NonNullable<Awaited<ReturnType<typeof getFeatureSwitch>>>
 export type GetFeatureSwitchQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * `key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.
+ * @summary A feature's global switch and company overrides (Admin)
+ */
 export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  key: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -8884,7 +8749,11 @@ export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeature
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatureSwitch>>, TError> }
+/**
+ * `key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.
+ * @summary A feature's global switch and company overrides (Admin)
+ */
 export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -8894,23 +8763,27 @@ export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeature
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatureSwitch>>, TError> }
 /**
+ * `key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.
  * @summary A feature's global switch and company overrides (Admin)
  */
-
 export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatureSwitch>>, TError> }
+/**
+ * `key`: `smart-basket` or `nutrition` (400 otherwise). `enabled` is the effective global value: the switch an Admin saved (`source` = `admin`, with `updatedAt`), else the configuration fallback (`source` = `configuration`; for `smart-basket` that is `ShoppingBasket:Enabled`, for `nutrition` `Nutrition:Enabled`; both off in production). `configurationEnabled` is that fallback. `organizations` lists only the companies with an override (`enabled` true = always on, false = always off; `isDeactivated`: no effect until reactivated), ordered by name; every other company follows the global switch. Pick companies with `GET /admin/retailers/organization-options`. Not audited.
+ * @summary A feature's global switch and company overrides (Admin)
+ */
+export function useGetFeatureSwitch<TData = Awaited<ReturnType<typeof getFeatureSwitch>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeatureSwitch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatureSwitch>>, TError> } {
 
   const queryOptions = getGetFeatureSwitchQueryOptions(key,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeatureSwitch>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -8935,25 +8808,11 @@ export const getSetFeatureSwitchUrl = (key: string,) => {
 export const setFeatureSwitch = async (key: string,
     setFeatureSwitchRequest: SetFeatureSwitchRequest, options?: Parameters<typeof apiFetch>[1]): Promise<FeatureSwitchDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<FeatureSwitchDto>(getSetFeatureSwitchUrl(key),
+  return apiFetch<FeatureSwitchDto>(getSetFeatureSwitchUrl(key),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setFeatureSwitchRequest)
   }
 );}
@@ -8997,6 +8856,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetFeatureSwitchMutationVariables = {key: string;data: BodyType<SetFeatureSwitchRequest>}
 
     /**
+ * `{ enabled }`. Saves the global switch: from then on the configuration fallback no longer applies. Companies set to always on / always off keep their override. Plan rules still apply on top (the Smart Shopping Basket stays Pro and above). Takes effect on the next request (users see it on their next `GET /me` or session refresh). Audited (`features.updated`, with the value and source before) on every save. Returns the feature as `GET` does.
  * @summary Switch a feature on or off for everyone (Admin)
  */
 export const useSetFeatureSwitch = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -9026,25 +8886,11 @@ export const setOrganizationFeatureOverride = async (key: string,
     organizationId: string,
     setOrganizationFeatureRequest: SetOrganizationFeatureRequest, options?: Parameters<typeof apiFetch>[1]): Promise<FeatureSwitchDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<FeatureSwitchDto>(getSetOrganizationFeatureOverrideUrl(key,organizationId),
+  return apiFetch<FeatureSwitchDto>(getSetOrganizationFeatureOverrideUrl(key,organizationId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setOrganizationFeatureRequest)
   }
 );}
@@ -9088,6 +8934,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetOrganizationFeatureOverrideMutationVariables = {key: string;organizationId: string;data: BodyType<SetOrganizationFeatureRequest>}
 
     /**
+ * `{ mode }`: `inherit` (follow the global switch; removes the override), `on` (always on for the company's members) or `off` (always off). Applies only while the company is active; members' plan rules still apply (the Smart Shopping Basket stays Pro and above). 404 unknown organization. Audited (`features.organization-updated`, `modeBefore` and `mode`) on every save. Returns the feature as `GET` does.
  * @summary Set a company's override of a feature (Admin)
  */
 export const useSetOrganizationFeatureOverride = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -9128,9 +8975,10 @@ export const getAiOverview = async ( options?: Parameters<typeof apiFetch>[1]): 
 
 
 export const getGetAiOverviewQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/overview`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAiOverview>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -9149,13 +8997,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiOverview>>, TError> }
 }
 
 export type GetAiOverviewQueryResult = NonNullable<Awaited<ReturnType<typeof getAiOverview>>>
 export type GetAiOverviewQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * `provider` (`Ai:Provider`: `Fake`, `OpenRouter`, `Gemini`), `apiKeyConfigured` (yes/no only; the key is never returned), `realCalls`, the kill switch `aiEnabled`, the global `settings`, `monthToDate` usage (calls, tokens, cost, errors; `key` = `yyyy-MM`), feature and model counts and the configuration version. The first read on an empty database seeds the configuration from the effective `Ai:OpenRouter` options (audited `ai.config.seeded`). 503 `code` = `ai-config-unavailable` when it cannot be read.
+ * @summary AI Management overview (SuperAdmin)
+ */
 export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -9165,7 +9017,11 @@ export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiOverview>>, TError> }
+/**
+ * `provider` (`Ai:Provider`: `Fake`, `OpenRouter`, `Gemini`), `apiKeyConfigured` (yes/no only; the key is never returned), `realCalls`, the kill switch `aiEnabled`, the global `settings`, `monthToDate` usage (calls, tokens, cost, errors; `key` = `yyyy-MM`), feature and model counts and the configuration version. The first read on an empty database seeds the configuration from the effective `Ai:OpenRouter` options (audited `ai.config.seeded`). 503 `code` = `ai-config-unavailable` when it cannot be read.
+ * @summary AI Management overview (SuperAdmin)
+ */
 export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -9175,23 +9031,27 @@ export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiOverview>>, TError> }
 /**
+ * `provider` (`Ai:Provider`: `Fake`, `OpenRouter`, `Gemini`), `apiKeyConfigured` (yes/no only; the key is never returned), `realCalls`, the kill switch `aiEnabled`, the global `settings`, `monthToDate` usage (calls, tokens, cost, errors; `key` = `yyyy-MM`), feature and model counts and the configuration version. The first read on an empty database seeds the configuration from the effective `Ai:OpenRouter` options (audited `ai.config.seeded`). 503 `code` = `ai-config-unavailable` when it cannot be read.
  * @summary AI Management overview (SuperAdmin)
  */
-
 export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiOverview>>, TError> }
+/**
+ * `provider` (`Ai:Provider`: `Fake`, `OpenRouter`, `Gemini`), `apiKeyConfigured` (yes/no only; the key is never returned), `realCalls`, the kill switch `aiEnabled`, the global `settings`, `monthToDate` usage (calls, tokens, cost, errors; `key` = `yyyy-MM`), feature and model counts and the configuration version. The first read on an empty database seeds the configuration from the effective `Ai:OpenRouter` options (audited `ai.config.seeded`). 503 `code` = `ai-config-unavailable` when it cannot be read.
+ * @summary AI Management overview (SuperAdmin)
+ */
+export function useGetAiOverview<TData = Awaited<ReturnType<typeof getAiOverview>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiOverview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiOverview>>, TError> } {
 
   const queryOptions = getGetAiOverviewQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiOverview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -9215,25 +9075,11 @@ export const getUpdateAiSettingsUrl = () => {
  */
 export const updateAiSettings = async (updateAiSettingsRequest: UpdateAiSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiSettingsDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AiSettingsDto>(getUpdateAiSettingsUrl(),
+  return apiFetch<AiSettingsDto>(getUpdateAiSettingsUrl(),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateAiSettingsRequest)
   }
 );}
@@ -9277,6 +9123,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAiSettingsMutationVariables = {data: BodyType<UpdateAiSettingsRequest>}
 
     /**
+ * Every field: `aiEnabled` (false = kill switch: every AI feature answers "AI unavailable"), `requestsPerMinute` 1–1,000, `maxRequestsPerDay` 1–100,000, `maxRetryAttempts` 1–10, `retryBaseDelayMs` 100–60,000, `maxRetryDelayMs` 1,000–600,000 (≥ base), `attemptTimeoutMs` 5,000–1,800,000, `totalTimeoutMs` ≥ attempt and ≤ 7,200,000, `temperature` 0–2, `maxOutputTokens` and `bulkMaxOutputTokens` 256–262,144, `structuredOutputs`. No rowVersion: the last write wins. Takes effect at once on this instance and within 30 s on others. Audited (`ai.settings.update`, changed fields before and after).
  * @summary Change the global AI settings and the kill switch (SuperAdmin)
  */
 export const useUpdateAiSettings = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -9324,9 +9171,10 @@ export const listAiCatalogue = async (params?: ListAiCatalogueParams, options?: 
 
 
 export const getListAiCatalogueQueryKey = (params?: ListAiCatalogueParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/catalogue`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAiCatalogue>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -9345,13 +9193,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiCatalogue>>, TError> }
 }
 
 export type ListAiCatalogueQueryResult = NonNullable<Awaited<ReturnType<typeof listAiCatalogue>>>
 export type ListAiCatalogueQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The models the provider offers (cached for 1 hour; `refresh=true` re-reads it), by slug: `search` (max 100 chars) matches slug or name; `input` (`text`, `image`, `file`, `audio`, `video`) keeps models accepting that input; `batch=true` keeps batch-capable models, `batch=false` drops `:batch` slugs; `take` 1–200 (default 50). `total` counts the matches before `take`. `registeredModelId` marks slugs already in the registry. With the Fake provider a fixed list is returned and no request is sent. 503 `ai-catalogue-unavailable`.
+ * @summary The provider's model catalogue (SuperAdmin)
+ */
 export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListAiCatalogueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -9361,7 +9213,11 @@ export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatal
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiCatalogue>>, TError> }
+/**
+ * The models the provider offers (cached for 1 hour; `refresh=true` re-reads it), by slug: `search` (max 100 chars) matches slug or name; `input` (`text`, `image`, `file`, `audio`, `video`) keeps models accepting that input; `batch=true` keeps batch-capable models, `batch=false` drops `:batch` slugs; `take` 1–200 (default 50). `total` counts the matches before `take`. `registeredModelId` marks slugs already in the registry. With the Fake provider a fixed list is returned and no request is sent. 503 `ai-catalogue-unavailable`.
+ * @summary The provider's model catalogue (SuperAdmin)
+ */
 export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -9371,23 +9227,27 @@ export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatal
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiCatalogue>>, TError> }
 /**
+ * The models the provider offers (cached for 1 hour; `refresh=true` re-reads it), by slug: `search` (max 100 chars) matches slug or name; `input` (`text`, `image`, `file`, `audio`, `video`) keeps models accepting that input; `batch=true` keeps batch-capable models, `batch=false` drops `:batch` slugs; `take` 1–200 (default 50). `total` counts the matches before `take`. `registeredModelId` marks slugs already in the registry. With the Fake provider a fixed list is returned and no request is sent. 503 `ai-catalogue-unavailable`.
  * @summary The provider's model catalogue (SuperAdmin)
  */
-
 export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiCatalogue>>, TError> }
+/**
+ * The models the provider offers (cached for 1 hour; `refresh=true` re-reads it), by slug: `search` (max 100 chars) matches slug or name; `input` (`text`, `image`, `file`, `audio`, `video`) keeps models accepting that input; `batch=true` keeps batch-capable models, `batch=false` drops `:batch` slugs; `take` 1–200 (default 50). `total` counts the matches before `take`. `registeredModelId` marks slugs already in the registry. With the Fake provider a fixed list is returned and no request is sent. 503 `ai-catalogue-unavailable`.
+ * @summary The provider's model catalogue (SuperAdmin)
+ */
+export function useListAiCatalogue<TData = Awaited<ReturnType<typeof listAiCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiCatalogue>>, TError> } {
 
   const queryOptions = getListAiCatalogueQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiCatalogue>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -9425,9 +9285,10 @@ export const listAiFeatures = async ( options?: Parameters<typeof apiFetch>[1]):
 
 
 export const getListAiFeaturesQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/features`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAiFeatures>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -9446,13 +9307,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiFeatures>>, TError> }
 }
 
 export type ListAiFeaturesQueryResult = NonNullable<Awaited<ReturnType<typeof listAiFeatures>>>
 export type ListAiFeaturesQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * Every routable feature in catalogue order: `mode` (`sync`/`batch`), `userFacing`, `needsImage`, `minContextLength`, `canBeEnabled`/`notBuilt`, `testable`, `enabled`, `available` (enabled and the kill switch off), `primary` and `fallback` models, `parameters` (each override next to its effective value; durations in ms), `existing` (seeded, not re-tested), `rowVersion`, and `last24h` usage (calls, error, fallback and success rates, cost, p95 latency).
+ * @summary AI features and their routes (SuperAdmin)
+ */
 export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -9462,7 +9327,11 @@ export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatur
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiFeatures>>, TError> }
+/**
+ * Every routable feature in catalogue order: `mode` (`sync`/`batch`), `userFacing`, `needsImage`, `minContextLength`, `canBeEnabled`/`notBuilt`, `testable`, `enabled`, `available` (enabled and the kill switch off), `primary` and `fallback` models, `parameters` (each override next to its effective value; durations in ms), `existing` (seeded, not re-tested), `rowVersion`, and `last24h` usage (calls, error, fallback and success rates, cost, p95 latency).
+ * @summary AI features and their routes (SuperAdmin)
+ */
 export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -9472,23 +9341,27 @@ export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatur
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiFeatures>>, TError> }
 /**
+ * Every routable feature in catalogue order: `mode` (`sync`/`batch`), `userFacing`, `needsImage`, `minContextLength`, `canBeEnabled`/`notBuilt`, `testable`, `enabled`, `available` (enabled and the kill switch off), `primary` and `fallback` models, `parameters` (each override next to its effective value; durations in ms), `existing` (seeded, not re-tested), `rowVersion`, and `last24h` usage (calls, error, fallback and success rates, cost, p95 latency).
  * @summary AI features and their routes (SuperAdmin)
  */
-
 export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiFeatures>>, TError> }
+/**
+ * Every routable feature in catalogue order: `mode` (`sync`/`batch`), `userFacing`, `needsImage`, `minContextLength`, `canBeEnabled`/`notBuilt`, `testable`, `enabled`, `available` (enabled and the kill switch off), `primary` and `fallback` models, `parameters` (each override next to its effective value; durations in ms), `existing` (seeded, not re-tested), `rowVersion`, and `last24h` usage (calls, error, fallback and success rates, cost, p95 latency).
+ * @summary AI features and their routes (SuperAdmin)
+ */
+export function useListAiFeatures<TData = Awaited<ReturnType<typeof listAiFeatures>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiFeatures>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiFeatures>>, TError> } {
 
   const queryOptions = getListAiFeaturesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiFeatures>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -9526,9 +9399,10 @@ export const getAiFeature = async (key: string, options?: Parameters<typeof apiF
 
 
 export const getGetAiFeatureQueryKey = (key: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/features/${key}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAiFeature>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -9547,13 +9421,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiFeature>>, TError> }
 }
 
 export type GetAiFeatureQueryResult = NonNullable<Awaited<ReturnType<typeof getAiFeature>>>
 export type GetAiFeatureQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The feature (as in the list), the compatibility `issues` of its current route and the test status of its primary and fallback models (`newToRoute`, `testRequired`, `latestPassing`, `satisfied`). 404 unknown key.
+ * @summary One AI feature (SuperAdmin)
+ */
 export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  key: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -9563,7 +9441,11 @@ export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiFeature>>, TError> }
+/**
+ * The feature (as in the list), the compatibility `issues` of its current route and the test status of its primary and fallback models (`newToRoute`, `testRequired`, `latestPassing`, `satisfied`). 404 unknown key.
+ * @summary One AI feature (SuperAdmin)
+ */
 export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -9573,23 +9455,27 @@ export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiFeature>>, TError> }
 /**
+ * The feature (as in the list), the compatibility `issues` of its current route and the test status of its primary and fallback models (`newToRoute`, `testRequired`, `latestPassing`, `satisfied`). 404 unknown key.
  * @summary One AI feature (SuperAdmin)
  */
-
 export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiFeature>>, TError> }
+/**
+ * The feature (as in the list), the compatibility `issues` of its current route and the test status of its primary and fallback models (`newToRoute`, `testRequired`, `latestPassing`, `satisfied`). 404 unknown key.
+ * @summary One AI feature (SuperAdmin)
+ */
+export function useGetAiFeature<TData = Awaited<ReturnType<typeof getAiFeature>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiFeature>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiFeature>>, TError> } {
 
   const queryOptions = getGetAiFeatureQueryOptions(key,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiFeature>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -9614,25 +9500,11 @@ export const getUpdateAiFeatureUrl = (key: string,) => {
 export const updateAiFeature = async (key: string,
     updateAiFeatureRequest: UpdateAiFeatureRequest, options?: Parameters<typeof apiFetch>[1]): Promise<UpdateAiFeatureResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<UpdateAiFeatureResponse>(getUpdateAiFeatureUrl(key),
+  return apiFetch<UpdateAiFeatureResponse>(getUpdateAiFeatureUrl(key),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateAiFeatureRequest)
   }
 );}
@@ -9676,6 +9548,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAiFeatureMutationVariables = {key: string;data: BodyType<UpdateAiFeatureRequest>}
 
     /**
+ * Replaces the route: `enabled`, `primaryModelId`, `fallbackModelId` (≠ primary, or null), the overrides `attemptTimeoutMs` (2,000–1,800,000), `totalTimeoutMs` (≥ attempt, ≤ 7,200,000; user-facing features: both ≤ 240,000), `maxRetries` and `transientRetries` (1–10), `temperature` (0–2), `maxOutputTokens` (256–262,144) — null uses the global value — and `structuredOutputs`, `imageFirst`, `dataCollectionDeny`, with the `rowVersion` read (409 `code` = `ai-config-changed` when stale). 422 `validation` with `code`: `ai-model-incompatible` (every finding in `issues`: `code`, `severity`, `message`, `role`, `slug`), `ai-model-not-tested` (a model new to the route has no passing test for this feature in the last 7 days) or `ai-model-unknown`. Models already on the route (seeded "existing" ones included) and parameter-only edits need no test. Changing a model clears `existing`. 404 unknown key. Returns the feature and the non-blocking `warnings`. Takes effect at once on this instance and within 30 s on others. Audited (`ai.feature.update`).
  * @summary Change an AI feature's route (SuperAdmin)
  */
 export const useUpdateAiFeature = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -9703,25 +9576,11 @@ export const useUpdateAiFeature = <TError = ErrorType<HttpValidationProblemDetai
 export const checkAiFeature = async (key: string,
     checkAiFeatureRequest: CheckAiFeatureRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CheckAiFeatureResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CheckAiFeatureResponse>(getCheckAiFeatureUrl(key),
+  return apiFetch<CheckAiFeatureResponse>(getCheckAiFeatureUrl(key),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(checkAiFeatureRequest)
   }
 );}
@@ -9765,6 +9624,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CheckAiFeatureMutationVariables = {key: string;data: BodyType<CheckAiFeatureRequest>}
 
     /**
+ * Checks `enabled`, `primaryModelId`, `fallbackModelId` and `structuredOutputs` (null keeps the route's) without saving: `compatible`, `testRequirementMet`, `canSave`, every compatibility finding in `issues`, and the test status of each proposed model. 404 unknown key; 422 `ai-model-unknown` for an unregistered model. Not audited.
  * @summary Dry-run an AI feature assignment (SuperAdmin)
  */
 export const useCheckAiFeature = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -9805,9 +9665,10 @@ export const listAiModels = async ( options?: Parameters<typeof apiFetch>[1]): P
 
 
 export const getListAiModelsQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/models`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAiModels>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -9826,13 +9687,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModels>>, TError> }
 }
 
 export type ListAiModelsQueryResult = NonNullable<Awaited<ReturnType<typeof listAiModels>>>
 export type ListAiModelsQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * Every registered model by slug: provider, `enabled`, `source` (`seeded`/`added`), `capabilities` (context length, input modalities, supported parameters), `pricing` (USD per million prompt/completion tokens, per image, per request), `batchCapable`, `isBatchSlug`, the request flags `sendsTemperature` and `disableReasoning`, `refreshedAt`, `rowVersion`, `assignedTo` (feature and role) and the latest test per feature.
+ * @summary The AI model registry (SuperAdmin)
+ */
 export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -9842,7 +9707,11 @@ export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModels>>, TError> }
+/**
+ * Every registered model by slug: provider, `enabled`, `source` (`seeded`/`added`), `capabilities` (context length, input modalities, supported parameters), `pricing` (USD per million prompt/completion tokens, per image, per request), `batchCapable`, `isBatchSlug`, the request flags `sendsTemperature` and `disableReasoning`, `refreshedAt`, `rowVersion`, `assignedTo` (feature and role) and the latest test per feature.
+ * @summary The AI model registry (SuperAdmin)
+ */
 export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -9852,23 +9721,27 @@ export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModels>>, TError> }
 /**
+ * Every registered model by slug: provider, `enabled`, `source` (`seeded`/`added`), `capabilities` (context length, input modalities, supported parameters), `pricing` (USD per million prompt/completion tokens, per image, per request), `batchCapable`, `isBatchSlug`, the request flags `sendsTemperature` and `disableReasoning`, `refreshedAt`, `rowVersion`, `assignedTo` (feature and role) and the latest test per feature.
  * @summary The AI model registry (SuperAdmin)
  */
-
 export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModels>>, TError> }
+/**
+ * Every registered model by slug: provider, `enabled`, `source` (`seeded`/`added`), `capabilities` (context length, input modalities, supported parameters), `pricing` (USD per million prompt/completion tokens, per image, per request), `batchCapable`, `isBatchSlug`, the request flags `sendsTemperature` and `disableReasoning`, `refreshedAt`, `rowVersion`, `assignedTo` (feature and role) and the latest test per feature.
+ * @summary The AI model registry (SuperAdmin)
+ */
+export function useListAiModels<TData = Awaited<ReturnType<typeof listAiModels>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModels>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModels>>, TError> } {
 
   const queryOptions = getListAiModelsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModels>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -9892,25 +9765,11 @@ export const getAddAiModelUrl = () => {
  */
 export const addAiModel = async (addAiModelRequest: AddAiModelRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AiModelDto>(getAddAiModelUrl(),
+  return apiFetch<AiModelDto>(getAddAiModelUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(addAiModelRequest)
   }
 );}
@@ -9954,6 +9813,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AddAiModelMutationVariables = {data: BodyType<AddAiModelRequest>}
 
     /**
+ * `slug` (max 140, `vendor/model` or `vendor/model:variant`) must be listed by the provider's catalogue (422 `code` = `ai-model-not-in-catalogue`); optional `displayName` (1–200 chars plain text; default the catalogue name) and `enabled` (default true). Capabilities, prices and batch support are copied from the catalogue; `sendsTemperature` follows the supported parameters; `disableReasoning` is false. 409 `ai-model-exists`; 503 `ai-catalogue-unavailable`. A new model must pass a test before it can be assigned. Audited (`ai.model.add`). 201 with `Location`.
  * @summary Register a model from the provider's catalogue (SuperAdmin)
  */
 export const useAddAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -9981,25 +9841,11 @@ export const useAddAiModel = <TError = ErrorType<HttpValidationProblemDetails | 
 export const updateAiModel = async (id: string,
     updateAiModelRequest: UpdateAiModelRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AiModelDto>(getUpdateAiModelUrl(id),
+  return apiFetch<AiModelDto>(getUpdateAiModelUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateAiModelRequest)
   }
 );}
@@ -10043,6 +9889,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateAiModelMutationVariables = {id: string;data: BodyType<UpdateAiModelRequest>}
 
     /**
+ * Any of `enabled`, `displayName` (1–200 chars plain text), `sendsTemperature`, `disableReasoning` (null leaves a value; at least one), with the `rowVersion` read (409 `ai-config-changed` when stale). Disabling an assigned model answers 409 `ai-model-in-use`. Seeded models may be changed too. 404 unknown id. Audited (`ai.model.update`).
  * @summary Change a model (SuperAdmin)
  */
 export const useUpdateAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -10117,6 +9964,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveAiModelMutationVariables = {id: string}
 
     /**
+ * Only while no feature uses it (409 `code` = `ai-model-in-use`). Usage history keeps the slug; its test runs go with it. 404 unknown id. Audited (`ai.model.remove`). 204.
  * @summary Remove a model (SuperAdmin)
  */
 export const useRemoveAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -10191,6 +10039,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RefreshAiModelMutationVariables = {id: string}
 
     /**
+ * Reads the provider's catalogue afresh and updates only the capability and price snapshot and `batchCapable` (values the provider no longer reports are kept), and stamps `refreshedAt`. The switch, name and request flags are never changed. 422 `ai-model-not-in-catalogue` when the provider no longer lists it; 503 `ai-catalogue-unavailable`. 404 unknown id. Audited (`ai.model.update`, `refresh` = true).
  * @summary Re-read a model's catalogue snapshot (SuperAdmin)
  */
 export const useRefreshAiModel = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -10218,25 +10067,11 @@ export const useRefreshAiModel = <TError = ErrorType<HttpValidationProblemDetail
 export const runAiModelTest = async (id: string,
     runAiModelTestRequest: RunAiModelTestRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AiModelTestRunDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AiModelTestRunDto>(getRunAiModelTestUrl(id),
+  return apiFetch<AiModelTestRunDto>(getRunAiModelTestUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(runAiModelTestRequest)
   }
 );}
@@ -10280,6 +10115,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RunAiModelTestMutationVariables = {id: string;data: BodyType<RunAiModelTestRequest>}
 
     /**
+ * Runs the feature's fixed canary (`featureKey`: a built feature) on this model only — no fallback — through the feature's real prompts, schema and validators; usage is recorded as tier `test`. A failed test is a result (`passed` false with `errorCode`), not an error. A pass allows assigning the model to the feature for 7 days (`validUntil`). Batch features are tested synchronously on the base slug. Each run is a paid AI call with a real provider: 20 an hour per user (429 with Retry-After). 404 unknown model. Audited (`ai.model.test`).
  * @summary Test a model for a feature (SuperAdmin)
  */
 export const useRunAiModelTest = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -10330,9 +10166,10 @@ export const listAiModelTests = async (id: string,
 
 export const getListAiModelTestsQueryKey = (id: string,
     params?: ListAiModelTestsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/models/${id}/tests`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAiModelTests>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -10352,13 +10189,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModelTests>>, TError> }
 }
 
 export type ListAiModelTestsQueryResult = NonNullable<Awaited<ReturnType<typeof listAiModelTests>>>
 export type ListAiModelTestsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Newest first, `take` 1–200 (default 50), each with `validUntil` and `countsForAssignment`. 404 unknown model.
+ * @summary A model's test runs (SuperAdmin)
+ */
 export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params: undefined |  ListAiModelTestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>> & Pick<
@@ -10369,7 +10210,11 @@ export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiMode
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModelTests>>, TError> }
+/**
+ * Newest first, `take` 1–200 (default 50), each with `validUntil` and `countsForAssignment`. 404 unknown model.
+ * @summary A model's test runs (SuperAdmin)
+ */
 export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>> & Pick<
@@ -10380,25 +10225,29 @@ export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiMode
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string,
-    params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModelTests>>, TError> }
 /**
+ * Newest first, `take` 1–200 (default 50), each with `validUntil` and `countsForAssignment`. 404 unknown model.
  * @summary A model's test runs (SuperAdmin)
  */
-
 export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string,
     params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModelTests>>, TError> }
+/**
+ * Newest first, `take` 1–200 (default 50), each with `validUntil` and `countsForAssignment`. 404 unknown model.
+ * @summary A model's test runs (SuperAdmin)
+ */
+export function useListAiModelTests<TData = Awaited<ReturnType<typeof listAiModelTests>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string,
+    params?: ListAiModelTestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiModelTests>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModelTests>>, TError> } {
 
   const queryOptions = getListAiModelTestsQueryOptions(id,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiModelTests>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -10443,9 +10292,10 @@ export const getAiUsage = async (params?: GetAiUsageParams, options?: Parameters
 
 
 export const getGetAiUsageQueryKey = (params?: GetAiUsageParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/usage`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAiUsage>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -10464,13 +10314,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiUsage>>, TError> }
 }
 
 export type GetAiUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getAiUsage>>>
 export type GetAiUsageQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Aggregates of every provider call (test runs included) for UTC days `from`..`to` inclusive (`yyyy-MM-dd`; default the last 30 days up to today; at most 400 days; `from` ≤ `to`, else 400), optionally one `feature` and one requested `model` slug, grouped by `groupBy` = `day` (default), `feature` or `model`. Each row and `totals`: calls, items, prompt/completion/reasoning/cached tokens, cost (USD), errors with `errorRate` and `errorsByOutcome`, fallbacks with `fallbackRate`, p50 and p95 latency. No user data.
+ * @summary AI usage and cost (SuperAdmin)
+ */
 export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  GetAiUsageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -10480,7 +10334,11 @@ export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiUsage>>, TError> }
+/**
+ * Aggregates of every provider call (test runs included) for UTC days `from`..`to` inclusive (`yyyy-MM-dd`; default the last 30 days up to today; at most 400 days; `from` ≤ `to`, else 400), optionally one `feature` and one requested `model` slug, grouped by `groupBy` = `day` (default), `feature` or `model`. Each row and `totals`: calls, items, prompt/completion/reasoning/cached tokens, cost (USD), errors with `errorRate` and `errorsByOutcome`, fallbacks with `fallbackRate`, p50 and p95 latency. No user data.
+ * @summary AI usage and cost (SuperAdmin)
+ */
 export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -10490,23 +10348,27 @@ export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiUsage>>, TError> }
 /**
+ * Aggregates of every provider call (test runs included) for UTC days `from`..`to` inclusive (`yyyy-MM-dd`; default the last 30 days up to today; at most 400 days; `from` ≤ `to`, else 400), optionally one `feature` and one requested `model` slug, grouped by `groupBy` = `day` (default), `feature` or `model`. Each row and `totals`: calls, items, prompt/completion/reasoning/cached tokens, cost (USD), errors with `errorRate` and `errorsByOutcome`, fallbacks with `fallbackRate`, p50 and p95 latency. No user data.
  * @summary AI usage and cost (SuperAdmin)
  */
-
 export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiUsage>>, TError> }
+/**
+ * Aggregates of every provider call (test runs included) for UTC days `from`..`to` inclusive (`yyyy-MM-dd`; default the last 30 days up to today; at most 400 days; `from` ≤ `to`, else 400), optionally one `feature` and one requested `model` slug, grouped by `groupBy` = `day` (default), `feature` or `model`. Each row and `totals`: calls, items, prompt/completion/reasoning/cached tokens, cost (USD), errors with `errorRate` and `errorsByOutcome`, fallbacks with `fallbackRate`, p50 and p95 latency. No user data.
+ * @summary AI usage and cost (SuperAdmin)
+ */
+export function useGetAiUsage<TData = Awaited<ReturnType<typeof getAiUsage>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetAiUsageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiUsage>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiUsage>>, TError> } {
 
   const queryOptions = getGetAiUsageQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiUsage>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -10551,9 +10413,10 @@ export const listAiUsageErrors = async (params?: ListAiUsageErrorsParams, option
 
 
 export const getListAiUsageErrorsQueryKey = (params?: ListAiUsageErrorsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/ai/usage/errors`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAiUsageErrors>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -10572,13 +10435,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiUsageErrors>>, TError> }
 }
 
 export type ListAiUsageErrorsQueryResult = NonNullable<Awaited<ReturnType<typeof listAiUsageErrors>>>
 export type ListAiUsageErrorsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The newest failed provider calls (`take` 1–200, default 50) in the same day range as the usage query, optionally one `feature` and one requested `model`: time, feature, tier, model, outcome, HTTP status, latency, source. No prompt or response content and no user data.
+ * @summary Recent failed AI calls (SuperAdmin)
+ */
 export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListAiUsageErrorsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -10588,7 +10455,11 @@ export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiUsageErrors>>, TError> }
+/**
+ * The newest failed provider calls (`take` 1–200, default 50) in the same day range as the usage query, optionally one `feature` and one requested `model`: time, feature, tier, model, outcome, HTTP status, latency, source. No prompt or response content and no user data.
+ * @summary Recent failed AI calls (SuperAdmin)
+ */
 export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -10598,23 +10469,27 @@ export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiUsageErrors>>, TError> }
 /**
+ * The newest failed provider calls (`take` 1–200, default 50) in the same day range as the usage query, optionally one `feature` and one requested `model`: time, feature, tier, model, outcome, HTTP status, latency, source. No prompt or response content and no user data.
  * @summary Recent failed AI calls (SuperAdmin)
  */
-
 export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiUsageErrors>>, TError> }
+/**
+ * The newest failed provider calls (`take` 1–200, default 50) in the same day range as the usage query, optionally one `feature` and one requested `model`: time, feature, tier, model, outcome, HTTP status, latency, source. No prompt or response content and no user data.
+ * @summary Recent failed AI calls (SuperAdmin)
+ */
+export function useListAiUsageErrors<TData = Awaited<ReturnType<typeof listAiUsageErrors>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListAiUsageErrorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiUsageErrors>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiUsageErrors>>, TError> } {
 
   const queryOptions = getListAiUsageErrorsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiUsageErrors>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -10652,9 +10527,10 @@ export const getUserBilling = async (id: string, options?: Parameters<typeof api
 
 
 export const getGetUserBillingQueryKey = (id: string,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/users/${id}/billing`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getUserBilling>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -10673,13 +10549,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserBilling>>, TError> }
 }
 
 export type GetUserBillingQueryResult = NonNullable<Awaited<ReturnType<typeof getUserBilling>>>
 export type GetUserBillingQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Admin and above (2FA), the user-management reach (403 `cannot-manage-self` / `user-not-manageable`). Subscriptions (with provider ids), payments (with `remaining`), refunds (with reason and issuer), the "start now" consents (stored IP and user agent included) and withdrawal notices (with `calculationJson`, plain text). `hasCurrentSubscription`: the role change answers 409 `plan-managed-by-subscription`. 404 unknown user. Audited (`billing.viewed`).
+ * @summary A user's billing records (Admin)
+ */
 export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -10689,7 +10569,11 @@ export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilli
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserBilling>>, TError> }
+/**
+ * Admin and above (2FA), the user-management reach (403 `cannot-manage-self` / `user-not-manageable`). Subscriptions (with provider ids), payments (with `remaining`), refunds (with reason and issuer), the "start now" consents (stored IP and user agent included) and withdrawal notices (with `calculationJson`, plain text). `hasCurrentSubscription`: the role change answers 409 `plan-managed-by-subscription`. 404 unknown user. Audited (`billing.viewed`).
+ * @summary A user's billing records (Admin)
+ */
 export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -10699,23 +10583,27 @@ export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilli
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserBilling>>, TError> }
 /**
+ * Admin and above (2FA), the user-management reach (403 `cannot-manage-self` / `user-not-manageable`). Subscriptions (with provider ids), payments (with `remaining`), refunds (with reason and issuer), the "start now" consents (stored IP and user agent included) and withdrawal notices (with `calculationJson`, plain text). `hasCurrentSubscription`: the role change answers 409 `plan-managed-by-subscription`. 404 unknown user. Audited (`billing.viewed`).
  * @summary A user's billing records (Admin)
  */
-
 export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserBilling>>, TError> }
+/**
+ * Admin and above (2FA), the user-management reach (403 `cannot-manage-self` / `user-not-manageable`). Subscriptions (with provider ids), payments (with `remaining`), refunds (with reason and issuer), the "start now" consents (stored IP and user agent included) and withdrawal notices (with `calculationJson`, plain text). `hasCurrentSubscription`: the role change answers 409 `plan-managed-by-subscription`. 404 unknown user. Audited (`billing.viewed`).
+ * @summary A user's billing records (Admin)
+ */
+export function useGetUserBilling<TData = Awaited<ReturnType<typeof getUserBilling>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserBilling>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserBilling>>, TError> } {
 
   const queryOptions = getGetUserBillingQueryOptions(id,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getUserBilling>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -10740,25 +10628,11 @@ export const getIssueRefundUrl = (id: string,) => {
 export const issueRefund = async (id: string,
     issueRefundRequest: IssueRefundRequest, options?: Parameters<typeof apiFetch>[1]): Promise<IssueRefundResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<IssueRefundResponse>(getIssueRefundUrl(id),
+  return apiFetch<IssueRefundResponse>(getIssueRefundUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(issueRefundRequest)
   }
 );}
@@ -10802,6 +10676,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type IssueRefundMutationVariables = {id: string;data: BodyType<IssueRefundRequest>}
 
     /**
+ * `paymentId` (must belong to the user in the URL, else 404), `kind` `serviceDefect` | `goodwill`, `amount` (2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and `endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or `payment-not-refundable`; 502 `payment-provider-error` (nothing refunded). 201 with the refund (`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).
  * @summary Refund a payment for a service defect or as goodwill (Admin)
  */
 export const useIssueRefund = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -10828,25 +10703,11 @@ export const useIssueRefund = <TError = ErrorType<HttpValidationProblemDetails |
  */
 export const recordWithdrawal = async (recordWithdrawalRequest: RecordWithdrawalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminWithdrawalDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<AdminWithdrawalDto>(getRecordWithdrawalUrl(),
+  return apiFetch<AdminWithdrawalDto>(getRecordWithdrawalUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(recordWithdrawalRequest)
   }
 );}
@@ -10890,6 +10751,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RecordWithdrawalMutationVariables = {data: BodyType<RecordWithdrawalRequest>}
 
     /**
+ * `receivedAt` (when it arrived; not in the future; the 14-day period is checked against it), `contractRef` and / or `userId` (the reference must belong to the user when both are given: 400), optional `name` and `email`. Processed like the online withdrawal (refund, end, acknowledgement e-mail to the account); a late or ineligible notice is stored `rejected`; nothing matching is stored `unmatched`. 201 with the notice. Audited (`billing.withdrawal-received`).
  * @summary Record a withdrawal received by e-mail or post (Admin)
  */
 export const useRecordWithdrawal = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -10937,9 +10799,10 @@ export const listWithdrawalQueue = async (params?: ListWithdrawalQueueParams, op
 
 
 export const getListWithdrawalQueueQueryKey = (params?: ListWithdrawalQueueParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/admin/withdrawals`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listWithdrawalQueue>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -10958,13 +10821,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWithdrawalQueue>>, TError> }
 }
 
 export type ListWithdrawalQueueQueryResult = NonNullable<Awaited<ReturnType<typeof listWithdrawalQueue>>>
 export type ListWithdrawalQueueQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Notices that need a person: `unmatched`, or `received` with the refund not done (`overdue` once past `refundDueBy`). `overdueOnly=true` keeps the overdue ones. Oldest first; `page` (default 1), `pageSize` 1–100 (default 25). Audited.
+ * @summary The withdrawal queue (Admin)
+ */
 export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  ListWithdrawalQueueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -10974,7 +10841,11 @@ export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWit
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWithdrawalQueue>>, TError> }
+/**
+ * Notices that need a person: `unmatched`, or `received` with the refund not done (`overdue` once past `refundDueBy`). `overdueOnly=true` keeps the overdue ones. Oldest first; `page` (default 1), `pageSize` 1–100 (default 25). Audited.
+ * @summary The withdrawal queue (Admin)
+ */
 export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -10984,23 +10855,27 @@ export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWit
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWithdrawalQueue>>, TError> }
 /**
+ * Notices that need a person: `unmatched`, or `received` with the refund not done (`overdue` once past `refundDueBy`). `overdueOnly=true` keeps the overdue ones. Oldest first; `page` (default 1), `pageSize` 1–100 (default 25). Audited.
  * @summary The withdrawal queue (Admin)
  */
-
 export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWithdrawalQueue>>, TError> }
+/**
+ * Notices that need a person: `unmatched`, or `received` with the refund not done (`overdue` once past `refundDueBy`). `overdueOnly=true` keeps the overdue ones. Oldest first; `page` (default 1), `pageSize` 1–100 (default 25). Audited.
+ * @summary The withdrawal queue (Admin)
+ */
+export function useListWithdrawalQueue<TData = Awaited<ReturnType<typeof listWithdrawalQueue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: ListWithdrawalQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWithdrawalQueue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWithdrawalQueue>>, TError> } {
 
   const queryOptions = getListWithdrawalQueueQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWithdrawalQueue>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

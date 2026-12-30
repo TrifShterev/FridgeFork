@@ -83,6 +83,26 @@ import type { ErrorType , BodyType } from '../../../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -113,25 +133,11 @@ export const getSubmitPublicWithdrawalUrl = () => {
  */
 export const submitPublicWithdrawal = async (submitPublicWithdrawalRequest: SubmitPublicWithdrawalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PublicWithdrawalAck> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<PublicWithdrawalAck>(getSubmitPublicWithdrawalUrl(),
+  return apiFetch<PublicWithdrawalAck>(getSubmitPublicWithdrawalUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(submitPublicWithdrawalRequest)
   }
 );}
@@ -175,6 +181,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SubmitPublicWithdrawalMutationVariables = {data: BodyType<SubmitPublicWithdrawalRequest>}
 
     /**
+ * `name`, `email` (the account's), `contractRef` (from the confirmation e-mail) and the Turnstile token. When the reference and the e-mail match a contract, the withdrawal is processed like the online function and the acknowledgement goes to the account's e-mail; otherwise it is stored for a person to handle. The answer is always 202 with `reference` and `receivedAt` (show the date and time) and never tells whether it matched. 400 `validation` / `turnstile-failed`; 5 an hour per IP, then 429. Works before launch too.
  * @summary The public withdrawal form (no sign-in)
  */
 export const useSubmitPublicWithdrawal = <TError = ErrorType<ProblemDetails>,
@@ -201,25 +208,11 @@ export const useSubmitPublicWithdrawal = <TError = ErrorType<ProblemDetails>,
  */
 export const getCheckoutQuote = async (checkoutQuoteRequest: CheckoutQuoteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CheckoutQuoteResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<CheckoutQuoteResponse>(getGetCheckoutQuoteUrl(),
+  return apiFetch<CheckoutQuoteResponse>(getGetCheckoutQuoteUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(checkoutQuoteRequest)
   }
 );}
@@ -263,6 +256,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type GetCheckoutQuoteMutationVariables = {data: BodyType<CheckoutQuoteRequest>}
 
     /**
+ * `plan` (`proMonthly` … `premiumYearly`), `methodGroup` (`autoRenew`: card, Klarna, SEPA Direct Debit; `prepaid`: MobilePay, bank transfer, yearly plans only — else 400 `code` = `prepaid-yearly-only`) and the billing `country` (ISO alpha-2). Returns net, VAT, the rate and the **total** (`amountGross`, show this), whether it renews, `startNowText` (the information shown next to Pay: show it exactly; plain text; there is no checkbox), `wordingVersion` (send it back), `compensationMayApply` (always false), the free trial (`trialDays`: 7 when the account never had one, else 0; `trialEndsAt`: when it would end) and the withdrawal deadline for a purchase now. 403 `feature-disabled` while checkout is off, `plan-managed-by-company` for company members, `plan-not-purchasable` for staff; 409 `subscription-exists` while a subscription runs; 400 `code` = `billing-country-unsupported` when the provider cannot tax the billing `country` (e.g. `US`, which needs a postcode): a user fix, ask for another billing country (nothing was charged); 502 `payment-provider-error` only when the provider failed or did not answer; 503 `code` = `tax-not-configured` when the provider's tax set-up is incomplete (an operator fix, not transient: show "checkout temporarily unavailable", never an untaxed price).
  * @summary Price with VAT and the terms for the checkout page
  */
 export const useGetCheckoutQuote = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -289,25 +283,11 @@ export const useGetCheckoutQuote = <TError = ErrorType<HttpValidationProblemDeta
  */
 export const startCheckout = async (startCheckoutRequest: StartCheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<StartCheckoutResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<StartCheckoutResponse>(getStartCheckoutUrl(),
+  return apiFetch<StartCheckoutResponse>(getStartCheckoutUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(startCheckoutRequest)
   }
 );}
@@ -351,6 +331,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartCheckoutMutationVariables = {data: BodyType<StartCheckoutRequest>}
 
     /**
+ * Every purchase starts at once. Stores the "start now" consent with the shown `wordingVersion` (an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns `redirectUrl`: send the browser there. After it the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or `active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, `redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the trial ends. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile country (else `country`) as the billing address country; the buyer can change it there. Same 400 `billing-country-unsupported` / 403 / 409 / 502 / 503 rules as the quote.
  * @summary Start a hosted checkout
  */
 export const useStartCheckout = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -391,9 +372,10 @@ export const getMySubscription = async ( options?: Parameters<typeof apiFetch>[1
 
 
 export const getGetMySubscriptionQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/me/subscription`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMySubscription>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -412,13 +394,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySubscription>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySubscription>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMySubscription>>, TError> }
 }
 
 export type GetMySubscriptionQueryResult = NonNullable<Awaited<ReturnType<typeof getMySubscription>>>
 export type GetMySubscriptionQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * `subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show "Withdraw from contract here" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.
+ * @summary My subscription, payments and refunds
+ */
 export function useGetMySubscription<TData = Awaited<ReturnType<typeof getMySubscription>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySubscription>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -428,7 +414,11 @@ export function useGetMySubscription<TData = Awaited<ReturnType<typeof getMySubs
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMySubscription>>, TError> }
+/**
+ * `subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show "Withdraw from contract here" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.
+ * @summary My subscription, payments and refunds
+ */
 export function useGetMySubscription<TData = Awaited<ReturnType<typeof getMySubscription>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySubscription>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -438,23 +428,27 @@ export function useGetMySubscription<TData = Awaited<ReturnType<typeof getMySubs
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMySubscription<TData = Awaited<ReturnType<typeof getMySubscription>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySubscription>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMySubscription>>, TError> }
 /**
+ * `subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show "Withdraw from contract here" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.
  * @summary My subscription, payments and refunds
  */
-
 export function useGetMySubscription<TData = Awaited<ReturnType<typeof getMySubscription>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySubscription>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMySubscription>>, TError> }
+/**
+ * `subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show "Withdraw from contract here" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.
+ * @summary My subscription, payments and refunds
+ */
+export function useGetMySubscription<TData = Awaited<ReturnType<typeof getMySubscription>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySubscription>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMySubscription>>, TError> } {
 
   const queryOptions = getGetMySubscriptionQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMySubscription>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -526,6 +520,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * The subscription will not renew; the plan stays until `endsAt` and nothing is refunded (a refund within 14 days is a withdrawal). Sends a confirmation e-mail. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-renewing` for a prepaid year, `organization-subscription` for a company's Business subscription. During a free trial nothing is charged and access stays until the trial end. Returns the subscription.
  * @summary Stop the renewal (access continues to the period end)
  */
 export const useCancelMySubscription = <TError = ErrorType<ProblemDetails>,
@@ -600,6 +595,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
+ * Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-canceled` (prepaid), `organization-subscription`. Returns the subscription.
  * @summary Turn the renewal back on
  */
 export const useResumeMySubscription = <TError = ErrorType<ProblemDetails>,
@@ -640,9 +636,10 @@ export const getWithdrawalPreview = async ( options?: Parameters<typeof apiFetch
 
 
 export const getGetWithdrawalPreviewQueryKey = () => {
-    return [
+    const queryKey = [
     `/api/v1/me/subscription/withdraw/preview`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getWithdrawalPreview>>, ErrorType<ProblemDetails>>;
     }
 
 
@@ -661,13 +658,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWithdrawalPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWithdrawalPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWithdrawalPreview>>, TError> }
 }
 
 export type GetWithdrawalPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getWithdrawalPreview>>>
 export type GetWithdrawalPreviewQueryError = ErrorType<ProblemDetails>
 
 
+/**
+ * What withdrawing the caller's subscription now would refund: `paidGross`, `compensation` (0 unless the proportionate-compensation rule applies; `compensationApplied`), `refundAmount`, `currency`, `noPayment` (nothing charged yet: it just ends), `withdrawalDeadline`. `canWithdraw` false with `ineligibleCode` `withdrawal-period-over` / `withdrawal-not-eligible`, or `alreadyWithdrawn`. The final amount is computed at the confirmation. 409 `no-subscription`. Only the caller's own subscription.
+ * @summary Step 1 of "Withdraw from contract here": the refund estimate
+ */
 export function useGetWithdrawalPreview<TData = Awaited<ReturnType<typeof getWithdrawalPreview>>, TError = ErrorType<ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWithdrawalPreview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -677,7 +678,11 @@ export function useGetWithdrawalPreview<TData = Awaited<ReturnType<typeof getWit
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWithdrawalPreview>>, TError> }
+/**
+ * What withdrawing the caller's subscription now would refund: `paidGross`, `compensation` (0 unless the proportionate-compensation rule applies; `compensationApplied`), `refundAmount`, `currency`, `noPayment` (nothing charged yet: it just ends), `withdrawalDeadline`. `canWithdraw` false with `ineligibleCode` `withdrawal-period-over` / `withdrawal-not-eligible`, or `alreadyWithdrawn`. The final amount is computed at the confirmation. 409 `no-subscription`. Only the caller's own subscription.
+ * @summary Step 1 of "Withdraw from contract here": the refund estimate
+ */
 export function useGetWithdrawalPreview<TData = Awaited<ReturnType<typeof getWithdrawalPreview>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWithdrawalPreview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -687,23 +692,27 @@ export function useGetWithdrawalPreview<TData = Awaited<ReturnType<typeof getWit
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetWithdrawalPreview<TData = Awaited<ReturnType<typeof getWithdrawalPreview>>, TError = ErrorType<ProblemDetails>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWithdrawalPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWithdrawalPreview>>, TError> }
 /**
+ * What withdrawing the caller's subscription now would refund: `paidGross`, `compensation` (0 unless the proportionate-compensation rule applies; `compensationApplied`), `refundAmount`, `currency`, `noPayment` (nothing charged yet: it just ends), `withdrawalDeadline`. `canWithdraw` false with `ineligibleCode` `withdrawal-period-over` / `withdrawal-not-eligible`, or `alreadyWithdrawn`. The final amount is computed at the confirmation. 409 `no-subscription`. Only the caller's own subscription.
  * @summary Step 1 of "Withdraw from contract here": the refund estimate
  */
-
 export function useGetWithdrawalPreview<TData = Awaited<ReturnType<typeof getWithdrawalPreview>>, TError = ErrorType<ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWithdrawalPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWithdrawalPreview>>, TError> }
+/**
+ * What withdrawing the caller's subscription now would refund: `paidGross`, `compensation` (0 unless the proportionate-compensation rule applies; `compensationApplied`), `refundAmount`, `currency`, `noPayment` (nothing charged yet: it just ends), `withdrawalDeadline`. `canWithdraw` false with `ineligibleCode` `withdrawal-period-over` / `withdrawal-not-eligible`, or `alreadyWithdrawn`. The final amount is computed at the confirmation. 409 `no-subscription`. Only the caller's own subscription.
+ * @summary Step 1 of "Withdraw from contract here": the refund estimate
+ */
+export function useGetWithdrawalPreview<TData = Awaited<ReturnType<typeof getWithdrawalPreview>>, TError = ErrorType<ProblemDetails>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWithdrawalPreview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWithdrawalPreview>>, TError> } {
 
   const queryOptions = getGetWithdrawalPreviewQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getWithdrawalPreview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -727,25 +736,11 @@ export const getWithdrawMySubscriptionUrl = () => {
  */
 export const withdrawMySubscription = async (withdrawMySubscriptionRequest: WithdrawMySubscriptionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<WithdrawalReceiptDto> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<WithdrawalReceiptDto>(getWithdrawMySubscriptionUrl(),
+  return apiFetch<WithdrawalReceiptDto>(getWithdrawMySubscriptionUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(withdrawMySubscriptionRequest)
   }
 );}
@@ -789,6 +784,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type WithdrawMySubscriptionMutationVariables = {data: BodyType<WithdrawMySubscriptionRequest>}
 
     /**
+ * `confirm` must be true. Withdraws from the caller's contract: refunds (in full unless the compensation rule applies) to the original payment method, ends the subscription at once, the plan becomes Free and the other sessions end (then call `POST /auth/refresh`). Returns the receipt: `receivedAt` (show the date **and time**), `status` (`refunded`, `noPayment`, or `received` = the refund is completed by hand by `refundDueBy`), the amounts and `ackSentAt` (the e-mail acknowledgement). Repeating it returns the earlier receipt with `alreadyReceived` true. During a free trial nothing was paid: `noPayment`, access ends now. 409 `withdrawal-period-over`, `withdrawal-not-eligible`, `no-subscription`, `organization-subscription`. Works while legal documents are pending.
  * @summary Step 2: "Confirm withdrawal"
  */
 export const useWithdrawMySubscription = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,

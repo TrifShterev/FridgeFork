@@ -94,9 +94,10 @@ export const searchProducts = async (params?: SearchProductsParams, options?: Pa
 
 
 export const getSearchProductsQueryKey = (params?: SearchProductsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/products`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof searchProducts>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -115,13 +116,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchProducts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchProducts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchProducts>>, TError> }
 }
 
 export type SearchProductsQueryResult = NonNullable<Awaited<ReturnType<typeof searchProducts>>>
 export type SearchProductsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips. Before launch every signed-in account may call it (send the bearer token; the recipe form's product picker needs it); guests get 403 `prelaunch` until launch.
+ * @summary Search products
+ */
 export function useSearchProducts<TData = Awaited<ReturnType<typeof searchProducts>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  SearchProductsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchProducts>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -131,7 +136,11 @@ export function useSearchProducts<TData = Awaited<ReturnType<typeof searchProduc
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchProducts>>, TError> }
+/**
+ * Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips. Before launch every signed-in account may call it (send the bearer token; the recipe form's product picker needs it); guests get 403 `prelaunch` until launch.
+ * @summary Search products
+ */
 export function useSearchProducts<TData = Awaited<ReturnType<typeof searchProducts>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: SearchProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchProducts>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -141,23 +150,27 @@ export function useSearchProducts<TData = Awaited<ReturnType<typeof searchProduc
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSearchProducts<TData = Awaited<ReturnType<typeof searchProducts>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: SearchProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchProducts>>, TError> }
 /**
+ * Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips. Before launch every signed-in account may call it (send the bearer token; the recipe form's product picker needs it); guests get 403 `prelaunch` until launch.
  * @summary Search products
  */
-
 export function useSearchProducts<TData = Awaited<ReturnType<typeof searchProducts>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: SearchProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchProducts>>, TError> }
+/**
+ * Accent- and case-insensitive prefix search over product names and synonyms in the request language. Without `search` it lists the most used products (optionally of one `category`), for the quick-add chips. Before launch every signed-in account may call it (send the bearer token; the recipe form's product picker needs it); guests get 403 `prelaunch` until launch.
+ * @summary Search products
+ */
+export function useSearchProducts<TData = Awaited<ReturnType<typeof searchProducts>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchProducts>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchProducts>>, TError> } {
 
   const queryOptions = getSearchProductsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchProducts>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

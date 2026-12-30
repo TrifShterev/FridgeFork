@@ -142,9 +142,10 @@ export const searchCatalogue = async (params?: SearchCatalogueParams, options?: 
 
 
 export const getSearchCatalogueQueryKey = (params?: SearchCatalogueParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/recipes/search`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof searchCatalogue>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -163,13 +164,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalogue>>, TError> }
 }
 
 export type SearchCatalogueQueryResult = NonNullable<Awaited<ReturnType<typeof searchCatalogue>>>
 export type SearchCatalogueQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Every signed-in user (401 guests). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
+ * @summary Search the catalogue (signed-in users)
+ */
 export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  SearchCatalogueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -179,7 +184,11 @@ export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatal
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalogue>>, TError> }
+/**
+ * Every signed-in user (401 guests). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
+ * @summary Search the catalogue (signed-in users)
+ */
 export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -189,23 +198,27 @@ export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatal
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalogue>>, TError> }
 /**
+ * Every signed-in user (401 guests). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
  * @summary Search the catalogue (signed-in users)
  */
-
 export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalogue>>, TError> }
+/**
+ * Every signed-in user (401 guests). In memory over the listed catalogue: only recipes guests may see, in shown languages. `q` (max 100 chars): every word must appear in the title or in a product name of the recipe, in the served language; accent- and case-insensitive. Filters: `course`, `cuisine` (lower-case code), `maxMinutes` (1–1440, inclusive total time; unknown times left out), `diets` (repeat the parameter; every diet must fit). Title matches come first, then ingredient matches, each by title. Paged: `page`, `pageSize` 1–50 (default 20). Cards carry no fridge match (`coverage` 0).
+ * @summary Search the catalogue (signed-in users)
+ */
+export function useSearchCatalogue<TData = Awaited<ReturnType<typeof searchCatalogue>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: SearchCatalogueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchCatalogue>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalogue>>, TError> } {
 
   const queryOptions = getSearchCatalogueQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof searchCatalogue>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -250,9 +263,10 @@ export const getFeaturedRecipes = async (params?: GetFeaturedRecipesParams, opti
 
 
 export const getGetFeaturedRecipesQueryKey = (params?: GetFeaturedRecipesParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/recipes/featured`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getFeaturedRecipes>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -271,13 +285,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeaturedRecipes>>, TError> }
 }
 
 export type GetFeaturedRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof getFeaturedRecipes>>>
 export type GetFeaturedRecipesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * A random sample of `count` (1–12, default 3) distinct recipes for the landing page, different on every call. Only listed recipes (the ones guests may see, as in suggestions and search) that have a photo and are shown in the request language itself (`?lang=`, then `Accept-Language`; no fallback to another language). Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.
+ * @summary Random featured recipes with a photo
+ */
 export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  GetFeaturedRecipesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -287,7 +305,11 @@ export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeatu
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeaturedRecipes>>, TError> }
+/**
+ * A random sample of `count` (1–12, default 3) distinct recipes for the landing page, different on every call. Only listed recipes (the ones guests may see, as in suggestions and search) that have a photo and are shown in the request language itself (`?lang=`, then `Accept-Language`; no fallback to another language). Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.
+ * @summary Random featured recipes with a photo
+ */
 export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -297,23 +319,27 @@ export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeatu
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeaturedRecipes>>, TError> }
 /**
+ * A random sample of `count` (1–12, default 3) distinct recipes for the landing page, different on every call. Only listed recipes (the ones guests may see, as in suggestions and search) that have a photo and are shown in the request language itself (`?lang=`, then `Accept-Language`; no fallback to another language). Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.
  * @summary Random featured recipes with a photo
  */
-
 export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeaturedRecipes>>, TError> }
+/**
+ * A random sample of `count` (1–12, default 3) distinct recipes for the landing page, different on every call. Only listed recipes (the ones guests may see, as in suggestions and search) that have a photo and are shown in the request language itself (`?lang=`, then `Accept-Language`; no fallback to another language). Fewer items, or none, when the catalogue has fewer such recipes. Cards carry no fridge match (`coverage` 0) and always have an `imageUrl`. In memory, no database query. Sent with `Cache-Control: no-store`.
+ * @summary Random featured recipes with a photo
+ */
+export function useGetFeaturedRecipes<TData = Awaited<ReturnType<typeof getFeaturedRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetFeaturedRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeaturedRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeaturedRecipes>>, TError> } {
 
   const queryOptions = getGetFeaturedRecipesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getFeaturedRecipes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -358,9 +384,10 @@ export const getRecipeSitemapFeed = async (params?: GetRecipeSitemapFeedParams, 
 
 
 export const getGetRecipeSitemapFeedQueryKey = (params?: GetRecipeSitemapFeedParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/recipes/sitemap-feed`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRecipeSitemapFeed>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -379,13 +406,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError> }
 }
 
 export type GetRecipeSitemapFeedQueryResult = NonNullable<Awaited<ReturnType<typeof getRecipeSitemapFeed>>>
 export type GetRecipeSitemapFeedQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Every indexable recipe (listed for guests and not from gotvach.bg; unlisted, hidden and deleted recipes are never in it), ordered by slug, paged: `page` (default 1), `pageSize` 1–5,000 (default 1,000). Each item has the `slug`, the `languages` it is shown in (one URL each, with `hreflang` alternates) and `updatedAt` (`lastmod`, null when unknown). Language-independent. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary Indexable recipes for the sitemaps
+ */
 export function useGetRecipeSitemapFeed<TData = Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  GetRecipeSitemapFeedParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -395,7 +426,11 @@ export function useGetRecipeSitemapFeed<TData = Awaited<ReturnType<typeof getRec
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError> }
+/**
+ * Every indexable recipe (listed for guests and not from gotvach.bg; unlisted, hidden and deleted recipes are never in it), ordered by slug, paged: `page` (default 1), `pageSize` 1–5,000 (default 1,000). Each item has the `slug`, the `languages` it is shown in (one URL each, with `hreflang` alternates) and `updatedAt` (`lastmod`, null when unknown). Language-independent. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary Indexable recipes for the sitemaps
+ */
 export function useGetRecipeSitemapFeed<TData = Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetRecipeSitemapFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -405,23 +440,27 @@ export function useGetRecipeSitemapFeed<TData = Awaited<ReturnType<typeof getRec
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetRecipeSitemapFeed<TData = Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: GetRecipeSitemapFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError> }
 /**
+ * Every indexable recipe (listed for guests and not from gotvach.bg; unlisted, hidden and deleted recipes are never in it), ordered by slug, paged: `page` (default 1), `pageSize` 1–5,000 (default 1,000). Each item has the `slug`, the `languages` it is shown in (one URL each, with `hreflang` alternates) and `updatedAt` (`lastmod`, null when unknown). Language-independent. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
  * @summary Indexable recipes for the sitemaps
  */
-
 export function useGetRecipeSitemapFeed<TData = Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetRecipeSitemapFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError> }
+/**
+ * Every indexable recipe (listed for guests and not from gotvach.bg; unlisted, hidden and deleted recipes are never in it), ordered by slug, paged: `page` (default 1), `pageSize` 1–5,000 (default 1,000). Each item has the `slug`, the `languages` it is shown in (one URL each, with `hreflang` alternates) and `updatedAt` (`lastmod`, null when unknown). Language-independent. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary Indexable recipes for the sitemaps
+ */
+export function useGetRecipeSitemapFeed<TData = Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetRecipeSitemapFeedParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError> } {
 
   const queryOptions = getGetRecipeSitemapFeedQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeSitemapFeed>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -466,9 +505,10 @@ export const browseRecipes = async (params?: BrowseRecipesParams, options?: Para
 
 
 export const getBrowseRecipesQueryKey = (params?: BrowseRecipesParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/recipes/browse`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof browseRecipes>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -487,13 +527,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof browseRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof browseRecipes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof browseRecipes>>, TError> }
 }
 
 export type BrowseRecipesQueryResult = NonNullable<Awaited<ReturnType<typeof browseRecipes>>>
 export type BrowseRecipesQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * Indexable recipes (listed, not from gotvach.bg) shown in the request language itself, filtered by `cuisine` (lower-case code) and/or `course`, with a photo first, then by title. Paged: `page` (default 1), `pageSize` 1–100 (default 24); `totalCount` 0 means the hub does not exist. Cards carry no fridge match (`coverage` 0). In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary A cuisine or course hub page
+ */
 export function useBrowseRecipes<TData = Awaited<ReturnType<typeof browseRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  BrowseRecipesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof browseRecipes>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -503,7 +547,11 @@ export function useBrowseRecipes<TData = Awaited<ReturnType<typeof browseRecipes
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof browseRecipes>>, TError> }
+/**
+ * Indexable recipes (listed, not from gotvach.bg) shown in the request language itself, filtered by `cuisine` (lower-case code) and/or `course`, with a photo first, then by title. Paged: `page` (default 1), `pageSize` 1–100 (default 24); `totalCount` 0 means the hub does not exist. Cards carry no fridge match (`coverage` 0). In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary A cuisine or course hub page
+ */
 export function useBrowseRecipes<TData = Awaited<ReturnType<typeof browseRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: BrowseRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof browseRecipes>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -513,23 +561,27 @@ export function useBrowseRecipes<TData = Awaited<ReturnType<typeof browseRecipes
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useBrowseRecipes<TData = Awaited<ReturnType<typeof browseRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: BrowseRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof browseRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof browseRecipes>>, TError> }
 /**
+ * Indexable recipes (listed, not from gotvach.bg) shown in the request language itself, filtered by `cuisine` (lower-case code) and/or `course`, with a photo first, then by title. Paged: `page` (default 1), `pageSize` 1–100 (default 24); `totalCount` 0 means the hub does not exist. Cards carry no fridge match (`coverage` 0). In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
  * @summary A cuisine or course hub page
  */
-
 export function useBrowseRecipes<TData = Awaited<ReturnType<typeof browseRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: BrowseRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof browseRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof browseRecipes>>, TError> }
+/**
+ * Indexable recipes (listed, not from gotvach.bg) shown in the request language itself, filtered by `cuisine` (lower-case code) and/or `course`, with a photo first, then by title. Paged: `page` (default 1), `pageSize` 1–100 (default 24); `totalCount` 0 means the hub does not exist. Cards carry no fridge match (`coverage` 0). In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary A cuisine or course hub page
+ */
+export function useBrowseRecipes<TData = Awaited<ReturnType<typeof browseRecipes>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: BrowseRecipesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof browseRecipes>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof browseRecipes>>, TError> } {
 
   const queryOptions = getBrowseRecipesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof browseRecipes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -574,9 +626,10 @@ export const getRecipeFacets = async (params?: GetRecipeFacetsParams, options?: 
 
 
 export const getGetRecipeFacetsQueryKey = (params?: GetRecipeFacetsParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/recipes/facets`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRecipeFacets>>, ErrorType<HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -595,13 +648,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipeFacets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipeFacets>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeFacets>>, TError> }
 }
 
 export type GetRecipeFacetsQueryResult = NonNullable<Awaited<ReturnType<typeof getRecipeFacets>>>
 export type GetRecipeFacetsQueryError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The cuisines and courses that have indexable recipes (listed, not from gotvach.bg) shown in the request language, with their counts; `minCount` (1–1,000, default 1) leaves out smaller hubs. Cuisines most recipes first; courses in course order. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary The cuisine and course hubs with their counts
+ */
 export function useGetRecipeFacets<TData = Awaited<ReturnType<typeof getRecipeFacets>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params: undefined |  GetRecipeFacetsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeFacets>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -611,7 +668,11 @@ export function useGetRecipeFacets<TData = Awaited<ReturnType<typeof getRecipeFa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeFacets>>, TError> }
+/**
+ * The cuisines and courses that have indexable recipes (listed, not from gotvach.bg) shown in the request language, with their counts; `minCount` (1–1,000, default 1) leaves out smaller hubs. Cuisines most recipes first; courses in course order. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary The cuisine and course hubs with their counts
+ */
 export function useGetRecipeFacets<TData = Awaited<ReturnType<typeof getRecipeFacets>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetRecipeFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeFacets>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -621,23 +682,27 @@ export function useGetRecipeFacets<TData = Awaited<ReturnType<typeof getRecipeFa
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetRecipeFacets<TData = Awaited<ReturnType<typeof getRecipeFacets>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
- params?: GetRecipeFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeFacets>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeFacets>>, TError> }
 /**
+ * The cuisines and courses that have indexable recipes (listed, not from gotvach.bg) shown in the request language, with their counts; `minCount` (1–1,000, default 1) leaves out smaller hubs. Cuisines most recipes first; courses in course order. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
  * @summary The cuisine and course hubs with their counts
  */
-
 export function useGetRecipeFacets<TData = Awaited<ReturnType<typeof getRecipeFacets>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
  params?: GetRecipeFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeFacets>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeFacets>>, TError> }
+/**
+ * The cuisines and courses that have indexable recipes (listed, not from gotvach.bg) shown in the request language, with their counts; `minCount` (1–1,000, default 1) leaves out smaller hubs. Cuisines most recipes first; courses in course order. In memory, no database query. Sent with `Cache-Control: public, max-age=3600`.
+ * @summary The cuisine and course hubs with their counts
+ */
+export function useGetRecipeFacets<TData = Awaited<ReturnType<typeof getRecipeFacets>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
+ params?: GetRecipeFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipeFacets>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeFacets>>, TError> } {
 
   const queryOptions = getGetRecipeFacetsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipeFacets>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -685,9 +750,10 @@ export const getRecipe = async (slug: string,
 
 export const getGetRecipeQueryKey = (slug: string,
     params?: GetRecipeParams,) => {
-    return [
+    const queryKey = [
     `/api/v1/recipes/${slug}`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRecipe>>, ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>;
     }
 
 
@@ -707,13 +773,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
 }
 
 export type GetRecipeQueryResult = NonNullable<Awaited<ReturnType<typeof getRecipe>>>
 export type GetRecipeQueryError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>
 
 
+/**
+ * The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; "to taste" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe (`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not public). `isIndexable` says whether search engines may index the page (listed and not from gotvach.bg; `contentSource` tells the source for the attribution), `updatedAt` is the last change, `commentCount` the public comments and `related` up to 6 indexable recipes (same cuisine, then same course). Like every API response it carries `X-Robots-Tag: noindex`. Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).
+ * @summary Get a recipe
+ */
 export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  slug: string,
     params: undefined |  GetRecipeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>> & Pick<
@@ -724,7 +794,11 @@ export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
+/**
+ * The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; "to taste" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe (`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not public). `isIndexable` says whether search engines may index the page (listed and not from gotvach.bg; `contentSource` tells the source for the attribution), `updatedAt` is the last change, `commentCount` the public comments and `related` up to 6 indexable recipes (same cuisine, then same course). Like every API response it carries `X-Robots-Tag: noindex`. Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).
+ * @summary Get a recipe
+ */
 export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  slug: string,
     params?: GetRecipeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>> & Pick<
@@ -735,25 +809,29 @@ export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
- slug: string,
-    params?: GetRecipeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
 /**
+ * The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; "to taste" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe (`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not public). `isIndexable` says whether search engines may index the page (listed and not from gotvach.bg; `contentSource` tells the source for the attribution), `updatedAt` is the last change, `commentCount` the public comments and `related` up to 6 indexable recipes (same cuisine, then same course). Like every API response it carries `X-Robots-Tag: noindex`. Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).
  * @summary Get a recipe
  */
-
 export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  slug: string,
     params?: GetRecipeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> }
+/**
+ * The recipe page in the request language, with amounts scaled to `servings` (whole eggs, 50 g steps; "to taste" never scales). Hidden recipes answer 404, with one exception: a user recipe that is not public (`private`, `pending` or `rejected`) is served to its author and to admins when the request carries their access token (send it when signed in); everyone else gets 404. `visibility` tells which (show a tag when not `public`; comments are closed then), `isMine` is true for the author (the author may always print an approved recipe of theirs, whatever `capabilities.recipePrint` says), and `authorName` is the byline of a user recipe (null once the author's account is deleted). `rating` is the Fork-o-meter of a public recipe (`average`, `count`, and `myStars` when the request carries an access token; null when the recipe is not public). `isIndexable` says whether search engines may index the page (listed and not from gotvach.bg; `contentSource` tells the source for the attribution), `updatedAt` is the last change, `commentCount` the public comments and `related` up to 6 indexable recipes (same cuisine, then same course). Like every API response it carries `X-Robots-Tag: noindex`. Supports `If-None-Match` (ETag → 304; the ETag differs per viewer).
+ * @summary Get a recipe
+ */
+export function useGetRecipe<TData = Awaited<ReturnType<typeof getRecipe>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
+ slug: string,
+    params?: GetRecipeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> } {
 
   const queryOptions = getGetRecipeQueryOptions(slug,params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

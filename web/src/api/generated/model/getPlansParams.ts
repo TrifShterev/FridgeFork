@@ -7,5 +7,5 @@
  */
 
 export type GetPlansParams = {
-country?: string;
+  country?: string;
 };

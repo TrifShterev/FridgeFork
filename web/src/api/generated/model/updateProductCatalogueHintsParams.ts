@@ -8,5 +8,5 @@
 import type { Language } from './language';
 
 export type UpdateProductCatalogueHintsParams = {
-lang?: Language;
+  lang?: Language;
 };

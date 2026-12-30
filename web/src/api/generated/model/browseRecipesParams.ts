@@ -8,8 +8,8 @@
 import type { Course } from './course';
 
 export type BrowseRecipesParams = {
-cuisine?: string;
-course?: Course;
-page?: number;
-pageSize?: number;
+  cuisine?: string;
+  course?: Course;
+  page?: number;
+  pageSize?: number;
 };

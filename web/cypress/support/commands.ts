@@ -92,7 +92,23 @@ Cypress.Commands.add('visitWithFridge', (path, lang, keys) => {
   });
 });
 
+/** A finite animation or transition that is running or waiting to start. Endless ones (skeletons, spinners) are not counted. */
+function isFiniteAndActive(animation: Animation): boolean {
+  if (animation.playState !== 'running' && !animation.pending) return false;
+  const timing = animation.effect?.getComputedTiming();
+  return timing !== undefined && Number.isFinite(timing.endTime);
+}
+
+function nameOf(animation: Animation): string {
+  return (animation as CSSAnimation).animationName || `transition of ${(animation as CSSTransition).transitionProperty ?? 'a property'}`;
+}
+
 Cypress.Commands.add('checkPageA11y', (context) => {
+  // axe reads the colours that are on screen now: a fade still running (a dialog starts at opacity 0) can fail a contrast rule
+  // that holds once it has settled. Retry until no finite animation or transition is left, without freezing or changing styles.
+  cy.document({ log: false }).should((doc) => {
+    expect(doc.getAnimations().filter(isFiniteAndActive).map(nameOf), 'finite animations still running').to.deep.equal([]);
+  });
   cy.injectAxe();
   cy.checkA11y(context ?? undefined, { includedImpacts: ['serious', 'critical'] }, (violations) => {
     // One readable line per violation in the terminal; the assertion then fails with axe's own message.

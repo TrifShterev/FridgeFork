@@ -8,10 +8,10 @@
 import type { Language } from './language';
 
 export type SearchNutritionFoodsParams = {
-q?: string;
-source?: string;
-lang?: Language;
-includeUnusable?: boolean;
-page?: number;
-pageSize?: number;
+  q?: string;
+  source?: string;
+  lang?: Language;
+  includeUnusable?: boolean;
+  page?: number;
+  pageSize?: number;
 };

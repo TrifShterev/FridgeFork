@@ -7,5 +7,5 @@
  */
 
 export type ListAdminRetailersParams = {
-country?: string;
+  country?: string;
 };

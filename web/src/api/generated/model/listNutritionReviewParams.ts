@@ -10,13 +10,13 @@ import type { NutritionMethodFilter } from './nutritionMethodFilter';
 import type { NutritionReviewStatusFilter } from './nutritionReviewStatusFilter';
 
 export type ListNutritionReviewParams = {
-status?: NutritionReviewStatusFilter;
-method?: NutritionMethodFilter;
-confidence?: NutritionConfidenceFilter;
-source?: string;
-hasDensity?: boolean;
-needsUnitWeight?: boolean;
-q?: string;
-page?: number;
-pageSize?: number;
+  status?: NutritionReviewStatusFilter;
+  method?: NutritionMethodFilter;
+  confidence?: NutritionConfidenceFilter;
+  source?: string;
+  hasDensity?: boolean;
+  needsUnitWeight?: boolean;
+  q?: string;
+  page?: number;
+  pageSize?: number;
 };

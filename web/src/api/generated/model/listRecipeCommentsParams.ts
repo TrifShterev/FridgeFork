@@ -7,5 +7,5 @@
  */
 
 export type ListRecipeCommentsParams = {
-page?: number;
+  page?: number;
 };

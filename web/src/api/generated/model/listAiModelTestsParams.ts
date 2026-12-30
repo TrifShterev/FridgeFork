@@ -7,5 +7,5 @@
  */
 
 export type ListAiModelTestsParams = {
-take?: number;
+  take?: number;
 };

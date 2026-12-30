@@ -8,8 +8,8 @@
 import type { UserStatusFilter } from './userStatusFilter';
 
 export type ListCompanyUsersParams = {
-q?: string;
-status?: UserStatusFilter;
-page?: number;
-pageSize?: number;
+  q?: string;
+  status?: UserStatusFilter;
+  page?: number;
+  pageSize?: number;
 };

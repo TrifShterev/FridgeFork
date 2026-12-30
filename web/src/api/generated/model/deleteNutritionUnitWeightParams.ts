@@ -7,5 +7,5 @@
  */
 
 export type DeleteNutritionUnitWeightParams = {
-rowVersion?: string;
+  rowVersion?: string;
 };

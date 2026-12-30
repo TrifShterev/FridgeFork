@@ -10,10 +10,10 @@ import type { AllergenReviewSort } from './allergenReviewSort';
 import type { AllergenReviewStatusFilter } from './allergenReviewStatusFilter';
 
 export type ListAllergenReviewParams = {
-status?: AllergenReviewStatusFilter;
-confidence?: AllergenConfidenceFilter;
-q?: string;
-sort?: AllergenReviewSort;
-page?: number;
-pageSize?: number;
+  status?: AllergenReviewStatusFilter;
+  confidence?: AllergenConfidenceFilter;
+  q?: string;
+  sort?: AllergenReviewSort;
+  page?: number;
+  pageSize?: number;
 };
