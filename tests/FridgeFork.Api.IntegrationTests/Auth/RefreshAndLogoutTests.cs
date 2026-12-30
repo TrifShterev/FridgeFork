@@ -67,6 +67,9 @@ public sealed class RefreshAndLogoutTests(SqlServerFixture database) : DatabaseT
     }
 
     // ---------------------------------------------------------------- reuse detection
+    // These present the old cookie after the grace window (Auth:RefreshReuseGrace, 30 s); the window itself is RefreshGraceTests.
+
+    private static readonly TimeSpan PastTheGraceWindow = TimeSpan.FromSeconds(31);
 
     [Fact]
     public async Task ReusingAnOldCookie_Is401_AndRevokesTheWholeFamily()
@@ -77,6 +80,7 @@ public sealed class RefreshAndLogoutTests(SqlServerFixture database) : DatabaseT
         using var rotated = await App.RefreshAsync(first.RefreshToken);
         var newest = TestApp.RefreshCookieOf(rotated).ShouldNotBeNull().Value;
         var accessToken = (await TestApp.JsonAsync(rotated)).GetProperty("accessToken").GetString()!;
+        App.Clock.Advance(PastTheGraceWindow);
 
         using var reuse = await App.RefreshAsync(first.RefreshToken);
 
@@ -99,6 +103,7 @@ public sealed class RefreshAndLogoutTests(SqlServerFixture database) : DatabaseT
         var user = await App.CreateUserAsync();
         var first = await App.LoginAsync(user);
         using var rotated = await App.RefreshAsync(first.RefreshToken);
+        App.Clock.Advance(PastTheGraceWindow);
 
         using var reuse = await App.RefreshAsync(first.RefreshToken);
 
@@ -114,7 +119,9 @@ public sealed class RefreshAndLogoutTests(SqlServerFixture database) : DatabaseT
         var laptop = await App.LoginAsync(user);
         var phone = await App.LoginAsync(user);
         using var rotated = await App.RefreshAsync(laptop.RefreshToken);
+        App.Clock.Advance(PastTheGraceWindow);
         using var reuse = await App.RefreshAsync(laptop.RefreshToken);
+        reuse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
         using var phoneRefresh = await App.RefreshAsync(phone.RefreshToken);
 
@@ -122,7 +129,7 @@ public sealed class RefreshAndLogoutTests(SqlServerFixture database) : DatabaseT
     }
 
     [Fact]
-    public async Task TwoParallelRefreshes_OfTheSameCookie_OnlyOneWins()
+    public async Task TwoParallelRefreshes_OfTheSameCookie_BothSucceed_WithDifferentCookies()
     {
         await StartAsync();
         var session = await App.LoginAsync(await App.CreateUserAsync());
@@ -131,8 +138,10 @@ public sealed class RefreshAndLogoutTests(SqlServerFixture database) : DatabaseT
 
         try
         {
-            responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1);
-            responses.Count(r => r.StatusCode == HttpStatusCode.Unauthorized).ShouldBe(1);
+            responses.Select(r => r.StatusCode).ShouldAllBe(status => status == HttpStatusCode.OK);
+            var cookies = responses.Select(r => TestApp.RefreshCookieOf(r).ShouldNotBeNull().Value).ToList();
+            cookies.Distinct().Count().ShouldBe(2);
+            cookies.ShouldNotContain(session.RefreshToken);
         }
         finally
         {
