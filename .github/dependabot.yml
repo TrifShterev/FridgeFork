@@ -10,8 +10,18 @@ updates:
       dotnet-minor:
         update-types: [minor, patch]
     ignore:
-      # The EF Core tool stays on the major version of EF Core and .NET (10 LTS); they move together, by hand.
+      # These follow the major version of .NET (10 LTS): they move together, by hand.
       - dependency-name: dotnet-ef
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Microsoft.Bcl.Cryptography
+        update-types: ["version-update:semver-major"]
+      - dependency-name: System.Security.Cryptography.Pkcs
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm

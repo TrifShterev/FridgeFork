@@ -1,0 +1,36 @@
+// The scheduled jobs of the API (docs/deployment-plan.md §2). Cloudflare starts this Worker on a schedule; it has no address.
+// Deployed by .github/workflows/deploy.yml with the wrangler of web/package.json:
+//   wrangler deploy --config workers/scheduled-jobs/wrangler.jsonc --env stage
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "fridgefork-jobs",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  // Without this flag a Worker's request to its own zone skips Cloudflare Access and goes straight to the origin.
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "env": {
+    "stage": {
+      "name": "fridgefork-jobs-stage",
+      // UTC. Cloudflare counts weekdays from 1 = Sunday, so use names. Once a week, because each run wakes the free database
+      // for at least an hour.
+      "triggers": { "crons": ["0 5 * * mon"] },
+      "vars": {
+        "API_ORIGIN": "https://stage-api.fridgefork.com",
+        // One entry per cron expression above, written the same way. `check` names the secret with the Healthchecks.io ping URL.
+        "SCHEDULES": {
+          "0 5 * * mon": {
+            "jobs": ["billing", "scan-retention", "ai-log-retention", "nutrition-recalc"],
+            "check": "HEALTHCHECK_WEEKLY"
+          }
+        }
+      },
+      // Entered once in the Cloudflare dashboard; a deployment keeps them and stops when one is missing.
+      "secrets": {
+        "required": ["OPS_KEY", "CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET", "HEALTHCHECK_WEEKLY"]
+      }
+    }
+  }
+}
