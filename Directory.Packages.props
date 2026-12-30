@@ -71,7 +71,7 @@
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <!-- Stay on 6.1.x: EF Core 10 SqlServer is built against Microsoft.Data.SqlClient 6.1.x (7.x is a breaking major).
          Never below what Microsoft.EntityFrameworkCore.SqlServer requires (10.0.16 needs >= 6.1.8), or restore fails with NU1109. -->
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <!-- Ships from the dotnet/dotnet VMR with each .NET 10 patch: 2.0.N goes with 10.0.N. -->
     <PackageVersion Include="System.CommandLine" Version="2.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsVersion)" />
