@@ -109,7 +109,7 @@ class World {
 
   readonly fetch = async (url: string, init: RequestInit): Promise<Response> => {
     const isPing = url === PING || url.startsWith(`${PING}/`);
-    const path = url.startsWith(API) ? url.slice(API.length) : url;
+    const path = url.startsWith(`${API}/`) ? url.slice(API.length) : url;
     const call: Call = {
       method: init.method ?? 'GET',
       url,
@@ -440,7 +440,7 @@ describe('answers that another call would not change are not retried', () => {
   it('every call to the API asks for redirect: manual, so a login page behind a redirect is never read as 200', () => {
     cy.then(async () => {
       const { world } = await execute({});
-      const api = world.calls.filter((call) => call.url.startsWith(API));
+      const api = world.calls.filter((call) => call.url.startsWith(`${API}/`));
       expect(api.length).to.be.greaterThan(0);
       for (const call of api) expect(call.redirect, call.url).to.equal('manual');
     });
