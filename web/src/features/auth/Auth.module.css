@@ -185,9 +185,10 @@
   }
 }
 
+/* Equal rows: when one label wraps (a wide system font, large text), every provider button grows with it. */
 .social {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-rows: 1fr;
   gap: var(--ff-space-3);
 }
 
