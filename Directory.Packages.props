@@ -12,7 +12,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
     <EfCoreVersion>10.0.16</EfCoreVersion>
-    <MicrosoftExtensionsVersion>10.0.16</MicrosoftExtensionsVersion>
+    <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
   </PropertyGroup>
 
   <!-- API -->
