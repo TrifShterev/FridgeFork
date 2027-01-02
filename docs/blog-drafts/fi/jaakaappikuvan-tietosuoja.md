@@ -37,7 +37,7 @@ faq:
   - q: "Voinko poistaa skannaushistoriani?"
     a: "Voit. Skannaukset poistuvat automaattisesti 90 päivän kuluttua, ja voit poistaa minkä tahansa skannauksen aiemmin. Skannauksen poistaminen ei muuta jääkaappiasi. Jos poistat tilisi, myös skannaushistoria poistetaan."
   - q: "Missä kuvani käsitellään?"
-    a: "Yhdysvalloissa toimivassa tekoälypalvelussa, OpenRouterissa, ja tekoälymallin tarjoajalla, jolle se välittää kuvan. EU:n ulkopuolisissa siirroissa FridgeFork turvautuu tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin."
+    a: "Yhdysvalloissa toimivassa tekoälypalvelussa ja tekoälymallin tarjoajalla, jolle se välittää kuvan. EU:n ulkopuolisissa siirroissa FridgeFork turvautuu tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin."
 recipes:
   - herbed-chickpeas
   - braised-red-cabbage
@@ -58,7 +58,7 @@ Lisäksi se pyytää kuvaamaan **vain ruokaa**: pidä ihmiset, asiakirjat, lää
 ## Mitä kuvalle tapahtuu
 
 1. **Jo ennen lähettämistä** kuvasta poistetaan sijainti- ja kameratiedot (piilotiedot, joita puhelimet lisäävät kuviin), ja suuret kuvat pienennetään.
-2. **Kuva lähetetään** Yhdysvalloissa toimivaan tekoälypalveluun, OpenRouteriin, joka välittää sen tekoälymallin tarjoajalle ruoan tunnistamista varten. Kuvia varten FridgeFork käyttää vain tarjoajia, jotka eivät säilytä niitä eivätkä kouluta niillä malleja.
+2. **Kuva lähetetään** Yhdysvalloissa toimivaan tekoälypalveluun, joka välittää sen tekoälymallin tarjoajalle ruoan tunnistamista varten. Kuvia varten FridgeFork käyttää vain tarjoajia, jotka eivät säilytä niitä eivätkä kouluta niillä malleja.
 3. **Tekoäly palauttaa listan** näkemistään ruoista ja sen, kuinka varma se on kustakin.
 4. **Kuvaa ei tallenneta.** FridgeFork ei säilytä sitä analyysin jälkeen.
 
@@ -81,7 +81,7 @@ Siinä kaikki. Historian tarkoitus on, että näet viimeisimmät skannauksesi, j
 ## Millä perusteella ja missä kuva käsitellään
 
 - **Oikeusperuste.** SnapMyFridge toimii, koska pyydät sitä osana palvelua, johon olet rekisteröitynyt: sopimuksen täyttäminen (GDPR 6 artiklan 1 kohdan b alakohta).
-- **EU:n ulkopuolella.** OpenRouter ja jotkin tekoälymallien tarjoajat sijaitsevat Yhdysvalloissa. Tällaisissa siirroissa FridgeFork turvautuu tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin sekä muihin suojatoimiin.
+- **EU:n ulkopuolella.** Tekoälypalvelu ja jotkin tekoälymallien tarjoajat sijaitsevat Yhdysvalloissa. Tällaisissa siirroissa FridgeFork turvautuu tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin sekä muihin suojatoimiin.
 - **Ei myyntiä.** FridgeFork ei myy henkilötietojasi.
 
 ## Mitä tekoäly voi tehdä ja mitä ei

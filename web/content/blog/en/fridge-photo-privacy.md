@@ -41,7 +41,7 @@ faq:
   - q: "Can I delete my scan history?"
     a: "Yes. Scans are deleted automatically after 90 days, and you can delete any scan sooner. Deleting a scan doesn't change your fridge. Deleting your account deletes your scan history too."
   - q: "Where is my photo processed?"
-    a: "By OpenRouter, an AI service in the United States, and the AI model provider it passes the photo to. For transfers outside the EEA, FridgeFork relies on an adequacy decision or Standard Contractual Clauses."
+    a: "By an AI service in the United States and the AI model provider it passes the photo to. For transfers outside the EEA, FridgeFork relies on an adequacy decision or Standard Contractual Clauses."
 recipes:
   - herbed-chickpeas
   - buttered-cabbage
@@ -62,7 +62,7 @@ It also asks you to photograph **only food**: keep people, documents, medicine a
 ## What happens to the photo
 
 1. **On the way out**, location and camera details (the hidden information phones add to photos) are removed, and large photos are made smaller.
-2. **The photo is sent** to OpenRouter, an AI service in the United States, which passes it to an AI model provider so it can name the food it sees. For photos, FridgeFork only uses providers that do not keep them or train on them.
+2. **The photo is sent** to an AI service in the United States, which passes it to an AI model provider so it can name the food it sees. For photos, FridgeFork only uses providers that do not keep them or train on them.
 3. **The AI returns a list** of the food it sees, with how confident it is about each item.
 4. **The photo is not stored.** FridgeFork doesn't keep it after the analysis.
 
@@ -85,7 +85,7 @@ That's all. The history is there so you can see your recent scans, and it follow
 ## Why FridgeFork may process the photo, and where
 
 - **Legal basis.** SnapMyFridge runs because you ask it to, as part of the service you signed up for: performance of a contract under the GDPR (Art. 6(1)(b)).
-- **Outside the EEA.** OpenRouter and some AI model providers are in the United States. For transfers like this, FridgeFork relies on an adequacy decision or on Standard Contractual Clauses, together with other safeguards.
+- **Outside the EEA.** The AI service and some AI model providers are in the United States. For transfers like this, FridgeFork relies on an adequacy decision or on Standard Contractual Clauses, together with other safeguards.
 - **No selling.** FridgeFork does not sell your personal data.
 
 ## What the AI can and can't do
