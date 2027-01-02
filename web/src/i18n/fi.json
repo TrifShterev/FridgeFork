@@ -3469,7 +3469,7 @@
         },
         "processors": {
           "title": "Kuka saa tietosi (henkilötietojen käsittelijät)",
-          "body": "Käytämme huolella valittuja palveluntarjoajia, jotka käsittelevät tietoja ohjeidemme mukaan:\n- palvelua ylläpitävät hosting- ja tietokantapalvelut;\n- OpenRouter ja tekoälymallien tarjoajat, joille se ohjaa pyyntöjä. Reseptien ja kommenttien tekstiä sekä SnapMyFridge-toiminnolla lähettämiäsi kuvia voidaan lähettää käännettäväksi, luokiteltavaksi ja ruoan tunnistusta varten. Emme koskaan lähetä sähköpostiosoitettasi, puhelinnumeroasi tai salasanaasi. Kuvia varten käytämme vain tarjoajia, jotka eivät säilytä niitä eivätkä kouluta niillä malleja;\n- Cloudflare Turnstile-ihmisyystarkistusta (saa teknisiä tietoja, kuten IP-osoitteesi) ja sisällönjakelua varten;\n- Google ja Facebook (Meta), vain jos valitset kirjautumisen niillä;\n- sähköpostipalvelu, joka toimittaa palveluviestimme.\n- Google Ireland Limited (Google Analytics 4) Googlen tietojenkäsittelyehtojen mukaisesti, vain jos hyväksyt analytiikkaevästeet. Emme käytä Google Signalsia, mainosominaisuuksia emmekä mainosten personointia, ja kaikki mainontaa koskevat suostumukset on evätty.\n\nEmme myy henkilötietojasi.\n\nMaksut: Stripe, maksupalvelun tarjoajamme, käsittelee kortti-, Klarna-, SEPA-, MobilePay- ja pankkisiirtomaksut ja laskee ALV:n. Stripe saa nimesi, sähköpostiosoitteesi, laskutusmaasi ja maksutiedot. Emme koskaan näe koko kortinnumeroasi."
+          "body": "Käytämme huolella valittuja palveluntarjoajia, jotka käsittelevät tietoja ohjeidemme mukaan:\n- palvelua ylläpitävät hosting- ja tietokantapalvelut;\n- tekoälypalvelu ja tekoälymallien tarjoajat, joille se ohjaa pyyntöjä. Reseptien ja kommenttien tekstiä sekä SnapMyFridge-toiminnolla lähettämiäsi kuvia voidaan lähettää käännettäväksi, luokiteltavaksi ja ruoan tunnistusta varten. Emme koskaan lähetä sähköpostiosoitettasi, puhelinnumeroasi tai salasanaasi. Kuvia varten käytämme vain tarjoajia, jotka eivät säilytä niitä eivätkä kouluta niillä malleja;\n- Cloudflare Turnstile-ihmisyystarkistusta (saa teknisiä tietoja, kuten IP-osoitteesi) ja sisällönjakelua varten;\n- Google ja Facebook (Meta), vain jos valitset kirjautumisen niillä;\n- sähköpostipalvelu, joka toimittaa palveluviestimme.\n- Google Ireland Limited (Google Analytics 4) Googlen tietojenkäsittelyehtojen mukaisesti, vain jos hyväksyt analytiikkaevästeet. Emme käytä Google Signalsia, mainosominaisuuksia emmekä mainosten personointia, ja kaikki mainontaa koskevat suostumukset on evätty.\n\nEmme myy henkilötietojasi.\n\nMaksut: Stripe, maksupalvelun tarjoajamme, käsittelee kortti-, Klarna-, SEPA-, MobilePay- ja pankkisiirtomaksut ja laskee ALV:n. Stripe saa nimesi, sähköpostiosoitteesi, laskutusmaasi ja maksutiedot. Emme koskaan näe koko kortinnumeroasi."
         },
         "company": {
           "title": "Yritystilit",
@@ -3477,7 +3477,7 @@
         },
         "transfers": {
           "title": "Siirrot ETA-alueen ulkopuolelle",
-          "body": "Osa palveluntarjoajista sijaitsee Euroopan talousalueen ulkopuolella. Tällöin turvaudumme tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin sekä muihin suojatoimiin. OpenRouter ja jotkin tekoälymallien tarjoajat sijaitsevat Yhdysvalloissa. Google Ireland Limited voi siirtää analytiikkatietoja Google LLC:lle Yhdysvaltoihin EU:n ja Yhdysvaltojen välisen tietosuojakehyksen (Data Privacy Framework) tai vakiolausekkeiden perusteella."
+          "body": "Osa palveluntarjoajista sijaitsee Euroopan talousalueen ulkopuolella. Tällöin turvaudumme tietosuojan riittävyyttä koskevaan päätökseen tai vakiolausekkeisiin sekä muihin suojatoimiin. Käyttämämme tekoälypalvelu ja jotkin tekoälymallien tarjoajat sijaitsevat Yhdysvalloissa. Google Ireland Limited voi siirtää analytiikkatietoja Google LLC:lle Yhdysvaltoihin EU:n ja Yhdysvaltojen välisen tietosuojakehyksen (Data Privacy Framework) tai vakiolausekkeiden perusteella."
         },
         "retention": {
           "title": "Kuinka kauan säilytämme tietoja",
@@ -3994,7 +3994,7 @@
     },
     "privacy": {
       "title": "Ennen ensimmäistä kuvaa",
-      "sent": "Valitsemasi kuva lähetetään OpenRouterille, Yhdysvalloissa toimivalle tekoälypalvelulle, joka välittää sen tekoälymallin tarjoajalle, jotta se osaa nimetä näkemänsä ruoat. Käytämme vain tarjoajia, jotka eivät säilytä kuvaa eivätkä kouluta sillä malleja.",
+      "sent": "Valitsemasi kuva lähetetään Yhdysvalloissa toimivalle tekoälypalvelulle, joka välittää sen tekoälymallin tarjoajalle, jotta se osaa nimetä näkemänsä ruoat. Käytämme vain tarjoajia, jotka eivät säilytä kuvaa eivätkä kouluta sillä malleja.",
       "notKept": "FridgeFork ei säilytä kuvaa, ja sijainti- ja kameratiedot poistetaan ennen lähettämistä. Skannaushistoriaasi tallentuu vain löydettyjen tuotteiden lista. Se poistetaan 90 päivän kuluttua, ja voit poistaa skannauksen jo aiemmin.",
       "avoid": "Kuvaa vain ruokaa. Pidä ihmiset, asiakirjat, lääkkeet ja muu henkilökohtainen poissa kuvasta.",
       "link": "Lue tietosuojaseloste",
