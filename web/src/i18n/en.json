@@ -1796,7 +1796,8 @@
         "amount": "Enter an amount above 0, or leave it empty.",
         "reason": "Choose a payment and write the reason.",
         "exceeds": "That is more than what is left to refund. Remaining: {{remaining}}.",
-        "receivedAt": "Enter when the withdrawal was received."
+        "receivedAt": "Enter when the withdrawal was received.",
+        "unanswered": "The payment provider did not answer, so the refund may or may not have been made. Send the same refund again: it will not be paid twice."
       }
     },
     "retailers": {

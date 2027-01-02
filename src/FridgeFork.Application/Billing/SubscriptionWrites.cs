@@ -11,16 +11,22 @@ namespace FridgeFork.Application.Billing;
 /// under the customer lock of the webhooks (<see cref="HandlePaymentWebhookHandler"/>), on the row as it is <b>inside</b> that
 /// lock, and changes only what the action decides.
 /// <para>
-/// <b>Lock order:</b> the customer lock, then the organization's row, then account rows by ascending id. The lock is not
-/// re-entrant: what runs inside (<see cref="SubscriptionAccess"/>, <see cref="OrganizationBillingSync"/>,
-/// <see cref="BusinessHolderSync.EnsureAsync"/>) never takes it.
+/// <b>No customer yet.</b> A prepaid trial starts without the provider, so its row has no customer lock until its pay page is
+/// opened. As long as the row names no customer, the row lock (<see cref="HandlePaymentWebhookHandler.RowLock"/>) protects it,
+/// and the pay link and its webhook store the customer under that lock.
+/// </para>
+/// <para>
+/// <b>Lock order:</b> <c>checkout-prepaid:{user}</c> (<see cref="StartCheckoutHandler"/>), the customer lock, the row lock, the
+/// organization's row, then account rows by ascending id. So nobody waits for the customer lock while holding the row lock. The
+/// locks are not re-entrant: what runs inside (<see cref="SubscriptionAccess"/>, <see cref="OrganizationBillingSync"/>,
+/// <see cref="BusinessHolderSync.EnsureAsync"/>) never takes one.
 /// </para>
 /// </summary>
 public sealed partial class SubscriptionWrites(IBillingStore store, ILogger<SubscriptionWrites> logger)
 {
     /// <summary>
-    /// Runs <paramref name="work"/> with the current row of <paramref name="seen"/>, while the webhooks of its customer wait. A
-    /// row without a provider customer has no webhooks: it is read again and needs no lock.
+    /// Runs <paramref name="work"/> with the current row of <paramref name="seen"/>, while the webhooks of its customer wait. For
+    /// a row without a provider customer, the webhook that would store one waits.
     /// </summary>
     /// <exception cref="BillingBusyException">The lock was not granted in time; <paramref name="work"/> has not run.</exception>
     public async Task<T> WithCurrentAsync<T>(
@@ -31,13 +37,25 @@ public sealed partial class SubscriptionWrites(IBillingStore store, ILogger<Subs
         var customerId = seen.ProviderCustomerId;
         if (customerId is null)
         {
-            var current = await ReadAsync(seen.Id, cancellationToken);
-            if (current.ProviderCustomerId is null)
+            var (result, storedMeanwhile) = await store.RunExclusiveAsync(
+                HandlePaymentWebhookHandler.RowLock(seen.Id),
+                HandlePaymentWebhookHandler.LockTimeout,
+                async ct =>
+                {
+                    var current = await ReadAsync(seen.Id, ct);
+                    return current.ProviderCustomerId is { } known
+                        ? (Result: default(T), Customer: known)
+                        : (Result: await work(current, ct), Customer: null);
+                },
+                cancellationToken);
+            if (storedMeanwhile is null)
             {
-                return await work(current, cancellationToken);
+                return result!;
             }
 
-            customerId = current.ProviderCustomerId; // a pay page was opened meanwhile: its webhooks may be on the way
+            // A pay page was opened meanwhile, so its webhooks may be on the way. Their lock comes before the row lock, which is
+            // released by now.
+            customerId = storedMeanwhile;
         }
 
         return await store.RunExclusiveAsync(
@@ -130,6 +148,6 @@ public sealed partial class SubscriptionWrites(IBillingStore store, ILogger<Subs
         ?? throw new EntityNotFoundException("Subscription", subscriptionId.ToString());
 
     [LoggerMessage(Level = LogLevel.Warning, Message =
-        "The payment provider accepted a change of subscription {SubscriptionId}, but another change held its customer lock: not saved here, the provider's event will do it")]
+        "The payment provider accepted a change of subscription {SubscriptionId}, but another change held its lock: not saved here, the provider's event will do it")]
     private static partial void LogLeftToTheEvent(ILogger logger, Exception exception, Guid subscriptionId);
 }

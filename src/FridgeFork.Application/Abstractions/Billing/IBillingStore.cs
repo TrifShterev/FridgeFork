@@ -291,9 +291,10 @@ public interface IBillingStore
         work(cancellationToken);
 
     /// <summary>
-    /// Stores the provider customer of a subscription and writes no other column (nothing when the row is gone). Needs no
-    /// lock. Used before a pay page opens for a row without a customer, so that the webhooks of that payment and every later
-    /// change of the row wait for the same customer lock. <b>Default: nothing</b>.
+    /// Stores the provider customer of a subscription and writes no other column (nothing when the row is gone). Used before a
+    /// pay page opens for a row without a customer (and by the webhook of an older pay page), so that the webhooks of that
+    /// payment and every later change of the row wait for the same customer lock. The caller holds the row lock
+    /// (<c>SubscriptionWrites</c>). <b>Default: nothing</b>.
     /// </summary>
     Task SetProviderCustomerAsync(Guid subscriptionId, string customerId, CancellationToken cancellationToken) =>
         Task.CompletedTask;

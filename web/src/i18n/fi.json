@@ -1796,7 +1796,8 @@
         "amount": "Anna summa, joka on yli 0, tai jätä kenttä tyhjäksi.",
         "reason": "Valitse maksu ja kirjoita syy.",
         "exceeds": "Summa ylittää hyvitettävissä olevan määrän. Jäljellä: {{remaining}}.",
-        "receivedAt": "Anna peruutuksen vastaanottoaika."
+        "receivedAt": "Anna peruutuksen vastaanottoaika.",
+        "unanswered": "Maksupalvelu ei vastannut, joten hyvitys on voitu tehdä tai jäädä tekemättä. Lähetä sama hyvitys uudelleen: sitä ei makseta kahdesti."
       }
     },
     "retailers": {

@@ -410,8 +410,24 @@ public sealed class RenewPrepaidHandler(
         if (trialPayment && subscription.ProviderCustomerId != customerId)
         {
             // The trial started without the provider. Before its pay page exists, the row names the customer whose webhooks will
-            // change it, so every other change of the row waits for the same lock (SubscriptionWrites).
-            await store.SetProviderCustomerAsync(subscription.Id, customerId, cancellationToken);
+            // change it, so every other change of the row waits for the same lock (SubscriptionWrites). A change that began
+            // without a customer runs under the row lock: it finishes first.
+            try
+            {
+                _ = await store.RunExclusiveAsync(
+                    HandlePaymentWebhookHandler.RowLock(subscription.Id),
+                    HandlePaymentWebhookHandler.LockTimeout,
+                    async ct =>
+                    {
+                        await store.SetProviderCustomerAsync(subscription.Id, customerId, ct);
+                        return true;
+                    },
+                    cancellationToken);
+            }
+            catch (BillingBusyException)
+            {
+                return Fail("unavailable", language); // a browser follows this link: a page, not the 503 of the API
+            }
         }
 
         var quote = await gateway.QuoteAsync(new QuoteRequest(subscription.Tier, BillingPeriod.Yearly, PaymentMethodGroup.Prepaid, QuoteCountry, subscription.Region), cancellationToken);

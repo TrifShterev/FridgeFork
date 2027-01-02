@@ -616,9 +616,10 @@ public sealed class PaymentVatNumberRejectedException : PaymentProviderException
 }
 
 /// <summary>
-/// The connection to the provider was lost or timed out, so nobody knows whether the call was carried out there. Answered like
-/// every <see cref="PaymentProviderException"/> (<b>502</b> <c>payment-provider-error</c>). Only a caller that records the
-/// outcome (a refund) has to tell it from a refusal: it repeats the call with the same idempotency key, never with a new one.
+/// The connection to the provider was lost or timed out (or, for a refund, its error leaves the outcome open), so nobody knows
+/// whether the call was carried out there. Answered like every <see cref="PaymentProviderException"/> (<b>502</b>
+/// <c>payment-provider-error</c>). Only a caller that records the outcome (a refund) has to tell it from a refusal: it repeats
+/// the call with the same idempotency key, never with a new one.
 /// </summary>
 public sealed class PaymentProviderUnreachableException : PaymentProviderException
 {
