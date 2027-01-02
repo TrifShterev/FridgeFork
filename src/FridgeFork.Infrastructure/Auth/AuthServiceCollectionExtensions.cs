@@ -82,6 +82,7 @@ public static class AuthServiceCollectionExtensions
         services.TryAddScoped<IEmailConfirmations, IdentityEmailConfirmations>();
         services.TryAddScoped<IUserRegistrations, IdentityUserRegistrations>();
         services.TryAddScoped<IUserProfiles, IdentityUserProfiles>();
+        services.TryAddScoped<IUserLogins, IdentityUserLogins>();
         services.TryAddScoped<IUserConsents, IdentityUserConsents>();
 
         var isLocal = environment.IsDevelopment() || environment.IsEnvironment("Testing");
@@ -107,9 +108,9 @@ public static class AuthServiceCollectionExtensions
         // JWT bearer: claims keep their JWT names (sub, role, amr, sid).
         var authentication = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 
-        // Google / Facebook (each only when Auth:External:{Provider}:ClientId and ClientSecret are set) and the short-lived
-        // external cookie they sign into. The JWT bearer stays the default scheme.
-        services.AddExternalLogins(authentication, configuration);
+        // Google / Facebook / Apple (each only when its Auth:External:{Provider}:* keys are set) and the short-lived external
+        // cookie they sign into. The JWT bearer stays the default scheme.
+        services.AddExternalLogins(authentication, configuration, environment);
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<JwtSigningKey, IOptions<AuthOptions>>((bearer, key, auth) =>
             {
@@ -143,8 +144,8 @@ public static class AuthServiceCollectionExtensions
 
 /// <summary>
 /// Fails start-up (except inside the build-time OpenAPI generator) when the JWT signing key is
-/// missing or invalid outside Development/Testing, when Cloudflare Turnstile is selected without a secret, or when the Data
-/// Protection keys would be stored unencrypted outside Development/Testing (no <c>DataProtection:KeyVaultKeyId</c>).
+/// missing or invalid outside Development/Testing, when Cloudflare Turnstile is selected without a secret, when Apple sign-in is
+/// configured with a private key that cannot be read (the message never holds the key), or when the Data Protection keys would be stored unencrypted outside Development/Testing (no <c>DataProtection:KeyVaultKeyId</c>).
 /// It checks configuration only: no database or Key Vault call.
 /// </summary>
 public sealed class AuthStartupCheck(IServiceProvider services, AuthStartupCheck.Requirements requirements) : IHostedService
@@ -161,6 +162,12 @@ public sealed class AuthStartupCheck(IServiceProvider services, AuthStartupCheck
             && string.IsNullOrWhiteSpace(services.GetRequiredService<IOptions<TurnstileOptions>>().Value.SecretKey))
         {
             throw new InvalidOperationException("Turnstile:SecretKey is not configured (or set Turnstile:Provider=Fake outside production).");
+        }
+
+        if (services.GetRequiredService<ExternalAuthOptions>() is { Fake: false, Apple.IsConfigured: true } external
+            && external.Apple.FindKeyProblem() is { } keyProblem)
+        {
+            throw new InvalidOperationException(keyProblem);
         }
 
         DataProtectionKeyRing.Check(services, requirements.KeyRingEncryptionRequired);

@@ -51,7 +51,7 @@ function commonFields(draft: SignUpDraft, language: 'bg' | 'en' | 'fi', turnstil
 }
 
 /**
- * Sign-up wizard page. E-mail sign-up and the Google/Facebook sign-up (`?ext=<ticket>`, which prefills
+ * Sign-up wizard page. E-mail sign-up and the Google/Facebook/Apple sign-up (`?ext=<ticket>`, which prefills
  * the name and fixes the e-mail) share the wizard. After registering it signs the user in, uploads the
  * chosen photo, and goes to the account's security tab (2FA chosen) or the dashboard.
  */

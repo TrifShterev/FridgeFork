@@ -7,6 +7,7 @@ using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Users;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Users.Logins;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Users.Registration;
@@ -54,7 +55,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
     }
 }
 
-/// <summary>Sign-up after Google or Facebook (<c>POST /api/v1/auth/register/external</c>): the e-mail comes from the ticket.</summary>
+/// <summary>Sign-up after an external provider (<c>POST /api/v1/auth/register/external</c>): the e-mail comes from the ticket.</summary>
 /// <param name="Ticket">The <c>ext</c> value of the sign-up page URL (valid 15 minutes).</param>
 /// <param name="DisplayName">Name (max 80, plain text).</param>
 /// <param name="Phone">Phone, as in <c>POST /auth/register</c>.</param>
@@ -110,6 +111,7 @@ public sealed class RegistrationFlow(
     IAuditLogWriter audit,
     ICurrentUser caller,
     TimeProvider timeProvider,
+    ExternalGrants grants,
     PlansOptions? plans = null)
 {
     public async Task<AuthResult<SessionResponse>> RunAsync(
@@ -165,6 +167,10 @@ public sealed class RegistrationFlow(
         var userId = result.UserId ?? throw new InvalidOperationException("The account was not created.");
         var user = await accounts.FindByIdAsync(userId, cancellationToken)
             ?? throw new InvalidOperationException("The new account could not be read.");
+        if (external is not null)
+        {
+            await grants.KeepAsync(userId, external);
+        }
 
         await audit.WriteAsync(
             new AuditEntry(
@@ -209,8 +215,9 @@ public sealed class RegisterHandler(RegistrationFlow flow)
 }
 
 /// <summary>
-/// Use case: finish signing up after Google or Facebook. The ticket must be valid (400 <c>invalid-token</c> otherwise);
-/// its e-mail counts as confirmed and the login is linked. No password: the user signs in with the provider.
+/// Use case: finish signing up after Google, Facebook or Apple. The ticket must be valid (400 <c>invalid-token</c> otherwise);
+/// its e-mail counts as confirmed and the login is linked (Apple's refresh token in the ticket is stored with it). No password:
+/// the user signs in with the provider.
 /// </summary>
 public sealed class RegisterExternalHandler(RegistrationFlow flow, IExternalSignUpTickets tickets)
 {
@@ -243,8 +250,8 @@ public sealed class ExternalTicketRequestValidator : AbstractValidator<ExternalT
     }
 }
 
-/// <summary>What the sign-up wizard shows after Google or Facebook.</summary>
-/// <param name="Provider"><c>google</c> or <c>facebook</c>.</param>
+/// <summary>What the sign-up wizard shows after an external provider.</summary>
+/// <param name="Provider"><c>google</c>, <c>facebook</c> or <c>apple</c>.</param>
 /// <param name="Email">The e-mail the provider returned (the account's e-mail; not editable).</param>
 /// <param name="DisplayName">The provider's name, to prefill the name field, or null.</param>
 public sealed record ExternalTicketResponse(ExternalProvider Provider, string Email, string? DisplayName);
@@ -269,5 +276,5 @@ public sealed class GetExternalProvidersHandler(IExternalLoginProviders provider
 }
 
 /// <summary>The external sign-in providers that are switched on.</summary>
-/// <param name="Providers"><c>google</c>, <c>facebook</c>; empty when none is configured (hide the buttons).</param>
+/// <param name="Providers"><c>google</c>, <c>facebook</c>, <c>apple</c>, in this order; empty when none is configured (hide the buttons).</param>
 public sealed record ExternalProvidersResponse(IReadOnlyList<ExternalProvider> Providers);

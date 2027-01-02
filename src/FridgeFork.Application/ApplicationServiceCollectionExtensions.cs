@@ -46,6 +46,7 @@ using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Account;
 using FridgeFork.Application.Users.Auth;
 using FridgeFork.Application.Users.Legal;
+using FridgeFork.Application.Users.Logins;
 using FridgeFork.Application.Users.Registration;
 using FridgeFork.Application.Users.Security;
 using FridgeFork.Application.UserRecipes;
@@ -140,6 +141,14 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<ReadExternalTicketHandler>();
         services.TryAddScoped<GetExternalProvidersHandler>();
         services.TryAddScoped<ExternalSignInHandler>();
+
+        // Connected sign-in methods (/me/logins) and the providers' refresh tokens (Apple). IUserLogins, IExternalLinkTickets,
+        // IExternalRefreshTokens and IExternalTokenRevocation come from AddAuth().
+        services.TryAddScoped<ExternalGrants>();
+        services.TryAddScoped<GetConnectedLoginsHandler>();
+        services.TryAddScoped<StartLoginLinkHandler>();
+        services.TryAddScoped<CompleteLoginLinkHandler>();
+        services.TryAddScoped<UnlinkLoginHandler>();
         services.TryAddScoped<ConfirmEmailHandler>();
         services.TryAddScoped<ResendEmailConfirmationHandler>();
         services.TryAddScoped<GetPlansHandler>();
@@ -559,6 +568,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<DeleteMyAccountRequest>, DeleteMyAccountRequestValidator>();
         services.TryAddSingleton<IValidator<SmsCodeRequest>, SmsCodeRequestValidator>();
         services.TryAddSingleton<IValidator<ExternalStartQuery>, ExternalStartQueryValidator>();
+        services.TryAddSingleton<IValidator<LinkLoginCommand>, LinkLoginCommandValidator>();
+        services.TryAddSingleton<IValidator<UnlinkLoginCommand>, UnlinkLoginCommandValidator>();
 
         // Smart Shopping Basket (/me/shopping-basket, Pro and above) and its admin side (/admin/retailers, /admin/shop-hints,
         // Admin and above). ShoppingBasketOptions: the API registers the configured value first (ShoppingBasket:*); this is

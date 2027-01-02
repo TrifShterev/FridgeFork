@@ -103,13 +103,13 @@ public interface IUserAccounts
 /// <param name="PreferredLanguage">The remembered UI language (e-mails fall back to it), or null.</param>
 /// <param name="CommentEmails">The user wants comment e-mails (replies, comments on their recipes). On by default.</param>
 /// <param name="EmailConfirmed">The owner proved control of the e-mail (confirmation link, a provider's verified e-mail, or an admin-created account).</param>
-/// <param name="HasPassword">The account has a password (false for accounts created with Google or Facebook only).</param>
+/// <param name="HasPassword">The account has a password (false for accounts created with an external provider).</param>
 /// <param name="AvatarKind">Where the avatar comes from.</param>
 /// <param name="AvatarPresetId">The preset id when <paramref name="AvatarKind"/> is Preset.</param>
 /// <param name="AvatarImageKey">The storage key of the uploaded image when <paramref name="AvatarKind"/> is Upload.</param>
 /// <param name="RequestedPlan">A pending Pro or Premium request (None when there is none).</param>
 /// <param name="PlanRequestedAt">When the pending plan request was made (UTC), or null.</param>
-/// <param name="ExternalLogins">The linked external providers' scheme names ("Google", "Facebook"); empty when none.</param>
+/// <param name="ExternalLogins">The linked external providers' scheme names ("Google", "Facebook", "Apple"); empty when none.</param>
 /// <param name="AcceptedLegalVersion">The newest legal-document version the user accepted, or null (accounts created before sign-up existed).</param>
 /// <param name="TwoFactorMethod">
 /// How the second factor arrives while 2FA is on (<c>Authenticator</c> or <c>Sms</c>); null when 2FA is off. Accounts that

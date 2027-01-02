@@ -34,7 +34,7 @@ function AccountSkeleton({ label }: { label: string }) {
 }
 
 /**
- * The signed-in user's account: Profile (details and avatar), Security (e-mail, two-factor, linked sign-ins),
+ * The signed-in user's account: Profile (details and avatar), Security (e-mail, two-factor, sign-in methods),
  * Privacy & data (data copy, delete account) and Plan (the pending Pro request). The tab is in the address (`?tab=security`); `&setup=2fa` starts the
  * two-factor set-up chosen at sign-up. Guests are sent to log in and come back here.
  */

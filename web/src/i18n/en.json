@@ -776,6 +776,7 @@
       "or": "or",
       "google": "Continue with Google",
       "facebook": "Continue with Facebook",
+      "apple": "Continue with Apple",
       "signedInWith": "Signed in with {{provider}} as {{email}}",
       "haveAccount": "Already have an account?",
       "login": "Log in",
@@ -806,8 +807,8 @@
         "avatarInvalid": "Choose one of the avatars or a different photo.",
         "legalVersion": "The legal texts were updated. Reload the page and accept them again.",
         "prelaunch": "FridgeFork is not open for sign-ups yet.",
-        "invalidTicket": "Your Google or Facebook sign-in has expired. Please start again.",
-        "externalTaken": "This Google or Facebook account is already linked to another FridgeFork account."
+        "invalidTicket": "Your sign-up with another account has expired. Please start again.",
+        "externalTaken": "This sign-in account is already connected to another FridgeFork account."
       },
       "avatarTitle": "Your avatar",
       "avatarLead": "Pick a food avatar or upload your own photo. You can change it later.",
@@ -840,11 +841,11 @@
       "paymentNoteCheckout": "You start the free trial of a paid plan in the next step, after your account is created."
     },
     "externalErrors": {
-      "externalEmailExists": "An account with this email already exists. Log in with your email and password instead.",
-      "externalRefused": "Admins sign in with a password and an authenticator code, not with Google or Facebook.",
-      "externalEmailMissing": "Google or Facebook didn't share an email address, so we couldn't sign you in.",
+      "externalEmailExists": "An account with this email already exists. Log in with your password (or the way you signed up), then connect the new sign-in method in Account → Security.",
+      "externalRefused": "Admins sign in with a password and an authenticator code only.",
+      "externalEmailMissing": "We didn't get a verified email address from the sign-in provider, so we couldn't sign you in.",
       "lockedOut": "Too many attempts. Please try again in a few minutes.",
-      "externalFailed": "Signing in with Google or Facebook didn't work. Please try again."
+      "externalFailed": "Signing in with that account didn't work. Please try again."
     },
     "externalDone": {
       "working": "Signing you in…",
@@ -3617,11 +3618,48 @@
           "generic": "Something went wrong. Please try again."
         }
       },
-      "linked": {
-        "title": "Linked sign-in accounts",
-        "none": "You sign in with your email and password only.",
-        "google": "Google",
-        "facebook": "Facebook"
+      "logins": {
+        "title": "Sign-in methods",
+        "lead": "The ways you can log in to your account.",
+        "password": "Password",
+        "passwordSet": "Set",
+        "passwordNotSet": "Not set",
+        "passwordNotSetHint": "We'll email you a link to create one.",
+        "setPassword": "Set a password with “Forgot password”",
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "connect": "Connect",
+        "disconnect": "Disconnect",
+        "connectLabel": "Connect {{provider}}",
+        "disconnectLabel": "Disconnect {{provider}}",
+        "onlyMethod": "This is your only way to sign in. Set a password or connect another method first.",
+        "adminNote": "Admins sign in with a password and an authenticator code only, so other accounts can't be connected.",
+        "confirmEmailNote": "Confirm your email first to connect another account. You can send the confirmation link again above.",
+        "connectTitle": "Connect {{provider}}?",
+        "connectBody": "You'll go to {{provider}} to confirm. After that you can log in with it.",
+        "disconnectTitle": "Disconnect {{provider}}?",
+        "disconnectBody": "You won't be able to log in with {{provider}} anymore. You'll be signed out on your other devices.",
+        "passwordLabel": "Your password",
+        "passwordHint": "We ask for it to make sure it is you.",
+        "cancel": "Cancel",
+        "linked": "{{provider}} is now connected.",
+        "disconnected": "{{provider}} is disconnected.",
+        "linkErrors": {
+          "taken": "That account is already used by another FridgeFork account.",
+          "providerLinked": "Another account from this provider is already connected. Disconnect it first.",
+          "refused": "That account can't be connected to this profile.",
+          "failed": "Connecting didn't work. Please try again."
+        },
+        "errors": {
+          "wrongPassword": "That password isn't right.",
+          "lockedOut": "Too many attempts. Please try again later.",
+          "reauth": "For your security, log out, log in again, then come back to Account → Security.",
+          "unavailable": "{{provider}} sign-in isn't available right now.",
+          "notConnected": "{{provider}} isn't connected anymore.",
+          "generic": "Something went wrong. Please try again."
+        },
+        "loadError": "We couldn't load your sign-in methods.",
+        "retry": "Try again"
       }
     },
     "plan": {

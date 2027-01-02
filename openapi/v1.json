@@ -34,7 +34,7 @@
           "Me"
         ],
         "summary": "The signed-in user",
-        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for an Owner: of the company's Business subscription), else null: show an app-wide \"payment failed\" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for an Owner). An expired Pro or Premium is a `user`. Guests: 401.",
+        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`, `apple`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for an Owner: of the company's Business subscription), else null: show an app-wide \"payment failed\" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for an Owner). An expired Pro or Premium is a `user`. Guests: 401.",
         "operationId": "GetCurrentUser",
         "responses": {
           "200": {
@@ -69,7 +69,7 @@
           "Me"
         ],
         "summary": "Delete my account",
-        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and Owner accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
+        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and Owner accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
         "operationId": "DeleteMyAccount",
         "requestBody": {
           "content": {
@@ -1037,7 +1037,7 @@
           "Auth"
         ],
         "summary": "Finish signing in with a TOTP code",
-        "description": "Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of a Google / Facebook sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.",
+        "description": "Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of an external sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.",
         "operationId": "LoginTwoFactor",
         "requestBody": {
           "content": {
@@ -3400,7 +3400,7 @@
           "Admin"
         ],
         "summary": "Soft-delete an account (Admin)",
-        "description": "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.",
+        "description": "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.",
         "operationId": "SoftDeleteUser",
         "parameters": [
           {
@@ -7848,7 +7848,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Finish signing up after Google or Facebook",
+        "summary": "Finish signing up after Google, Facebook or Apple",
         "description": "The same body as `POST /auth/register` with `ticket` (the sign-up page's `ext` value) instead of `email` and `password`; `countryCode` is required here too (the wizard asks for it before the account is created). The provider's e-mail becomes the account's e-mail and counts as confirmed; the login is linked (later sign-ins go through the provider; no password). Signs the user in. Expired or invalid ticket (15 minutes): 400 `invalid-token` (start again with the provider). 409 `code` = `email-taken` or `external-login-taken`.",
         "operationId": "RegisterExternal",
         "requestBody": {
@@ -7920,8 +7920,8 @@
         "tags": [
           "Auth"
         ],
-        "summary": "What a Google / Facebook sign-up ticket holds",
-        "description": "For the sign-up wizard's `?ext=` mode: the provider, the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.",
+        "summary": "What an external sign-up ticket holds",
+        "description": "For the sign-up wizard's `?ext=` mode: the provider (`google`, `facebook` or `apple`), the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.",
         "operationId": "ReadExternalSignUpTicket",
         "requestBody": {
           "content": {
@@ -8028,7 +8028,7 @@
           "Auth"
         ],
         "summary": "The external sign-in providers that are switched on",
-        "description": "`providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.",
+        "description": "`providers`: any of `google`, `facebook`, `apple`, in this order, or empty. Show a provider's button only when it is listed.",
         "operationId": "GetExternalProviders",
         "responses": {
           "429": {
@@ -8059,8 +8059,8 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Go to Google or Facebook to sign in or sign up (browser navigation)",
-        "description": "Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.",
+        "summary": "Go to Google, Facebook or Apple to sign in or sign up (browser navigation)",
+        "description": "Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google`, `facebook` or `apple`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app. `link=true` is set by the `startUrl` of `POST /me/logins/{provider}/link` (connect a provider to the signed-in account); without that request's cookie it redirects to the account page with `linkError=external-failed`.",
         "operationId": "StartExternalSignIn",
         "parameters": [
           {
@@ -8083,6 +8083,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "link",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -8128,8 +8135,8 @@
         "tags": [
           "Auth"
         ],
-        "summary": "End of a Google / Facebook round-trip (browser navigation)",
-        "description": "Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.",
+        "summary": "End of an external provider's round-trip (browser navigation)",
+        "description": "Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing` (none, or one Google or Apple does not call verified), `locked-out` or `external-failed`. When the round-trip connects a provider (`POST /me/logins/{provider}/link`) it goes to `account?tab=security` with `linked=` or `linkError=` instead and signs nobody in. No access or refresh token is ever put in a URL.",
         "operationId": "CompleteExternalSignIn",
         "responses": {
           "429": {
@@ -8704,7 +8711,7 @@
           "Me"
         ],
         "summary": "Start turning on two-factor authentication",
-        "description": "Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.",
+        "description": "Accounts with a password (`hasPassword`) send it: wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required` (sign in again). Returns the shared key and the `otpauth://` URI for the QR code (the same until confirmed). Already on: 409 `code` = `two-factor-already-enabled`.",
         "operationId": "StartMyTwoFactor",
         "requestBody": {
           "content": {
@@ -8992,7 +8999,7 @@
           "Me"
         ],
         "summary": "Start turning on SMS two-factor authentication",
-        "description": "Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for Google/Facebook-only accounts), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.",
+        "description": "Not available yet: 404 while SMS two-factor is switched off. User and Pro accounts only (Admin and above: 403 `code` = `two-factor-sms-not-allowed-for-role`). Proves who is asking like `/me/2fa/start` (the password, or a sign-in in the last 10 minutes for accounts without a password), then texts a 6-digit code to the profile's phone and returns the masked number. At most 3 codes per 15 minutes, 30 s apart: 429 `sms-send-limit` with `Retry-After`. No phone number: 409 `code` = `phone-number-missing`. Already on: 409 `code` = `two-factor-already-enabled`. Wrong password: 400 `wrong-password`.",
         "operationId": "StartMySmsTwoFactor",
         "requestBody": {
           "content": {
@@ -9154,6 +9161,250 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/logins": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "My sign-in methods",
+        "description": "`hasPassword`, and `methods`: every provider that is switched on plus any other one still connected, in the order `google`, `facebook`, `apple`. `linked`: connected to this account. `canLink`: offer \"Connect\" (false for Admin and SuperAdmin accounts, which cannot sign in with a provider, and while the account's e-mail is not confirmed: `emailConfirmed` of `GET /me`). `canUnlink`: offer \"Disconnect\" (false for the last way to sign in). Which login is connected is not told: no e-mail and no provider id.",
+        "operationId": "GetMyLogins",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectedLoginsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/logins/{provider}/link": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Connect a sign-in provider",
+        "description": "Body `{ \"password\": \"...\", \"lang\": \"en\" }`. Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without one must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Then navigate the same browser to `startUrl` (not a fetch); an HttpOnly cookie sent with this response makes it work once, for 5 minutes, in this browser only. The round-trip ends on the web app at `/{lang}/account?tab=security` with `linked={provider}`, or `linkError=` `external-login-taken` (another FridgeFork account uses that login), `external-provider-linked` (another account of this provider is connected already), `external-refused` (admin or disabled account, or an unconfirmed e-mail) or `external-failed` (cancelled, failed, expired, or signed out meanwhile). It never signs anyone in. The provider's e-mail does not have to match. Errors here: 403 `code` = `external-login-not-allowed-for-role` (Admin and SuperAdmin) or `email-not-confirmed` (confirm the account's e-mail first; checked before the password), 404 when the provider is not switched on, 409 `code` = `external-provider-linked`.",
+        "operationId": "LinkMyLogin",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/logins/{provider}": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Disconnect a sign-in provider",
+        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`), checked as in `POST /me/logins/{provider}/link`. 409 `code` = `last-sign-in-method` when neither a password nor another connected provider that is switched on would remain: set a password with \"Forgot password\" or connect another provider first. Every other session of the account ends; this one stays. For Apple the sign-in is also revoked at Apple. Not connected: 404. 204.",
+        "operationId": "UnlinkMyLogin",
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlinkLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -28094,6 +28345,55 @@
         },
         "description": "What a confirm did to the fridge (it never removes or lowers anything)."
       },
+      "ConnectedLoginDto": {
+        "required": [
+          "provider",
+          "linked",
+          "canLink",
+          "canUnlink"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "description": "`google`, `facebook` or `apple`.",
+            "$ref": "#/components/schemas/ExternalProvider"
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "The provider is connected to the account."
+          },
+          "canLink": {
+            "type": "boolean",
+            "description": "`POST /me/logins/{provider}/link` is possible (switched on, not connected, not an Admin account, and the account's e-mail\n        is confirmed: `emailConfirmed` of `GET /me` tells why not)."
+          },
+          "canUnlink": {
+            "type": "boolean",
+            "description": "`DELETE /me/logins/{provider}` is possible. False for the last sign-in method: no password and no other connected\n        provider that is switched on."
+          }
+        },
+        "description": "One sign-in provider of the account."
+      },
+      "ConnectedLoginsResponse": {
+        "required": [
+          "hasPassword",
+          "methods"
+        ],
+        "type": "object",
+        "properties": {
+          "hasPassword": {
+            "type": "boolean",
+            "description": "The account has a password. False: set one with \"Forgot password\" on the sign-in page."
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectedLoginDto"
+            },
+            "description": "The providers that are switched on, and any other one still linked, in the fixed order Google, Facebook, Apple."
+          }
+        },
+        "description": "How the signed-in account can sign in (`GET /api/v1/me/logins`)."
+      },
       "ConsentKind": {
         "enum": [
           "terms",
@@ -28651,7 +28951,7 @@
           },
           "hasPassword": {
             "type": "boolean",
-            "description": "The account has a password (false for Google- or Facebook-only accounts)."
+            "description": "The account has a password (false for accounts that only sign in with an external provider)."
           },
           "externalLogins": {
             "type": "array",
@@ -28825,7 +29125,7 @@
               "null",
               "string"
             ],
-            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
+            "description": "The current password; required when the account has one (`hasPassword`). Accounts without one (an external\nprovider only) send nothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
           }
         },
         "description": "Delete my account (`DELETE /api/v1/me`)."
@@ -30865,10 +31165,11 @@
       "ExternalProvider": {
         "enum": [
           "google",
-          "facebook"
+          "facebook",
+          "apple"
         ],
         "type": "string",
-        "description": "An external sign-in provider. On the wire: `google`, `facebook`."
+        "description": "An external sign-in provider, in the order every list and button row uses. On the wire: `google`, `facebook`,\n`apple`."
       },
       "ExternalProvidersResponse": {
         "required": [
@@ -30881,7 +31182,7 @@
             "items": {
               "$ref": "#/components/schemas/ExternalProvider"
             },
-            "description": "`google`, `facebook`; empty when none is configured (hide the buttons)."
+            "description": "`google`, `facebook`, `apple`, in this order; empty when none is configured (hide the buttons)."
           }
         },
         "description": "The external sign-in providers that are switched on."
@@ -30971,7 +31272,7 @@
             "description": "The Turnstile token."
           }
         },
-        "description": "Sign-up after Google or Facebook (`POST /api/v1/auth/register/external`): the e-mail comes from the ticket."
+        "description": "Sign-up after an external provider (`POST /api/v1/auth/register/external`): the e-mail comes from the ticket."
       },
       "ExternalTicketRequest": {
         "required": [
@@ -30995,7 +31296,7 @@
         "type": "object",
         "properties": {
           "provider": {
-            "description": "`google` or `facebook`.",
+            "description": "`google`, `facebook` or `apple`.",
             "$ref": "#/components/schemas/ExternalProvider"
           },
           "email": {
@@ -31010,7 +31311,7 @@
             "description": "The provider's name, to prefill the name field, or null."
           }
         },
-        "description": "What the sign-up wizard shows after Google or Facebook."
+        "description": "What the sign-up wizard shows after an external provider."
       },
       "FeaturedRecipesResponse": {
         "required": [
@@ -32308,6 +32609,47 @@
           }
         },
         "description": "One language of UpdateCatalogueHintsRequest."
+      },
+      "LinkLoginRequest": {
+        "required": [
+          "password",
+          "lang"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The current password; required when the account has one (`hasPassword`). Accounts without a password send nothing but\nmust have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
+          },
+          "lang": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The web app's language to come back to (`bg`, `en`, `fi`).",
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          }
+        },
+        "description": "Connect a provider (`POST /api/v1/me/logins/{provider}/link`)."
+      },
+      "LinkLoginResponse": {
+        "required": [
+          "startUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "startUrl": {
+            "type": "string",
+            "description": "A path on the API (`/api/v1/auth/external/{provider}/start?...`): navigate the same browser there (not a fetch). It\nworks once, for 5 minutes, and only in the browser that got this response (an HttpOnly cookie goes with it)."
+          }
+        },
+        "description": "Where to send the browser to connect a provider."
       },
       "LocalizedTextDto": {
         "required": [
@@ -39278,7 +39620,7 @@
               "null",
               "string"
             ],
-            "description": "The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send\nnothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
+            "description": "The current password; required when the account has one (`hasPassword`). Accounts without one (an external\nprovider only) send nothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise)."
           }
         },
         "description": "Start turning on 2FA (`POST /api/v1/me/2fa/start`)."
@@ -40084,6 +40426,22 @@
         ],
         "type": "string",
         "description": "Review state of a unit weight. Only Confirmed weights count as source- or admin-grade."
+      },
+      "UnlinkLoginRequest": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The current password, as in LinkLoginRequest."
+          }
+        },
+        "description": "Disconnect a provider (`DELETE /api/v1/me/logins/{provider}`)."
       },
       "UnmatchedLabelDto": {
         "required": [

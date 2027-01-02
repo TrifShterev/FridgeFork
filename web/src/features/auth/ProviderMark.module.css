@@ -1,0 +1,40 @@
+.mark {
+  flex: none;
+  width: var(--ff-icon-md);
+  height: var(--ff-icon-md);
+}
+
+.googleRed {
+  fill: var(--ff-brand-google-red);
+}
+
+.googleBlue {
+  fill: var(--ff-brand-google-blue);
+}
+
+.googleYellow {
+  fill: var(--ff-brand-google-yellow);
+}
+
+.googleGreen {
+  fill: var(--ff-brand-google-green);
+}
+
+.facebookBlue {
+  fill: var(--ff-brand-facebook-blue);
+}
+
+.facebookWhite {
+  fill: var(--ff-brand-facebook-white);
+}
+
+.apple {
+  fill: var(--ff-brand-apple-black);
+}
+
+@media (forced-colors: active) {
+  /* A black mark would vanish on a dark forced background: it follows the text, as Apple's white variant does. */
+  .apple {
+    fill: currentColor;
+  }
+}

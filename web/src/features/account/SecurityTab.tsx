@@ -3,6 +3,7 @@ import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { Button } from '../../ui/Button/Button';
 import { useResendConfirmation } from '../auth/useResendConfirmation';
 import styles from './Account.module.css';
+import { ConnectedLoginsSection, LoginLinkResult } from './ConnectedLoginsSection';
 import { TwoFactorSection } from './TwoFactorSection';
 
 export interface SecurityTabProps {
@@ -11,13 +12,15 @@ export interface SecurityTabProps {
   autoStartTwoFactor: boolean;
 }
 
-/** Security tab: e-mail confirmation, two-factor authentication with recovery codes, and the linked sign-in providers. */
+/** Security tab: e-mail confirmation, two-factor authentication with recovery codes, and the connected sign-in methods. */
 export function SecurityTab({ user, autoStartTwoFactor }: SecurityTabProps) {
   const { t } = useTranslation();
   const { resend, pending } = useResendConfirmation();
 
   return (
     <div className={styles.tab} data-cy="account-security">
+      <LoginLinkResult />
+
       <section className={styles.card} aria-labelledby="account-email-title" data-cy="account-email-status">
         <h2 id="account-email-title" className={styles.h2}>
           {t('account.security.emailTitle')}
@@ -43,24 +46,7 @@ export function SecurityTab({ user, autoStartTwoFactor }: SecurityTabProps) {
 
       <TwoFactorSection user={user} autoStart={autoStartTwoFactor} />
 
-      <section className={styles.card} aria-labelledby="account-linked-title" data-cy="account-linked">
-        <h2 id="account-linked-title" className={styles.h2}>
-          {t('account.security.linked.title')}
-        </h2>
-        {user.externalLogins.length === 0 ? (
-          <p className={styles.muted} data-cy="account-linked-none">
-            {t('account.security.linked.none')}
-          </p>
-        ) : (
-          <ul className={styles.linked}>
-            {user.externalLogins.map((provider) => (
-              <li key={provider} data-cy={`account-linked-${provider}`}>
-                {t(`account.security.linked.${provider}`)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <ConnectedLoginsSection user={user} />
     </div>
   );
 }

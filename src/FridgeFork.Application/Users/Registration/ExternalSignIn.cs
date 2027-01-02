@@ -3,6 +3,7 @@ using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Users.Logins;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Users.Registration;
@@ -28,7 +29,7 @@ public enum ExternalSignInStatus
     /// <summary>The account is throttled after failed sign-ins.</summary>
     LockedOut = 5,
 
-    /// <summary>The provider returned no e-mail (e.g. a Facebook account without one).</summary>
+    /// <summary>The provider returned no e-mail (e.g. a Facebook account without one), or one it does not call verified.</summary>
     EmailMissing = 6,
 
     /// <summary>The remote sign-in failed or was cancelled.</summary>
@@ -52,7 +53,7 @@ public sealed record ExternalSignInOutcome(
 }
 
 /// <summary>
-/// Use case: the end of a Google / Facebook sign-in (<c>GET /api/v1/auth/external/complete</c>). The API reads the
+/// Use case: the end of a sign-in with Google, Facebook or Apple (<c>GET /api/v1/auth/external/complete</c>). The API reads the
 /// <see cref="ExternalIdentity"/> from the short-lived external cookie and passes it here; the result becomes a redirect
 /// to the web app (<see cref="ExternalSignInRedirects"/>), with no token in any URL except a 2FA challenge or a sign-up
 /// ticket (each short-lived and good for nothing else).
@@ -63,13 +64,15 @@ public sealed record ExternalSignInOutcome(
 /// <item>Not linked, no e-mail → <see cref="ExternalSignInStatus.EmailMissing"/>.</item>
 /// <item>Otherwise → a 15-minute sign-up ticket.</item>
 /// </list>
-/// Refusals are audited (<c>auth.external-refused</c>, with the reason).
+/// Refusals are audited (<c>auth.external-refused</c>, with the reason). Apple's refresh token is stored for a linked login and
+/// travels inside the ticket for a new user.
 /// </summary>
 public sealed class ExternalSignInHandler(
     IUserAccounts accounts,
     IChallengeTokens challenges,
     AuthSessionIssuer sessions,
     IExternalSignUpTickets tickets,
+    ExternalGrants grants,
     IAuditLogWriter audit,
     ICurrentUser caller,
     AuthSettings settings,
@@ -86,6 +89,9 @@ public sealed class ExternalSignInHandler(
         var linked = await accounts.FindByExternalLoginAsync(identity.Provider.SchemeName(), identity.ProviderKey, cancellationToken);
         if (linked is not null)
         {
+            // Every Apple sign-in brings a new refresh token; the newest one is kept, also when the sign-in is then refused
+            // (a deleted account must stay revocable when it is erased).
+            await grants.KeepAsync(linked.Id, identity);
             return await SignInLinkedAsync(linked, provider, cancellationToken);
         }
 
@@ -186,7 +192,7 @@ public static class ExternalSignInRedirects
 }
 
 /// <summary>The start of an external sign-in (<c>GET /api/v1/auth/external/{provider}/start?lang=&amp;next=</c>).</summary>
-/// <param name="Provider">The route's provider: <c>google</c> or <c>facebook</c>.</param>
+/// <param name="Provider">The route's provider: <c>google</c>, <c>facebook</c> or <c>apple</c>.</param>
 /// <param name="Lang">The web app's language (<c>bg</c>, <c>en</c>, <c>fi</c>) to come back to; default the request language.</param>
 /// <param name="Next">Where to go after signing in: a local path such as <c>/en/fridge</c> (anything else is dropped).</param>
 public sealed record ExternalStartQuery(string Provider, string? Lang, string? Next);
@@ -196,8 +202,7 @@ public sealed class ExternalStartQueryValidator : AbstractValidator<ExternalStar
 {
     public ExternalStartQueryValidator()
     {
-        RuleFor(q => q.Provider).NotEmpty().MaximumLength(20)
-            .Must(p => ExternalProviders.TryParse(p, out _)).WithMessage("'provider' must be google or facebook.");
+        RuleFor(q => q.Provider).KnownProvider();
         RuleFor(q => q.Lang!).Must(l => LanguageCodes.TryParse(l, out _)).WithMessage("'lang' must be bg, en or fi.")
             .When(q => !string.IsNullOrEmpty(q.Lang));
         RuleFor(q => q.Next).MaximumLength(ExternalSignInRedirects.MaxNextLength);
