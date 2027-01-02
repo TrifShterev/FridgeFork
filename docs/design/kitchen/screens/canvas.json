@@ -7,7 +7,7 @@
  "title": "FridgeFork — Design template",
  "launch": {
   "view": "canvas",
-  "page": "core"
+  "page": "app"
  },
  "pages": [
   {
@@ -25,6 +25,10 @@
   {
    "id": "account",
    "name": "Account & plans"
+  },
+  {
+   "id": "app",
+   "name": "Phone app"
   }
  ],
  "boards": {
@@ -319,6 +323,903 @@
    "h": 844,
    "title": "My recipes editor · mobile",
    "page": "account"
+  },
+  "AppIconChef.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1040,
+   "h": 520,
+   "title": "App icon · the FridgeFork cook (chosen)",
+   "page": "app"
+  },
+  "AppIconFork.dc.html": {
+   "x": 1120,
+   "y": 0,
+   "w": 1040,
+   "h": 520,
+   "title": "Not used: the fork (today’s website icon)",
+   "page": "app"
+  },
+  "AppSplashMobile.dc.html": {
+   "x": 2240,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Splash screen",
+   "page": "app"
+  },
+  "AppStartMobile.dc.html": {
+   "x": 0,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "First start · tap to try it",
+   "page": "app",
+   "is_interactive": true
+  },
+  "AppStartReadyMobile.dc.html": {
+   "x": 470,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "First start · 3 products, the bell rings",
+   "page": "app",
+   "is_interactive": true
+  },
+  "AppStartMobileBg.dc.html": {
+   "x": 940,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "First start · Bulgarian",
+   "page": "app",
+   "is_interactive": true
+  },
+  "AppStartMobileFi.dc.html": {
+   "x": 1410,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "First start · Finnish",
+   "page": "app",
+   "is_interactive": true
+  },
+  "AppHomeGuestMobile.dc.html": {
+   "x": 0,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "Home · without an account",
+   "page": "app"
+  },
+  "AppHomeMobile.dc.html": {
+   "x": 470,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "Home · logged in",
+   "page": "app"
+  },
+  "AppHomeConfirmMobile.dc.html": {
+   "x": 940,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "Home · email not confirmed yet",
+   "page": "app"
+  },
+  "AppFridgeMobile.dc.html": {
+   "x": 1410,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "My fridge",
+   "page": "app"
+  },
+  "AppSuggestionsMobile.dc.html": {
+   "x": 1880,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "Suggestions · press Play, then ring the bell",
+   "page": "app",
+   "is_interactive": true
+  },
+  "AppSearchMobile.dc.html": {
+   "x": 2350,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "Search",
+   "page": "app"
+  },
+  "AppFridgeEmptyMobile.dc.html": {
+   "x": 0,
+   "y": 3672,
+   "w": 390,
+   "h": 844,
+   "title": "My fridge · empty",
+   "page": "app"
+  },
+  "AppFridgeItemMobile.dc.html": {
+   "x": 470,
+   "y": 3672,
+   "w": 390,
+   "h": 844,
+   "title": "My fridge · tap a product to change it",
+   "page": "app"
+  },
+  "AppFridgeSwitchMobile.dc.html": {
+   "x": 940,
+   "y": 3672,
+   "w": 390,
+   "h": 844,
+   "title": "Switch, add or rename a fridge",
+   "page": "app"
+  },
+  "AppSuggestMenusMobile.dc.html": {
+   "x": 1410,
+   "y": 3672,
+   "w": 390,
+   "h": 1230,
+   "title": "Suggestions · three-course menus · scrolls",
+   "page": "app"
+  },
+  "AppSearchFilterMobile.dc.html": {
+   "x": 1880,
+   "y": 3672,
+   "w": 390,
+   "h": 844,
+   "title": "Search · filters",
+   "page": "app"
+  },
+  "AppRecipeMobile.dc.html": {
+   "x": 0,
+   "y": 5282,
+   "w": 390,
+   "h": 844,
+   "title": "Recipe",
+   "page": "app"
+  },
+  "AppRecipeFullMobile.dc.html": {
+   "x": 470,
+   "y": 5282,
+   "w": 390,
+   "h": 1790,
+   "title": "Recipe · the rest of the page, scrolled down",
+   "page": "app"
+  },
+  "AppPlanMealMobile.dc.html": {
+   "x": 940,
+   "y": 5282,
+   "w": 390,
+   "h": 844,
+   "title": "Recipe · plan a meal",
+   "page": "app"
+  },
+  "AppAddCookbookMobile.dc.html": {
+   "x": 1410,
+   "y": 5282,
+   "w": 390,
+   "h": 844,
+   "title": "Recipe · add to a cookbook",
+   "page": "app"
+  },
+  "AppDietsMobile.dc.html": {
+   "x": 1880,
+   "y": 5282,
+   "w": 390,
+   "h": 844,
+   "title": "Diets",
+   "page": "app"
+  },
+  "AppCommentMenuMobile.dc.html": {
+   "x": 0,
+   "y": 7452,
+   "w": 390,
+   "h": 844,
+   "title": "Comment menu",
+   "page": "app"
+  },
+  "AppReportMobile.dc.html": {
+   "x": 470,
+   "y": 7452,
+   "w": 390,
+   "h": 844,
+   "title": "Report a comment",
+   "page": "app"
+  },
+  "AppReportedMobile.dc.html": {
+   "x": 940,
+   "y": 7452,
+   "w": 390,
+   "h": 844,
+   "title": "After a report",
+   "page": "app"
+  },
+  "AppHiddenPeopleMobile.dc.html": {
+   "x": 1410,
+   "y": 7452,
+   "w": 390,
+   "h": 844,
+   "title": "Account · people you hid",
+   "page": "app"
+  },
+  "AppSnapLockedMobile.dc.html": {
+   "x": 0,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "SnapMyFridge · not in the Free plan",
+   "page": "app"
+  },
+  "AppSnapPrivacyMobile.dc.html": {
+   "x": 470,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "Before your first photo (one time)",
+   "page": "app"
+  },
+  "AppCameraOffMobile.dc.html": {
+   "x": 940,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "Camera not allowed",
+   "page": "app"
+  },
+  "AppSnapCameraMobile.dc.html": {
+   "x": 1410,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "The camera · every photo after the first",
+   "page": "app"
+  },
+  "AppSnapPreviewMobile.dc.html": {
+   "x": 1880,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "Use this photo? · from the camera or the gallery",
+   "page": "app"
+  },
+  "AppSnapMobile.dc.html": {
+   "x": 2350,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "Scanning the photo",
+   "page": "app"
+  },
+  "AppSnapReviewMobile.dc.html": {
+   "x": 2820,
+   "y": 8676,
+   "w": 390,
+   "h": 1576,
+   "title": "Check what we found · scrolls",
+   "page": "app"
+  },
+  "AppSnapSearchMobile.dc.html": {
+   "x": 3290,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "Pick the right product",
+   "page": "app"
+  },
+  "AppSnapDoneMobile.dc.html": {
+   "x": 3760,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "Products added",
+   "page": "app"
+  },
+  "AppSnapEmptyMobile.dc.html": {
+   "x": 4230,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "No food found in the photo",
+   "page": "app"
+  },
+  "AppScanHistoryMobile.dc.html": {
+   "x": 4700,
+   "y": 8676,
+   "w": 390,
+   "h": 844,
+   "title": "Photo history",
+   "page": "app"
+  },
+  "AppSavedMobile.dc.html": {
+   "x": 0,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "Saved recipes",
+   "page": "app"
+  },
+  "AppRecipeActionsMobile.dc.html": {
+   "x": 470,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "Saved recipes · the three dots",
+   "page": "app"
+  },
+  "AppMenusMobile.dc.html": {
+   "x": 940,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "Menus",
+   "page": "app"
+  },
+  "AppMenuEditorMobile.dc.html": {
+   "x": 1410,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "Create a menu",
+   "page": "app"
+  },
+  "AppCookbooksMobile.dc.html": {
+   "x": 1880,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "Cookbooks",
+   "page": "app"
+  },
+  "AppCookbookMobile.dc.html": {
+   "x": 2350,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "Inside a cookbook",
+   "page": "app"
+  },
+  "AppMyRecipesMobile.dc.html": {
+   "x": 2820,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "My recipes",
+   "page": "app"
+  },
+  "AppEditorMobile.dc.html": {
+   "x": 3290,
+   "y": 10632,
+   "w": 390,
+   "h": 1480,
+   "title": "My recipes · write a recipe · scrolls",
+   "page": "app"
+  },
+  "AppEditorIngredientMobile.dc.html": {
+   "x": 3760,
+   "y": 10632,
+   "w": 390,
+   "h": 844,
+   "title": "My recipes · add an ingredient",
+   "page": "app"
+  },
+  "AppPlannerMobile.dc.html": {
+   "x": 0,
+   "y": 12492,
+   "w": 390,
+   "h": 844,
+   "title": "Meal planner",
+   "page": "app"
+  },
+  "AppPlannerWeekMobile.dc.html": {
+   "x": 470,
+   "y": 12492,
+   "w": 390,
+   "h": 844,
+   "title": "Meal planner · week",
+   "page": "app"
+  },
+  "AppPlannerMonthMobile.dc.html": {
+   "x": 940,
+   "y": 12492,
+   "w": 390,
+   "h": 844,
+   "title": "Meal planner · month",
+   "page": "app"
+  },
+  "AppPlannerQuarterMobile.dc.html": {
+   "x": 1410,
+   "y": 12492,
+   "w": 390,
+   "h": 1000,
+   "title": "Meal planner · quarter · scrolls",
+   "page": "app"
+  },
+  "AppShoppingMobile.dc.html": {
+   "x": 0,
+   "y": 13872,
+   "w": 390,
+   "h": 844,
+   "title": "Shopping list",
+   "page": "app"
+  },
+  "AppListActionsMobile.dc.html": {
+   "x": 470,
+   "y": 13872,
+   "w": 390,
+   "h": 844,
+   "title": "Shopping list · actions",
+   "page": "app"
+  },
+  "AppListEmptyMobile.dc.html": {
+   "x": 940,
+   "y": 13872,
+   "w": 390,
+   "h": 844,
+   "title": "Shopping list · empty",
+   "page": "app"
+  },
+  "AppShopChooseMobile.dc.html": {
+   "x": 1410,
+   "y": 13872,
+   "w": 390,
+   "h": 844,
+   "title": "Shop the Fork, step 1 (shop names are examples)",
+   "page": "app"
+  },
+  "AppShopReviewMobile.dc.html": {
+   "x": 1880,
+   "y": 13872,
+   "w": 390,
+   "h": 940,
+   "title": "Shop the Fork, step 2 · scrolls",
+   "page": "app"
+  },
+  "AppShopGoMobile.dc.html": {
+   "x": 2350,
+   "y": 13872,
+   "w": 390,
+   "h": 844,
+   "title": "Shop the Fork, step 3",
+   "page": "app"
+  },
+  "AppNeedAccountMobile.dc.html": {
+   "x": 0,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Without an account · you tap Save",
+   "page": "app"
+  },
+  "AppLoginMobile.dc.html": {
+   "x": 470,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Log in",
+   "page": "app"
+  },
+  "AppLoginMobileFi.dc.html": {
+   "x": 940,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Log in · Finnish (longest text)",
+   "page": "app"
+  },
+  "AppLoginErrorMobile.dc.html": {
+   "x": 1410,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Log in · Google was cancelled",
+   "page": "app"
+  },
+  "AppSignupMobile.dc.html": {
+   "x": 1880,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Sign up, step 1",
+   "page": "app"
+  },
+  "AppSignupProfileMobile.dc.html": {
+   "x": 2350,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Sign up, step 2",
+   "page": "app"
+  },
+  "AppSignupPlanMobile.dc.html": {
+   "x": 2820,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Sign up, step 3",
+   "page": "app"
+  },
+  "AppSignupAgreementsMobile.dc.html": {
+   "x": 3290,
+   "y": 15192,
+   "w": 390,
+   "h": 844,
+   "title": "Sign up, step 4",
+   "page": "app"
+  },
+  "AppCodeMobile.dc.html": {
+   "x": 0,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "Log in · two-step code",
+   "page": "app"
+  },
+  "AppCodeRecoveryMobile.dc.html": {
+   "x": 470,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "Log in · recovery code",
+   "page": "app"
+  },
+  "AppForgotMobile.dc.html": {
+   "x": 940,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "Forgot password",
+   "page": "app"
+  },
+  "AppForgotSentMobile.dc.html": {
+   "x": 1410,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "Forgot password · link sent",
+   "page": "app"
+  },
+  "AppNewPasswordMobile.dc.html": {
+   "x": 1880,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "New password · opened from the email link",
+   "page": "app"
+  },
+  "AppLinkInvalidMobile.dc.html": {
+   "x": 2350,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "An old link from an email",
+   "page": "app"
+  },
+  "AppEmailConfirmedMobile.dc.html": {
+   "x": 2820,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "Email confirmed · opened from the email link",
+   "page": "app"
+  },
+  "AppLegalMobile.dc.html": {
+   "x": 3290,
+   "y": 16416,
+   "w": 390,
+   "h": 844,
+   "title": "New terms to accept",
+   "page": "app"
+  },
+  "AppMoreMobile.dc.html": {
+   "x": 0,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "More",
+   "page": "app"
+  },
+  "AppMoreGuestMobile.dc.html": {
+   "x": 470,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "More · without an account",
+   "page": "app"
+  },
+  "AppHelpMobile.dc.html": {
+   "x": 940,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Help, privacy and terms",
+   "page": "app"
+  },
+  "AppAccountMobile.dc.html": {
+   "x": 1410,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Account",
+   "page": "app"
+  },
+  "AppProfileMobile.dc.html": {
+   "x": 1880,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Account · profile",
+   "page": "app"
+  },
+  "AppAvatarMobile.dc.html": {
+   "x": 2350,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Change my picture",
+   "page": "app"
+  },
+  "AppSecurityMobile.dc.html": {
+   "x": 2820,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Account · security",
+   "page": "app"
+  },
+  "AppTwoStepOffMobile.dc.html": {
+   "x": 3290,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Turn off two-step login",
+   "page": "app"
+  },
+  "AppNewCodesMobile.dc.html": {
+   "x": 3760,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Get new recovery codes",
+   "page": "app"
+  },
+  "AppPrivacyMobile.dc.html": {
+   "x": 4230,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Account · privacy and data",
+   "page": "app"
+  },
+  "AppDeleteAccountMobile.dc.html": {
+   "x": 4700,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Delete the account",
+   "page": "app"
+  },
+  "AppLanguageMobile.dc.html": {
+   "x": 5170,
+   "y": 17640,
+   "w": 390,
+   "h": 844,
+   "title": "Language",
+   "page": "app"
+  },
+  "AppMethodsMobile.dc.html": {
+   "x": 0,
+   "y": 18864,
+   "w": 390,
+   "h": 844,
+   "title": "Sign-in methods",
+   "page": "app"
+  },
+  "AppMethodsOnlyMobile.dc.html": {
+   "x": 470,
+   "y": 18864,
+   "w": 390,
+   "h": 844,
+   "title": "Sign-in methods · only one left",
+   "page": "app"
+  },
+  "AppDisconnectMobile.dc.html": {
+   "x": 940,
+   "y": 18864,
+   "w": 390,
+   "h": 844,
+   "title": "Disconnect Google",
+   "page": "app"
+  },
+  "AppTwoStepPasswordMobile.dc.html": {
+   "x": 1410,
+   "y": 18864,
+   "w": 390,
+   "h": 844,
+   "title": "Turn on two-step login · your password",
+   "page": "app"
+  },
+  "AppTwoStepMobile.dc.html": {
+   "x": 1880,
+   "y": 18864,
+   "w": 390,
+   "h": 844,
+   "title": "Set up two-step login",
+   "page": "app"
+  },
+  "AppRecoveryCodesMobile.dc.html": {
+   "x": 2350,
+   "y": 18864,
+   "w": 390,
+   "h": 844,
+   "title": "Recovery codes",
+   "page": "app"
+  },
+  "AppPlansMobile.dc.html": {
+   "x": 0,
+   "y": 20088,
+   "w": 390,
+   "h": 844,
+   "title": "Plans · buy in Google Play",
+   "page": "app"
+  },
+  "AppPlansPremiumMobile.dc.html": {
+   "x": 470,
+   "y": 20088,
+   "w": 390,
+   "h": 844,
+   "title": "Plans · Premium",
+   "page": "app"
+  },
+  "AppPlansMobileBg.dc.html": {
+   "x": 940,
+   "y": 20088,
+   "w": 390,
+   "h": 844,
+   "title": "Plans · Bulgarian texts and prices",
+   "page": "app"
+  },
+  "AppPlanPlayMobile.dc.html": {
+   "x": 1410,
+   "y": 20088,
+   "w": 390,
+   "h": 844,
+   "title": "My plan · bought in Google Play",
+   "page": "app"
+  },
+  "AppPlanWebMobile.dc.html": {
+   "x": 1880,
+   "y": 20088,
+   "w": 390,
+   "h": 844,
+   "title": "My plan · managed on the web",
+   "page": "app"
+  },
+  "AppPlanPendingMobile.dc.html": {
+   "x": 2350,
+   "y": 20088,
+   "w": 390,
+   "h": 844,
+   "title": "My plan · payment not confirmed yet",
+   "page": "app"
+  },
+  "AppUpdateMobile.dc.html": {
+   "x": 0,
+   "y": 21312,
+   "w": 390,
+   "h": 844,
+   "title": "Update required",
+   "page": "app"
+  },
+  "AppOfflineListMobile.dc.html": {
+   "x": 470,
+   "y": 21312,
+   "w": 390,
+   "h": 844,
+   "title": "No connection · shopping list (Pro, Premium)",
+   "page": "app"
+  },
+  "AppOfflineFridgeMobile.dc.html": {
+   "x": 940,
+   "y": 21312,
+   "w": 390,
+   "h": 844,
+   "title": "No connection · fridge (Pro, Premium)",
+   "page": "app"
+  },
+  "AppOfflineRecipesMobile.dc.html": {
+   "x": 1410,
+   "y": 21312,
+   "w": 390,
+   "h": 844,
+   "title": "No connection · recipes (Pro, Premium)",
+   "page": "app"
+  },
+  "AppOfflineMobile.dc.html": {
+   "x": 1880,
+   "y": 21312,
+   "w": 390,
+   "h": 844,
+   "title": "No connection · other screens (Pro, Premium)",
+   "page": "app"
+  },
+  "AppOfflineFreeMobile.dc.html": {
+   "x": 2350,
+   "y": 21312,
+   "w": 390,
+   "h": 844,
+   "title": "No connection · Free plan and guests",
+   "page": "app"
+  },
+  "AppLogoutMobile.dc.html": {
+   "x": 2820,
+   "y": 21312,
+   "w": 390,
+   "h": 844,
+   "title": "Logging out with unsent ticks (Pro, Premium)",
+   "page": "app"
+  },
+  "WebLandingDesktop.dc.html": {
+   "x": 0,
+   "y": 22536,
+   "w": 1440,
+   "h": 1110,
+   "title": "Website · landing page with the cook and the banner, desktop",
+   "page": "app",
+   "expand": "fill"
+  },
+  "WebLandingMobile.dc.html": {
+   "x": 1520,
+   "y": 22536,
+   "w": 390,
+   "h": 1700,
+   "title": "Website · landing page with the cook, phone",
+   "page": "app"
+  },
+  "WebSnapDesktop.dc.html": {
+   "x": 1990,
+   "y": 22536,
+   "w": 1440,
+   "h": 950,
+   "title": "Website · SnapMyFridge page with the banner, desktop",
+   "page": "app",
+   "expand": "fill"
+  },
+  "WebSideMenuDesktop.dc.html": {
+   "x": 3510,
+   "y": 22536,
+   "w": 1440,
+   "h": 912,
+   "title": "Website · side menu with both stores, logged in, desktop",
+   "page": "app",
+   "expand": "fill"
+  },
+  "AppPageDesktop.dc.html": {
+   "x": 5030,
+   "y": 22536,
+   "w": 1440,
+   "h": 1475,
+   "title": "Website · one page about the app, desktop",
+   "page": "app",
+   "expand": "fill"
+  },
+  "AppPageMobile.dc.html": {
+   "x": 6550,
+   "y": 22536,
+   "w": 390,
+   "h": 2275,
+   "title": "Website · one page about the app, phone",
+   "page": "app"
+  },
+  "InstallBarMobile.dc.html": {
+   "x": 7020,
+   "y": 22536,
+   "w": 390,
+   "h": 844,
+   "title": "Website · install bar on a recipe",
+   "page": "app"
   }
  },
  "order": [
@@ -355,7 +1256,118 @@
   "AccountDesktop.dc.html",
   "AccountMobile.dc.html",
   "EditorDesktop.dc.html",
-  "EditorMobile.dc.html"
+  "EditorMobile.dc.html",
+  "AppIconChef.dc.html",
+  "AppIconFork.dc.html",
+  "AppSplashMobile.dc.html",
+  "AppStartMobile.dc.html",
+  "AppStartReadyMobile.dc.html",
+  "AppStartMobileBg.dc.html",
+  "AppStartMobileFi.dc.html",
+  "AppHomeGuestMobile.dc.html",
+  "AppHomeMobile.dc.html",
+  "AppHomeConfirmMobile.dc.html",
+  "AppFridgeMobile.dc.html",
+  "AppSuggestionsMobile.dc.html",
+  "AppSearchMobile.dc.html",
+  "AppFridgeEmptyMobile.dc.html",
+  "AppFridgeItemMobile.dc.html",
+  "AppFridgeSwitchMobile.dc.html",
+  "AppSuggestMenusMobile.dc.html",
+  "AppSearchFilterMobile.dc.html",
+  "AppRecipeMobile.dc.html",
+  "AppRecipeFullMobile.dc.html",
+  "AppPlanMealMobile.dc.html",
+  "AppAddCookbookMobile.dc.html",
+  "AppDietsMobile.dc.html",
+  "AppCommentMenuMobile.dc.html",
+  "AppReportMobile.dc.html",
+  "AppReportedMobile.dc.html",
+  "AppHiddenPeopleMobile.dc.html",
+  "AppSnapLockedMobile.dc.html",
+  "AppSnapPrivacyMobile.dc.html",
+  "AppCameraOffMobile.dc.html",
+  "AppSnapCameraMobile.dc.html",
+  "AppSnapPreviewMobile.dc.html",
+  "AppSnapMobile.dc.html",
+  "AppSnapReviewMobile.dc.html",
+  "AppSnapSearchMobile.dc.html",
+  "AppSnapDoneMobile.dc.html",
+  "AppSnapEmptyMobile.dc.html",
+  "AppScanHistoryMobile.dc.html",
+  "AppSavedMobile.dc.html",
+  "AppRecipeActionsMobile.dc.html",
+  "AppMenusMobile.dc.html",
+  "AppMenuEditorMobile.dc.html",
+  "AppCookbooksMobile.dc.html",
+  "AppCookbookMobile.dc.html",
+  "AppMyRecipesMobile.dc.html",
+  "AppEditorMobile.dc.html",
+  "AppEditorIngredientMobile.dc.html",
+  "AppPlannerMobile.dc.html",
+  "AppPlannerWeekMobile.dc.html",
+  "AppPlannerMonthMobile.dc.html",
+  "AppPlannerQuarterMobile.dc.html",
+  "AppShoppingMobile.dc.html",
+  "AppListActionsMobile.dc.html",
+  "AppListEmptyMobile.dc.html",
+  "AppShopChooseMobile.dc.html",
+  "AppShopReviewMobile.dc.html",
+  "AppShopGoMobile.dc.html",
+  "AppNeedAccountMobile.dc.html",
+  "AppLoginMobile.dc.html",
+  "AppLoginMobileFi.dc.html",
+  "AppLoginErrorMobile.dc.html",
+  "AppSignupMobile.dc.html",
+  "AppSignupProfileMobile.dc.html",
+  "AppSignupPlanMobile.dc.html",
+  "AppSignupAgreementsMobile.dc.html",
+  "AppCodeMobile.dc.html",
+  "AppCodeRecoveryMobile.dc.html",
+  "AppForgotMobile.dc.html",
+  "AppForgotSentMobile.dc.html",
+  "AppNewPasswordMobile.dc.html",
+  "AppLinkInvalidMobile.dc.html",
+  "AppEmailConfirmedMobile.dc.html",
+  "AppLegalMobile.dc.html",
+  "AppMoreMobile.dc.html",
+  "AppMoreGuestMobile.dc.html",
+  "AppHelpMobile.dc.html",
+  "AppAccountMobile.dc.html",
+  "AppProfileMobile.dc.html",
+  "AppAvatarMobile.dc.html",
+  "AppSecurityMobile.dc.html",
+  "AppTwoStepOffMobile.dc.html",
+  "AppNewCodesMobile.dc.html",
+  "AppPrivacyMobile.dc.html",
+  "AppDeleteAccountMobile.dc.html",
+  "AppLanguageMobile.dc.html",
+  "AppMethodsMobile.dc.html",
+  "AppMethodsOnlyMobile.dc.html",
+  "AppDisconnectMobile.dc.html",
+  "AppTwoStepPasswordMobile.dc.html",
+  "AppTwoStepMobile.dc.html",
+  "AppRecoveryCodesMobile.dc.html",
+  "AppPlansMobile.dc.html",
+  "AppPlansPremiumMobile.dc.html",
+  "AppPlansMobileBg.dc.html",
+  "AppPlanPlayMobile.dc.html",
+  "AppPlanWebMobile.dc.html",
+  "AppPlanPendingMobile.dc.html",
+  "AppUpdateMobile.dc.html",
+  "AppOfflineListMobile.dc.html",
+  "AppOfflineFridgeMobile.dc.html",
+  "AppOfflineRecipesMobile.dc.html",
+  "AppOfflineMobile.dc.html",
+  "AppOfflineFreeMobile.dc.html",
+  "AppLogoutMobile.dc.html",
+  "WebLandingDesktop.dc.html",
+  "WebLandingMobile.dc.html",
+  "WebSnapDesktop.dc.html",
+  "WebSideMenuDesktop.dc.html",
+  "AppPageDesktop.dc.html",
+  "AppPageMobile.dc.html",
+  "InstallBarMobile.dc.html"
  ],
  "notes": {
   "title_core": {
@@ -397,6 +1409,142 @@
    "w": 360,
    "fill": "pink",
    "page": "core"
+  },
+  "title_app_icon": {
+   "x": 0,
+   "y": -220,
+   "text": "1 · App icon and splash",
+   "kind": "title1",
+   "maxW": 2630,
+   "page": "app"
+  },
+  "title_app_start": {
+   "x": 0,
+   "y": 1004,
+   "text": "2 · First start",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "app"
+  },
+  "title_app_main": {
+   "x": 0,
+   "y": 2228,
+   "text": "3 · The main tabs",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "app"
+  },
+  "title_app_fridge": {
+   "x": 0,
+   "y": 3452,
+   "text": "4 · Fridge, menus and filters",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "app"
+  },
+  "title_app_recipe": {
+   "x": 0,
+   "y": 5062,
+   "text": "5 · Recipe and diets",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "app"
+  },
+  "title_app_comments": {
+   "x": 0,
+   "y": 7232,
+   "text": "6 · Comments",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "app"
+  },
+  "title_app_snap": {
+   "x": 0,
+   "y": 8456,
+   "text": "7 · SnapMyFridge",
+   "kind": "title1",
+   "maxW": 5090,
+   "page": "app"
+  },
+  "title_app_kitchen": {
+   "x": 0,
+   "y": 10412,
+   "text": "8 · My Kitchen",
+   "kind": "title1",
+   "maxW": 4150,
+   "page": "app"
+  },
+  "title_app_planner": {
+   "x": 0,
+   "y": 12272,
+   "text": "9 · Meal planner",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "app"
+  },
+  "title_app_shop": {
+   "x": 0,
+   "y": 13652,
+   "text": "10 · Shopping list and Shop the Fork",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "app"
+  },
+  "title_app_auth": {
+   "x": 0,
+   "y": 14972,
+   "text": "11 · Log in and sign up",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "app"
+  },
+  "title_app_login2": {
+   "x": 0,
+   "y": 16196,
+   "text": "12 · Codes, passwords and email links",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "app"
+  },
+  "title_app_account": {
+   "x": 0,
+   "y": 17420,
+   "text": "13 · More and account",
+   "kind": "title1",
+   "maxW": 5560,
+   "page": "app"
+  },
+  "title_app_methods": {
+   "x": 0,
+   "y": 18644,
+   "text": "14 · Sign-in methods and two-step login",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "app"
+  },
+  "title_app_plans": {
+   "x": 0,
+   "y": 19868,
+   "text": "15 · Plans and purchase",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "app"
+  },
+  "title_app_state": {
+   "x": 0,
+   "y": 21092,
+   "text": "16 · Update and offline",
+   "kind": "title1",
+   "maxW": 3210,
+   "page": "app"
+  },
+  "title_app_web": {
+   "x": 0,
+   "y": 22316,
+   "text": "17 · On the website",
+   "kind": "title1",
+   "maxW": 7410,
+   "page": "app"
   }
  },
  "designSystems": [
