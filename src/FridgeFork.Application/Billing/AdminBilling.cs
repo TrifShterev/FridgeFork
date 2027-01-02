@@ -348,12 +348,21 @@ public sealed class GetUserBillingHandler(
 /// The payment must belong to the user in the URL (404 otherwise: ids in URLs are never trusted). Amount: up to what is
 /// left (null = all of it; more → 409 <c>refund-exceeds-remaining</c> with <c>remaining</c>); a payment without a provider
 /// reference → 409 <c>payment-not-refundable</c>. Reserved under a row lock, then refunded at the provider (502 on a
-/// provider failure; the reservation is released). <c>endAccess</c> also ends the running subscription now (provider cancel,
-/// status Ended), takes the paid plan away and ends every session. The customer gets <see cref="RefundIssuedEmail"/>.
-/// Audited (<c>billing.refund-issued</c>).
+/// provider failure; the reservation is released). When the connection to the provider was lost
+/// (<see cref="PaymentProviderUnreachableException"/>, also 502) the refund may have gone out: it stays Pending, and the same
+/// request made again repeats it with the same idempotency key. <c>endAccess</c> also ends the running subscription now
+/// (provider cancel, status Ended), takes the paid plan away and ends every session. The customer gets
+/// <see cref="RefundIssuedEmail"/>. Audited (<c>billing.refund-issued</c>).
+/// <para>
+/// With <c>endAccess</c> the whole work, provider calls included, runs under the customer lock (<see cref="SubscriptionWrites"/>).
+/// It is the one exception to "no provider call under the lock": a lock that fails after the refund would ask for a second
+/// one. So 503 <c>billing-busy</c> means that nothing has happened. Without <c>endAccess</c> no subscription is written and no
+/// lock is taken.
+/// </para>
 /// </summary>
 public sealed partial class IssueRefundHandler(
     IBillingStore store,
+    SubscriptionWrites writes,
     IPaymentGateway gateway,
     IUserAdministration users,
     IUserAccounts accounts,
@@ -385,77 +394,21 @@ public sealed partial class IssueRefundHandler(
             throw new StateConflictException(BillingProblemCodes.PaymentNotRefundable, "This payment has no provider reference to refund against.");
         }
 
-        var remaining = Math.Max(0m, payment.AmountGross - payment.RefundedAmount);
-        var amount = body.Amount ?? remaining;
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var kind = body.Kind == AdminRefundKind.ServiceDefect ? RefundKind.ServiceDefect : RefundKind.Goodwill;
-        var reservation = amount <= 0m
-            ? new RefundReservation(RefundReservationOutcome.ExceedsRemaining, null, remaining)
-            : await store.ReserveRefundAsync(
-                new Refund
+        var (refund, accessEnded) = body.EndAccess
+            ? await writes.WithCurrentAsync(
+                subscription,
+                async (current, ct) =>
                 {
-                    Id = Guid.CreateVersion7(),
-                    PaymentId = payment.Id,
-                    Kind = kind,
-                    Amount = amount,
-                    Reason = body.Reason.Trim(),
-                    InitiatedBy = actor.ActorId,
-                    Status = RefundStatus.Pending,
-                    CreatedAt = now,
+                    var given = await RefundAsync(await store.GetPaymentAsync(payment.Id, ct) ?? payment, kind, body, actor.ActorId, now, ct);
+                    return (given, await EndSubscriptionAsync(current, now, ct));
                 },
-                cancellationToken);
-        switch (reservation.Outcome)
+                cancellationToken)
+            : (await RefundAsync(payment, kind, body, actor.ActorId, now, cancellationToken), false);
+        if (accessEnded)
         {
-            case RefundReservationOutcome.PaymentNotFound:
-                throw new EntityNotFoundException("Payment", body.PaymentId.ToString());
-            case RefundReservationOutcome.ExceedsRemaining:
-                throw new RefundExceedsRemainingException(reservation.Remaining);
-        }
-
-        var refund = reservation.Refund!;
-        GatewayRefund result;
-        try
-        {
-            result = await gateway.RefundAsync(payment.ProviderPaymentRef, refund.Amount, payment.Currency, refund.Id, cancellationToken);
-        }
-        catch (PaymentProviderException)
-        {
-            _ = await store.SetRefundStatusAsync(refund.Id, RefundStatus.Failed, null, timeProvider.GetUtcNow().UtcDateTime, CancellationToken.None);
-            throw;
-        }
-
-        var completedAt = result.Status is RefundStatus.Succeeded or RefundStatus.Failed ? timeProvider.GetUtcNow().UtcDateTime : (DateTime?)null;
-        refund = await store.SetRefundStatusAsync(refund.Id, result.Status, result.ProviderRefundId, completedAt, cancellationToken) ?? refund;
-
-        var accessEnded = false;
-        if (body.EndAccess && BillingPlans.IsRunning(subscription.Status))
-        {
-            var endedAtProvider = subscription.RenewalMode == RenewalMode.AutoRenew && subscription.ProviderSubscriptionId is not null;
-            if (endedAtProvider)
-            {
-                _ = await gateway.CancelNowAsync(subscription.ProviderSubscriptionId!, cancellationToken);
-            }
-
-            subscription.Status = SubscriptionStatus.Ended;
-            subscription.CanceledAt ??= now;
-            _ = BillingPlans.ClearPaymentFailure(subscription);
-
-            // Two saves, and the request can stop between them. With a provider subscription the plan goes first: the provider
-            // now reports the end, and that event finishes the job as long as the row is not Ended yet. A prepaid year has no
-            // such event, so its row ends first: an account whose contract is over can be corrected by hand in the admin.
-            if (endedAtProvider)
-            {
-                await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
-                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-            }
-            else
-            {
-                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-                await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
-            }
-
             _ = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, subscription.UserId, now, cancellationToken);
-            accessEnded = true;
         }
 
         if (refund.Status != RefundStatus.Failed && await accounts.FindByIdAsync(subscription.UserId, cancellationToken) is { } account)
@@ -499,6 +452,112 @@ public sealed partial class IssueRefundHandler(
             AdminBillingMapping.ToDto(refund, payment.Currency),
             after is null ? 0m : Math.Max(0m, after.AmountGross - after.RefundedAmount),
             accessEnded);
+    }
+
+    /// <summary>Reserves the refund (or takes the one whose outcome is unknown) and makes it at the provider.</summary>
+    private async Task<Refund> RefundAsync(
+        SubscriptionPayment payment, RefundKind kind, IssueRefundRequest body, Guid actorId, DateTime now, CancellationToken cancellationToken)
+    {
+        var refund = await FindUnansweredAsync(payment, kind, body.Amount, cancellationToken)
+            ?? await ReserveAsync(payment, kind, body, actorId, now, cancellationToken);
+        GatewayRefund result;
+        try
+        {
+            result = await gateway.RefundAsync(payment.ProviderPaymentRef!, refund.Amount, payment.Currency, refund.Id, cancellationToken);
+        }
+        catch (PaymentProviderException ex) when (ex is not PaymentProviderUnreachableException)
+        {
+            // Not when the same refund got its answer meanwhile (a parallel request, a webhook): then the money is on its way.
+            if (await store.GetRefundAsync(refund.Id, CancellationToken.None) is { Status: RefundStatus.Pending, ProviderRefundId: null })
+            {
+                _ = await store.SetRefundStatusAsync(refund.Id, RefundStatus.Failed, null, timeProvider.GetUtcNow().UtcDateTime, CancellationToken.None);
+            }
+
+            throw;
+        }
+
+        var completedAt = result.Status is RefundStatus.Succeeded or RefundStatus.Failed ? timeProvider.GetUtcNow().UtcDateTime : (DateTime?)null;
+        return await store.SetRefundStatusAsync(refund.Id, result.Status, result.ProviderRefundId, completedAt, cancellationToken) ?? refund;
+    }
+
+    /// <summary>
+    /// The same refund (payment, kind, amount) from an earlier request that never got the provider's answer, or null. Its id is
+    /// the idempotency key, so making it again does not pay twice; once the provider's refund event has given the row its
+    /// provider id, it is answered. "All that is left" names no amount: when the unanswered refund holds all of it, nothing is
+    /// left, and then that refund is meant.
+    /// </summary>
+    private async Task<Refund?> FindUnansweredAsync(SubscriptionPayment payment, RefundKind kind, decimal? amount, CancellationToken cancellationToken)
+    {
+        var remaining = Remaining(payment);
+        var wanted = amount ?? (remaining > 0m ? remaining : null);
+        return (await store.ListRefundsForPaymentAsync(payment.Id, cancellationToken))
+            .FirstOrDefault(r => r.Status == RefundStatus.Pending && r.ProviderRefundId is null && r.Kind == kind
+                && (wanted is null || r.Amount == wanted));
+    }
+
+    private async Task<Refund> ReserveAsync(
+        SubscriptionPayment payment, RefundKind kind, IssueRefundRequest body, Guid actorId, DateTime now, CancellationToken cancellationToken)
+    {
+        var remaining = Remaining(payment);
+        var amount = body.Amount ?? remaining;
+        var reservation = amount <= 0m
+            ? new RefundReservation(RefundReservationOutcome.ExceedsRemaining, null, remaining)
+            : await store.ReserveRefundAsync(
+                new Refund
+                {
+                    Id = Guid.CreateVersion7(),
+                    PaymentId = payment.Id,
+                    Kind = kind,
+                    Amount = amount,
+                    Reason = body.Reason.Trim(),
+                    InitiatedBy = actorId,
+                    Status = RefundStatus.Pending,
+                    CreatedAt = now,
+                },
+                cancellationToken);
+        return reservation.Outcome switch
+        {
+            RefundReservationOutcome.PaymentNotFound => throw new EntityNotFoundException("Payment", payment.Id.ToString()),
+            RefundReservationOutcome.ExceedsRemaining => throw new RefundExceedsRemainingException(reservation.Remaining),
+            _ => reservation.Refund!,
+        };
+    }
+
+    private static decimal Remaining(SubscriptionPayment payment) => Math.Max(0m, payment.AmountGross - payment.RefundedAmount);
+
+    /// <summary>Ends a running subscription and takes its plan away. False when it was over already. Called under the customer lock.</summary>
+    private async Task<bool> EndSubscriptionAsync(Subscription subscription, DateTime now, CancellationToken cancellationToken)
+    {
+        if (!BillingPlans.IsRunning(subscription.Status))
+        {
+            return false;
+        }
+
+        var endedAtProvider = subscription.RenewalMode == RenewalMode.AutoRenew && subscription.ProviderSubscriptionId is not null;
+        if (endedAtProvider)
+        {
+            _ = await gateway.CancelNowAsync(subscription.ProviderSubscriptionId!, cancellationToken);
+        }
+
+        subscription.Status = SubscriptionStatus.Ended;
+        subscription.CanceledAt ??= now;
+        _ = BillingPlans.ClearPaymentFailure(subscription);
+
+        // Two saves, and the request can stop between them. With a provider subscription the plan goes first: the provider
+        // now reports the end, and that event finishes the job as long as the row is not Ended yet. A prepaid year has no
+        // such event, so its row ends first: an account whose contract is over can be corrected by hand in the admin.
+        if (endedAtProvider)
+        {
+            await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
+            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+        }
+        else
+        {
+            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
+        }
+
+        return true;
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Refund e-mail failed for refund {RefundId}")]

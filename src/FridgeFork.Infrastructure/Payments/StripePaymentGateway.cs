@@ -31,7 +31,9 @@ namespace FridgeFork.Infrastructure.Payments;
 /// <item>Stripe errors become <see cref="PaymentProviderException"/> with the Stripe error type and code only; tax set-up
 /// errors (Stripe Tax not activated) become <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>),
 /// never an untaxed price; a refused billing location (<see cref="IsCountryRejection"/>, e.g. US without a postcode) becomes
-/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>).</item>
+/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>). A lost connection or a timeout
+/// (<see cref="IsConnectionFailure"/>) becomes <see cref="PaymentProviderUnreachableException"/>: Stripe may have carried the
+/// call out.</item>
 /// <item>The customer gets an address country (<see cref="BillingCustomer.Country"/>) when it is created, or when it has
 /// none, so Checkout pre-selects it (<c>customer_update[address]=auto</c> saves what the customer enters).</item>
 /// <item>A company's VAT number is a tax id of type <c>eu_vat</c> on its customer (<see cref="CustomerVatNumberSync"/>; what
@@ -819,7 +821,19 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
             LogStripeError(logger, ex.StripeError?.Type, ex.StripeError?.Code, (int)ex.HttpStatusCode);
             throw new PaymentProviderException($"Stripe failed ({ex.StripeError?.Type ?? "error"}: {ex.StripeError?.Code ?? "unknown"}).", ex);
         }
+        catch (Exception ex) when (IsConnectionFailure(ex))
+        {
+            LogStripeUnreachable(logger, ex);
+            throw new PaymentProviderUnreachableException("The connection to Stripe was lost.", ex);
+        }
     }
+
+    /// <summary>
+    /// True when no answer came from Stripe: the connection failed or broke, or the HTTP client's own timeout passed (its
+    /// <see cref="TaskCanceledException"/> carries a <see cref="TimeoutException"/>). A call the caller cancelled is not one.
+    /// </summary>
+    internal static bool IsConnectionFailure(Exception exception) =>
+        exception is HttpRequestException or IOException or TaskCanceledException { InnerException: TimeoutException };
 
     /// <summary>Stripe refuses a tax id whose format it does not accept.</summary>
     private const string VatNumberRejectionCode = "tax_id_invalid";
@@ -909,6 +923,9 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Stripe call failed: {ErrorType} {ErrorCode} (HTTP {StatusCode})")]
     private static partial void LogStripeError(ILogger logger, string? errorType, string? errorCode, int statusCode);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The connection to Stripe was lost or timed out; the outcome of the call is unknown")]
+    private static partial void LogStripeUnreachable(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stripe refused a VAT number: tax_id_invalid (HTTP {StatusCode})")]
     private static partial void LogStripeVatNumberRejected(ILogger logger, int statusCode);

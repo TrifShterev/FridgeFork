@@ -62,7 +62,9 @@ public interface IBillingStore
     /// <summary>
     /// Writes every column of the subscription (by id) except <see cref="Subscription.UserId"/> and
     /// <see cref="Subscription.OrganizationId"/> (set on insert; the holder changes only through
-    /// <see cref="MoveOrganizationSubscriptionsAsync"/>).
+    /// <see cref="MoveOrganizationSubscriptionsAsync"/>). A copy without <see cref="Subscription.ProviderCustomerId"/>,
+    /// <see cref="Subscription.ProviderSubscriptionId"/> or <see cref="Subscription.ProviderCheckoutId"/> never clears the
+    /// stored one: an older copy cannot make the row lose its provider references.
     /// </summary>
     Task UpdateSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken);
 
@@ -282,11 +284,19 @@ public interface IBillingStore
     /// <summary>
     /// Runs <paramref name="work"/> once while holding an exclusive database application lock for <paramref name="key"/>,
     /// across all API instances. Not re-entrant: a nested call with the same key waits until it times out. Throws
-    /// <see cref="TimeoutException"/> when the lock is not granted within <paramref name="timeout"/> (or the wait is chosen
-    /// as a deadlock victim); <paramref name="work"/> has not run then. <b>Default: runs the work without a lock</b>.
+    /// <see cref="BillingBusyException"/> when the lock is not granted within <paramref name="timeout"/> (or the wait is
+    /// chosen as a deadlock victim); <paramref name="work"/> has not run then. <b>Default: runs the work without a lock</b>.
     /// </summary>
     Task<T> RunExclusiveAsync<T>(string key, TimeSpan timeout, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
         work(cancellationToken);
+
+    /// <summary>
+    /// Stores the provider customer of a subscription and writes no other column (nothing when the row is gone). Needs no
+    /// lock. Used before a pay page opens for a row without a customer, so that the webhooks of that payment and every later
+    /// change of the row wait for the same customer lock. <b>Default: nothing</b>.
+    /// </summary>
+    Task SetProviderCustomerAsync(Guid subscriptionId, string customerId, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
 
     /// <summary>
     /// Makes <paramref name="toUserId"/> the holder (<see cref="Subscription.UserId"/>) of every subscription row of the

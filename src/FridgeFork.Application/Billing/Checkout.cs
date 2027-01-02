@@ -157,6 +157,7 @@ public sealed class StartCheckoutRequestValidator : AbstractValidator<StartCheck
 public sealed class GetCheckoutQuoteHandler(
     IPaymentGateway gateway,
     IBillingStore store,
+    SubscriptionWrites writes,
     IUserAccounts accounts,
     ICurrentUser caller,
     BillingOptions options,
@@ -174,7 +175,7 @@ public sealed class GetCheckoutQuoteHandler(
         var (tier, period) = BillingPlans.Of(request.Plan) ?? throw new ValidationException([new ValidationFailure("plan", "'plan' must be a paid plan.")]);
         if (await CheckoutGuards.FindHalfStartedTrialAsync(store, account, request.MethodGroup, tier, now, cancellationToken) is null)
         {
-            await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
+            await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, writes, userId, now, cancellationToken);
         }
 
         var country = request.Country.ToUpperInvariant();
@@ -206,6 +207,7 @@ public sealed class GetCheckoutQuoteHandler(
 public sealed class StartCheckoutHandler(
     IPaymentGateway gateway,
     IBillingStore store,
+    SubscriptionWrites writes,
     IUserAccounts accounts,
     IUserProfiles profiles,
     IUserAdministration users,
@@ -253,7 +255,7 @@ public sealed class StartCheckoutHandler(
         var halfStarted = await CheckoutGuards.FindHalfStartedTrialAsync(store, account, request.MethodGroup, tier, now, cancellationToken);
         if (halfStarted is null)
         {
-            await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
+            await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, writes, userId, now, cancellationToken);
         }
 
         var baseUrl = app.NormalizedBaseUrl()
@@ -464,34 +466,61 @@ internal static class CheckoutGuards
                 : null;
     }
 
-    public static async Task RequireNoRunningSubscriptionAsync(IBillingStore store, Guid userId, DateTime nowUtc, CancellationToken cancellationToken)
+    public static async Task RequireNoRunningSubscriptionAsync(
+        IBillingStore store, SubscriptionWrites writes, Guid userId, DateTime nowUtc, CancellationToken cancellationToken)
     {
         // Prepaid contracts that are over by the clock but not swept by the hourly billing job yet are ended here, newest first (an
         // account can have a refunded renewal and the finished year before it), then the account may buy again.
         while (await store.FindCurrentSubscriptionAsync(userId, cancellationToken) is { } current)
         {
-            if (PrepaidYears.IsOver(current, nowUtc))
-            {
-                // A finished year: access already lapsed with ProExpiresAt.
-            }
-            else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing }
-                && PrepaidYears.IsLapsedTrial(current, await store.FindInitialPaymentAsync(current.Id, cancellationToken), nowUtc))
-            {
-                current.CanceledAt ??= current.TrialEndsAt; // a trial that ended unpaid
-            }
-            else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.PendingStart }
-                && PrepaidYears.IsRefundedBeforeStart(current, await store.FindInitialPaymentAsync(current.Id, cancellationToken), nowUtc))
-            {
-                current.CanceledAt ??= nowUtc; // a renewal refunded in full before its start
-            }
-            else
+            if (!await MarkIfFinishedAsync(store, current, nowUtc, cancellationToken))
             {
                 throw new StateConflictException(BillingProblemCodes.SubscriptionExists, "The account already has a running subscription.");
             }
 
-            current.Status = SubscriptionStatus.Ended;
-            await store.UpdateSubscriptionAsync(current, cancellationToken);
+            // Decided again on the row under the customer lock: when a webhook changed it meanwhile (the trial was paid after
+            // all), nothing is saved and the loop looks at it again. A prepaid start holds the "checkout-prepaid" lock here;
+            // nobody takes the two in the other order.
+            _ = await writes.WithCurrentAsync(
+                current,
+                async (row, ct) =>
+                {
+                    var finished = await MarkIfFinishedAsync(store, row, nowUtc, ct);
+                    if (finished)
+                    {
+                        await store.UpdateSubscriptionAsync(row, ct);
+                    }
+
+                    return finished;
+                },
+                cancellationToken);
         }
+    }
+
+    /// <summary>Marks a prepaid contract that is over by the clock as Ended (in memory). False when it still runs.</summary>
+    private static async Task<bool> MarkIfFinishedAsync(IBillingStore store, Subscription current, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        if (PrepaidYears.IsOver(current, nowUtc))
+        {
+            // A finished year: access already lapsed with ProExpiresAt.
+        }
+        else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing }
+            && PrepaidYears.IsLapsedTrial(current, await store.FindInitialPaymentAsync(current.Id, cancellationToken), nowUtc))
+        {
+            current.CanceledAt ??= current.TrialEndsAt; // a trial that ended unpaid
+        }
+        else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.PendingStart }
+            && PrepaidYears.IsRefundedBeforeStart(current, await store.FindInitialPaymentAsync(current.Id, cancellationToken), nowUtc))
+        {
+            current.CanceledAt ??= nowUtc; // a renewal refunded in full before its start
+        }
+        else
+        {
+            return false;
+        }
+
+        current.Status = SubscriptionStatus.Ended;
+        return true;
     }
 
     public static CheckoutQuoteResponse Response(

@@ -189,6 +189,7 @@ internal static class BillingEndpoints
             .RequireRateLimiting(RateLimits.Account)
             .AllowPendingLegalAcceptance()
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("WithdrawMySubscription")
             .WithSummary("Step 2: \"Confirm withdrawal\"")
             .WithDescription(
@@ -222,6 +223,7 @@ internal static class BillingEndpoints
             .RequireRateLimiting(RateLimits.Withdrawal)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("SubmitPublicWithdrawal")
             .WithSummary("The public withdrawal form (no sign-in)")
             .WithDescription(
@@ -322,6 +324,7 @@ internal static class BillingEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("IssueRefund")
             .WithSummary("Refund a payment for a service defect or as goodwill (Admin)")
             .WithDescription(
@@ -351,6 +354,7 @@ internal static class BillingEndpoints
             })
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("RecordWithdrawal")
             .WithSummary("Record a withdrawal received by e-mail or post (Admin)")
             .WithDescription(

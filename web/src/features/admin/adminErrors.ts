@@ -31,6 +31,8 @@ export function describeAdminError(t: TFunction, error: unknown): string {
       return t('admin.users.errors.planManagedBySubscription');
     case 'user-has-admin-history':
       return t('admin.users.errors.userHasAdminHistory');
+    case 'billing-busy':
+      return t('billing.errors.billing-busy');
   }
   switch (error.kind) {
     case 'network':

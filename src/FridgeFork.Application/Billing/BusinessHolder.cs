@@ -78,7 +78,7 @@ public sealed partial class BusinessHolderSync(
     /// Runs <paramref name="work"/> while the webhooks of the organization's provider customer wait. Without a customer (no
     /// Business subscription yet) it just runs.
     /// </summary>
-    /// <exception cref="TimeoutException">A webhook held the lock too long; <paramref name="work"/> has not run.</exception>
+    /// <exception cref="BillingBusyException">A webhook held the lock too long; <paramref name="work"/> has not run.</exception>
     public async Task<T> RunExclusiveAsync<T>(Guid organizationId, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);

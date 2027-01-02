@@ -5177,6 +5177,7 @@
       "plan-managed-by-subscription": "The plan is managed by the subscription.",
       "refund-exceeds-remaining": "That is more than what is left to refund.",
       "payment-not-refundable": "This payment cannot be refunded.",
+      "billing-busy": "Another change to this subscription is still being saved. Please wait a moment and try again.",
       "rateLimited": "Too many tries. Please wait a moment and try again.",
       "validation": "Check the details and try again.",
       "generic": "Something went wrong. Please try again.",

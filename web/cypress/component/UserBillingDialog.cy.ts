@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { UserBillingDialog } from '../../src/features/admin/UserBillingDialog';
 import { ADMIN_USER, adminRow, problemResponse } from '../support/accountFixtures';
 import { dc } from '../support/dc';
+import { t } from '../support/i18n';
 import { endSession, mountConnected } from '../support/mountConnected';
 
 const USER_ID = '33333333-3333-3333-3333-333333333333';
@@ -80,6 +81,18 @@ describe('Admin billing dialog: the refund form', () => {
 
     dc('admin-billing-refund-error').scrollIntoView().should('be.visible');
     cy.get('@refund').should('not.have.been.called');
+  });
+
+  it('a 503 billing-busy says that the subscription is still being saved, and sends once', () => {
+    cy.intercept({ method: 'POST', pathname: REFUNDS }, problemResponse(503, 'billing-busy', { code: 'billing-busy' })).as('refund');
+    mountDialog();
+
+    dc('admin-billing-refund-reason').type('Goodwill.');
+    dc('admin-billing-refund-submit').click();
+    cy.wait('@refund');
+
+    dc('admin-billing-refund-error').scrollIntoView().should('contain.text', t('en', 'billing.errors.billing-busy'));
+    cy.get('@refund.all').should('have.length', 1);
   });
 
   it('a 409 refund-exceeds-remaining shows the remaining amount', () => {

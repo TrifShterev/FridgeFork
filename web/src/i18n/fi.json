@@ -5177,6 +5177,7 @@
       "plan-managed-by-subscription": "Paketti määräytyy tilauksen mukaan.",
       "refund-exceeds-remaining": "Summa ylittää hyvitettävissä olevan määrän.",
       "payment-not-refundable": "Tätä maksua ei voi hyvittää.",
+      "billing-busy": "Toinen muutos tähän tilaukseen on vielä tallentumassa. Odota hetki ja yritä uudelleen.",
       "rateLimited": "Liian monta yritystä. Odota hetki ja yritä uudelleen.",
       "validation": "Tarkista tiedot ja yritä uudelleen.",
       "generic": "Jokin meni pieleen. Yritä uudelleen.",

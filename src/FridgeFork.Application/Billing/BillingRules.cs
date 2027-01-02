@@ -40,6 +40,9 @@ public static class BillingProblemCodes
     /// <summary>The payment provider failed (502).</summary>
     public const string PaymentProviderError = "payment-provider-error";
 
+    /// <summary>Another change of the same subscription is still being saved: try again in a moment (503, <c>Retry-After</c>).</summary>
+    public const string BillingBusy = "billing-busy";
+
     /// <summary>
     /// The provider's tax set-up is incomplete (Stripe Tax not activated): no VAT-inclusive price can be quoted or charged,
     /// so checkout is unavailable until an operator fixes it (503). Prices are never shown untaxed instead.
