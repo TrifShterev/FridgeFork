@@ -132,7 +132,7 @@ describe('Suggestions at 390 px (compact)', () => {
 });
 
 describe('Landing page on a phone', () => {
-  it('390 px: the product field comes before the fridge image, in the DOM and on screen', () => {
+  it('390 px: the product field comes before the picture of the cook, in the DOM and on screen', () => {
     cy.viewport(...PHONE);
     cy.visit('/en');
     cy.dataCy('landing-hero').should('be.visible');

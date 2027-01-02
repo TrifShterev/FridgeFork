@@ -1,4 +1,4 @@
-/* The landing hero pairs ink copy with the fridge illustration and bell. */
+/* The landing hero pairs ink copy with the FridgeFork cook and the bell. */
 .hero {
   position: relative;
   isolation: isolate;
@@ -183,24 +183,25 @@
   color: var(--ff-color-ink);
 }
 
+/* The cook stands on a peach circle. On wide screens it is a little wider than its column: the gaps on both sides have room. */
 .heroImageLink {
+  position: relative;
   display: block;
-  width: min(100%, 28rem);
-  padding: var(--ff-space-2);
-  border: var(--ff-border-width-strong) solid var(--ff-color-berry-tint);
-  overflow: hidden;
+  width: min(100% + var(--ff-space-8), 330px);
+  padding-block: var(--ff-space-1);
   border-radius: var(--ff-radius-2xl);
-  background: var(--ff-color-surface-card);
-  box-shadow: var(--ff-shadow-card-hover);
-  transform: rotate(-1.2deg);
-  transition:
-    box-shadow var(--ff-duration-fast) var(--ff-ease),
-    transform var(--ff-duration-fast) var(--ff-ease);
 }
 
-.heroImageLink:hover {
-  box-shadow: var(--ff-shadow-float);
-  transform: translateY(-3px) rotate(0deg);
+.heroImageLink::before {
+  position: absolute;
+  top: 54%;
+  left: 50%;
+  width: 94%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ff-color-peach);
+  content: "";
+  transform: translate(-50%, -50%);
 }
 
 .heroImageLink:focus-visible {
@@ -209,11 +210,16 @@
 }
 
 .heroImage {
+  position: relative;
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1;
-  border-radius: var(--ff-radius-xl);
+  filter: var(--ff-shadow-ticket);
+  transition: transform var(--ff-duration-fast) var(--ff-ease);
+}
+
+.heroImageLink:hover .heroImage {
+  transform: translateY(-4px);
 }
 
 .snapAction {
@@ -308,6 +314,10 @@
 
   .stageMain {
     width: 100%;
+  }
+
+  .heroImageLink {
+    width: min(100%, 330px);
   }
 
   .rouletteCard {

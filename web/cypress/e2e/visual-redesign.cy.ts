@@ -16,7 +16,10 @@ import { stubQuickAddProducts } from '../support/quickAddStub';
 import { guardVisualRetries } from '../support/visualRetryGuard';
 import { fillList, freshAccount } from '../support/shoppingListApi';
 
+// The comparison skips anti-aliased pixels, so changed text counts for little: a new text on every plan card was only 0.63 % and
+// passed the default limit of 1 %. Identical pages differ by less than 0.1 %.
 const MATCH = {
+  maxDiffThreshold: 0.002,
   deterministicRendering: true,
   forceDeviceScaleFactor: true,
   diffConfig: { includeAA: false },
