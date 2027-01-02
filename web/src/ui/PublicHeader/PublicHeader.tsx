@@ -64,7 +64,7 @@ export function PublicHeader({ session, onLogout }: PublicHeaderProps) {
             <AvatarMenu session={session} onLogout={onLogout} />
           ) : (
             <div className={styles.auth}>
-              <ButtonLink to={paths.login(lang)} variant="ghost" data-cy="header-login">
+              <ButtonLink to={paths.login(lang)} variant="ghost" className={styles.login} data-cy="header-login">
                 {t('nav.login')}
               </ButtonLink>
               <ButtonLink to={paths.signup(lang)} variant="primary" className={styles.signup} data-cy="header-signup">

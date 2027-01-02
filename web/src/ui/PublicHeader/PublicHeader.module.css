@@ -113,6 +113,19 @@
   }
 }
 
+/* The narrowest phones (320px): the longest "Log in" (Finnish) pushed the menu button off the screen. */
+@media (width <= 359px) {
+  .inner,
+  .end {
+    gap: var(--ff-space-2);
+  }
+
+  .auth .login {
+    padding-inline: var(--ff-space-2);
+    font-size: var(--ff-text-body);
+  }
+}
+
 @media print {
   .header {
     display: none;
