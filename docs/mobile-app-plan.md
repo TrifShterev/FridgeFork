@@ -288,7 +288,7 @@ First only what no phone page shows today. On 2027-01-02 the user asked for **ev
   - `AppPlans`: the tab "Free" has no price and no purchase button. The 7 free days show only to people who can still get a trial. The yearly price is chosen at first (approved 2027-01-02).
   - `AppFridgeItem` has quick dates (tomorrow, 3 days, 1 week). `AppSnapDone` leads straight to recipes.
   - `AppLanguage` promises e-mails in the chosen language, so it needs gap G4 (`language` in `PUT /me/preferences`).
-- **T5.7 · Landing page of the website with the cook** (`WebLandingDesktop`, `WebLandingMobile`; the user’s request, 2027-01-02). Does not depend on the app and can be built at any time after the approval. Owner: `frontend`, then `qa-test`.
+- **T5.7 · Landing page of the website with the cook** (`WebLandingDesktop`, `WebLandingMobile`; the user’s request, 2027-01-02). **Built 2027-01-02** on the branch `feature/landing-cook` (own pull request); done when it is merged.
   - Only the character changes: `LandingHero.tsx` shows the cook with the dinner tray in place of `fridge-hero-*.webp`, without the picture frame. Texts, bell, buttons and links stay.
   - New pictures in `web/public/images/landing/` in the same two widths (420 and 768 px), see-through background, made from `assets/app-start/cook-dinner-tray-full.webp` (1328 px). It is the largest picture of the first view; a first try gave 24 and 50 KB, lighter than today (41 and 94 KB).
   - The app’s start screen keeps the empty tray, because the tapped products land on it.
