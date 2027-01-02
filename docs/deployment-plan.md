@@ -272,7 +272,7 @@ The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `
 | 1 | `CatalogueIndexWarmup` | Loads ~27,000 recipes into memory; `/health/ready` is 503 until done | Once at start-up | **Keep** (search needs it) |
 | 2 | `RecipeRatingCacheWorker` | Fork-o-meter totals in memory | Start-up, then every 10 min | Reload is only for other replicas and deleted accounts → **load once** |
 | 3 | `RecipeCommentCountWorker` | Comment counts in memory | Start-up, then every 10 min | Same as #2 |
-| 4 | `BillingJobsWorker` | Prepaid (MobilePay / bank transfer) only: start due years, end expired years, re-send missed confirmations, trial pay links on days 4 and 6, end unpaid trials (+ renewal reminders, off) | Every 15 min | **Move to a scheduled job**. Card, Klarna, SEPA and Business run on Stripe webhooks |
+| 4 | `BillingJobsWorker` | Prepaid (MobilePay / bank transfer) only: start due years, end expired years, re-send missed confirmations, trial payment reminders on days 4 and 6, end unpaid trials (+ renewal reminders, off) | Every 15 min | **Move to a scheduled job**. Card, Klarna, SEPA and Business run on Stripe webhooks |
 | 5 | `FridgeScanRetentionWorker` | Deletes scan history older than 90 days | Daily | **Move to a scheduled job** |
 | 6 | `AiCallLogRetentionWorker` | Deletes AI call logs older than 400 days | Daily | **Move to a scheduled job** |
 | 7 | `RecipeImageBackfillWorker` | Stock-photo backfill | Already off outside Development | **Remove from production**; a dev-PC task, photos copied to R2 |
@@ -295,7 +295,7 @@ The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `
 - Prices **excluding VAT**: €99.99 a month / €999 a year per kitchen (Bulgaria €59.99 / €599). A Finnish business pays 25.5 % VAT on top; an EU business with a valid VAT ID gets the reverse charge (0 %).
 - 7-day trial.
 - Sales-led: SuperAdmin presses **"Send Business checkout"**; the CompanyAdmin gets a signed link that opens Stripe Checkout with VAT ID and billing address collection.
-- An added kitchen is charged at once, prorated. `CompanyUserLimit` follows the paid quantity.
+- An added kitchen is charged at once, prorated. The user limit (`CompanyUserLimit`) is separate: only SuperAdmin changes it (decided 2027-01-01).
 - Payment-failed notice and e-mails, cancellation, the Business card on `/company`.
 - No consumer withdrawal for B2B. The onboarding fee is invoiced outside the app.
 
@@ -308,9 +308,9 @@ The API registers 9 hosted services (8 in `Program.cs`, 1 in the auth set-up); `
 6. Payment methods: **card + SEPA Direct Debit** (already built; decided 2026-12-17). Verify a SEPA payment on stage with Stripe's test IBAN. Pay by invoice only when a customer asks.
 
 **Rehearse on stage:**
-1. SuperAdmin creates the organization and its CompanyAdmin.
+1. SuperAdmin creates the organization, with its VAT number, and its Owner (the CompanyAdmin role).
 2. SuperAdmin sends the checkout link (kitchens, monthly/yearly, region).
-3. The CompanyAdmin pays with a VAT ID.
+3. The Owner pays. Stripe asks for a VAT ID only when none was entered in step 1.
 4. The CompanyAdmin creates the kitchen accounts.
 5. Add a kitchen; let a payment fail (Stripe test card `4000 0000 0000 0341`).
 6. Cancel.
@@ -492,7 +492,7 @@ Decided from the code, so there is **no migration**: Identity's `AspNetUserLogin
 
 **Open points**
 - Proposed, not decided: an e-mail to the account owner whenever a provider is connected or disconnected.
-- Disconnecting changes the account's security stamp, so open password-reset and confirmation links stop working.
+- Disconnecting changes the account's security stamp, so an open password-reset link stops working. Confirmation links keep working (since #48 they no longer depend on the stamp).
 
 **Draft privacy wording (T4.7, not published)**
 

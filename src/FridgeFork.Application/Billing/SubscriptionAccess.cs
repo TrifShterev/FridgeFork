@@ -12,25 +12,55 @@ using Microsoft.Extensions.Logging;
 
 namespace FridgeFork.Application.Billing;
 
+/// <summary>How <see cref="SubscriptionAccess.SendConfirmationAsync"/> ended.</summary>
+public enum ConfirmationOutcome
+{
+    /// <summary>This call sent the e-mail and recorded it.</summary>
+    Sent = 0,
+
+    /// <summary>It was sent before.</summary>
+    AlreadySent = 1,
+
+    /// <summary>Another webhook delivery or the job is sending it right now: nothing done here.</summary>
+    InProgress = 2,
+
+    /// <summary>Not sent (the e-mail failed, or there is no web address or no account); the job tries again.</summary>
+    Failed = 3,
+}
+
 /// <summary>
 /// Turns subscription facts into entitlements and durable confirmations. The only place billing changes a role: through
-/// <see cref="IUserAdministration.SetRoleAsync"/> (role + <c>ProExpiresAt</c>), so capabilities keep one source. Shared by
+/// <c>IUserAdministration.SetRoleAsync</c> (role + <c>ProExpiresAt</c>), so capabilities keep one source. Shared by
 /// the webhook handler and the W2c withdrawal processor.
+/// <para>
+/// <b>Repeatable.</b> Every change is decided from the account as it is under its row lock and is written together with its
+/// audit row. Calling a method again with the same facts finds the wanted state and writes nothing, so a webhook that failed
+/// half way can simply run from the start.
+/// </para>
 /// </summary>
 public sealed partial class SubscriptionAccess(
     IUserAdministration users,
     IUserAccounts accounts,
     IBillingStore store,
+    PrepaidPayLinks payLinks,
     IEmailSender email,
-    IAuditLogWriter audit,
     BillingOptions options,
     AppOptions app,
     TimeProvider timeProvider,
     ILogger<SubscriptionAccess> logger)
 {
     /// <summary>
+    /// How long a claimed confirmation may stay unsent before someone else may send it: far longer than an e-mail takes, so
+    /// only a process that died in between is overtaken.
+    /// </summary>
+    public static readonly TimeSpan ConfirmationClaimLifetime = TimeSpan.FromMinutes(10);
+
+    /// <summary>
     /// Gives the account the subscription's tier until <paramref name="accessUntilUtc"/> and clears a pending plan request.
-    /// Accounts that are gone, Admin+ or company members are left alone. Audited as <c>billing.access-granted</c>.
+    /// Accounts that are gone, Admin+ or company members are left alone. An account that already has exactly this access
+    /// (also as the higher tier that was bought, while a scheduled Premium → Pro move waits for the renewal) is not written
+    /// again. When another running subscription of the same user gives more (a higher tier, or the same one for longer), the
+    /// account gets that instead. Audited as <c>billing.access-granted</c>.
     /// </summary>
     public async Task GrantAsync(Subscription subscription, DateTime accessUntilUtc, string paymentKind, CancellationToken cancellationToken)
     {
@@ -40,31 +70,43 @@ public sealed partial class SubscriptionAccess(
             return; // a Business subscription belongs to the organization: OrganizationBillingSync, never a personal role
         }
 
-        var account = await users.FindAsync(subscription.UserId, cancellationToken);
-        if (account is null || account.IsDeleted || account.Level >= RoleLevel.Admin || account.IsOrganizationMember)
+        var own = new PlanAccess(BillingPlans.LevelOf(subscription.Tier), await BoughtLevelAsync(subscription, cancellationToken), accessUntilUtc);
+        var wanted = PlanAccess.Best(own, await OtherAccessAsync(subscription, cancellationToken));
+        var skipped = false;
+        var account = await users.SetRoleAsync(
+            subscription.UserId,
+            account =>
+            {
+                skipped = account.IsDeleted || account.Level >= RoleLevel.Admin || account.IsOrganizationMember;
+                if (skipped || wanted.IsHeldBy(account))
+                {
+                    return null;
+                }
+
+                return new RoleChange(
+                    wanted.Level,
+                    wanted.Until,
+                    ClearPlanRequest: true,
+                    new AuditEntry(
+                        null,
+                        AuditActions.BillingAccessGranted,
+                        "User",
+                        subscription.UserId.ToString(),
+                        null,
+                        Details(new()
+                        {
+                            ["subscriptionId"] = subscription.Id,
+                            ["from"] = Wire(account.Level),
+                            ["to"] = Wire(wanted.Level),
+                            ["proExpiresAt"] = Utc.From(wanted.Until),
+                            ["payment"] = paymentKind,
+                        })));
+            },
+            cancellationToken);
+        if (account is null || skipped)
         {
             LogGrantSkipped(logger, subscription.Id);
-            return;
         }
-
-        var level = BillingPlans.LevelOf(subscription.Tier);
-        _ = await users.SetRoleAsync(subscription.UserId, level, accessUntilUtc, clearPlanRequest: true, cancellationToken);
-        await audit.WriteAsync(
-            new AuditEntry(
-                null,
-                AuditActions.BillingAccessGranted,
-                "User",
-                subscription.UserId.ToString(),
-                null,
-                Details(new()
-                {
-                    ["subscriptionId"] = subscription.Id,
-                    ["from"] = Wire(account.Level),
-                    ["to"] = Wire(level),
-                    ["proExpiresAt"] = Utc.From(accessUntilUtc),
-                    ["payment"] = paymentKind,
-                })),
-            cancellationToken);
     }
 
     /// <summary>
@@ -79,7 +121,8 @@ public sealed partial class SubscriptionAccess(
     /// </list>
     /// Any other level (e.g. set by hand) is left alone, as are accounts that are deleted, staff or company members, a
     /// subscription that has not started, an account without an expiry or with the same one, and organization
-    /// subscriptions (<see cref="OrganizationBillingSync"/>). Audited as <c>billing.access-end-changed</c>.
+    /// subscriptions (<see cref="OrganizationBillingSync"/>). The date is never moved before the end that another running
+    /// subscription of the same user gives for this level. Audited as <c>billing.access-end-changed</c>.
     /// </summary>
     public async Task AdjustAccessEndAsync(Subscription subscription, DateTime accessUntilUtc, string reason, CancellationToken cancellationToken)
     {
@@ -89,30 +132,104 @@ public sealed partial class SubscriptionAccess(
             return;
         }
 
-        var account = await users.FindAsync(subscription.UserId, cancellationToken);
-        if (account is null || account.IsDeleted || account.IsOrganizationMember
-            || account.ProExpiresAt is not { } before || before == accessUntilUtc
-            || await GivenTierAsync(subscription, account.Level, cancellationToken) is null)
+        var own = new PlanAccess(BillingPlans.LevelOf(subscription.Tier), await BoughtLevelAsync(subscription, cancellationToken), accessUntilUtc);
+        var other = await OtherAccessAsync(subscription, cancellationToken);
+        _ = await users.SetRoleAsync(
+            subscription.UserId,
+            account =>
+            {
+                if (account.IsDeleted || account.IsOrganizationMember || account.ProExpiresAt is not { } before || !own.Gives(account.Level))
+                {
+                    return null;
+                }
+
+                var until = other is not null && other.Level >= account.Level && other.Until > own.Until ? other.Until : own.Until;
+                return until == before
+                    ? null
+                    : new RoleChange(
+                        account.Level,
+                        until,
+                        ClearPlanRequest: false,
+                        new AuditEntry(
+                            null,
+                            AuditActions.BillingAccessEndChanged,
+                            "User",
+                            subscription.UserId.ToString(),
+                            null,
+                            Details(new()
+                            {
+                                ["subscriptionId"] = subscription.Id,
+                                ["proExpiresAtBefore"] = Utc.From(before),
+                                ["proExpiresAt"] = Utc.From(until),
+                                ["reason"] = reason,
+                            })));
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// What a running subscription gives: its tier until a date. <see cref="BoughtLevel"/> is the higher tier that was bought
+    /// while a scheduled move to the lower one waits for the renewal (the account keeps it until then), else the same level.
+    /// </summary>
+    private sealed record PlanAccess(RoleLevel Level, RoleLevel BoughtLevel, DateTime Until)
+    {
+        /// <summary>True for a level this subscription gave.</summary>
+        public bool Gives(RoleLevel level) => level == Level || level == BoughtLevel;
+
+        /// <summary>True when the account has exactly this access already.</summary>
+        public bool IsHeldBy(ManagedUser account) => Gives(account.Level) && account.ProExpiresAt == Until;
+
+        /// <summary>The higher level wins, then the later end; the first one when they are equal.</summary>
+        public static PlanAccess Best(PlanAccess first, PlanAccess? second) =>
+            second is null || second.Level < first.Level || (second.Level == first.Level && second.Until <= first.Until) ? first : second;
+    }
+
+    /// <summary>
+    /// The access that the user's <b>other</b> running personal subscriptions give now, or null. Normally there is none (the
+    /// checkout refuses a second subscription), but two checkouts can be paid side by side, and the last event of an old
+    /// subscription can arrive after a new one has started.
+    /// </summary>
+    private async Task<PlanAccess?> OtherAccessAsync(Subscription subscription, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        PlanAccess? best = null;
+        foreach (var other in await store.ListSubscriptionsAsync(subscription.UserId, cancellationToken))
         {
-            return;
+            if (other.Id == subscription.Id || BillingPlans.IsOrganization(other) || !BillingPlans.IsRunning(other.Status))
+            {
+                continue;
+            }
+
+            DateTime? until;
+            if (other.Status == SubscriptionStatus.PendingStart)
+            {
+                // Waiting for a payment: nothing. A paid prepaid year whose start has come counts by the clock.
+                var payment = await store.FindInitialPaymentAsync(other.Id, cancellationToken);
+                until = PrepaidYears.HasStarted(other, payment, now) ? PrepaidYears.PeriodEnd(other, payment) : null;
+            }
+            else
+            {
+                until = other is { ServiceStartedAt: not null, CurrentPeriodEnd: { } end } ? options.AccessUntil(other, end) : null;
+            }
+
+            if (until is { } ends && ends > now)
+            {
+                var access = new PlanAccess(BillingPlans.LevelOf(other.Tier), await BoughtLevelAsync(other, cancellationToken), ends);
+                best = best is null ? access : PlanAccess.Best(best, access);
+            }
         }
 
-        _ = await users.SetRoleAsync(subscription.UserId, account.Level, accessUntilUtc, clearPlanRequest: false, cancellationToken);
-        await audit.WriteAsync(
-            new AuditEntry(
-                null,
-                AuditActions.BillingAccessEndChanged,
-                "User",
-                subscription.UserId.ToString(),
-                null,
-                Details(new()
-                {
-                    ["subscriptionId"] = subscription.Id,
-                    ["proExpiresAtBefore"] = Utc.From(before),
-                    ["proExpiresAt"] = Utc.From(accessUntilUtc),
-                    ["reason"] = reason,
-                })),
-            cancellationToken);
+        return best;
+    }
+
+    /// <summary>The level of the tier that was bought when it is above the subscription's present tier, else the present one.</summary>
+    private async Task<RoleLevel> BoughtLevelAsync(Subscription subscription, CancellationToken cancellationToken)
+    {
+        var level = BillingPlans.LevelOf(subscription.Tier);
+        return await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken) is { } consent
+            && BillingPlans.LevelOf(consent.Tier) > level
+                ? BillingPlans.LevelOf(consent.Tier)
+                : level;
     }
 
     /// <summary>
@@ -135,7 +252,12 @@ public sealed partial class SubscriptionAccess(
 
     /// <summary>
     /// Removes the paid role (back to User, no expiry) when the account's stored level is still a paid one (Pro / Premium).
+    /// When another running subscription of the same user gives access, the account keeps (or gets) exactly that access.
     /// Admin+ and accounts that are gone are left alone. Audited as <c>billing.access-ended</c>.
+    /// <para>
+    /// Call it <b>before</b> the subscription is saved as Ended or Withdrawn: that save is what makes a repeated event or call
+    /// stop early, so nothing may be missing when it happens.
+    /// </para>
     /// </summary>
     public async Task RevokeAsync(Subscription subscription, string reason, CancellationToken cancellationToken)
     {
@@ -145,41 +267,57 @@ public sealed partial class SubscriptionAccess(
             return; // a Business subscription belongs to the organization: OrganizationBillingSync, never a personal role
         }
 
-        var account = await users.FindAsync(subscription.UserId, cancellationToken);
-        if (account is null || !PlanLevels.HasPlanExpiry(account.Level))
-        {
-            return;
-        }
+        var other = await OtherAccessAsync(subscription, cancellationToken);
+        _ = await users.SetRoleAsync(
+            subscription.UserId,
+            account =>
+            {
+                if (!PlanLevels.HasPlanExpiry(account.Level) || (other is not null && other.IsHeldBy(account)))
+                {
+                    return null;
+                }
 
-        _ = await users.SetRoleAsync(subscription.UserId, RoleLevel.User, proExpiresAt: null, clearPlanRequest: false, cancellationToken);
-        await audit.WriteAsync(
-            new AuditEntry(
-                null,
-                AuditActions.BillingAccessEnded,
-                "User",
-                subscription.UserId.ToString(),
-                null,
-                Details(new()
+                var details = new Dictionary<string, object?>
                 {
                     ["subscriptionId"] = subscription.Id,
                     ["from"] = Wire(account.Level),
                     ["reason"] = reason,
-                })),
+                };
+                if (other is not null)
+                {
+                    details["to"] = Wire(other.Level);
+                    details["proExpiresAt"] = Utc.From(other.Until);
+                }
+
+                return new RoleChange(
+                    other?.Level ?? RoleLevel.User,
+                    other?.Until,
+                    ClearPlanRequest: false,
+                    new AuditEntry(null, AuditActions.BillingAccessEnded, "User", subscription.UserId.ToString(), null, Details(details)));
+            },
             cancellationToken);
     }
 
     /// <summary>
     /// Sends the art. 8(7) confirmation once per consent and records <see cref="ImmediateStartConsent.ConfirmationSentAt"/>.
-    /// A failed send is logged and left unrecorded (the consent then never qualifies for compensation, which favours the
-    /// consumer); it never fails the webhook.
+    /// The consent is claimed first (one atomic update), so of several webhook deliveries and the job only one sends; the
+    /// others get <see cref="ConfirmationOutcome.InProgress"/>. A failed send is logged and the claim released, so the next
+    /// delivery or the job tries again at once; until then it stays unrecorded (the consent then never qualifies for
+    /// compensation, which favours the consumer). It never fails the webhook. A claim whose process died is free again after
+    /// <see cref="ConfirmationClaimLifetime"/>.
+    /// <para>
+    /// The confirmation of a prepaid free trial carries the link to pay for the year at once (<see cref="PrepaidPayLinks"/>,
+    /// valid until the trial ends). Sent late, it leaves the link out when there is nothing left to pay. The confirmation of the
+    /// payment made through that link (<see cref="ConsentWording.TrialPayLinkVersion"/>) never has one.
+    /// </para>
     /// </summary>
-    public async Task SendConfirmationAsync(Subscription subscription, ImmediateStartConsent consent, CancellationToken cancellationToken)
+    public async Task<ConfirmationOutcome> SendConfirmationAsync(Subscription subscription, ImmediateStartConsent consent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
         ArgumentNullException.ThrowIfNull(consent);
         if (consent.ConfirmationSentAt is not null)
         {
-            return;
+            return ConfirmationOutcome.AlreadySent;
         }
 
         var baseUrl = app.NormalizedBaseUrl();
@@ -187,9 +325,10 @@ public sealed partial class SubscriptionAccess(
         if (baseUrl is null || account is null)
         {
             LogConfirmationSkipped(logger, subscription.Id);
-            return;
+            return ConfirmationOutcome.Failed;
         }
 
+        var trialEnd = RunningTrialEnd(subscription, consent);
         var contract = new ContractConfirmation(
             BillingPlans.ContractRef(subscription.Id),
             subscription.Tier,
@@ -207,10 +346,17 @@ public sealed partial class SubscriptionAccess(
                 : string.Equals(consent.WordingVersion, ConsentWording.TrialPayLinkVersion, StringComparison.Ordinal)
                 ? ConsentWording.TrialPayText(consent.Language)
                 : null,
-            subscription.Status == SubscriptionStatus.Trialing
-                && !string.Equals(consent.WordingVersion, ConsentWording.TrialPayLinkVersion, StringComparison.Ordinal)
-                ? subscription.TrialEndsAt
-                : null);
+            trialEnd,
+            await TrialPayUrlAsync(subscription, trialEnd, cancellationToken));
+
+        var claimedAt = timeProvider.GetUtcNow().UtcDateTime;
+        if (!await store.TryClaimConfirmationAsync(consent.Id, claimedAt, claimedAt - ConfirmationClaimLifetime, cancellationToken))
+        {
+            // Sent meanwhile, or being sent by another delivery. If that one fails, it releases the claim and the job resends.
+            return await store.GetConsentAsync(consent.Id, cancellationToken) is { ConfirmationSentAt: not null }
+                ? ConfirmationOutcome.AlreadySent
+                : ConfirmationOutcome.InProgress;
+        }
 
         try
         {
@@ -218,12 +364,37 @@ public sealed partial class SubscriptionAccess(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // A cancelled send keeps its claim: nobody knows whether the mail server took the message, so the job decides
+            // after the claim's lifetime instead of a retry sending it a second time at once.
             LogConfirmationFailed(logger, ex, subscription.Id);
-            return;
+            await store.ReleaseConfirmationClaimAsync(consent.Id, claimedAt, CancellationToken.None);
+            return ConfirmationOutcome.Failed;
         }
 
-        await store.MarkConfirmationSentAsync(consent.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
+        // The e-mail is out: record it even when the caller has given up by now.
+        await store.MarkConfirmationSentAsync(consent.Id, timeProvider.GetUtcNow().UtcDateTime, CancellationToken.None);
+        return ConfirmationOutcome.Sent;
     }
+
+    /// <summary>
+    /// The trial end that the confirmation of <paramref name="consent"/> tells the customer about, or null: the trial still has to
+    /// run (the job can send the confirmation late), and the consent must be the one that started it, not the one of the payment
+    /// for the year after it.
+    /// </summary>
+    private DateTime? RunningTrialEnd(Subscription subscription, ImmediateStartConsent consent) =>
+        subscription is { Status: SubscriptionStatus.Trialing, TrialEndsAt: { } trialEnd }
+        && trialEnd > timeProvider.GetUtcNow().UtcDateTime
+        && !string.Equals(consent.WordingVersion, ConsentWording.TrialPayLinkVersion, StringComparison.Ordinal)
+            ? trialEnd
+            : null;
+
+    /// <summary>The link to pay for the year of a prepaid trial that runs until <paramref name="trialEnd"/>, or null when it is paid or no prepaid trial.</summary>
+    private async Task<string?> TrialPayUrlAsync(Subscription subscription, DateTime? trialEnd, CancellationToken cancellationToken) =>
+        trialEnd is { } validUntil
+        && subscription is { RenewalMode: RenewalMode.Prepaid, OrganizationId: null }
+        && !await store.HasPaymentsAsync(subscription.Id, cancellationToken)
+            ? payLinks.Create(subscription, validUntil)
+            : null;
 
     /// <summary>
     /// Sends the cancellation confirmation. It names the plan the account keeps until <paramref name="accessUntilUtc"/>:
@@ -253,23 +424,16 @@ public sealed partial class SubscriptionAccess(
 
         try
         {
-            var keptTier = subscription.ServiceStartedAt is not null
-                && await users.FindAsync(subscription.UserId, cancellationToken) is { } holder
-                    ? await GivenTierAsync(subscription, holder.Level, cancellationToken)
-                    : null;
-            var freeTrial = providerStatus == ProviderSubscriptionStatus.Trialing
-                && BillingPlans.InFreeTrial(subscription, timeProvider.GetUtcNow().UtcDateTime)
-                && BillingPlans.OpenPaymentFailure(subscription) is null;
             await email.SendAsync(
                 CancellationConfirmedEmail.Create(
                     account.Email,
                     language,
-                    keptTier ?? subscription.Tier,
+                    await KeptTierAsync(subscription, cancellationToken),
                     accessUntilUtc,
                     BillingPlans.ContractRef(subscription.Id),
                     options.Withdrawal.ResolveTimeZone(),
                     baseUrl,
-                    freeTrial),
+                    InUnbilledTrial(subscription, providerStatus, timeProvider.GetUtcNow().UtcDateTime)),
                 cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -279,13 +443,76 @@ public sealed partial class SubscriptionAccess(
     }
 
     /// <summary>
-    /// Sends the failed-payment notice (<see cref="PaymentFailedEmail"/>) to the subscription's account (for a Business
-    /// subscription: the company admin who bought it, as the trial-ending reminder) in the account's language: the plan, the
+    /// Tells the customer that the renewal is on again after they resumed a cancelled subscription
+    /// (<see cref="SubscriptionResumedEmail"/>). The plan is named by the same rule as in the cancellation e-mail
+    /// (<see cref="SendCancellationAsync"/>), and "nothing is charged before the trial ends" is promised under the same three
+    /// conditions. The next charge is the trial end, else the period end; when a failed payment is open or that date is not
+    /// ahead, nobody knows it, so the e-mail names none. A failed lookup or send is logged, never thrown.
+    /// </summary>
+    public async Task SendResumedAsync(
+        Subscription subscription,
+        ProviderSubscriptionStatus providerStatus,
+        Language language,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        try
+        {
+            var baseUrl = app.NormalizedBaseUrl();
+            var account = await accounts.FindByIdAsync(subscription.UserId, cancellationToken);
+            if (baseUrl is null || account is null)
+            {
+                return;
+            }
+
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var freeTrial = InUnbilledTrial(subscription, providerStatus, now);
+            await email.SendAsync(
+                SubscriptionResumedEmail.Create(
+                    account.Email,
+                    language,
+                    await KeptTierAsync(subscription, cancellationToken),
+                    freeTrial ? subscription.TrialEndsAt : BillingPlans.NextCharge(subscription, subscription.CurrentPeriodEnd, now),
+                    freeTrial,
+                    BillingPlans.ContractRef(subscription.Id),
+                    options.Withdrawal.ResolveTimeZone(),
+                    baseUrl),
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogResumedFailed(logger, ex, subscription.Id);
+        }
+    }
+
+    /// <summary>
+    /// The plan the account has from this subscription: the higher tier that was bought while a scheduled move to the lower one
+    /// waits for the renewal, else the subscription's tier.
+    /// </summary>
+    private async Task<BillingTier> KeptTierAsync(Subscription subscription, CancellationToken cancellationToken) =>
+        (subscription.ServiceStartedAt is not null && await users.FindAsync(subscription.UserId, cancellationToken) is { } holder
+            ? await GivenTierAsync(subscription, holder.Level, cancellationToken)
+            : null)
+        ?? subscription.Tier;
+
+    /// <summary>
+    /// True only when the free trial runs and surely nothing was or will be charged before its end: our row, the open payment
+    /// failures and the provider (<paramref name="providerStatus"/>) agree.
+    /// </summary>
+    private static bool InUnbilledTrial(Subscription subscription, ProviderSubscriptionStatus providerStatus, DateTime nowUtc) =>
+        providerStatus == ProviderSubscriptionStatus.Trialing
+        && BillingPlans.InFreeTrial(subscription, nowUtc)
+        && BillingPlans.OpenPaymentFailure(subscription) is null;
+
+    /// <summary>
+    /// The failed-payment notice (<see cref="PaymentFailedEmail"/>) for the subscription's account (for a Business
+    /// subscription: the Owner who holds it, as the trial-ending reminder) in the account's language: the plan, the
     /// open <paramref name="amount"/>, the automatic retry, the link to pay the open invoice (<paramref name="payUrl"/>, the
     /// provider's hosted page; else the Plan page, or the Company page for Business) and that the plan ends if the payment
-    /// cannot be collected. Failures are logged, never thrown (the webhook never fails because of an e-mail).
+    /// cannot be collected. Null (logged) without a web address or an account. All lookups happen here and may throw, so the
+    /// caller prepares the notice before it records the failure, and sends it (<see cref="SendPaymentFailedAsync"/>) after.
     /// </summary>
-    public async Task SendPaymentFailedAsync(Subscription subscription, decimal amount, string currency, string? payUrl, CancellationToken cancellationToken)
+    public async Task<EmailMessage?> PreparePaymentFailedAsync(Subscription subscription, decimal amount, string currency, string? payUrl, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
         var baseUrl = app.NormalizedBaseUrl();
@@ -293,7 +520,7 @@ public sealed partial class SubscriptionAccess(
         if (baseUrl is null || account is null)
         {
             LogPaymentFailedSkipped(logger, subscription.Id);
-            return;
+            return null;
         }
 
         var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
@@ -301,19 +528,25 @@ public sealed partial class SubscriptionAccess(
         var accountUrl = subscription.OrganizationId is null
             ? $"{baseUrl}/{language.ToCode()}/account?tab=plan"
             : $"{baseUrl}/{language.ToCode()}/company";
+        return PaymentFailedEmail.Create(
+            account.Email,
+            language,
+            subscription.Tier,
+            amount,
+            currency,
+            payUrl,
+            accountUrl,
+            BillingPlans.ContractRef(subscription.Id));
+    }
+
+    /// <summary>Sends a prepared failed-payment notice. A failure is logged, never thrown (the webhook never fails because of an e-mail).</summary>
+    public async Task SendPaymentFailedAsync(Subscription subscription, EmailMessage notice, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        ArgumentNullException.ThrowIfNull(notice);
         try
         {
-            await email.SendAsync(
-                PaymentFailedEmail.Create(
-                    account.Email,
-                    language,
-                    subscription.Tier,
-                    amount,
-                    currency,
-                    payUrl,
-                    accountUrl,
-                    BillingPlans.ContractRef(subscription.Id)),
-                cancellationToken);
+            await email.SendAsync(notice, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -323,7 +556,7 @@ public sealed partial class SubscriptionAccess(
 
     /// <summary>
     /// Sends the trial-ending reminder (<see cref="TrialEndingEmail"/>) to the subscription's account (for a Business
-    /// subscription: the company admin who bought it). <paramref name="amount"/> is the list price × quantity: incl. VAT for
+    /// subscription: the Owner who holds it). <paramref name="amount"/> is the list price × quantity: incl. VAT for
     /// Pro / Premium, excl. VAT for Business. After a scheduled Premium → Pro move the subscription is already Pro while the
     /// account stays Premium until the trial ends, so the e-mail names the Premium trial and Pro as the plan that starts then.
     /// In every other case (a role set by hand, no consent, a Business subscription) only the subscription's tier is named.
@@ -371,20 +604,12 @@ public sealed partial class SubscriptionAccess(
         }
     }
 
-    /// <summary>The consent text the buyer saw: the current wording variant whose hash matches, else the base text.</summary>
-    private static string ShownText(ImmediateStartConsent consent)
-    {
-        foreach (var compensation in new[] { false, true })
-        {
-            var text = ConsentWording.Text(consent.Language, compensation);
-            if (string.Equals(ConsentWording.Hash(text), consent.WordingTextHash, StringComparison.Ordinal))
-            {
-                return text;
-            }
-        }
-
-        return ConsentWording.Text(consent.Language, compensationMayApply: false);
-    }
+    /// <summary>
+    /// The consent text the buyer saw, found by the stored version and hash; null when it is not known (then the confirmation
+    /// quotes nothing, because a quote is evidence).
+    /// </summary>
+    private static string? ShownText(ImmediateStartConsent consent) =>
+        ConsentWording.FindShown(consent.WordingVersion, consent.Language, consent.WordingTextHash);
 
     private static string Wire(RoleLevel level) => JsonNamingPolicy.CamelCase.ConvertName(level.ToString());
 
@@ -401,6 +626,9 @@ public sealed partial class SubscriptionAccess(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Cancellation e-mail failed for {SubscriptionId}")]
     private static partial void LogCancellationFailed(ILogger logger, Exception exception, Guid subscriptionId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Resumed-subscription e-mail failed for {SubscriptionId}")]
+    private static partial void LogResumedFailed(ILogger logger, Exception exception, Guid subscriptionId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed-payment e-mail not sent for {SubscriptionId}: no web base URL or no account")]
     private static partial void LogPaymentFailedSkipped(ILogger logger, Guid subscriptionId);

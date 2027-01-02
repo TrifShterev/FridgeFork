@@ -31,7 +31,7 @@ interface Errors {
 
 function describeError(t: TFunction, error: unknown): Errors {
   if (isApiError(error)) {
-    if (error.status === 409 && error.problem.code === 'email-taken') return { email: t('admin.users.errors.emailTaken') };
+    if (error.status === 409 && error.problem.code === 'email-taken') return { email: t('admin.organizations.admins.emailTaken') };
     if (error.status === 400 && error.problem.errors) {
       const out: Errors = {};
       for (const field of Object.keys(error.problem.errors)) {
@@ -47,7 +47,7 @@ function describeError(t: TFunction, error: unknown): Errors {
   return { form: describeOrganizationError(t, error) };
 }
 
-/** "Add a company admin": e-mail, display name and the first password. The account gets Premium limits and the company tools. */
+/** "Add an Owner": e-mail, display name and the first password. The account gets Premium limits and the company tools. */
 export function CompanyAdminForm({ organizationId, onDone }: CompanyAdminFormProps) {
   const { t } = useTranslation();
   const toast = useToast();

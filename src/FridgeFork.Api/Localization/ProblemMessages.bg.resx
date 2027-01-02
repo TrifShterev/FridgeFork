@@ -220,10 +220,22 @@
     <value>Това е фирменият абонамент Business на Вашата организация. FridgeFork го управлява: свържете се с нас, за да го промените или прекратите.</value>
   </data>
   <data name="Title.NoCompanyAdmin" xml:space="preserve">
-    <value>Организацията няма активен фирмен администратор, на когото да изпратим връзката.</value>
+    <value>Организацията няма активен собственик, на когото да изпратим връзката.</value>
+  </data>
+  <data name="Title.LastOwnerWithSubscription" xml:space="preserve">
+    <value>Това е последният собственик на фирмата, а абонаментът ѝ Business е активен.</value>
+  </data>
+  <data name="Detail.LastOwnerWithSubscription" xml:space="preserve">
+    <value>Първо направете собственик друг потребител на фирмата. Тогава абонаментът ще премине към него.</value>
   </data>
   <data name="Title.BusinessSubscriptionExists" xml:space="preserve">
     <value>Организацията вече има активен абонамент Business.</value>
+  </data>
+  <data name="Title.BusinessSubscriptionEnding" xml:space="preserve">
+    <value>Абонаментът Business е прекратен, но все още действа.</value>
+  </data>
+  <data name="Detail.BusinessSubscriptionEnding" xml:space="preserve">
+    <value>Сегашният абонамент действа до {0}. След това можете да изпратите нова връзка за плащане.</value>
   </data>
   <data name="Title.NoBusinessSubscription" xml:space="preserve">
     <value>Организацията няма активен абонамент Business.</value>
@@ -244,7 +256,7 @@
     <value>Условията за ползване или Политиката за поверителност са променени. Прочетете ги и ги приемете, за да продължите да правите промени.</value>
   </data>
   <data name="Title.CompanyUserLimitReached" xml:space="preserve">
-    <value>Използвахте всички места за потребители, които позволява вашият фирмен администраторски акаунт. Изтрийте член или поискайте по-висок лимит.</value>
+    <value>Използвахте всички места за потребители, които позволява акаунтът Ви на собственик. Изтрийте член или поискайте по-висок лимит.</value>
   </data>
   <data name="Title.PaymentProviderError" xml:space="preserve">
     <value>Услугата за плащане не отговори. Тази заявка не е таксувала нищо; опитайте отново.</value>

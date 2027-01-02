@@ -13,6 +13,7 @@ import { Tag } from '../../ui/Tag/Tag';
 import { useToast } from '../../ui/Toast/toastContext';
 import { PaymentFailedNotice } from './PaymentFailedNotice';
 import { describeBillingError } from './billingErrors';
+import { isPaidTrial } from './billingPlans';
 import styles from './Billing.module.css';
 import { useRefreshAccount } from './useRefreshAccount';
 import { WithdrawDialog } from './WithdrawDialog';
@@ -56,6 +57,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
   const { subscription, payments, refunds } = data ?? { subscription: null, payments: [], refunds: [] };
   const money = (amount: number, currency: string) => formatMoney(lang, amount, currency);
 
@@ -81,6 +83,9 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
   const closed = subscription?.status === SubscriptionStatus.ended || subscription?.status === SubscriptionStatus.withdrawn;
   // A closed subscription shows when it ended, never the old period end as a future "access until".
   const endDate = subscription ? closed ? (subscription.endsAt ?? subscription.canceledAt ?? null) : (subscription.endsAt ?? (trialing ? subscription.trialEndsAt : null) ?? subscription.currentPeriodEnd ?? null) : null;
+  const paidTrial = subscription ? isPaidTrial(subscription, now) : false;
+  // The date the cancel dialog promises access until; never one that has passed (e.g. after a failed first charge).
+  const accessUntil = endDate && Date.parse(endDate) > now ? endDate : null;
 
   return (
     <section className={styles.card} aria-labelledby="billing-subscription-title" data-cy="billing-subscription">
@@ -126,7 +131,7 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
                 <dd data-cy="billing-subscription-starts">{formatDate(lang, subscription.serviceStartsAt)}</dd>
               </>
             ) : null}
-            {trialing && subscription.trialEndsAt ? (
+            {(trialing || paidTrial) && subscription.trialEndsAt ? (
               <>
                 <dt>{t('billing.subscription.trialEnds')}</dt>
                 <dd data-cy="billing-subscription-trial-ends">{formatDate(lang, subscription.trialEndsAt)}</dd>
@@ -144,9 +149,9 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
                 <dd data-cy="billing-subscription-renews">{formatDate(lang, subscription.renewsAt)}</dd>
               </>
             ) : null}
-            {endDate && subscription.status !== SubscriptionStatus.active && subscription.status !== SubscriptionStatus.pendingStart && !trialing ? (
+            {endDate && (paidTrial || subscription.status !== SubscriptionStatus.active) && subscription.status !== SubscriptionStatus.pendingStart && !trialing ? (
               <>
-                <dt>{t(closed ? 'billing.subscription.endedOn' : 'billing.subscription.endsOn')}</dt>
+                <dt>{t(closed ? 'billing.subscription.endedOn' : paidTrial ? 'billing.subscription.paidYearEnds' : 'billing.subscription.endsOn')}</dt>
                 <dd data-cy="billing-subscription-ends">{formatDate(lang, endDate)}</dd>
               </>
             ) : null}
@@ -154,6 +159,11 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
           {trialing && !managed ? (
             <p className={styles.small} data-cy="billing-subscription-trial-note">
               {subscription.renewalMode === RenewalMode.prepaid ? t('billing.subscription.trialNotePrepaid') : t('billing.subscription.trialNote')}
+            </p>
+          ) : null}
+          {paidTrial && subscription.trialEndsAt && endDate ? (
+            <p className={styles.success} data-cy="billing-subscription-paid-trial-note">
+              {t('billing.subscription.paidTrialNote', { trialEndsAt: formatDate(lang, subscription.trialEndsAt), endsAt: formatDate(lang, endDate) })}
             </p>
           ) : null}
           {managed ? (
@@ -224,8 +234,8 @@ export function SubscriptionPanel({ data, renewNotice = null }: SubscriptionPane
             }}
             title={t('billing.subscription.cancelTitle')}
             description={
-              endDate
-                ? t(trialing ? 'billing.subscription.cancelBodyTrial' : 'billing.subscription.cancelBody', { date: formatDate(lang, endDate) })
+              accessUntil
+                ? t(trialing ? 'billing.subscription.cancelBodyTrial' : 'billing.subscription.cancelBody', { date: formatDate(lang, accessUntil) })
                 : t('billing.subscription.cancelBodyNoDate')
             }
             data-cy="billing-subscription-cancel-dialog"

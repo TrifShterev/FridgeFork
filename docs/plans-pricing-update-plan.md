@@ -117,6 +117,8 @@ Everyone else sees, and pays, Europe prices.
 
 `mode=payment` cannot have a trial. Recommendation (D5): the buyer starts a 7-day trial **without paying**; on day 4 and day 6 the app emails a pay link (`GET /billing/renew?token=…`, built for prepaid renewals); access continues once the payment succeeds, else it ends at day 7.
 
+*Changed 2027-01-01 (user decision):* the pay link is already in the confirmation e-mail, so the buyer can pay at once; the paid year still starts when the trial ends. Days 4 and 6 are reminders for unpaid trials only.
+
 ### 4.3 One trial per account
 
 - New `ApplicationUser.TrialUsedAt` (set when any trial starts). A second checkout skips the trial.
@@ -145,13 +147,13 @@ Recommendation:
 - **No new role on the ladder.** Business is a property of the **organization**: `Organization.Plan` (None/Business), `BusinessKitchens` (paid quantity), `BusinessExpiresAt`.
 - A kitchen = a member account of the organization (as in the B2B articles). Every member account of an active Business organization gets the new `Limits:Business` tier (everything `null` = unlimited, planner 366 days) and Premium's features (print any recipe, SnapMyFridge, Shop the Fork). `Capabilities.For(account, …)` already special-cases company admins and gets one more branch.
 - **Billing:** one Stripe subscription per organization, `quantity` = kitchens, price per kitchen (D3). The 7-day trial applies to the subscription. The **onboarding fee is not part of checkout**: it depends on each business and is invoiced separately (D4).
-  - `CompanyUserLimit` follows the paid quantity.
+  - ~~`CompanyUserLimit` follows the paid quantity.~~ *Changed 2027-01-01: kitchens and the user limit are separate; only SuperAdmin sets the limit.*
   - Adding a kitchen raises the quantity with proration.
 - **Sales flow (sales-led, matches the B2B blog "set up with you"):**
-  1. SuperAdmin creates the organization and its CompanyAdmin as today.
+  1. SuperAdmin creates the organization (with its VAT number) and its Owner (the `CompanyAdmin` role).
   2. SuperAdmin presses **"Send Business checkout"** (kitchens, monthly/yearly, region).
   3. The CA gets an email with a link to our endpoint, which opens a fresh Stripe Checkout with `tax_id_collection` and billing address.
-- **B2B tax:** Stripe Tax applies the reverse charge for a valid EU VAT ID outside Finland. ~~With tax-inclusive prices, a reverse-charged business pays the full €99.99 with 0 % VAT.~~ *(2026-12-15, decision L: Business prices are tax-exclusive. Every business pays €99.99 / €999 (BG €59.99 / €599) net per kitchen; a Finnish business pays +25.5 % VAT on top, an EU business with a VAT ID 0 % by reverse charge.)* See D8.
+- **B2B tax:** Stripe Tax applies the reverse charge for a valid EU VAT ID outside Finland. ~~With tax-inclusive prices, a reverse-charged business pays the full €99.99 with 0 % VAT.~~ *(2026-12-15, decision L: Business prices are tax-exclusive. Every business pays €99.99 / €999 (BG €59.99 / €599) net per kitchen; a Finnish business pays +25.5 % VAT on top, an EU business with a VAT ID 0 % by reverse charge.)* See D8. *(2027-01-01: the SuperAdmin enters the VAT number in the company form, `Organization.VatNumber`. FridgeFork stores it as `eu_vat` on the Stripe customer before checkout and when it changes. Without it, Stripe's own optional field stays, and a company that skips it is charged VAT.)*
 - **No consumer withdrawal right** for Business (B2B). The withdrawal UI is hidden for organization subscriptions; the Terms get a short B2B section.
 - **"Shop directly from FridgeFork to chosen suppliers"** (clarified by the user 2026-12-13). "Chosen" means suppliers **chosen by FridgeFork**: the Admin-managed retailer list of the Smart Shopping Basket.
   - That list is filtered by country. Restricted wholesalers such as Meira Nova and Valio Aimo can be granted per organization.
@@ -324,10 +326,10 @@ Search done 2026-12-13 across `src`, `web`, `tests`, `docs` and the blog. **The 
   - **Trials:**
     - auto-renew trials: the webhook sets `Trialing` and grants access, `TrialUsedAt` is set, `TrialEndingEmail` is sent;
     - the deferred start is removed: `startNow` is gone and the consent wording version is 2026-12-13;
-    - the prepaid trial has no Stripe session, pay links go out on days 4 and 6, and an unpaid trial lapses.
+    - the prepaid trial has no Stripe session, pay links go out on days 4 and 6 (since 2027-01-01 the link is already in the confirmation e-mail, days 4 and 6 are reminders), and an unpaid trial lapses.
   - **Business:**
     - per-kitchen checkout link from SuperAdmin; admin endpoints for business checkout, kitchens, cancel and status; `GET /company/business`; `GET /billing/business-checkout?token=`;
-    - `OrganizationBillingSync` keeps `CompanyUserLimit` equal to the kitchens;
+    - ~~`OrganizationBillingSync` keeps `CompanyUserLimit` equal to the kitchens~~ (removed 2027-01-01);
     - a new 409 `organization-subscription`.
   - `RecipeVisibility` shows `Machine` for `User` recipes only.
   - The export records carry the new fields.
@@ -394,3 +396,18 @@ Search done 2026-12-13 across `src`, `web`, `tests`, `docs` and the blog. **The 
     - L: Business prices are VAT-exclusive (€999 / €599 per kitchen per year net; FI business +25.5 % VAT, EU business with a VAT ID reverse charge). A Finnish business can't get 0 % from a Finnish seller (domestic sale). Pro/Premium stay VAT-inclusive. `PlanPriceDto.taxInclusive`, `BusinessCheckoutLinkDto.unitNet`, `BusinessSubscriptionDto.nextAmountNet`/`nextVatAmount` (from Stripe's invoice preview); plans-page note "Pro and Premium prices include VAT. Business prices exclude VAT". Sandbox: `stripe-setup.ps1` replaced the four `business_*` prices with exclusive ones (old archived); "Sandbox Kitchens GmbH" moved to the new yearly price without proration. Live mode needs the same script run with `-Live` at launch.
     - Tests: `PaymentFailedTests`, `BusinessPaymentFailedTests`, `PaymentFailedAndVatEmailTests`, `PaymentFailedBanner.cy.ts` and updated billing/plans specs, all green in touched runs. Not run: full suites, E2E (`signup`, `account-plans-and-2fa-copy`, `billing-checkout-withdraw`, `company-admin`), plans-page visual baselines (Business card copy changed; refresh in the container).
     - Tests: new `AccessEndTests`, `BusinessBillingDetailsTests`, `StripeCountryRejectionTests`; touched component specs green. Visual specs and the billing E2E specs were not re-run.
+
+## 13. Fixes after the stage purchases (2027-01-01)
+
+Found with Stripe test purchases on stage, before live checkout (T3.4 in `docs/deployment-plan.md`).
+
+- **Webhooks can be repeated.** A delivery that stops half way is finished by Stripe's retry: each step compares the wanted state with the stored one, access is given before the "done" marker, and a repeat adds no payment, e-mail or audit row.
+- **One at a time per customer.** Parallel webhooks of one Stripe customer wait for each other (a database application lock); account changes lock the account's row first.
+- **One confirmation e-mail** per contract: `ImmediateStartConsent.ConfirmationClaimedAt` is claimed before the send and released when it fails.
+- **E-mail links:** a plan change no longer breaks confirmation or password-reset links. Confirmation links depend on the e-mail address and the password (3 days). A refused link logs its reason. Links that open an API address use `App:PublicApiBaseUrl`.
+- **Pay once for a year:** the pay link is in the confirmation e-mail (§4.2). A second payment, or one for a contract that is over, is recorded, gives nothing, and is audited as `billing.duplicate-payment`, so an Admin can refund it.
+- **Resuming** a subscription sends an e-mail with the next charge date.
+- **Trial state by the clock:** after the trial's end the API answers `active` (auto-renew) or `ended` (prepaid, unpaid), whatever the stored row says.
+- **After "Cancel Business"** a new checkout link is refused until the period ends: 409 `business-subscription-ending` with `endsAt`.
+- **Kitchens and the user limit are separate**, **Owner** replaces "company admin", and companies have a **VAT number** (§5.2 and `docs/implementation-plan.md`).
+- **Migration:** `20270101_BillingStageFixes` (two nullable columns).

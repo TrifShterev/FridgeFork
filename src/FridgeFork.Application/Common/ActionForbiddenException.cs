@@ -80,7 +80,7 @@ public static class ForbiddenCodes
     public const string AccountNotDeletable = "account-not-deletable";
 
     /// <summary>
-    /// The account belongs to a company, whose company admin manages its plan: <c>PUT /me/plan</c> and
+    /// The account belongs to a company, whose Owner manages its plan: <c>PUT /me/plan</c> and
     /// <c>POST /me/plan-request</c> are refused.
     /// </summary>
     public const string PlanManagedByCompany = "plan-managed-by-company";

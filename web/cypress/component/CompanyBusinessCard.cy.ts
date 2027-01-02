@@ -7,6 +7,8 @@ import { CompanyBusinessCard } from '../../src/features/company/CompanyBusinessC
 import { problemResponse } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t } from '../support/i18n';
+import { assertNoPageScroll } from '../support/layout';
+import { shot } from '../support/organizationFixtures';
 import { endSession, mountConnected, USER } from '../support/mountConnected';
 
 const BUSINESS = '/api/v1/company/business';
@@ -208,5 +210,42 @@ describe('Company Business card: a failed payment', () => {
     dc('company-business-details').should('be.visible');
     dc('company-business-payment-failed').should('not.exist');
     dc('company-business-pay-invoice').should('not.exist');
+  });
+});
+
+describe('Company Business card: a new link while the cancelled plan still runs', () => {
+  const END = '2027-03-13T12:00:00Z';
+
+  LANGS.forEach((lang) => {
+    it(`/${lang}: ?business=subscription-ending names the end date`, () => {
+      cy.viewport(390, 844);
+      cy.intercept({ method: 'GET', pathname: BUSINESS }, { body: { ...ACTIVE, status: 'cancelAtPeriodEnd', cancelAtPeriodEnd: true, currentPeriodEnd: END } }).as('business');
+      mountConnected(lang, createElement(CompanyBusinessCard), { user: USER, route: { path: '/:lang/company', entry: `/${lang}/company?business=subscription-ending` } });
+      cy.wait('@business');
+
+      const text = t(lang, 'company.business.notice.subscription-ending-until', { date: formatDate(lang, END) }).replaceAll('г..', 'г.');
+      dc('company-business-notice').find('p').should('have.text', text);
+      dc('company-business-canceling').should('have.text', t(lang, 'company.business.canceling'));
+      assertNoPageScroll();
+      shot(`company-card-ending-${lang}-mobile`);
+    });
+  });
+
+  it('without a cancelled plan in the answer: the notice without a date, and Dismiss removes it', () => {
+    mountCard(ACTIVE, '/en/company?business=subscription-ending');
+    cy.wait('@business');
+
+    dc('company-business-notice').should('contain.text', t('en', 'company.business.notice.subscription-ending'));
+    dc('company-business-notice-dismiss').click();
+    dc('company-business-notice').should('not.exist');
+  });
+
+  it("the company's own page shows nothing about who holds the subscription", () => {
+    mountCard({ ...ACTIVE, ownerUserId: null, ownerEmail: null });
+    cy.wait('@business');
+
+    dc('company-business').should('be.visible');
+    cy.get('[data-cy^="admin-org-"]').should('not.exist');
+    dc('company-business').should('not.contain.text', t('en', 'admin.organizations.business.noHolder'));
   });
 });

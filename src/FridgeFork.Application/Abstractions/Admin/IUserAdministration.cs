@@ -1,3 +1,4 @@
+using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Abstractions.Admin;
@@ -25,14 +26,21 @@ public interface IUserAdministration
     /// Creates an account with a confirmed e-mail (also the user name), the password (checked by Identity's password
     /// validators; never stored in clear, never logged) and the stored roles of <see cref="NewManagedUser.Level"/>
     /// (<see cref="Roles.StoredRolesFor"/>), all in one transaction. Never throws for a taken e-mail or a rejected
-    /// password: see <see cref="CreateUserResult"/>.
+    /// password: see <see cref="CreateUserResult"/>. The first live Owner of an organization
+    /// (<see cref="NewManagedUser.CompanyAdmin"/>) takes over the users of its former Owners.
     /// </summary>
     Task<CreateUserResult> CreateAsync(NewManagedUser user, CancellationToken cancellationToken);
 
     /// <summary>
     /// Replaces the account's ladder roles with <see cref="Roles.StoredRolesFor"/>(<paramref name="level"/>) and sets
-    /// <c>ProExpiresAt</c> (<paramref name="proExpiresAt"/> for Pro and Premium, null otherwise), in one transaction. Returns the
-    /// account after the change, or null when it does not exist.
+    /// <c>ProExpiresAt</c> (<paramref name="proExpiresAt"/> for Pro and Premium, null otherwise), in one transaction that first
+    /// locks the account's row, so parallel changes of one account run one after another. Returns the account after the change,
+    /// or null when it does not exist.
+    /// <para>
+    /// The security stamp changes only when the old or the new level is Admin or above. A plan change keeps it, so links sent
+    /// by e-mail before (password reset) survive a payment that arrives meanwhile. Sessions do not depend on the stamp: the
+    /// caller ends them by revoking the refresh tokens.
+    /// </para>
     /// </summary>
     /// <param name="userId">The account.</param>
     /// <param name="level">The new level.</param>
@@ -40,6 +48,23 @@ public interface IUserAdministration
     /// <param name="clearPlanRequest">Also clear a pending plan request (<c>RequestedPlan</c>, <c>PlanRequestedAt</c>): the request was granted.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     Task<ManagedUser?> SetRoleAsync(Guid userId, RoleLevel level, DateTime? proExpiresAt, bool clearPlanRequest, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The same change, decided from the account's current state <b>under the row lock</b> and written together with its audit
+    /// row in one transaction: the role and the audit row are both there or both missing, and a repeated call that finds the
+    /// wanted state decides "nothing" and writes nothing. Used by billing, where the same event may arrive twice or in parallel.
+    /// Returns the account after the change (or unchanged), or null when it does not exist.
+    /// </summary>
+    /// <param name="userId">The account.</param>
+    /// <param name="decide">
+    /// The wanted change for the locked account (stored roles, expiry, deletion and membership are current; no organization
+    /// name, no <see cref="ManagedUser.StartedPrepaidPlan"/>), or null for no change. It may run more than once (a retried
+    /// transaction), so it must have no side effects.
+    /// </param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <remarks>The default body (for test doubles written before this member) refuses; the Identity store implements it.</remarks>
+    Task<ManagedUser?> SetRoleAsync(Guid userId, Func<ManagedUser, RoleChange?> decide, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This user store cannot decide a role change under a lock.");
 
     /// <summary>
     /// Sets the account's price region (<c>ApplicationUser.PriceRegion</c>) and nothing else (no security stamp change: the
@@ -55,8 +80,8 @@ public interface IUserAdministration
 
     /// <summary>
     /// Records that the account started its one free trial (<c>ApplicationUser.TrialUsedAt</c> = <paramref name="atUtc"/>)
-    /// when it is still null; nothing else changes (no security stamp change). True when this call set it, false when it was
-    /// set before or the account does not exist.
+    /// when it is still null; nothing else changes (no security stamp change). Locks the account's row first, so of several
+    /// parallel calls exactly one gets true; false when it was set before or the account does not exist.
     /// </summary>
     /// <param name="userId">The account.</param>
     /// <param name="atUtc">When the trial started.</param>
@@ -70,7 +95,8 @@ public interface IUserAdministration
     /// <paramref name="deletedBy"/>, lockout enabled with <c>LockoutEnd</c> = <see cref="DateTimeOffset.MaxValue"/>, and a
     /// new security stamp. Idempotent: an account that is already deleted keeps its first <c>DeletedAt</c> /
     /// <c>DeletedBy</c>. Refresh tokens are not touched here (the caller revokes the sessions). Returns the account after
-    /// the change, or null when it does not exist.
+    /// the change, or null when it does not exist. Throws <see cref="Persistence.StateConflictException"/>
+    /// (<c>last-owner-with-subscription</c>) for the last live Owner of an organization whose Business subscription runs.
     /// </summary>
     /// <param name="userId">The account.</param>
     /// <param name="deletedBy">
@@ -100,6 +126,9 @@ public interface IUserAdministration
     /// <item>Delete the Identity user (the foreign keys cascade or set null), commit →
     /// <see cref="EraseUserOutcome.Erased"/>.</item>
     /// </list>
+    /// An Owner's users become the longest-serving live Owner's. Throws <see cref="Persistence.StateConflictException"/>
+    /// (<c>last-owner-with-subscription</c>) for an Owner, or a former one who still holds the Business subscription, while it
+    /// runs and the organization has no live Owner.
     /// Files are never deleted here: <see cref="EraseUserResult.StorageKeys"/> lists the avatar and the deleted recipes'
     /// photos, which the caller removes through the storage port after the commit.
     /// </summary>
@@ -107,6 +136,13 @@ public interface IUserAdministration
     /// <param name="cancellationToken">Cancellation.</param>
     Task<EraseUserResult> EraseAsync(Guid userId, CancellationToken cancellationToken);
 }
+
+/// <summary>A role change decided under the account's row lock.</summary>
+/// <param name="Level">The new level (its stored roles replace the account's ladder roles).</param>
+/// <param name="ProExpiresAt">The plan expiry (Pro and Premium only).</param>
+/// <param name="ClearPlanRequest">Also clear a pending plan request.</param>
+/// <param name="Audit">The audit row, written in the same transaction.</param>
+public sealed record RoleChange(RoleLevel Level, DateTime? ProExpiresAt, bool ClearPlanRequest, AuditEntry Audit);
 
 /// <summary>The user list query.</summary>
 /// <param name="Text">Free text matched (contains, case-insensitive) against e-mail and display name, or null.</param>

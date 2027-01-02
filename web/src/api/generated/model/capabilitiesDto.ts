@@ -106,16 +106,16 @@ export interface CapabilitiesDto {
   canRateRecipes: boolean;
   /**
      * The Company area (`/company/*`): create the company's accounts, change their plans, soft-delete them, view and edit
-     * their fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the
+     * their fridges, view their menus and meal plans and build their shopping lists. Only an Owner (the
      * `CompanyAdmin` role, outside the ladder) of an <b>active</b> organization; never derived from the level.
      */
   canManageCompanyUsers: boolean;
   /**
-     * Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own
+     * Company → Submissions: approve or reject the company members' <b>private</b> recipes (the Owner's own
      * included). The same rule as CanManageCompanyUsers.
      */
   canModerateCompanyRecipes: boolean;
-  /** Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only. */
+  /** Admin → Organizations: create, edit, deactivate and delete companies and their Owners. SuperAdmin only. */
   canManageOrganizations: boolean;
   /**
      * Smart Shopping Basket ("Shop missing products", `/me/shopping-basket`): hand the shopping list off to a retailer's own
@@ -145,7 +145,7 @@ export interface CapabilitiesDto {
   /**
      * The account belongs to an organization with an active Business plan (Business, organization active, not expired): it
      * has the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company
-     * members and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.
+     * members and the Owner alike. Its own plan cannot be bought or changed while it is in an organization.
      */
   hasBusinessPlan?: boolean;
   /**

@@ -126,9 +126,11 @@ public sealed record WithdrawalProcessResult(WithdrawalRequest Withdrawal, Withd
 /// refund. <c>CalculationJson</c> stores the inputs and every gate's outcome.</item>
 /// <item><b>Refund</b>: reserved under a row lock (<see cref="IBillingStore.ReserveRefundAsync"/>), then refunded at the
 /// provider with the refund id as idempotency key.</item>
-/// <item><b>Cancel now</b> at the provider; the subscription becomes <c>Withdrawn</c>.</item>
-/// <item><b>Access</b>: role User, <c>ProExpiresAt</c> null (when the subscription had granted access), and the sessions
-/// end (all of them; for the account channel all but the current one, which the web app refreshes).</item>
+/// <item><b>Cancel now</b> at the provider.</item>
+/// <item><b>Access</b>: role User, <c>ProExpiresAt</c> null (when the subscription had granted access), then the subscription
+/// becomes <c>Withdrawn</c>, and the sessions end (all of them; for the account channel all but the current one, which the web
+/// app refreshes). The row changes after the access: when the request stops in between, the provider's own "subscription
+/// deleted" event still finds a running row and takes the plan away.</item>
 /// <item><b>Durable acknowledgement</b> (<see cref="WithdrawalReceivedEmail"/>: date and time of receipt, Helsinki and UTC),
 /// plus <see cref="RefundIssuedEmail"/> when a refund went out; audit <c>billing.withdrawal-received</c>;
 /// <c>RefundDueBy</c> = receipt + 14 days.</item>
@@ -174,8 +176,10 @@ public sealed partial class WithdrawalProcessor(
         {
             reason = BillingProblemCodes.OrganizationSubscription; // B2B: no consumer withdrawal right
         }
-        else if (!BillingPlans.IsRunning(subscription.Status) || payments.Any(p => !p.IsInitial))
+        else if (!BillingPlans.IsRunning(subscription.Status)
+            || (subscription.RenewalMode == RenewalMode.AutoRenew && payments.Any(p => !p.IsInitial)))
         {
+            // A prepaid contract has no renewal: a further payment there is the same year paid twice, and takes no right away.
             reason = BillingProblemCodes.WithdrawalNotEligible; // over, or a renewal was already charged (initial contract only)
         }
         else if (await users.FindAsync(subscription.UserId, cancellationToken) is not { } account
@@ -188,7 +192,7 @@ public sealed partial class WithdrawalProcessor(
             reason = BillingProblemCodes.WithdrawalPeriodOver;
         }
 
-        var payment = payments.FirstOrDefault(p => p.IsInitial);
+        var payment = await ContractPaymentAsync(subscription, payments, cancellationToken);
         var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
         var serviceStarted = subscription.ServiceStartedAt is { } started && started <= noticeAtUtc;
         var gates = new WithdrawalGates(
@@ -214,6 +218,23 @@ public sealed partial class WithdrawalProcessor(
         var compensation = gates.AllPass && calculation is not null ? calculation.Compensation : 0m;
         var refund = Math.Clamp(paid - compensation, 0m, remaining);
         return new WithdrawalEstimate(reason, payment, NoPayment: false, paid, remaining, compensation, refund, payment.Currency, gates, calculation, deadline);
+    }
+
+    /// <summary>
+    /// The payment a withdrawal gives back: the contract's initial one (the oldest). A prepaid year can have been paid twice, and
+    /// an admin may have given back the first payment instead of the second: then the one that is left is the customer's money.
+    /// A withdrawal that has begun to refund a payment stays with that payment.
+    /// </summary>
+    private async Task<SubscriptionPayment?> ContractPaymentAsync(
+        Subscription subscription, IReadOnlyList<SubscriptionPayment> payments, CancellationToken cancellationToken)
+    {
+        var initial = SubscriptionMapping.InitialPaymentOf(subscription, payments);
+        return subscription.RenewalMode == RenewalMode.Prepaid
+            && initial is not null && PrepaidYears.IsRefunded(initial)
+            && payments.FirstOrDefault(p => !PrepaidYears.IsRefunded(p)) is { } left
+            && !(await store.ListRefundsForPaymentAsync(initial.Id, cancellationToken)).Any(r => r.Kind == RefundKind.Withdrawal)
+                ? left
+                : initial;
     }
 
     /// <summary>Stores a notice no subscription matched (public form / recorded), for the admin queue. Audited.</summary>
@@ -271,11 +292,16 @@ public sealed partial class WithdrawalProcessor(
         var refund = estimate.NoPayment || estimate.Payment is null
             ? new RefundStep(Issued: false, Failed: false, Amount: 0m)
             : await RefundAsync(subscription, estimate, notice, now, cancellationToken);
-        var cancelled = await CancelAtProviderAsync(subscription, now, cancellationToken);
+        var cancelled = await CancelAtProviderAsync(subscription, cancellationToken);
 
         if (accessGranted)
         {
             await access.RevokeAsync(subscription, "withdrawn", cancellationToken);
+        }
+
+        await MarkWithdrawnAsync(subscription, now, cancellationToken);
+        if (accessGranted)
+        {
             await EndSessionsAsync(subscription.UserId, notice, now, cancellationToken);
         }
 
@@ -402,25 +428,50 @@ public sealed partial class WithdrawalProcessor(
         CreatedAt = now,
     };
 
-    /// <summary>Ends the provider subscription at once and marks the row Withdrawn. False when the provider call failed.</summary>
-    private async Task<bool> CancelAtProviderAsync(Subscription subscription, DateTime now, CancellationToken cancellationToken)
+    /// <summary>
+    /// Ends the provider subscription at once. False when the provider call failed, unless the subscription is over there
+    /// already (an earlier attempt cancelled it and then stopped; the provider refuses to cancel it a second time). A resumed
+    /// notice comes here again although the row is Withdrawn: the row becomes Withdrawn also when this call fails, and a
+    /// subscription left running at the provider would go on charging.
+    /// </summary>
+    private async Task<bool> CancelAtProviderAsync(Subscription subscription, CancellationToken cancellationToken)
     {
-        var ok = true;
-        if (subscription.Status != SubscriptionStatus.Withdrawn
-            && subscription.RenewalMode == RenewalMode.AutoRenew
-            && subscription.ProviderSubscriptionId is { } providerId)
+        if (subscription.RenewalMode != RenewalMode.AutoRenew || subscription.ProviderSubscriptionId is not { } providerId)
         {
-            try
-            {
-                _ = await gateway.CancelNowAsync(providerId, cancellationToken);
-            }
-            catch (PaymentProviderException ex)
-            {
-                LogCancelFailed(logger, ex, subscription.Id);
-                ok = false;
-            }
+            return true;
         }
 
+        try
+        {
+            _ = await gateway.CancelNowAsync(providerId, cancellationToken);
+            return true;
+        }
+        catch (PaymentProviderException ex)
+        {
+            if (await IsOverAtProviderAsync(providerId, cancellationToken))
+            {
+                return true;
+            }
+
+            LogCancelFailed(logger, ex, subscription.Id);
+            return false;
+        }
+    }
+
+    private async Task<bool> IsOverAtProviderAsync(string providerId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await gateway.GetSubscriptionAsync(providerId, cancellationToken) is { Status: ProviderSubscriptionStatus.Ended };
+        }
+        catch (PaymentProviderException)
+        {
+            return false; // the provider does not answer: the failed cancel stands
+        }
+    }
+
+    private async Task MarkWithdrawnAsync(Subscription subscription, DateTime now, CancellationToken cancellationToken)
+    {
         if (subscription.Status != SubscriptionStatus.Withdrawn)
         {
             subscription.Status = SubscriptionStatus.Withdrawn;
@@ -428,8 +479,6 @@ public sealed partial class WithdrawalProcessor(
             _ = BillingPlans.ClearPaymentFailure(subscription);
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
         }
-
-        return ok;
     }
 
     private async Task EndSessionsAsync(Guid userId, WithdrawalNotice notice, DateTime now, CancellationToken cancellationToken)

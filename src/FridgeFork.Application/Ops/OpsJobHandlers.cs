@@ -15,7 +15,8 @@ namespace FridgeFork.Application.Ops;
 /// (the access itself does not wait for this, see <see cref="PrepaidYears"/>);</item>
 /// <item><c>prepaid-end</c> (<see cref="EndExpiredPrepaidHandler"/>): prepaid years that are over become Ended;</item>
 /// <item><c>confirmations</c> (<see cref="ResendConfirmationsHandler"/>): contract confirmations that never went out;</item>
-/// <item><c>prepaid-trial-pay-links</c> (<see cref="SendPrepaidTrialPayLinksHandler"/>): pay links on trial days 4 and 6;</item>
+/// <item><c>prepaid-trial-pay-links</c> (<see cref="SendPrepaidTrialPayLinksHandler"/>): reminders with the pay link on trial days 4 and 6, while
+/// the year is unpaid (the link itself is in the contract confirmation);</item>
 /// <item><c>prepaid-trial-end</c> (<see cref="EndExpiredPrepaidTrialsHandler"/>): unpaid prepaid trials that are over;</item>
 /// <item><c>renewal-reminders</c> (<see cref="SendPrepaidRenewalRemindersHandler"/>): 14 and 3 days before a year ends.</item>
 /// </list>

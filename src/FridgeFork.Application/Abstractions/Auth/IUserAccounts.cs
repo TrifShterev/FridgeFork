@@ -137,8 +137,8 @@ public interface IUserAccounts
 /// capabilities on <c>GET /me</c>; per-request limit checks re-read it (<c>Users.PlanAccessResolver</c>).
 /// </param>
 /// <param name="PaymentFailedAt">
-/// When a charge of the account's running personal subscription failed and is being retried (UTC), or null; for a company
-/// admin, the running Business subscription of the organization (<c>Subscription.PaymentFailedAt</c>).
+/// When a charge of the account's running personal subscription failed and is being retried (UTC), or null; for an Owner
+/// (company admin), the running Business subscription of the organization (<c>Subscription.PaymentFailedAt</c>).
 /// </param>
 public sealed record UserAccount(
     Guid Id,

@@ -61,14 +61,14 @@ public enum RecipePrintRule
 /// <param name="CanRateRecipes">Rate public recipes 1..5 on the Fork-o-meter (<c>PUT /me/recipe-ratings/{id}</c>), except one's own. User and above; guests see the average and get the sign-in gate when they click a fork.</param>
 /// <param name="CanManageCompanyUsers">
 /// The Company area (<c>/company/*</c>): create the company's accounts, change their plans, soft-delete them, view and edit
-/// their fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the
+/// their fridges, view their menus and meal plans and build their shopping lists. Only an Owner (the
 /// <c>CompanyAdmin</c> role, outside the ladder) of an <b>active</b> organization; never derived from the level.
 /// </param>
 /// <param name="CanModerateCompanyRecipes">
-/// Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own
+/// Company → Submissions: approve or reject the company members' <b>private</b> recipes (the Owner's own
 /// included). The same rule as <paramref name="CanManageCompanyUsers"/>.
 /// </param>
-/// <param name="CanManageOrganizations">Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only.</param>
+/// <param name="CanManageOrganizations">Admin → Organizations: create, edit, deactivate and delete companies and their Owners. SuperAdmin only.</param>
 /// <param name="CanUseSmartBasket">
 /// Smart Shopping Basket ("Shop missing products", <c>/me/shopping-basket</c>): hand the shopping list off to a retailer's own
 /// site. True when <paramref name="SmartBasketEnabled"/> is true and the plan is Pro or above; below Pro (while it is on)
@@ -93,7 +93,7 @@ public enum RecipePrintRule
 /// <param name="HasBusinessPlan">
 /// The account belongs to an organization with an active Business plan (Business, organization active, not expired): it
 /// has the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company
-/// members and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.
+/// members and the Owner alike. Its own plan cannot be bought or changed while it is in an organization.
 /// </param>
 /// <param name="CanSeeNutrition">
 /// Public nutrition (calories and macros on the recipe page, the card badge, the JSON-LD block) is switched on <b>for this
@@ -240,8 +240,8 @@ public static class Capabilities
 
     /// <summary>
     /// The capabilities of an account: its effective plan (level, plus the Business tier of an active Business organization),
-    /// the configured limits, its e-mail confirmation and, for a company
-    /// admin of an active organization, the company tools. <paramref name="smartBasketEnabled"/>: the account's effective
+    /// the configured limits, its e-mail confirmation and, for an Owner
+    /// (company admin) of an active organization, the company tools. <paramref name="smartBasketEnabled"/>: the account's effective
     /// Smart Shopping Basket switch (<see cref="Features.FeatureAvailabilityExtensions.SmartBasketForAsync"/>); null falls
     /// back to <paramref name="shoppingBasket"/>.
     /// </summary>

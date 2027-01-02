@@ -7,7 +7,7 @@
  */
 
 /**
- * A company admin of an organization.
+ * An Owner of an organization (names with `companyAdmin` or `company-admin` mean the Owner; show people "Owner").
  */
 export interface CompanyAdminDto {
   /** The account id (manage it under `/admin/organizations/{id}/company-admins/{userId}`). */
@@ -24,11 +24,12 @@ export interface CompanyAdminDto {
      * @nullable
      */
   deletedAt: string | null;
-  /** How many live accounts this company admin may create (0–10000; change it with `PUT .../user-limit`). */
+  /** How many live accounts this Owner may create (0–10000; change it with `PUT .../user-limit`). */
   userLimit: number;
   /**
-     * Live (not soft-deleted) accounts this company admin created. May be above `userLimit` after a restore or a
-     * lowered limit; that only blocks new creations.
+     * Live (not soft-deleted) accounts that count as this Owner's users: the ones it created and the ones it took over from a
+     * former Owner. May be above `userLimit` after a restore, a lowered limit or an Owner change; that only blocks new
+     * creations.
      */
   usersCreated: number;
 }

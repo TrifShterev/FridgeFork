@@ -6,11 +6,13 @@ import {
   useDeactivateOrganization,
   useDeleteOrganization,
   useGetOrganization,
+  useGetOrganizationBusiness,
   useReactivateOrganization,
   useRevokeCompanyAdmin,
 } from '../../../api/generated/endpoints/admin/admin';
 import type { CompanyAdminDto } from '../../../api/generated/model/companyAdminDto';
 import type { OrganizationDetailDto } from '../../../api/generated/model/organizationDetailDto';
+import { isApiError } from '../../../api/problem';
 import { paths } from '../../../app/paths';
 import { QueryErrorView } from '../../../app/QueryErrorView';
 import statusStyles from '../../../app/StatusPage.module.css';
@@ -28,13 +30,16 @@ import styles from '../Admin.module.css';
 import userStyles from '../AdminUsers.module.css';
 import { CompanyAdminForm } from './CompanyAdminForm';
 import { CompanyAdminQuota } from './CompanyAdminQuota';
+import { hasRunningSubscription } from './businessState';
+import { MakeOwnerDialog } from './MakeOwnerDialog';
 import { OrganizationBusinessSection } from './OrganizationBusinessSection';
 import { OrganizationForm } from './OrganizationForm';
 import { describeOrganizationError, invalidateOrganizations } from './organizationErrors';
+import sectionStyles from './OrganizationSections.module.css';
 
 type Confirm = 'deactivate' | 'reactivate' | 'delete';
 
-/** SuperAdmin: one organization. Edit it, switch it off or on, delete it when empty, and manage its company admins. */
+/** SuperAdmin: one organization. Edit it, switch it off or on, delete it when empty, and manage its Owners. */
 export function OrganizationDetailPage() {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -92,6 +97,16 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
   const [adding, setAdding] = useState(false);
   const [revoking, setRevoking] = useState<CompanyAdminDto | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [makingOwner, setMakingOwner] = useState(false);
+  /** The person who just stopped being an Owner: their plan can now be changed. */
+  const [formerOwner, setFormerOwner] = useState<CompanyAdminDto | null>(null);
+  /** The server refused the revoke: nobody would hold the running subscription. */
+  const [refused, setRefused] = useState(false);
+  const business = useGetOrganizationBusiness(organization.id, { query: { staleTime: 0 } }).data;
+  const liveOwners = organization.companyAdmins.filter((admin) => admin.deletedAt === null);
+  const blocked =
+    revoking !== null && (refused || (revoking.deletedAt === null && liveOwners.length === 1 && hasRunningSubscription(business)));
+  const movesOnRevoke = revoking !== null && hasRunningSubscription(business) && business?.ownerUserId === revoking.userId;
 
   const mutation = confirm === 'deactivate' ? deactivate : confirm === 'reactivate' ? reactivate : remove;
 
@@ -127,14 +142,26 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
         onSuccess: () => {
           toast.show({ message: t('admin.organizations.admins.revoked'), tone: 'success', 'data-cy': 'admin-org-revoked-toast' });
           invalidateOrganizations(queryClient);
+          // A deleted account has no plan to change.
+          setFormerOwner(revoking.deletedAt === null ? revoking : null);
           setRevoking(null);
         },
         onError: (failure) => {
+          if (isApiError(failure) && failure.problem.code === 'last-owner-with-subscription') {
+            setRefused(true);
+            invalidateOrganizations(queryClient);
+            return;
+          }
           setRevoking(null);
           setError(describeOrganizationError(t, failure));
         },
       },
     );
+  };
+
+  const closeRevoke = () => {
+    setRevoking(null);
+    setRefused(false);
   };
 
   const closeConfirm = () => {
@@ -160,6 +187,11 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
         </Tag>
         <Tag tone="neutral" data-cy="admin-org-detail-created">
           {t('admin.organizations.createdOn', { date: formatDate(lang, organization.createdAt) })}
+        </Tag>
+        <Tag tone="neutral" data-cy="admin-org-detail-vat">
+          {organization.vatNumber
+            ? t('admin.organizations.vatShown', { vatNumber: organization.vatNumber })
+            : t('admin.organizations.vatNotEntered')}
         </Tag>
       </div>
       <div className={styles.rowTags}>
@@ -227,10 +259,15 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
         </div>
       </section>
 
-      <OrganizationBusinessSection organization={organization} />
+      <OrganizationBusinessSection
+        organization={organization}
+        onMakeOwner={() => {
+          setMakingOwner(true);
+        }}
+      />
 
-      <section aria-labelledby="admin-org-admins-title" data-cy="admin-org-admins">
-        <div className={styles.rowTags}>
+      <section className={sectionStyles.section} aria-labelledby="admin-org-admins-title" data-cy="admin-org-admins">
+        <div className={sectionStyles.titleRow}>
           <h2 id="admin-org-admins-title" className={styles.legend}>
             {t('admin.organizations.admins.title')}
           </h2>
@@ -245,7 +282,29 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
           >
             {t('admin.organizations.admins.create')}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setMakingOwner(true);
+            }}
+            data-cy="admin-org-make-owner"
+          >
+            {t('admin.organizations.makeOwner.action')}
+          </Button>
         </div>
+        {formerOwner ? (
+          <div className={styles.bannerSuccess} role="status" data-cy="admin-org-former-owner">
+            <p>{t('admin.organizations.admins.nowUser', { email: formerOwner.email })}</p>
+            <Link
+              to={`${paths.adminUsers(lang)}?organizationId=${encodeURIComponent(organization.id)}&q=${encodeURIComponent(formerOwner.email)}`}
+              className={styles.inlineLink}
+              data-cy="admin-org-former-owner-plan"
+            >
+              {t('admin.organizations.admins.changePlan')}
+            </Link>
+          </div>
+        ) : null}
         {organization.companyAdmins.length === 0 ? (
           <p className={styles.empty} data-cy="admin-org-admins-empty">
             {t('admin.organizations.admins.empty')}
@@ -336,29 +395,58 @@ function OrganizationDetail({ organization }: { organization: OrganizationDetail
 
       <Modal
         open={revoking !== null}
-        onClose={() => {
-          setRevoking(null);
-        }}
+        onClose={closeRevoke}
         title={t('admin.organizations.admins.revokeTitle')}
-        description={revoking ? t('admin.organizations.admins.revokeBody', { name: revoking.displayName ?? revoking.email }) : ''}
+        {...(revoking && !blocked ? { description: t('admin.organizations.admins.revokeBody', { name: revoking.displayName ?? revoking.email }) } : {})}
         data-cy="admin-org-revoke-dialog"
       >
-        <div className={userStyles.formActions}>
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={() => {
-              setRevoking(null);
-            }}
-            data-cy="admin-org-revoke-cancel"
-          >
-            {t('common.cancel')}
-          </Button>
-          <Button variant="danger" size="md" loading={revoke.isPending} onClick={runRevoke} data-cy="admin-org-revoke-confirm">
-            {t('admin.organizations.admins.revoke')}
-          </Button>
+        <div className={userStyles.form}>
+          {blocked ? (
+            <p id="admin-org-revoke-blocked" className={styles.bannerInfo} role="alert" data-cy="admin-org-revoke-blocked">
+              {t('admin.organizations.admins.lastOwner')}
+            </p>
+          ) : movesOnRevoke ? (
+            <p data-cy="admin-org-revoke-moves">{t('admin.organizations.admins.revokeMoves')}</p>
+          ) : null}
+          <div className={userStyles.formActions}>
+            <Button variant="ghost" size="md" onClick={closeRevoke} data-cy="admin-org-revoke-cancel">
+              {t('common.cancel')}
+            </Button>
+            {blocked ? (
+              <Button
+                key="make-owner"
+                variant="primary"
+                size="md"
+                aria-describedby="admin-org-revoke-blocked"
+                onClick={() => {
+                  closeRevoke();
+                  setMakingOwner(true);
+                }}
+                data-cy="admin-org-revoke-make-owner"
+              >
+                {t('admin.organizations.makeOwner.action')}
+              </Button>
+            ) : (
+              <Button key="revoke" variant="danger" size="md" loading={revoke.isPending} onClick={runRevoke} data-cy="admin-org-revoke-confirm">
+                {t('admin.organizations.admins.revoke')}
+              </Button>
+            )}
+          </div>
         </div>
       </Modal>
+
+      <MakeOwnerDialog
+        open={makingOwner}
+        onClose={() => {
+          setMakingOwner(false);
+        }}
+        organization={organization}
+        business={business}
+        onDone={(replaced) => {
+          setMakingOwner(false);
+          setFormerOwner(replaced);
+        }}
+      />
     </div>
   );
 }

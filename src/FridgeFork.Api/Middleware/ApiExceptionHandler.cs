@@ -88,6 +88,7 @@ internal sealed partial class ApiExceptionHandler(
             PaymentCountryUnsupportedException => CountryUnsupported(extensions),
             PaymentProviderException => PaymentProvider(extensions),
             RefundExceedsRemainingException exceeds => RefundExceeds(exceeds, extensions),
+            BusinessSubscriptionEndingException ending => BusinessSubscriptionEnding(ending, extensions),
             WebhookSignatureException => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
             StateConflictException conflict => Conflict(conflict, extensions),
             ActionForbiddenException forbidden => Forbidden(forbidden, extensions),
@@ -150,7 +151,9 @@ internal sealed partial class ApiExceptionHandler(
             Status = problem.Status,
             Type = problem.Type,
             Title = localizer[problem.Title].Value,
-            Detail = problem.Detail is null ? null : localizer[problem.Detail].Value,
+            Detail = exception is BusinessSubscriptionEndingException { EndsAtUtc: { } endsAt }
+                ? localizer[ProblemMessages.DetailBusinessSubscriptionEnding, endsAt.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture)].Value
+                : problem.Detail is null ? null : localizer[problem.Detail].Value,
             Instance = httpContext.Request.Path,
         };
         foreach (var (key, value) in extensions)
@@ -402,6 +405,14 @@ internal sealed partial class ApiExceptionHandler(
         return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleConflict, null);
     }
 
+    /// <summary>The cancelled Business subscription still runs: 409 with <c>endsAt</c> (UTC), when a new link becomes possible.</summary>
+    private static (int, string, string, string?) BusinessSubscriptionEnding(BusinessSubscriptionEndingException ending, Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = BillingProblemCodes.BusinessSubscriptionEnding;
+        extensions["endsAt"] = Utc.From(ending.EndsAtUtc);
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, ProblemMessages.TitleBusinessSubscriptionEnding, null);
+    }
+
     private static (int, string, string, string?) Conflict(StateConflictException conflict, Dictionary<string, object?> extensions)
     {
         extensions["code"] = conflict.Code;
@@ -417,12 +428,14 @@ internal sealed partial class ApiExceptionHandler(
             RatingProblemCodes.RatingOwnRecipe => ProblemMessages.TitleRatingOwnRecipe,
             BillingProblemCodes.OrganizationSubscription => ProblemMessages.TitleOrganizationSubscription,
             BillingProblemCodes.NoCompanyAdmin => ProblemMessages.TitleNoCompanyAdmin,
+            CompanyProblemCodes.LastOwnerWithSubscription => ProblemMessages.TitleLastOwnerWithSubscription,
             BillingProblemCodes.BusinessSubscriptionExists => ProblemMessages.TitleBusinessSubscriptionExists,
             BillingProblemCodes.NoBusinessSubscription => ProblemMessages.TitleNoBusinessSubscription,
             BillingProblemCodes.OrganizationInactive => ProblemMessages.TitleOrganizationInactive,
             _ => ProblemMessages.TitleConflict,
         };
-        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, null);
+        var detail = conflict.Code == CompanyProblemCodes.LastOwnerWithSubscription ? ProblemMessages.DetailLastOwnerWithSubscription : null;
+        return (StatusCodes.Status409Conflict, ProblemTypes.Conflict, title, detail);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Mapped {ExceptionType} to HTTP {StatusCode}")]

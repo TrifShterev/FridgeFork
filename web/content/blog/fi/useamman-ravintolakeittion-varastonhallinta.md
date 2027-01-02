@@ -36,11 +36,11 @@ takeaways:
   - "FridgeFork vie jokaisen listan valitsemaasi kauppaan tai toimittajalle; tilauksen viimeistelet siellä."
 faq:
   - q: "Voiko yksi esihenkilö hoitaa useita ravintolakeittiöitä FridgeForkissa?"
-    a: "Voi. Yritystilin pääkäyttäjä näkee jokaisen yrityksen keittiötilin: sen jääkaapit, päiväykset, menut, ateriasuunnitelman ja ostoslistan."
+    a: "Voi. Yrityksen omistaja näkee jokaisen yrityksen keittiötilin: sen jääkaapit, päiväykset, menut, ateriasuunnitelman ja ostoslistan."
   - q: "Tilaako FridgeFork tukusta?"
     a: "Ei vielä. FridgeFork tekee jokaiselle keittiölle listan ja vie sen valitsemaasi kauppaan tai toimittajalle; tilauksen viimeistelet siellä. Tilaaminen sovelluksessa on tiekartallamme."
   - q: "Ovatko talon reseptimme julkisia?"
-    a: "Eivät. Kokkien yrityksen sisäisiksi tarkoittamat reseptit hyväksyy yrityksen pääkäyttäjä, ja ne näkyvät vain yrityksen sisällä. Yrityksen reseptejä ei koskaan julkaista."
+    a: "Eivät. Kokkien yrityksen sisäisiksi tarkoittamat reseptit hyväksyy yrityksen omistaja, ja ne näkyvät vain yrityksen sisällä. Yrityksen reseptejä ei koskaan julkaista."
   - q: "Miten saamme yritystilin?"
     a: "FridgeFork perustaa yritystilit. Ota yhteyttä yhteistyölomakkeella, niin perustamme tilin yhdessä kanssanne."
 recipes:
@@ -82,7 +82,7 @@ Tämä kaikki kulkee omavalvonnan rinnalla, ei sen sijaan. Pidä omavalvontakirj
 
 ## Näin FridgeForkin yritystilit toimivat
 
-FridgeFork perustaa yritystilin yrityksellesi. Sinusta tulee sen **pääkäyttäjä**, ja saat Yritys-osion, josta näet ja hallitset jokaista keittiötä.
+FridgeFork perustaa yritystilin yrityksellesi. Sinusta tulee sen **omistaja**, ja saat Yritys-osion, josta näet ja hallitset jokaista keittiötä.
 
 ### Oma tili jokaiselle keittiölle
 
@@ -119,11 +119,11 @@ Lue lisää artikkelista [ostoslistasta toreille ja tukkuihin](/fi/blog/ostoslis
 
 ### Talon reseptit vain yrityksen sisällä
 
-Kokit voivat kirjoittaa omia reseptejään ja pitää ne yrityksen sisäisinä. Pääkäyttäjänä hyväksyt ne kohdassa ”Hyväksyttävät reseptit”, minkä jälkeen ne näkyvät koko yritykselle ja jokainen keittiö tekee annoksen samalla tavalla. Yrityksen reseptejä ei koskaan julkaista.
+Kokit voivat kirjoittaa omia reseptejään ja pitää ne yrityksen sisäisinä. Omistajana hyväksyt ne kohdassa ”Hyväksyttävät reseptit”, minkä jälkeen ne näkyvät koko yritykselle ja jokainen keittiö tekee annoksen samalla tavalla. Yrityksen reseptejä ei koskaan julkaista.
 
 ### Selkeät pelisäännöt tiimille
 
-Henkilökuntasi voi lukea FridgeForkin [tietosuojaselosteesta](/fi/privacy), mitä yrityksen pääkäyttäjä näkee ja voi muuttaa. Jokainen pääkäyttäjän tekemä muutos kirjataan lokiin.
+Henkilökuntasi voi lukea FridgeForkin [tietosuojaselosteesta](/fi/privacy), mitä yrityksen omistaja näkee ja voi muuttaa. Jokainen omistajan tekemä muutos kirjataan lokiin.
 
 ## Mitä FridgeFork ei tee
 

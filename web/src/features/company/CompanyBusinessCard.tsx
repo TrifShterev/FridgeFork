@@ -22,6 +22,7 @@ const NOTICES = {
   unavailable: { key: 'company.business.notice.unavailable', tone: 'bannerError' },
   'already-subscribed': { key: 'company.business.notice.already-subscribed', tone: 'bannerInfo' },
   canceled: { key: 'company.business.notice.canceled', tone: 'bannerInfo' },
+  'subscription-ending': { key: 'company.business.notice.subscription-ending', tone: 'bannerInfo' },
 } as const;
 
 function noticeOf(value: string | null) {
@@ -41,6 +42,8 @@ export function CompanyBusinessCard() {
   const business = query.data;
 
   const nextInvoice = business ? nextCharge(business) : null;
+  // Only the `subscription-ending` notice uses it; the other texts have no date.
+  const endsAt = business?.cancelAtPeriodEnd ? (business.currentPeriodEnd ?? business.businessExpiresAt) : null;
   const dismiss = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('business');
@@ -62,7 +65,11 @@ export function CompanyBusinessCard() {
 
       {notice ? (
         <div className={adminStyles[notice.tone]} role="status" data-cy="company-business-notice">
-          <p>{t(notice.key)}</p>
+          <p>
+            {notice.key === 'company.business.notice.subscription-ending' && endsAt
+              ? t('company.business.notice.subscription-ending-until', { date: formatDate(lang, endsAt) })
+              : t(notice.key)}
+          </p>
           <Button variant="ghost" size="sm" onClick={dismiss} data-cy="company-business-notice-dismiss">
             {t('company.business.dismiss')}
           </Button>

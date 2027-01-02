@@ -33,7 +33,7 @@ public sealed class SetUserPriceRegionCommandValidator : AbstractValidator<SetUs
 /// Use case: change an account's price region (the price list its next checkout uses). Admin and above.
 /// <list type="bullet">
 /// <item>Target rules (<see cref="UserManagementRules"/>): never one's own account (403 <c>cannot-manage-self</c>); an
-/// Admin changes accounts below Admin, the SuperAdmin also Admin accounts, never a SuperAdmin; company admins only the
+/// Admin changes accounts below Admin, the SuperAdmin also Admin accounts, never a SuperAdmin; Owners only the
 /// SuperAdmin (403 <c>user-not-manageable</c>).</item>
 /// <item>Unknown account: 404. A soft-deleted account: 409 <c>user-deleted</c>.</item>
 /// <item>A running subscription keeps the price it was bought at; sessions are not touched (the region is not in the

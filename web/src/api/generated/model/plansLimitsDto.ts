@@ -17,6 +17,6 @@ export interface PlansLimitsDto {
   pro: PlanLimitsDto;
   /** Premium. */
   premium: PlanLimitsDto;
-  /** Business: each account (kitchen) of a Business organization, its company admin included. */
+  /** Business: each account (kitchen) of a Business organization, its Owner included. */
   business: PlanLimitsDto;
 }

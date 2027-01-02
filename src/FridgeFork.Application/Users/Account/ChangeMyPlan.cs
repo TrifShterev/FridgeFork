@@ -41,7 +41,7 @@ public sealed class ChangeMyPlanRequestValidator : AbstractValidator<ChangeMyPla
 /// Premium → Pro applies from the next renewal (409 <c>subscription-canceled</c> when the subscription is already
 /// cancelled), a prepaid year answers 409 <c>subscription-not-renewing</c>.
 /// <list type="bullet">
-/// <item>A company member's plan is managed by its company admin: 403 <c>plan-managed-by-company</c>.</item>
+/// <item>A company member's plan is managed by its Owner: 403 <c>plan-managed-by-company</c>.</item>
 /// <item>Only an account whose <b>effective</b> plan is Pro or Premium may do this: anyone else (free, an expired plan,
 /// Admin and above) gets 403 <c>plan-not-applicable</c>.</item>
 /// <item>The target must be below the current plan: <c>pro</c> from Pro is 400 on <c>plan</c> (there is no self-service
@@ -70,7 +70,7 @@ public sealed class ChangeMyPlanHandler(
         var account = await users.FindAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
         if (account.IsOrganizationMember)
         {
-            throw new ActionForbiddenException(ForbiddenCodes.PlanManagedByCompany, "The company admin manages this account's plan.");
+            throw new ActionForbiddenException(ForbiddenCodes.PlanManagedByCompany, "The Owner manages this account's plan.");
         }
 
         var current = caller.Level();

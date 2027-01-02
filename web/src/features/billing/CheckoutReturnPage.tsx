@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { useIsSignedIn } from '../../api/authToken';
 import { getGetMySubscriptionQueryKey, useGetMySubscription } from '../../api/generated/endpoints/billing/billing';
 import type { MySubscriptionResponse } from '../../api/generated/model/mySubscriptionResponse';
@@ -12,14 +13,21 @@ import { ButtonLink } from '../../ui/Button/ButtonLink';
 import { formatDate } from '../../ui/format';
 import { Skeleton, SkeletonGroup } from '../../ui/Skeleton/Skeleton';
 import styles from './Billing.module.css';
+import { isPaidTrial } from './billingPlans';
 import { useRefreshAccount } from './useRefreshAccount';
 
 const POLL_MS = 2000;
 /** About a minute of waiting; after that the page says the payment is still on its way. */
 const MAX_POLLS = 30;
 
-function isReady(data: MySubscriptionResponse | undefined): boolean {
-  const status = data?.subscription?.status;
+/** FridgeFork's own reference of a free trial that started without a payment (no provider checkout behind it). */
+const TRIAL_REFERENCE_PREFIX = 'trial_';
+
+function isReady(data: MySubscriptionResponse | undefined, paying: boolean): boolean {
+  const subscription = data?.subscription;
+  const status = subscription?.status;
+  // Back from paying through the pay link: an unpaid trial only means the payment has not been reported yet.
+  if (paying && status === SubscriptionStatus.trialing && subscription?.renewalMode === RenewalMode.prepaid) return false;
   return (
     status === SubscriptionStatus.active ||
     status === SubscriptionStatus.trialing ||
@@ -39,15 +47,19 @@ export function CheckoutReturnPage() {
   const refreshAccount = useRefreshAccount();
   const queryClient = useQueryClient();
   const refreshed = useRef(false);
+  const [searchParams] = useSearchParams();
+  const sessionId = searchParams.get('session_id');
+  const paying = sessionId !== null && !sessionId.startsWith(TRIAL_REFERENCE_PREFIX);
+  const [now] = useState(() => Date.now());
   const query = useGetMySubscription({
     query: {
       enabled: signedIn,
       refetchOnMount: 'always',
       staleTime: 0,
-      refetchInterval: (q) => (isReady(q.state.data) || q.state.dataUpdateCount >= MAX_POLLS ? false : POLL_MS),
+      refetchInterval: (q) => (isReady(q.state.data, paying) || q.state.dataUpdateCount >= MAX_POLLS ? false : POLL_MS),
     },
   });
-  const ready = isReady(query.data);
+  const ready = isReady(query.data, paying);
   const timedOut = !ready && (queryClient.getQueryState(getGetMySubscriptionQueryKey())?.dataUpdateCount ?? 0) >= MAX_POLLS;
   const subscription = query.data?.subscription ?? null;
 
@@ -57,6 +69,11 @@ export function CheckoutReturnPage() {
     void refreshAccount();
   }, [ready, refreshAccount]);
 
+  const paidYearEnd = subscription ? (subscription.endsAt ?? subscription.currentPeriodEnd) : null;
+  const paidTrialText =
+    subscription && isPaidTrial(subscription, now) && subscription.trialEndsAt && paidYearEnd
+      ? t('billing.return.paidTrial', { trialEndsAt: formatDate(lang, subscription.trialEndsAt), endsAt: formatDate(lang, paidYearEnd) })
+      : null;
   const accountLink = `${paths.account(lang)}?tab=plan`;
 
   if (!signedIn) {
@@ -80,13 +97,13 @@ export function CheckoutReturnPage() {
       {ready && subscription ? (
         <section className={styles.card} role="status" data-cy="billing-return-done">
           <p className={styles.success} data-cy="billing-return-done-text">
-            {subscription.status === SubscriptionStatus.pendingStart
+            {paidTrialText ?? (subscription.status === SubscriptionStatus.pendingStart
               ? t('billing.return.pendingStart', { date: subscription.serviceStartsAt ? formatDate(lang, subscription.serviceStartsAt) : '' })
               : subscription.status === SubscriptionStatus.trialing
                 ? subscription.renewalMode === RenewalMode.prepaid
                   ? t('billing.return.trialPrepaid', { date: subscription.trialEndsAt ? formatDate(lang, subscription.trialEndsAt) : '' })
                   : t('billing.return.trialing', { plan: t(`plans.${subscription.plan}.title`), date: subscription.trialEndsAt ? formatDate(lang, subscription.trialEndsAt) : '' })
-                : t('billing.return.active', { plan: t(`plans.${subscription.plan}.title`) })}
+                : t('billing.return.active', { plan: t(`plans.${subscription.plan}.title`) }))}
           </p>
           <div className={styles.actions}>
             <ButtonLink to={accountLink} variant="primary" size="lg" data-cy="billing-return-account">

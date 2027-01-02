@@ -153,6 +153,10 @@ import type {
 } from '../../model/approvalResultResponse';
 
 import type {
+  AssignCompanyAdminRequest
+} from '../../model/assignCompanyAdminRequest';
+
+import type {
   BusinessCheckoutLinkDto
 } from '../../model/businessCheckoutLinkDto';
 
@@ -1980,7 +1984,7 @@ export const useReloadCatalogue = <TError = ErrorType<ProblemDetails>,
 }
 
 /**
- * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (Owners are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (Admin)
  */
 export const listUsers = async (params?: ListUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserListResponse> => {
@@ -2029,7 +2033,7 @@ export type ListUsersQueryError = ErrorType<HttpValidationProblemDetails | Probl
 
 
 /**
- * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (Owners are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (Admin)
  */
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -2043,7 +2047,7 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> }
 /**
- * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (Owners are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (Admin)
  */
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -2057,7 +2061,7 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> }
 /**
- * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (Owners are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (Admin)
  */
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -2065,7 +2069,7 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUsers>>, TError> }
 /**
- * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
+ * Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (Owners are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.
  * @summary List accounts (Admin)
  */
 export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -2283,7 +2287,7 @@ export const getSoftDeleteUserUrl = (id: string,) => {
 }
 
 /**
- * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
+ * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
  * @summary Soft-delete an account (Admin)
  */
 export const softDeleteUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -2336,7 +2340,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SoftDeleteUserMutationVariables = {id: string}
 
     /**
- * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
+ * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
  * @summary Soft-delete an account (Admin)
  */
 export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2358,7 +2362,7 @@ export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetail
 }
 
 /**
- * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); an Owner is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
  * @summary Change an account's role (Admin)
  */
 export const changeUserRole = async (id: string,
@@ -2412,7 +2416,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeUserRoleMutationVariables = {id: string;data: BodyType<ChangeUserRoleRequest>}
 
     /**
- * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
+ * `role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); an Owner is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.
  * @summary Change an account's role (Admin)
  */
 export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2434,7 +2438,7 @@ export const useChangeUserRole = <TError = ErrorType<HttpValidationProblemDetail
 }
 
 /**
- * `region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.
+ * `region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or an Owner (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.
  * @summary Change an account's price region (Admin)
  */
 export const setUserPriceRegion = async (id: string,
@@ -2488,7 +2492,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetUserPriceRegionMutationVariables = {id: string;data: BodyType<SetUserPriceRegionRequest>}
 
     /**
- * `region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.
+ * `region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or an Owner (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.
  * @summary Change an account's price region (Admin)
  */
 export const useSetUserPriceRegion = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -2585,7 +2589,7 @@ export const useRestoreUser = <TError = ErrorType<HttpValidationProblemDetails |
 }
 
 /**
- * SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.
+ * SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. An Owner of a company whose Business subscription runs cannot be erased while it has no other live Owner: 409 `code` = `last-owner-with-subscription`; otherwise their users go to the longest-serving Owner. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.
  * @summary Permanently erase a soft-deleted account (SuperAdmin)
  */
 export const eraseUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -2638,7 +2642,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EraseUserMutationVariables = {id: string}
 
     /**
- * SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.
+ * SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. An Owner of a company whose Business subscription runs cannot be erased while it has no other live Owner: 409 `code` = `last-owner-with-subscription`; otherwise their users go to the longest-serving Owner. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.
  * @summary Permanently erase a soft-deleted account (SuperAdmin)
  */
 export const useEraseUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -3952,7 +3956,7 @@ export const getListOrganizationsUrl = (params?: ListOrganizationsParams,) => {
 }
 
 /**
- * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and Owner (`companyAdminCount`) counts (soft-deleted accounts not counted).
  * @summary List organizations (SuperAdmin)
  */
 export const listOrganizations = async (params?: ListOrganizationsParams, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationListResponse> => {
@@ -4001,7 +4005,7 @@ export type ListOrganizationsQueryError = ErrorType<HttpValidationProblemDetails
 
 
 /**
- * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and Owner (`companyAdminCount`) counts (soft-deleted accounts not counted).
  * @summary List organizations (SuperAdmin)
  */
 export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4015,7 +4019,7 @@ export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrgan
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> }
 /**
- * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and Owner (`companyAdminCount`) counts (soft-deleted accounts not counted).
  * @summary List organizations (SuperAdmin)
  */
 export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4029,7 +4033,7 @@ export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrgan
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> }
 /**
- * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and Owner (`companyAdminCount`) counts (soft-deleted accounts not counted).
  * @summary List organizations (SuperAdmin)
  */
 export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4037,7 +4041,7 @@ export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrgan
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrganizations>>, TError> }
 /**
- * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).
+ * Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and Owner (`companyAdminCount`) counts (soft-deleted accounts not counted).
  * @summary List organizations (SuperAdmin)
  */
 export function useListOrganizations<TData = Awaited<ReturnType<typeof listOrganizations>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4066,7 +4070,7 @@ export const getCreateOrganizationUrl = () => {
 }
 
 /**
- * `name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. Plain text only. Audited (`organizations.create`). 201 with `Location`.
+ * `name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. `vatNumber` (optional) is the EU VAT number: it needs an EU `countryCode`, must start with that country's prefix (the country code; Greece `EL`) and have its format, e.g. `DE123456789`; spaces, `.`, `-` and `/` are removed and letters upper-cased, blank means none. Otherwise 400 with `errors.vatNumber` (in the request's language, with the expected form). Plain text only. Audited (`organizations.create`). 201 with `Location`.
  * @summary Create an organization (SuperAdmin)
  */
 export const createOrganization = async (organizationWriteRequest: OrganizationWriteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
@@ -4119,7 +4123,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateOrganizationMutationVariables = {data: BodyType<OrganizationWriteRequest>}
 
     /**
- * `name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. Plain text only. Audited (`organizations.create`). 201 with `Location`.
+ * `name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. `vatNumber` (optional) is the EU VAT number: it needs an EU `countryCode`, must start with that country's prefix (the country code; Greece `EL`) and have its format, e.g. `DE123456789`; spaces, `.`, `-` and `/` are removed and letters upper-cased, blank means none. Otherwise 400 with `errors.vatNumber` (in the request's language, with the expected form). Plain text only. Audited (`organizations.create`). 201 with `Location`.
  * @summary Create an organization (SuperAdmin)
  */
 export const useCreateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4141,7 +4145,7 @@ export const useCreateOrganization = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * With its Owners (`companyAdmins`, soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id. Names with `companyAdmin` or `company-admin` (fields, routes, codes) mean the **Owner** of a company; show people "Owner".
  * @summary One organization (SuperAdmin)
  */
 export const getOrganization = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
@@ -4190,7 +4194,7 @@ export type GetOrganizationQueryError = ErrorType<HttpValidationProblemDetails |
 
 
 /**
- * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * With its Owners (`companyAdmins`, soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id. Names with `companyAdmin` or `company-admin` (fields, routes, codes) mean the **Owner** of a company; show people "Owner".
  * @summary One organization (SuperAdmin)
  */
 export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4204,7 +4208,7 @@ export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganiza
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> }
 /**
- * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * With its Owners (`companyAdmins`, soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id. Names with `companyAdmin` or `company-admin` (fields, routes, codes) mean the **Owner** of a company; show people "Owner".
  * @summary One organization (SuperAdmin)
  */
 export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4218,7 +4222,7 @@ export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganiza
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> }
 /**
- * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * With its Owners (`companyAdmins`, soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id. Names with `companyAdmin` or `company-admin` (fields, routes, codes) mean the **Owner** of a company; show people "Owner".
  * @summary One organization (SuperAdmin)
  */
 export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4226,7 +4230,7 @@ export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganiza
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganization>>, TError> }
 /**
- * With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.
+ * With its Owners (`companyAdmins`, soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id. Names with `companyAdmin` or `company-admin` (fields, routes, codes) mean the **Owner** of a company; show people "Owner".
  * @summary One organization (SuperAdmin)
  */
 export function useGetOrganization<TData = Awaited<ReturnType<typeof getOrganization>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -4255,7 +4259,7 @@ export const getUpdateOrganizationUrl = (id: string,) => {
 }
 
 /**
- * Replaces `name`, `registryId` and `countryCode` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). 404 unknown id. Audited (`organizations.update`) when something changed.
+ * Replaces `name`, `registryId`, `countryCode` and `vatNumber` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). Send all four: without `vatNumber` the stored number is removed, and a stored number that does not fit a new `countryCode` is a 400 on `vatNumber`. A changed VAT number is first stored on the organization's customer at the payment provider, when it has one (from its next invoice on, an EU company outside Finland then pays no VAT); it replaces a number the company typed at checkout. When the provider refuses the number: 400 on `vatNumber`; when it fails: 502 `payment-provider-error`; nothing is saved either way. 404 unknown id. Audited (`organizations.update`) when something changed.
  * @summary Change an organization (SuperAdmin)
  */
 export const updateOrganization = async (id: string,
@@ -4309,7 +4313,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateOrganizationMutationVariables = {id: string;data: BodyType<OrganizationWriteRequest>}
 
     /**
- * Replaces `name`, `registryId` and `countryCode` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). 404 unknown id. Audited (`organizations.update`) when something changed.
+ * Replaces `name`, `registryId`, `countryCode` and `vatNumber` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). Send all four: without `vatNumber` the stored number is removed, and a stored number that does not fit a new `countryCode` is a 400 on `vatNumber`. A changed VAT number is first stored on the organization's customer at the payment provider, when it has one (from its next invoice on, an EU company outside Finland then pays no VAT); it replaces a number the company typed at checkout. When the provider refuses the number: 400 on `vatNumber`; when it fails: 502 `payment-provider-error`; nothing is saved either way. 404 unknown id. Audited (`organizations.update`) when something changed.
  * @summary Change an organization (SuperAdmin)
  */
 export const useUpdateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4406,7 +4410,7 @@ export const useDeleteOrganization = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * Closes its company admin tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).
+ * Closes its company tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).
  * @summary Deactivate an organization (SuperAdmin)
  */
 export const deactivateOrganization = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
@@ -4459,7 +4463,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeactivateOrganizationMutationVariables = {id: string}
 
     /**
- * Closes its company admin tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).
+ * Closes its company tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).
  * @summary Deactivate an organization (SuperAdmin)
  */
 export const useDeactivateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4481,7 +4485,7 @@ export const useDeactivateOrganization = <TError = ErrorType<HttpValidationProbl
 }
 
 /**
- * Opens the company admin tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).
+ * Opens the company tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).
  * @summary Reactivate an organization (SuperAdmin)
  */
 export const reactivateOrganization = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
@@ -4534,7 +4538,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReactivateOrganizationMutationVariables = {id: string}
 
     /**
- * Opens the company admin tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).
+ * Opens the company tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).
  * @summary Reactivate an organization (SuperAdmin)
  */
 export const useReactivateOrganization = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -4556,8 +4560,8 @@ export const useReactivateOrganization = <TError = ErrorType<HttpValidationProbl
 }
 
 /**
- * A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this company admin may create; change it with `PUT .../company-admins/{userId}/user-limit`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.
- * @summary Create a company admin (SuperAdmin)
+ * A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this Owner may create; change it with `PUT .../company-admins/{userId}/user-limit`. An existing member becomes an Owner with `PUT .../company-admins/{userId}`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.
+ * @summary Create an Owner (SuperAdmin)
  */
 export const createCompanyAdmin = async (id: string,
     createCompanyAdminRequest: CreateCompanyAdminRequest, options?: Parameters<typeof apiFetch>[1]): Promise<AdminUserDto> => {
@@ -4610,8 +4614,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateCompanyAdminMutationVariables = {id: string;data: BodyType<CreateCompanyAdminRequest>}
 
     /**
- * A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this company admin may create; change it with `PUT .../company-admins/{userId}/user-limit`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.
- * @summary Create a company admin (SuperAdmin)
+ * A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this Owner may create; change it with `PUT .../company-admins/{userId}/user-limit`. An existing member becomes an Owner with `PUT .../company-admins/{userId}`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.
+ * @summary Create an Owner (SuperAdmin)
  */
 export const useCreateCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompanyAdmin>>, TError,CreateCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -4623,6 +4627,169 @@ export const useCreateCompanyAdmin = <TError = ErrorType<HttpValidationProblemDe
       > => {
       return useMutation(getCreateCompanyAdminMutationOptions(options), queryClient);
     }
+    export const getAssignCompanyAdminUrl = (id: string,
+    userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/company-admins/${userId}`
+}
+
+/**
+ * Makes a live member of the organization an Owner, also a former one: the `CompanyAdmin` role, the Premium plan without expiry and `userLimit` (required, 0–10000). `replaceUserId` (optional) is the present Owner they replace, who loses the role in the same step, keeps their plan and becomes an ordinary user of the company; without it the organization gets one more Owner. Whom to choose from: `GET /admin/users?organizationId={id}` without the ones with `isCompanyAdmin`.
+ *
+ * The replaced Owner's users become the new Owner's (also those of earlier Owners when the organization had none left); members created by staff stay as they are. That may put `usersCreated` above `userLimit`, which only blocks new accounts. When the holder of the Business subscription is not a live Owner any more, the subscription, its payment e-mails and open checkout links move to the new Owner. Every session of both people ends.
+ *
+ * Repeating the call is harmless; for somebody who is an Owner already it sets `userLimit`. 400 when `replaceUserId` is the same user; 404 unless both are members of this organization; 409 `code` = `user-deleted` when the user is soft-deleted; 403 `user-not-manageable` for a platform administrator's account. Audited (`company-admins.assign`, and `company-admins.revoke` for the replaced one). Returns the organization.
+ * @summary Make a member the Owner (SuperAdmin)
+ */
+export const assignCompanyAdmin = async (id: string,
+    userId: string,
+    assignCompanyAdminRequest: AssignCompanyAdminRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OrganizationDetailDto> => {
+
+  return apiFetch<OrganizationDetailDto>(getAssignCompanyAdminUrl(id,userId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(assignCompanyAdminRequest)
+  }
+);}
+
+
+
+
+
+export const getAssignCompanyAdminMutationKey = () => ['assignCompanyAdmin'] as const;
+
+export const getAssignCompanyAdminMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignCompanyAdmin>>, TError,AssignCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignCompanyAdmin>>, TError,AssignCompanyAdminMutationVariables, TContext> => {
+
+const mutationKey = getAssignCompanyAdminMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignCompanyAdmin>>, AssignCompanyAdminMutationVariables> = (props) => {
+          const {id,userId,data} = props ?? {};
+
+          return  assignCompanyAdmin(id,userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignCompanyAdminMutationResult = NonNullable<Awaited<ReturnType<typeof assignCompanyAdmin>>>
+    export type AssignCompanyAdminMutationBody = BodyType<AssignCompanyAdminRequest>
+    export type AssignCompanyAdminMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type AssignCompanyAdminMutationVariables = {id: string;userId: string;data: BodyType<AssignCompanyAdminRequest>}
+
+    /**
+ * Makes a live member of the organization an Owner, also a former one: the `CompanyAdmin` role, the Premium plan without expiry and `userLimit` (required, 0–10000). `replaceUserId` (optional) is the present Owner they replace, who loses the role in the same step, keeps their plan and becomes an ordinary user of the company; without it the organization gets one more Owner. Whom to choose from: `GET /admin/users?organizationId={id}` without the ones with `isCompanyAdmin`.
+ *
+ * The replaced Owner's users become the new Owner's (also those of earlier Owners when the organization had none left); members created by staff stay as they are. That may put `usersCreated` above `userLimit`, which only blocks new accounts. When the holder of the Business subscription is not a live Owner any more, the subscription, its payment e-mails and open checkout links move to the new Owner. Every session of both people ends.
+ *
+ * Repeating the call is harmless; for somebody who is an Owner already it sets `userLimit`. 400 when `replaceUserId` is the same user; 404 unless both are members of this organization; 409 `code` = `user-deleted` when the user is soft-deleted; 403 `user-not-manageable` for a platform administrator's account. Audited (`company-admins.assign`, and `company-admins.revoke` for the replaced one). Returns the organization.
+ * @summary Make a member the Owner (SuperAdmin)
+ */
+export const useAssignCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignCompanyAdmin>>, TError,AssignCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof assignCompanyAdmin>>,
+        TError,
+        AssignCompanyAdminMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAssignCompanyAdminMutationOptions(options), queryClient);
+    }
+    export const getRevokeCompanyAdminUrl = (id: string,
+    userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/organizations/${id}/company-admins/${userId}`
+}
+
+/**
+ * Takes the `CompanyAdmin` role away: the account becomes an ordinary user of the company with the plan it has (`PUT /admin/users/{id}/role` gives it any user plan), its user limit is cleared, every session ends at once and `/company/*` answers 403 from the next request. While another live Owner remains, the longest-serving one takes over the users and the Business subscription. 409 `code` = `last-owner-with-subscription` when nobody would be left while a Business subscription runs: make another user the Owner first (`PUT .../company-admins/{userId}` with `replaceUserId` does both in one step). 404 unless the account is an Owner of this organization. Audited (`company-admins.revoke`). 204.
+ * @summary Revoke an Owner (SuperAdmin)
+ */
+export const revokeCompanyAdmin = async (id: string,
+    userId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRevokeCompanyAdminUrl(id,userId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeCompanyAdminMutationKey = () => ['revokeCompanyAdmin'] as const;
+
+export const getRevokeCompanyAdminMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext> => {
+
+const mutationKey = getRevokeCompanyAdminMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeCompanyAdmin>>, RevokeCompanyAdminMutationVariables> = (props) => {
+          const {id,userId} = props ?? {};
+
+          return  revokeCompanyAdmin(id,userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeCompanyAdminMutationResult = NonNullable<Awaited<ReturnType<typeof revokeCompanyAdmin>>>
+
+    export type RevokeCompanyAdminMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
+    export type RevokeCompanyAdminMutationVariables = {id: string;userId: string}
+
+    /**
+ * Takes the `CompanyAdmin` role away: the account becomes an ordinary user of the company with the plan it has (`PUT /admin/users/{id}/role` gives it any user plan), its user limit is cleared, every session ends at once and `/company/*` answers 403 from the next request. While another live Owner remains, the longest-serving one takes over the users and the Business subscription. 409 `code` = `last-owner-with-subscription` when nobody would be left while a Business subscription runs: make another user the Owner first (`PUT .../company-admins/{userId}` with `replaceUserId` does both in one step). 404 unless the account is an Owner of this organization. Audited (`company-admins.revoke`). 204.
+ * @summary Revoke an Owner (SuperAdmin)
+ */
+export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeCompanyAdmin>>,
+        TError,
+        RevokeCompanyAdminMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeCompanyAdminMutationOptions(options), queryClient);
+    }
     export const getSetCompanyUserLimitUrl = (id: string,
     userId: string,) => {
 
@@ -4633,8 +4800,8 @@ export const useCreateCompanyAdmin = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * `userLimit` 0–10000: how many live (not soft-deleted) accounts this company admin may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is a company admin of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the company admin with `userLimit` and `usersCreated`.
- * @summary Change a company admin's user limit (SuperAdmin)
+ * `userLimit` 0–10000: how many live (not soft-deleted) accounts this Owner may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is an Owner of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the Owner with `userLimit` and `usersCreated`.
+ * @summary Change an Owner's user limit (SuperAdmin)
  */
 export const setCompanyUserLimit = async (id: string,
     userId: string,
@@ -4688,8 +4855,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetCompanyUserLimitMutationVariables = {id: string;userId: string;data: BodyType<SetCompanyUserLimitRequest>}
 
     /**
- * `userLimit` 0–10000: how many live (not soft-deleted) accounts this company admin may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is a company admin of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the company admin with `userLimit` and `usersCreated`.
- * @summary Change a company admin's user limit (SuperAdmin)
+ * `userLimit` 0–10000: how many live (not soft-deleted) accounts this Owner may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is an Owner of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the Owner with `userLimit` and `usersCreated`.
+ * @summary Change an Owner's user limit (SuperAdmin)
  */
 export const useSetCompanyUserLimit = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCompanyUserLimit>>, TError,SetCompanyUserLimitMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -4701,83 +4868,6 @@ export const useSetCompanyUserLimit = <TError = ErrorType<HttpValidationProblemD
       > => {
       return useMutation(getSetCompanyUserLimitMutationOptions(options), queryClient);
     }
-    export const getRevokeCompanyAdminUrl = (id: string,
-    userId: string,) => {
-
-
-
-
-  return `/api/v1/admin/organizations/${id}/company-admins/${userId}`
-}
-
-/**
- * Takes the `CompanyAdmin` role away: the account stays a member of the organization with its plan, every session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a company admin of this organization. Audited (`company-admins.revoke`). 204.
- * @summary Revoke a company admin (SuperAdmin)
- */
-export const revokeCompanyAdmin = async (id: string,
-    userId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
-
-  return apiFetch<void>(getRevokeCompanyAdminUrl(id,userId),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getRevokeCompanyAdminMutationKey = () => ['revokeCompanyAdmin'] as const;
-
-export const getRevokeCompanyAdminMutationOptions = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext> => {
-
-const mutationKey = getRevokeCompanyAdminMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeCompanyAdmin>>, RevokeCompanyAdminMutationVariables> = (props) => {
-          const {id,userId} = props ?? {};
-
-          return  revokeCompanyAdmin(id,userId,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RevokeCompanyAdminMutationResult = NonNullable<Awaited<ReturnType<typeof revokeCompanyAdmin>>>
-
-    export type RevokeCompanyAdminMutationError = ErrorType<HttpValidationProblemDetails | ProblemDetails>
-    export type RevokeCompanyAdminMutationVariables = {id: string;userId: string}
-
-    /**
- * Takes the `CompanyAdmin` role away: the account stays a member of the organization with its plan, every session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a company admin of this organization. Audited (`company-admins.revoke`). 204.
- * @summary Revoke a company admin (SuperAdmin)
- */
-export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeCompanyAdmin>>, TError,RevokeCompanyAdminMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof revokeCompanyAdmin>>,
-        TError,
-        RevokeCompanyAdminMutationVariables,
-        TContext
-      > => {
-      return useMutation(getRevokeCompanyAdminMutationOptions(options), queryClient);
-    }
     export const getGetOrganizationBusinessUrl = (id: string,) => {
 
 
@@ -4787,7 +4877,7 @@ export const useRevokeCompanyAdmin = <TError = ErrorType<HttpValidationProblemDe
 }
 
 /**
- * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. `ownerUserId` and `ownerEmail`: the Owner who holds the subscription and gets its payment e-mails; null when its holder is not a live Owner. While the subscription runs that means nobody looks after it: name an Owner. 404 unknown organization.
  * @summary An organization's Business plan and subscription (SuperAdmin)
  */
 export const getOrganizationBusiness = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessSubscriptionDto> => {
@@ -4836,7 +4926,7 @@ export type GetOrganizationBusinessQueryError = ErrorType<ProblemDetails>
 
 
 /**
- * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. `ownerUserId` and `ownerEmail`: the Owner who holds the subscription and gets its payment e-mails; null when its holder is not a live Owner. While the subscription runs that means nobody looks after it: name an Owner. 404 unknown organization.
  * @summary An organization's Business plan and subscription (SuperAdmin)
  */
 export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
@@ -4850,7 +4940,7 @@ export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof get
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> }
 /**
- * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. `ownerUserId` and `ownerEmail`: the Owner who holds the subscription and gets its payment e-mails; null when its holder is not a live Owner. While the subscription runs that means nobody looks after it: name an Owner. 404 unknown organization.
  * @summary An organization's Business plan and subscription (SuperAdmin)
  */
 export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
@@ -4864,7 +4954,7 @@ export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof get
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> }
 /**
- * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. `ownerUserId` and `ownerEmail`: the Owner who holds the subscription and gets its payment e-mails; null when its holder is not a live Owner. While the subscription runs that means nobody looks after it: name an Owner. 404 unknown organization.
  * @summary An organization's Business plan and subscription (SuperAdmin)
  */
 export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
@@ -4872,7 +4962,7 @@ export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof get
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getOrganizationBusiness>>, TError> }
 /**
- * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.
+ * `plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show "Trial ends …" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say "excl. VAT" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. `ownerUserId` and `ownerEmail`: the Owner who holds the subscription and gets its payment e-mails; null when its holder is not a live Owner. While the subscription runs that means nobody looks after it: name an Owner. 404 unknown organization.
  * @summary An organization's Business plan and subscription (SuperAdmin)
  */
 export function useGetOrganizationBusiness<TData = Awaited<ReturnType<typeof getOrganizationBusiness>>, TError = ErrorType<ProblemDetails>>(
@@ -4901,8 +4991,8 @@ export const getSendBusinessCheckoutUrl = (id: string,) => {
 }
 
 /**
- * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
- * @summary E-mail a Business checkout link to the company admin (SuperAdmin)
+ * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live Owner by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the Owner a signed link (valid 14 days; when the Owner changes meanwhile it works for the new one) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, card / SEPA Direct Debit. The checkout uses the organization's `vatNumber`; without one it has an optional VAT number field. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`, or `business-subscription-ending` when the running subscription is cancelled already: the Problem Details then have `endsAt` (UTC; the same date as `currentPeriodEnd` of the organization's Business plan), and a new link can be sent after it; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
+ * @summary E-mail a Business checkout link to the Owner (SuperAdmin)
  */
 export const sendBusinessCheckout = async (id: string,
     businessCheckoutRequest: BusinessCheckoutRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BusinessCheckoutLinkDto> => {
@@ -4955,8 +5045,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SendBusinessCheckoutMutationVariables = {id: string;data: BodyType<BusinessCheckoutRequest>}
 
     /**
- * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
- * @summary E-mail a Business checkout link to the company admin (SuperAdmin)
+ * `kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live Owner by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the Owner a signed link (valid 14 days; when the Owner changes meanwhile it works for the new one) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, card / SEPA Direct Debit. The checkout uses the organization's `vatNumber`; without one it has an optional VAT number field. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`, or `business-subscription-ending` when the running subscription is cancelled already: the Problem Details then have `endsAt` (UTC; the same date as `currentPeriodEnd` of the organization's Business plan), and a new link can be sent after it; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).
+ * @summary E-mail a Business checkout link to the Owner (SuperAdmin)
  */
 export const useSendBusinessCheckout = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendBusinessCheckout>>, TError,SendBusinessCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -4977,7 +5067,7 @@ export const useSendBusinessCheckout = <TError = ErrorType<HttpValidationProblem
 }
 
 /**
- * `kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
+ * `kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the Owner), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` follow; user limits do not change (kitchens are not user seats; they change with `PUT .../company-admins/{userId}/user-limit`). 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
  * @summary Change the paid kitchens of a Business subscription (SuperAdmin)
  */
 export const setBusinessKitchens = async (id: string,
@@ -5031,7 +5121,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetBusinessKitchensMutationVariables = {id: string;data: BodyType<BusinessKitchensRequest>}
 
     /**
- * `kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
+ * `kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the Owner), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` follow; user limits do not change (kitchens are not user seats; they change with `PUT .../company-admins/{userId}/user-limit`). 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.
  * @summary Change the paid kitchens of a Business subscription (SuperAdmin)
  */
 export const useSetBusinessKitchens = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,

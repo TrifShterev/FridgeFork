@@ -20,7 +20,10 @@ namespace FridgeFork.Application.Billing;
 
 /// <summary>A user's billing records for the admin panel (<c>GET /api/v1/admin/users/{id}/billing</c>).</summary>
 /// <param name="UserId">The account.</param>
-/// <param name="HasCurrentSubscription">A subscription runs: the plan is managed by it (the role change answers 409).</param>
+/// <param name="HasCurrentSubscription">
+/// The plan is managed by a subscription: the role change answers 409 <c>plan-managed-by-subscription</c>. Also true for up to
+/// an hour after a prepaid trial ended unpaid (shown as <c>ended</c>), until the billing job has closed it.
+/// </param>
 /// <param name="Subscriptions">Every subscription, newest first.</param>
 /// <param name="Payments">Every payment, newest first.</param>
 /// <param name="Refunds">Every refund, newest first.</param>
@@ -326,9 +329,12 @@ public sealed class GetUserBillingHandler(
             new AuditEntry(actor.ActorId, AuditActions.BillingViewed, "User", query.UserId.ToString(), actor.Ip),
             cancellationToken);
 
+        // The rule of the role change (ChangeUserRoleHandler), not the status shown: a prepaid trial that ended unpaid blocks it
+        // until the billing job has recorded the end and taken the plan away, or that job would undo the new role.
+        var current = subscriptions.FirstOrDefault(s => BillingPlans.IsRunning(s.Status));
         return new AdminUserBillingDto(
             query.UserId,
-            subscriptionDtos.Any(s => BillingPlans.IsRunning(s.Subscription.Status)),
+            current is not null && !PrepaidYears.IsOver(current, now),
             subscriptionDtos,
             [.. payments.Select(p => new AdminPaymentDto(SubscriptionMapping.ToDto(p), p.ProviderInvoiceId, p.ProviderPaymentRef, Math.Max(0m, p.AmountGross - p.RefundedAmount)))],
             [.. refunds.Select(r => AdminBillingMapping.ToDto(r, currencyByPayment.GetValueOrDefault(r.PaymentId, "EUR")))],
@@ -424,16 +430,30 @@ public sealed partial class IssueRefundHandler(
         var accessEnded = false;
         if (body.EndAccess && BillingPlans.IsRunning(subscription.Status))
         {
-            if (subscription.RenewalMode == RenewalMode.AutoRenew && subscription.ProviderSubscriptionId is { } providerId)
+            var endedAtProvider = subscription.RenewalMode == RenewalMode.AutoRenew && subscription.ProviderSubscriptionId is not null;
+            if (endedAtProvider)
             {
-                _ = await gateway.CancelNowAsync(providerId, cancellationToken);
+                _ = await gateway.CancelNowAsync(subscription.ProviderSubscriptionId!, cancellationToken);
             }
 
             subscription.Status = SubscriptionStatus.Ended;
             subscription.CanceledAt ??= now;
             _ = BillingPlans.ClearPaymentFailure(subscription);
-            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-            await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
+
+            // Two saves, and the request can stop between them. With a provider subscription the plan goes first: the provider
+            // now reports the end, and that event finishes the job as long as the row is not Ended yet. A prepaid year has no
+            // such event, so its row ends first: an account whose contract is over can be corrected by hand in the admin.
+            if (endedAtProvider)
+            {
+                await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
+                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            }
+            else
+            {
+                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+                await access.RevokeAsync(subscription, "admin-refund", cancellationToken);
+            }
+
             _ = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, subscription.UserId, now, cancellationToken);
             accessEnded = true;
         }

@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { bulgarianDateStop } from './bulgarianDates';
 import groupsConfig from './groups.json';
 import { DEFAULT_LANGUAGE, LANGUAGES, isLanguage, type Language } from './languages';
 
@@ -46,13 +47,14 @@ const wanted = new Set<string>();
 /** The language being activated (set synchronously by the route loader), so a chunk that evaluates meanwhile loads that one. */
 let target: Language | undefined;
 
-void i18n.use(initReactI18next).init({
+void i18n.use(initReactI18next).use(bulgarianDateStop).init({
   resources: {},
   partialBundledLanguages: true,
   supportedLngs: [...LANGUAGES],
   // Key parity is enforced by `npm run lint`, so no fallback bundle is needed.
   fallbackLng: false,
   initAsync: false,
+  postProcess: [bulgarianDateStop.name],
   interpolation: { escapeValue: false }, // React already escapes text.
   // A bundle added after the first render (a late chunk) re-renders the components that were waiting for it.
   react: { useSuspense: false, bindI18nStore: 'added' },

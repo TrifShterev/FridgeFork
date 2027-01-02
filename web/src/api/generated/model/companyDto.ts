@@ -7,7 +7,7 @@
  */
 
 /**
- * The company admin's organization (`GET /api/v1/company`).
+ * The Owner's organization (`GET /api/v1/company`).
  */
 export interface CompanyDto {
   /** The organization id. */
@@ -21,13 +21,16 @@ export interface CompanyDto {
      * @nullable
      */
   countryCode: string | null;
-  /** Members that are not soft-deleted (company admins included). */
+  /** Members that are not soft-deleted (Owners included). */
   memberCount: number;
-  /** Company admins that are not soft-deleted. */
+  /** Owners that are not soft-deleted. */
   companyAdminCount: number;
   /** How many live accounts the caller may create (set by the SuperAdmin, 0–10000). */
   userLimit: number;
-  /** Live (not soft-deleted) accounts the caller created. May be above `userLimit`; soft-deleting a member frees a seat. */
+  /**
+     * Live (not soft-deleted) accounts that count as the caller's users: created by the caller or taken over from a former Owner.
+     * May be above `userLimit`; soft-deleting a member frees a seat.
+     */
   usersCreated: number;
   /**
      * True while `usersCreated` is below `userLimit`: `POST /company/users` may succeed (otherwise it answers

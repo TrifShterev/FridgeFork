@@ -116,7 +116,7 @@ public sealed class AdminUserListRequestValidator : AbstractValidator<AdminUserL
 /// <param name="OrganizationId">The organization (company) the account belongs to, or null.</param>
 /// <param name="OrganizationName">That organization's name (plain text), or null.</param>
 /// <param name="IsCompanyAdmin">
-/// True for a company admin (the <c>CompanyAdmin</c> role, outside the ladder): only the SuperAdmin manages these accounts
+/// True for an Owner of a company (the <c>CompanyAdmin</c> role, outside the ladder): only the SuperAdmin manages these accounts
 /// (403 <c>user-not-manageable</c> for an Admin).
 /// </param>
 /// <param name="PriceRegion">
@@ -320,8 +320,8 @@ public static class UserManagementRules
 
     /// <summary>
     /// Throws 403 when the actor may not act on <paramref name="target"/>: <c>cannot-manage-self</c> for their own
-    /// account, <c>user-not-manageable</c> for an account at or above their reach, and for a company admin unless the
-    /// actor is the SuperAdmin.
+    /// account, <c>user-not-manageable</c> for an account at or above their reach, and for an Owner (company admin) unless
+    /// the actor is the SuperAdmin.
     /// </summary>
     public static void EnsureCanManage(ActorContext actor, RoleLevel actorLevel, ManagedUser target)
     {
@@ -337,10 +337,10 @@ public static class UserManagementRules
             throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "This account is above what the caller may manage.");
         }
 
-        // Company admins are managed by the SuperAdmin only (organization screens).
+        // Owners are managed by the SuperAdmin only (organization screens).
         if (target.IsCompanyAdmin && actorLevel < RoleLevel.SuperAdmin)
         {
-            throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "Only the SuperAdmin manages company admins.");
+            throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "Only the SuperAdmin manages Owners.");
         }
     }
 
@@ -462,8 +462,8 @@ public sealed class CreateUserHandler(
 /// <c>user-not-manageable</c>); only the SuperAdmin gives <c>admin</c> (403 <c>role-not-assignable</c>).</item>
 /// <item>Unknown account: 404. A soft-deleted account: 409 <c>user-deleted</c> (restore it first).</item>
 /// <item>A company member (an account with an organization) never gets <c>admin</c> (409
-/// <c>company-member-not-promotable</c>) nor a <c>proExpiresAt</c> (400): its plan has no expiry. A company admin is
-/// managed by the SuperAdmin only (403 <c>user-not-manageable</c> for an Admin).</item>
+/// <c>company-member-not-promotable</c>) nor a <c>proExpiresAt</c> (400): its plan has no expiry. An Owner (company admin)
+/// is managed by the SuperAdmin only (403 <c>user-not-manageable</c> for an Admin).</item>
 /// <item>The stored roles become <see cref="Roles.StoredRolesFor"/> of the new level; <c>proExpiresAt</c> is kept only
 /// for the paid levels (Pro, Premium: <see cref="PlanLevels.HasPlanExpiry"/>).</item>
 /// <item>Every session of the account ends (refresh tokens revoked, access tokens rejected at once), so the next
@@ -471,7 +471,8 @@ public sealed class CreateUserHandler(
 /// <item>Granting <c>pro</c> or <c>premium</c> to an account with a pending plan request clears the request; without a
 /// <c>proExpiresAt</c> the requested period applies (+1 month for a monthly plan, +1 year for a yearly one).</item>
 /// <item>An account whose plan comes from a running subscription: 409 <c>plan-managed-by-subscription</c> (end it first,
-/// e.g. a refund with <c>endAccess</c>).</item>
+/// e.g. a refund with <c>endAccess</c>). The company's Business subscription counts for the Owner who holds it, never for
+/// somebody who is not an Owner any more.</item>
 /// <item>Audited as <c>auth.role-changed</c> with the levels before and after.</item>
 /// </list>
 /// </summary>
@@ -509,7 +510,7 @@ public sealed class ChangeUserRoleHandler(
         // customer's cancel / withdrawal), never a hand-made role change that the next webhook would undo. A prepaid year
         // that is over by the clock no longer runs, even before the billing job records it.
         if (billing is not null
-            && await billing.FindCurrentSubscriptionAsync(command.UserId, cancellationToken) is { } running
+            && await RunningSubscriptionAsync(billing, target, cancellationToken) is { } running
             && !Billing.PrepaidYears.IsOver(running, now.UtcDateTime))
         {
             throw new StateConflictException(Billing.BillingProblemCodes.PlanManagedBySubscription, "The account's plan is managed by its subscription.");
@@ -565,6 +566,20 @@ public sealed class ChangeUserRoleHandler(
         return AdminUserDto.From(updated, now);
     }
 
+    /// <summary>
+    /// The running subscription that decides the account's plan, or null. A company's Business subscription that a former Owner
+    /// still holds (nobody was left to take it) does not: they are an ordinary user of the company now.
+    /// </summary>
+    private static async Task<Domain.Billing.Subscription?> RunningSubscriptionAsync(
+        IBillingStore billing, ManagedUser target, CancellationToken cancellationToken)
+    {
+        var running = await billing.FindCurrentSubscriptionAsync(target.Id, cancellationToken);
+        return running?.OrganizationId is null || target.IsCompanyAdmin
+            ? running
+            : (await billing.ListSubscriptionsAsync(target.Id, cancellationToken))
+                .FirstOrDefault(s => s.OrganizationId is null && Billing.BillingPlans.IsRunning(s.Status));
+    }
+
     /// <summary>Ends every session of the account (refresh tokens revoked, access tokens rejected at once); returns how many.</summary>
     internal static async Task<int> EndAllSessionsAsync(
         IRefreshTokenStore refreshTokens,
@@ -596,6 +611,33 @@ public sealed class UserActionCommandValidator : AbstractValidator<UserActionCom
     }
 }
 
+/// <summary>An account change that can take away or bring back an Owner of a company.</summary>
+internal static class OwnedCompany
+{
+    /// <summary>
+    /// Runs <paramref name="change"/> and then sees to it that a live Owner holds the company's Business subscription, both while
+    /// the webhooks of the company's provider customer wait. For anybody but an Owner it just runs the change.
+    /// </summary>
+    public static async Task<ManagedUser?> ChangeAsync(
+        Billing.BusinessHolderSync holders, ManagedUser target, Func<CancellationToken, Task<ManagedUser?>> change, CancellationToken cancellationToken)
+    {
+        if (!target.IsCompanyAdmin || target.OrganizationId is not { } organizationId)
+        {
+            return await change(cancellationToken);
+        }
+
+        return await holders.RunExclusiveAsync(
+            organizationId,
+            async ct =>
+            {
+                var changed = await change(ct);
+                _ = await holders.EnsureAsync(organizationId, CancellationToken.None); // the change is saved: finish
+                return changed;
+            },
+            cancellationToken);
+    }
+}
+
 /// <summary>
 /// Use case: soft-delete an account. Admin and above, with the target rules of <see cref="UserManagementRules"/> (an
 /// Admin deletes accounts below Admin; the SuperAdmin also Admin accounts; never a SuperAdmin or oneself). The account
@@ -603,6 +645,11 @@ public sealed class UserActionCommandValidator : AbstractValidator<UserActionCom
 /// "disabled account" rule) and every session ends at once. Idempotent: deleting a deleted account changes nothing (and
 /// writes no audit row). Unknown account: 404. Audited as <c>users.soft-delete</c>. The votes of a deleted account stop
 /// counting, so the in-memory rating totals are reloaded.
+/// <para>
+/// An Owner of a company: 409 <c>last-owner-with-subscription</c> when nobody would be left while the company's Business
+/// subscription runs; else the subscription moves to a live Owner (<see cref="Billing.BusinessHolderSync"/>). The users the Owner
+/// has stay theirs, because the account can be restored.
+/// </para>
 /// </summary>
 public sealed class SoftDeleteUserHandler(
     IUserAdministration users,
@@ -611,6 +658,7 @@ public sealed class SoftDeleteUserHandler(
     IAuditLogWriter audit,
     ICurrentUser caller,
     TimeProvider timeProvider,
+    Billing.BusinessHolderSync holders,
     RecipeTotalsReloader? totals = null)
 {
     public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
@@ -622,7 +670,8 @@ public sealed class SoftDeleteUserHandler(
         UserManagementRules.EnsureCanManage(actor, actorLevel, target);
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        _ = await users.SoftDeleteAsync(command.UserId, actor.ActorId, now, cancellationToken)
+        _ = await OwnedCompany.ChangeAsync(
+                holders, target, ct => users.SoftDeleteAsync(command.UserId, actor.ActorId, now, ct), cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
 
         var ended = await ChangeUserRoleHandler.EndAllSessionsAsync(refreshTokens, sessions, command.UserId, now, cancellationToken);
@@ -655,13 +704,15 @@ public sealed class SoftDeleteUserHandler(
 /// <summary>
 /// Use case: restore a soft-deleted account (it can sign in again). SuperAdmin only, never on a SuperAdmin or oneself.
 /// Idempotent: an active account is returned unchanged (no audit row). Unknown account: 404. Audited as
-/// <c>users.restore</c>. The account's votes count again, so the in-memory rating totals are reloaded. Returns the account.
+/// <c>users.restore</c>. The account's votes count again, so the in-memory rating totals are reloaded. A restored Owner takes
+/// the company's Business subscription back when no live Owner holds it. Returns the account.
 /// </summary>
 public sealed class RestoreUserHandler(
     IUserAdministration users,
     IAuditLogWriter audit,
     ICurrentUser caller,
     TimeProvider timeProvider,
+    Billing.BusinessHolderSync holders,
     RecipeTotalsReloader? totals = null)
 {
     public async Task<AdminUserDto> HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
@@ -678,7 +729,7 @@ public sealed class RestoreUserHandler(
             return AdminUserDto.From(target, now);
         }
 
-        var restored = await users.RestoreAsync(command.UserId, cancellationToken)
+        var restored = await OwnedCompany.ChangeAsync(holders, target, ct => users.RestoreAsync(command.UserId, ct), cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
         if (totals is not null)
         {
@@ -706,7 +757,10 @@ public sealed class RestoreUserHandler(
 /// Use case: permanently erase a soft-deleted account. SuperAdmin only, never on a SuperAdmin or oneself.
 /// <list type="bullet">
 /// <item>Unknown account: 404. Not soft-deleted: 409 <c>user-not-deleted</c>. Review history (approval batches): 409
-/// <c>user-has-admin-history</c>. Nothing is written in those cases.</item>
+/// <c>user-has-admin-history</c>. The company's Business subscription runs and no live Owner is there to take it: 409
+/// <c>last-owner-with-subscription</c>. Nothing is written in those cases.</item>
+/// <item>An Owner's (or former Owner's) Business subscription rows move to a live Owner first, so the company's billing does
+/// not go with the person; the users they still had become the longest-serving Owner's in the erase itself.</item>
 /// <item>In one transaction (<see cref="IUserAdministration.EraseAsync"/>): public recipes the user wrote stay without an
 /// author, their other recipes go, and the account with everything it owns is deleted.</item>
 /// <item>After the commit the avatar and the deleted recipes' photos are removed from storage (best effort: a file
@@ -723,6 +777,7 @@ public sealed partial class EraseUserHandler(
     IAuditLogWriter audit,
     ICurrentUser caller,
     Microsoft.Extensions.Logging.ILogger<EraseUserHandler> logger,
+    Billing.BusinessHolderSync holders,
     FridgeFork.Application.Users.Logins.ExternalGrants grants,
     RecipeTotalsReloader? totals = null)
 {
@@ -736,6 +791,11 @@ public sealed partial class EraseUserHandler(
         if (!target.IsDeleted)
         {
             throw new StateConflictException(UserProblemCodes.UserNotDeleted, "Only a soft-deleted account can be erased.");
+        }
+
+        if (target.OrganizationId is { } organizationId)
+        {
+            _ = await holders.RunExclusiveAsync(organizationId, ct => holders.EnsureAsync(organizationId, ct), cancellationToken);
         }
 
         // Read first: the erase deletes the account's stored provider tokens.

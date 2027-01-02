@@ -28,6 +28,9 @@ public sealed record BillingOptions
     /// </summary>
     public bool CheckoutEnabled { get; init; }
 
+    /// <summary>The provider can be called: the fake always, Stripe only with a secret key.</summary>
+    public bool ProviderConfigured => Provider != BillingProvider.Stripe || !string.IsNullOrWhiteSpace(Stripe.SecretKey);
+
     /// <summary><c>Billing:Stripe:*</c>.</summary>
     public StripeBillingOptions Stripe { get; init; } = new();
 
@@ -43,7 +46,7 @@ public sealed record BillingOptions
     /// <summary><c>Billing:Jobs:*</c>: the billing job <c>POST /ops/jobs/billing</c> (deferred prepaid starts, ended prepaid years, unsent confirmations).</summary>
     public BillingJobOptions Jobs { get; init; } = new();
 
-    /// <summary><c>Billing:PrepaidTrial:*</c>: the 7-day trial of a prepaid year (MobilePay, bank transfer), paid through e-mailed links.</summary>
+    /// <summary><c>Billing:PrepaidTrial:*</c>: the 7-day trial of a prepaid year (MobilePay, bank transfer), paid through the link in the contract confirmation.</summary>
     public PrepaidTrialOptions PrepaidTrial { get; init; } = new();
 
     /// <summary>
@@ -280,19 +283,20 @@ public sealed record WithdrawalOptions
 }
 
 /// <summary>
-/// The trial of a prepaid year (D5): the buyer gets access for <c>Plans:TrialDays</c> without paying; the billing job
-/// (<c>Billing:Jobs:Enabled</c>) e-mails a pay link on the configured days, and an unpaid trial ends at its end.
+/// The trial of a prepaid year (D5): the buyer gets access for <c>Plans:TrialDays</c> without paying. The contract confirmation
+/// has the link to pay for the year at once; the billing job (<c>Billing:Jobs:Enabled</c>) reminds those who have not paid on the
+/// configured days, and an unpaid trial ends at its end.
 /// </summary>
 public sealed record PrepaidTrialOptions
 {
     /// <summary>
-    /// <c>Billing:PrepaidTrial:PayLinkDays</c>: the trial days (counted from the start, day 0) on which the pay link is
-    /// e-mailed; empty (the default) means days 4 and 6. (Empty by default because the configuration binder appends to a
+    /// <c>Billing:PrepaidTrial:PayLinkDays</c>: the trial days (counted from the start, day 0) on which a reminder with the pay
+    /// link is e-mailed while the year is unpaid; empty (the default) means days 4 and 6. (Empty by default because the configuration binder appends to a
     /// non-empty default list.)
     /// </summary>
     public IReadOnlyList<int> PayLinkDays { get; init; } = [];
 
-    /// <summary>The effective pay-link days, smallest first, each 1..60.</summary>
+    /// <summary>The effective reminder days, smallest first, each 1..60.</summary>
     public IReadOnlyList<int> EffectivePayLinkDays() =>
         [.. (PayLinkDays.Count == 0 ? [4, 6] : PayLinkDays).Where(d => d is >= 1 and <= 60).Distinct().Order()];
 }

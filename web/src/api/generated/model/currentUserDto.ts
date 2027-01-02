@@ -90,9 +90,9 @@ export interface CurrentUserDto {
      */
   trialUsedAt: string | null;
   /**
-     * When a charge of the account's running subscription failed (UTC), or null; for a company admin, the company's Business
+     * When a charge of the account's running subscription failed (UTC), or null; for an Owner, the company's Business
      * subscription. While set, show an app-wide "payment failed" banner: the provider retries automatically and access
-     * continues; the link to pay the open invoice is `payInvoiceUrl` on `GET /me/subscription` (company admin:
+     * continues; the link to pay the open invoice is `payInvoiceUrl` on `GET /me/subscription` (Owner:
      * `GET /company/business`). Cleared when the invoice is paid or the subscription ends.
      * @nullable
      */

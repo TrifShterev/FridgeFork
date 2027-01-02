@@ -58,7 +58,7 @@ Running a restaurant, a catering firm or a canteen means a lot of small jobs tha
 
 **Who benefits:** owners and managers of groups, caterers with several sites, canteen operators.
 
-The company admin creates a kitchen or member account for each site and picks its plan. The plan has no end date while the account is in the company. The number of seats is agreed with FridgeFork. The admin can see and edit members' fridges and expiry dates, and see their menus and meal plans. Every company-admin action is logged, so your team can see what was changed.
+The company's Owner creates a kitchen or member account for each site and picks its plan. The plan has no end date while the account is in the company. The number of seats is agreed with FridgeFork. The Owner can see and edit members' fridges and expiry dates, and see their menus and meal plans. Every action by an Owner is logged, so your team can see what was changed.
 
 ## Do I need extra fridges?
 
@@ -82,7 +82,7 @@ On any recipe page, **Plan it** puts the recipe on the planner without saving it
 
 **Who benefits:** chefs who want every site to cook a dish the same way.
 
-Use **Add to cookbook** to collect recipes into cookbooks inside My Kitchen. Chefs can also write their own house recipes. The company admin approves them, and they're shared only within your company. They are never made public.
+Use **Add to cookbook** to collect recipes into cookbooks inside My Kitchen. Chefs can also write their own house recipes. The company's Owner approves them, and they're shared only within your company. They are never made public.
 
 ## How is the shopping list built from menus minus stock?
 
@@ -90,7 +90,7 @@ Use **Add to cookbook** to collect recipes into cookbooks inside My Kitchen. Che
 
 **Who benefits:** whoever places the orders, which is usually the most time-consuming job of the week.
 
-The company admin builds a kitchen's list from menus and a meal-plan range, then compares it with one chosen fridge. Each item is marked *Missing*, *Partly* or *Covered*, so you buy less of what you already have and waste less.
+The company's Owner builds a kitchen's list from menus and a meal-plan range, then compares it with one chosen fridge. Each item is marked *Missing*, *Partly* or *Covered*, so you buy less of what you already have and waste less.
 
 From the list, **Shop missing products** opens a three-step handoff: choose a shop (by country, tagged Consumer or Wholesale), check the products, then open each one at the shop's own website, or copy or share the list. FridgeFork doesn't order for you: nothing is ordered or paid in the app, and you finish at the shop. Read the details in [from shopping list to local markets and suppliers](/en/blog/from-shopping-list-to-local-markets-and-suppliers). The handoff works on Pro and higher plans, see [Pro](/en/pro).
 

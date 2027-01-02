@@ -497,11 +497,13 @@ From here on, the review runs alongside Phases 3 and 4.
 
 **Companies and CompanyAdmin (added 2026-11-19).** An `Organization` has a name, which may repeat, and a legal registry ID (EIK, VAT or Y-tunnus), which is unique after normalization. A user belongs to at most one organization through `ApplicationUser.OrganizationId`.
 
+**Shown as "Owner" since 2027-01-01** (bg „Собственик“, fi "Omistaja") in the web app, e-mails and API messages. The role name `CompanyAdmin`, routes, JSON fields and audit actions stay.
+
 `CompanyAdmin` is an Identity role **outside the ladder**. It is never in `RoleLevel`, `LevelOfRole` or `StoredRolesFor`, so it never satisfies a `>= Admin` check. A CompanyAdmin (CA) stores the Premium roles plus `CompanyAdmin`, has no plan expiry, and has normal user security: no forced 2FA and no admin idle timeout.
 
 | Who | Can do |
 |---|---|
-| SuperAdmin (`/admin/organizations`) | Create, edit, deactivate and delete (only when empty) an organization; create and revoke its CAs and set each CA's user limit. Only SuperAdmin manages CA accounts. |
+| SuperAdmin (`/admin/organizations`) | Create, edit, deactivate and delete (only when empty) an organization; create and revoke its CAs, make an existing member a CA (also a former one), and set each CA's user limit. Only SuperAdmin manages CA accounts. |
 | CompanyAdmin (`/company/*`, policy `companyadmin`) | Every action is scoped to its own organization; the org is re-read from the database on each request. Create members, up to its user limit, and set their plan (User, Pro or Premium, no expiry). Soft-delete members. View and edit members' fridge items. View members' menus and meal plans (read-only). Build a member's shopping list from chosen menus against one chosen fridge. Approve, reject or decline **private** recipe requests of members, its own included. |
 | Admin and SuperAdmin | Keep their global powers over company members and their private submissions. |
 | Company member | Can't change their own plan (403 `plan-managed-by-company`). Sees colleagues' approved private recipes (`/me/company-recipes`, recipe page). |
@@ -521,6 +523,14 @@ Every CompanyAdmin write is audited (`company.*`, plus `user-recipes.*` with `sc
 - **Reads:** `CompanyAdminDto` and `GET /company` return `userLimit` / `usersCreated`; `GET /company` also returns `canCreateUsers`.
 - **Audit:** limit changes are audited as `company-admins.user-limit-changed`.
 - **Migration:** `20261128150346_CompanyAdmin_UserLimit` backfills `CreatedBy` from the audit log and gives existing CAs a limit equal to their current live count.
+
+**Changing the Owner (added 2027-01-01).** `PUT /admin/organizations/{id}/company-admins/{userId}` with `{ userLimit, replaceUserId? }` makes a live member an Owner; with `replaceUserId` that Owner loses the role in the same transaction. A company may have several Owners.
+- **New Owner:** Premium without expiry, the user limit from the request, and nobody's user (`CreatedBy` = the SuperAdmin).
+- **Former Owner:** an ordinary member with the plan they had; SuperAdmin can then give them Free, Pro or Premium. Their users and their own seat go to the new Owner, else to the longest-serving one.
+- **Business subscription:** all rows of the organization move to a live Owner when their holder is not one any more, and the Stripe customer gets the new Owner's e-mail. Every Business webhook repairs this too. Open checkout links work for a live Owner.
+- **Last Owner:** revoking, deleting or erasing the last live Owner while a Business subscription runs answers 409 `last-owner-with-subscription`.
+- **Lock order:** the webhooks' customer lock → the organization row → account rows by ascending id → the rest.
+- **Audit:** `company-admins.assign`; `company-admins.revoke` names the successor.
 
 Legal documents: version `2026-12-13` (Terms and Privacy, updated for plans and prices). The operator is Shterev TD (Business ID 2757634-1, Finland), the terms are under Finnish law, and both documents have a company-accounts section.
 

@@ -10,13 +10,13 @@ using FridgeFork.Domain.Common;
 
 namespace FridgeFork.Application.Companies;
 
-/// <summary>Problem codes of the company admin tools (<c>/api/v1/company</c>) and the organization screens.</summary>
+/// <summary>Problem codes of the company tools (<c>/api/v1/company</c>) and the organization screens.</summary>
 public static class CompanyProblemCodes
 {
-    /// <summary>The caller's organization is deactivated: the company admin tools are closed (403).</summary>
+    /// <summary>The caller's organization is deactivated: the company tools are closed (403).</summary>
     public const string CompanyInactive = "company-inactive";
 
-    /// <summary>A company admin decides only on recipes that become <b>private</b>; public requests stay with the Admins (403).</summary>
+    /// <summary>An Owner decides only on recipes that become <b>private</b>; public requests stay with the Admins (403).</summary>
     public const string PublicApprovalForbidden = "company-public-approval-forbidden";
 
     /// <summary>Another organization already has this registry id (after normalization; 409).</summary>
@@ -26,14 +26,20 @@ public static class CompanyProblemCodes
     public const string OrganizationNotEmpty = "organization-not-empty";
 
     /// <summary>
-    /// The company admin already has as many live accounts as its user limit allows (409, extensions <c>limit</c> and
+    /// The Owner already has as many live accounts as its user limit allows (409, extensions <c>limit</c> and
     /// <c>used</c>).
     /// </summary>
     public const string CompanyUserLimitReached = "company-user-limit-reached";
+
+    /// <summary>
+    /// The organization would have no live Owner left while its Business subscription runs (409): make another user the Owner
+    /// first, or end the subscription.
+    /// </summary>
+    public const string LastOwnerWithSubscription = "last-owner-with-subscription";
 }
 
 /// <summary>
-/// The company admin's seats are all taken: it already has <see cref="Used"/> live accounts it created and its limit is
+/// The Owner's seats are all taken: it already has <see cref="Used"/> live accounts it created and its limit is
 /// <see cref="Limit"/>. Maps to <b>409</b> <c>company-user-limit-reached</c> with the extensions <c>code</c>,
 /// <c>limit</c> and <c>used</c>. Nothing was written.
 /// </summary>
@@ -61,7 +67,7 @@ public sealed class CompanyUserLimitReachedException : Exception
     {
     }
 
-    /// <summary>The company admin's limit.</summary>
+    /// <summary>The Owner's limit.</summary>
     public int Limit { get; }
 
     /// <summary>Live accounts it created.</summary>
@@ -69,9 +75,9 @@ public sealed class CompanyUserLimitReachedException : Exception
 }
 
 /// <summary>
-/// The acting company admin, re-read from the database on every request (never from a token claim alone).
+/// The acting Owner, re-read from the database on every request (never from a token claim alone).
 /// </summary>
-/// <param name="ActorId">The company admin (from the access token).</param>
+/// <param name="ActorId">The Owner (from the access token).</param>
 /// <param name="Ip">The caller's IP address, or null.</param>
 /// <param name="OrganizationId">Their organization (from the database, never from the client).</param>
 /// <param name="OrganizationName">Its name.</param>
@@ -104,13 +110,13 @@ public sealed record CompanyActor(
 /// <item><see cref="RequireMemberAsync"/>: the target account (an id from the URL, never trusted) belongs to the
 /// caller's organization; otherwise 404, so another company's user and an unknown id look the same.</item>
 /// <item><see cref="EnsureCanWrite"/> before a user or fridge write: never the caller themself (403
-/// <c>cannot-manage-self</c>), never another company admin or an Admin (403 <c>user-not-manageable</c>), never a
+/// <c>cannot-manage-self</c>), never another Owner or an Admin (403 <c>user-not-manageable</c>), never a
 /// soft-deleted account (409 <c>user-deleted</c>).</item>
 /// </list>
 /// </summary>
 public static class CompanyAccess
 {
-    /// <summary>The acting company admin, or 401 (guest) / 403 (not a company admin now; deactivated organization).</summary>
+    /// <summary>The acting Owner, or 401 (guest) / 403 (not an Owner now; deactivated organization).</summary>
     public static async Task<CompanyActor> RequireCompanyAdminAsync(
         this ICurrentUser caller,
         ICompanyDirectory directory,
@@ -169,7 +175,7 @@ public static class CompanyAccess
 
     /// <summary>
     /// The write guards on a member: 403 <c>cannot-manage-self</c> for the caller's own account, 403
-    /// <c>user-not-manageable</c> for another company admin (or an account at Admin level), 409 <c>user-deleted</c> for a
+    /// <c>user-not-manageable</c> for another Owner (or an account at Admin level), 409 <c>user-deleted</c> for a
     /// soft-deleted account.
     /// </summary>
     public static void EnsureCanWrite(CompanyActor actor, ManagedUser target)
@@ -178,12 +184,12 @@ public static class CompanyAccess
         ArgumentNullException.ThrowIfNull(target);
         if (target.Id == actor.ActorId)
         {
-            throw new ActionForbiddenException(UserProblemCodes.CannotManageSelf, "A company admin does not manage their own account here.");
+            throw new ActionForbiddenException(UserProblemCodes.CannotManageSelf, "An Owner does not manage their own account here.");
         }
 
         if (target.IsCompanyAdmin || target.Level >= RoleLevel.Admin)
         {
-            throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "Only the SuperAdmin manages company admins.");
+            throw new ActionForbiddenException(UserProblemCodes.UserNotManageable, "Only the SuperAdmin manages Owners.");
         }
 
         if (target.IsDeleted)

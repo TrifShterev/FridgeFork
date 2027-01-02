@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
-/// Admin → Organizations (<c>/admin/organizations</c>): companies and their company admins. SuperAdmin only: the
+/// Admin → Organizations (<c>/admin/organizations</c>): companies and their Owners (company admins). SuperAdmin only: the
 /// <c>superadmin</c> policy (SuperAdmin signed in with TOTP) guards the group and every handler checks again. Every write
 /// is audited. Responses are <c>no-store</c>. Not behind the launch switch.
 /// </summary>
@@ -53,7 +53,7 @@ internal static class OrganizationEndpoints
             .WithDescription(
                 "Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and " +
                 "`.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). " +
-                "Each item has its member and company-admin counts (soft-deleted accounts not counted).");
+                "Each item has its member and Owner (`companyAdminCount`) counts (soft-deleted accounts not counted).");
 
         organizations.MapGet("/{id:guid}", async Task<Results<Ok<OrganizationDetailDto>, ValidationProblem>> (
                 Guid id,
@@ -72,7 +72,9 @@ internal static class OrganizationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("GetOrganization")
             .WithSummary("One organization (SuperAdmin)")
-            .WithDescription("With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.");
+            .WithDescription(
+                "With its Owners (`companyAdmins`, soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id. " +
+                "Names with `companyAdmin` or `company-admin` (fields, routes, codes) mean the **Owner** of a company; show people \"Owner\".");
 
         organizations.MapPost(string.Empty, async Task<Results<Created<OrganizationDetailDto>, ValidationProblem>> (
                 OrganizationWriteRequest body,
@@ -94,7 +96,11 @@ internal static class OrganizationEndpoints
             .WithDescription(
                 "`name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; " +
                 "unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), " +
-                "`countryCode` two letters or null. Plain text only. Audited (`organizations.create`). 201 with `Location`.");
+                "`countryCode` two letters or null. `vatNumber` (optional) is the EU VAT number: it needs an EU `countryCode`, " +
+                "must start with that country's prefix (the country code; Greece `EL`) and have its format, e.g. `DE123456789`; " +
+                "spaces, `.`, `-` and `/` are removed and letters upper-cased, blank means none. Otherwise 400 with " +
+                "`errors.vatNumber` (in the request's language, with the expected form). Plain text only. Audited " +
+                "(`organizations.create`). 201 with `Location`.");
 
         organizations.MapPut("/{id:guid}", async Task<Results<Ok<OrganizationDetailDto>, ValidationProblem>> (
                 Guid id,
@@ -118,11 +124,17 @@ internal static class OrganizationEndpoints
             })
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .WithName("UpdateOrganization")
             .WithSummary("Change an organization (SuperAdmin)")
             .WithDescription(
-                "Replaces `name`, `registryId` and `countryCode` (the same rules as create; 409 `registry-id-taken` when " +
-                "another organization has the registry id). 404 unknown id. Audited (`organizations.update`) when something changed.");
+                "Replaces `name`, `registryId`, `countryCode` and `vatNumber` (the same rules as create; 409 `registry-id-taken` " +
+                "when another organization has the registry id). Send all four: without `vatNumber` the stored number is removed, " +
+                "and a stored number that does not fit a new `countryCode` is a 400 on `vatNumber`. A changed VAT number is first " +
+                "stored on the organization's customer at the payment provider, when it has one (from its next invoice on, an EU " +
+                "company outside Finland then pays no VAT); it replaces a number the company typed at checkout. When the provider " +
+                "refuses the number: 400 on `vatNumber`; when it fails: 502 `payment-provider-error`; nothing is saved either " +
+                "way. 404 unknown id. Audited (`organizations.update`) when something changed.");
 
         organizations.MapPost("/{id:guid}/deactivate", async Task<Results<Ok<OrganizationDetailDto>, ValidationProblem>> (
                 Guid id,
@@ -142,7 +154,7 @@ internal static class OrganizationEndpoints
             .WithName("DeactivateOrganization")
             .WithSummary("Deactivate an organization (SuperAdmin)")
             .WithDescription(
-                "Closes its company admin tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, " +
+                "Closes its company tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, " +
                 "their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).");
 
         organizations.MapPost("/{id:guid}/reactivate", async Task<Results<Ok<OrganizationDetailDto>, ValidationProblem>> (
@@ -162,7 +174,7 @@ internal static class OrganizationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("ReactivateOrganization")
             .WithSummary("Reactivate an organization (SuperAdmin)")
-            .WithDescription("Opens the company admin tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).");
+            .WithDescription("Opens the company tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).");
 
         organizations.MapDelete("/{id:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid id,
@@ -211,15 +223,57 @@ internal static class OrganizationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("CreateCompanyAdmin")
-            .WithSummary("Create a company admin (SuperAdmin)")
+            .WithSummary("Create an Owner (SuperAdmin)")
             .WithDescription(
                 "A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed " +
                 "e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area " +
                 "(`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy " +
                 "rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts " +
-                "this company admin may create; change it with `PUT .../company-admins/{userId}/user-limit`. 404 unknown " +
+                "this Owner may create; change it with `PUT .../company-admins/{userId}/user-limit`. An existing member becomes an " +
+                "Owner with `PUT .../company-admins/{userId}`. 404 unknown " +
                 "organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` " +
                 "and the account.");
+
+        organizations.MapPut("/{id:guid}/company-admins/{userId:guid}", async Task<Results<Ok<OrganizationDetailDto>, ValidationProblem>> (
+                Guid id,
+                Guid userId,
+                AssignCompanyAdminRequest body,
+                AssignCompanyAdminHandler handler,
+                HttpContext context,
+                CancellationToken cancellationToken) =>
+            {
+                if (await ValidationFilter<AssignCompanyAdminRequest>.CheckAsync(context, body) is { } invalidBody)
+                {
+                    return invalidBody;
+                }
+
+                var command = new AssignCompanyAdminCommand(id, userId, body);
+                if (await ValidationFilter<AssignCompanyAdminCommand>.CheckAsync(context, command) is { } invalid)
+                {
+                    return invalid;
+                }
+
+                return TypedResults.Ok(await handler.HandleAsync(command, cancellationToken));
+            })
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("AssignCompanyAdmin")
+            .WithSummary("Make a member the Owner (SuperAdmin)")
+            .WithDescription(
+                "Makes a live member of the organization an Owner, also a former one: the `CompanyAdmin` role, the Premium plan " +
+                "without expiry and `userLimit` (required, 0–10000). `replaceUserId` (optional) is the present Owner they " +
+                "replace, who loses the role in the same step, keeps their plan and becomes an ordinary user of the company; " +
+                "without it the organization gets one more Owner. Whom to choose from: " +
+                "`GET /admin/users?organizationId={id}` without the ones with `isCompanyAdmin`.\n\n" +
+                "The replaced Owner's users become the new Owner's (also those of earlier Owners when the organization had none " +
+                "left); members created by staff stay as they are. That may put `usersCreated` above `userLimit`, which only " +
+                "blocks new accounts. When the holder of the Business subscription is not a live Owner any more, the " +
+                "subscription, its payment e-mails and open checkout links move to the new Owner. Every session of both people " +
+                "ends.\n\n" +
+                "Repeating the call is harmless; for somebody who is an Owner already it sets `userLimit`. 400 when " +
+                "`replaceUserId` is the same user; 404 unless both are members of this organization; 409 `code` = `user-deleted` when the " +
+                "user is soft-deleted; 403 `user-not-manageable` for a platform administrator's account. Audited (`company-admins.assign`, and `company-admins.revoke` for the replaced one). Returns " +
+                "the organization.");
 
         organizations.MapPut("/{id:guid}/company-admins/{userId:guid}/user-limit", async Task<Results<Ok<CompanyAdminDto>, ValidationProblem>> (
                 Guid id,
@@ -245,14 +299,14 @@ internal static class OrganizationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("SetCompanyUserLimit")
-            .WithSummary("Change a company admin's user limit (SuperAdmin)")
+            .WithSummary("Change an Owner's user limit (SuperAdmin)")
             .WithDescription(
-                "`userLimit` 0–10000: how many live (not soft-deleted) accounts this company admin may create. A value " +
+                "`userLimit` 0–10000: how many live (not soft-deleted) accounts this Owner may create. A value " +
                 "below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 " +
-                "`company-user-limit-reached`). Sessions stay. 404 unless the account is a company admin of this " +
+                "`company-user-limit-reached`). Sessions stay. 404 unless the account is an Owner of this " +
                 "organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited " +
-                "(`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the company " +
-                "admin with `userLimit` and `usersCreated`.");
+                "(`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the Owner " +
+                "with `userLimit` and `usersCreated`.");
 
         organizations.MapDelete("/{id:guid}/company-admins/{userId:guid}", async Task<Results<NoContent, ValidationProblem>> (
                 Guid id,
@@ -271,12 +325,17 @@ internal static class OrganizationEndpoints
                 return TypedResults.NoContent();
             })
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("RevokeCompanyAdmin")
-            .WithSummary("Revoke a company admin (SuperAdmin)")
+            .WithSummary("Revoke an Owner (SuperAdmin)")
             .WithDescription(
-                "Takes the `CompanyAdmin` role away: the account stays a member of the organization with its plan, every " +
-                "session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a " +
-                "company admin of this organization. Audited (`company-admins.revoke`). 204.");
+                "Takes the `CompanyAdmin` role away: the account becomes an ordinary user of the company with the plan it has " +
+                "(`PUT /admin/users/{id}/role` gives it any user plan), its user limit is cleared, every session ends at once " +
+                "and `/company/*` answers 403 from the next request. While another live Owner remains, the longest-serving one " +
+                "takes over the users and the Business subscription. 409 `code` = `last-owner-with-subscription` when nobody " +
+                "would be left while a Business subscription runs: make another user the Owner first " +
+                "(`PUT .../company-admins/{userId}` with `replaceUserId` does both in one step). 404 unless the account is an " +
+                "Owner of this organization. Audited (`company-admins.revoke`). 204.");
 
         MapBusiness(organizations);
 
@@ -304,7 +363,9 @@ internal static class OrganizationEndpoints
                 "`cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and " +
                 "`paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). " +
                 "`businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the " +
-                "period (or trial) end once cancelled. 404 unknown organization.");
+                "period (or trial) end once cancelled. `ownerUserId` and `ownerEmail`: the Owner who holds the subscription and " +
+                "gets its payment e-mails; null when its holder is not a live Owner. While the subscription runs that means " +
+                "nobody looks after it: name an Owner. 404 unknown organization.");
 
         organizations.MapPost("/{id:guid}/business-checkout", async (
                 Guid id,
@@ -316,16 +377,19 @@ internal static class OrganizationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("SendBusinessCheckout")
-            .WithSummary("E-mail a Business checkout link to the company admin (SuperAdmin)")
+            .WithSummary("E-mail a Business checkout link to the Owner (SuperAdmin)")
             .WithDescription(
                 "`kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live " +
-                "company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else " +
-                "Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × " +
-                "kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA " +
-                "Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and " +
+                "Owner by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else " +
+                "Europe). E-mails the Owner a signed link (valid 14 days; when the Owner changes meanwhile it works for the new one) to a Stripe checkout: the Business price × " +
+                "kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, card / SEPA " +
+                "Direct Debit. The checkout uses the organization's `vatNumber`; without one it has an optional VAT number " +
+                "field. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and " +
                 "`checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 " +
-                "`organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while " +
-                "checkout is off. Audited (`organizations.business-checkout-sent`).");
+                "`organization-inactive`, `no-company-admin`, `business-subscription-exists`, or `business-subscription-ending` " +
+                "when the running subscription is cancelled already: the Problem Details then have `endsAt` (UTC; the same date " +
+                "as `currentPeriodEnd` of the organization's Business plan), and a new link can be sent after it; 403 " +
+                "`feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).");
 
         organizations.MapPut("/{id:guid}/business-kitchens", async (
                 Guid id,
@@ -342,10 +406,10 @@ internal static class OrganizationEndpoints
             .WithDescription(
                 "`kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** " +
                 "kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed " +
-                "charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next " +
-                "invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 " +
-                "`no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns " +
-                "the Business plan.");
+                "charge sets `paymentFailedAt` and e-mails the Owner), **fewer** become a credit on the next " +
+                "invoice (no refund). The organization's `kitchens` follow; user limits do not change (kitchens are not user " +
+                "seats; they change with `PUT .../company-admins/{userId}/user-limit`). 409 `no-business-subscription`. " +
+                "Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.");
 
         organizations.MapPost("/{id:guid}/business-cancel", async (
                 Guid id,

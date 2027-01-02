@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type RefObject, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import {
   getListUsersQueryKey,
   useEraseUser,
@@ -8,10 +9,15 @@ import {
   useSoftDeleteUser,
 } from '../../api/generated/endpoints/admin/admin';
 import type { AdminUserDto } from '../../api/generated/model/adminUserDto';
+import { isApiError } from '../../api/problem';
+import { paths } from '../../app/paths';
+import { useLanguage } from '../../i18n/useLanguage';
 import { Button } from '../../ui/Button/Button';
 import { Input } from '../../ui/Input/Input';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
+import { useCapabilities } from '../auth/session';
+import adminStyles from './Admin.module.css';
 import { describeAdminError } from './adminErrors';
 import styles from './AdminUsers.module.css';
 
@@ -61,6 +67,10 @@ function ActionForm({ action, user, cancelRef, onClose }: ActionFormProps) {
   const erase = useEraseUser();
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const lang = useLanguage();
+  const { canManageOrganizations } = useCapabilities();
+  /** The company to open when it refused because this is its last Owner. */
+  const [companyId, setCompanyId] = useState<string | null>(null);
 
   const mutation = action === 'delete' ? softDelete : action === 'restore' ? restore : erase;
   const confirmed = action !== 'erase' || typed.trim().toLowerCase() === user.email.toLowerCase();
@@ -69,6 +79,7 @@ function ActionForm({ action, user, cancelRef, onClose }: ActionFormProps) {
     event.preventDefault();
     if (!confirmed) return;
     setError(null);
+    setCompanyId(null);
     mutation.mutate(
       { id: user.id },
       {
@@ -83,6 +94,7 @@ function ActionForm({ action, user, cancelRef, onClose }: ActionFormProps) {
         },
         onError: (failure) => {
           setError(describeAdminError(t, failure));
+          if (isApiError(failure) && failure.problem.code === 'last-owner-with-subscription') setCompanyId(user.organizationId);
         },
       },
     );
@@ -107,6 +119,11 @@ function ActionForm({ action, user, cancelRef, onClose }: ActionFormProps) {
         <p className={styles.formError} role="alert" data-cy="admin-users-action-error">
           {error}
         </p>
+      ) : null}
+      {companyId !== null && canManageOrganizations ? (
+        <Link to={paths.adminOrganization(lang, companyId)} className={adminStyles.inlineLink} data-cy="admin-users-action-open-company">
+          {t('admin.users.openCompany')}
+        </Link>
       ) : null}
       <div className={styles.formActions}>
         <Button ref={cancelRef} variant="ghost" size="md" onClick={onClose} data-cy={`admin-users-${action}-cancel`}>

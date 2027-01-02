@@ -1291,6 +1291,7 @@
         "userNotManageable": "You can't manage this account. Admins manage accounts below Admin, and nobody manages a SuperAdmin here.",
         "roleNotAssignable": "Only a SuperAdmin can give the Admin role.",
         "userDeleted": "This account is deleted. A SuperAdmin must restore it first.",
+        "lastOwner": "This is the company's only Owner, and the company has a running subscription. Open the company and make another user the Owner first.",
         "companyMemberNotPromotable": "A company member can't become an Admin. Their plan is set by the company.",
         "planManagedBySubscription": "This account has a running subscription, so its plan is managed by the subscription. Cancel or refund the subscription first."
       },
@@ -1347,8 +1348,9 @@
       "companyBadge": "Company",
       "orgFilter": "Showing the people of {{company}}.",
       "orgFilterClear": "Show everyone",
-      "companyAdminTag": "Company admin",
-      "disabledCompanyAdmin": "Only a SuperAdmin manages company admins."
+      "openCompany": "Open the company",
+      "companyAdminTag": "Owner",
+      "disabledCompanyAdmin": "Only a SuperAdmin manages Owners."
     },
     "submissions": {
       "empty": "No user recipes are waiting for approval.",
@@ -1526,7 +1528,7 @@
     },
     "organizations": {
       "title": "Companies",
-      "lead": "Companies with their own administrators.",
+      "lead": "Companies and their Owners.",
       "search": "Search by name or registry ID",
       "status": {
         "label": "Status",
@@ -1550,6 +1552,43 @@
       "registryId": "Registry ID",
       "registryHelp": "Official business ID: EIK / VAT / Y-tunnus",
       "country": "Country",
+      "vatNumber": "VAT number",
+      "vatHelp": "Optional. With a VAT number, EU companies outside Finland pay no VAT to us: they account for it themselves (reverse charge). Without one, VAT is added. Finnish companies always pay 25.5 % VAT.",
+      "vatShown": "VAT number: {{vatNumber}}",
+      "vatNotEntered": "VAT number: not entered",
+      "makeOwner": {
+        "action": "Make Owner",
+        "title": "Make a user an Owner",
+        "lead": "Choose a user of this company.",
+        "search": "Search by name or e-mail",
+        "choose": "User",
+        "noUsers": "This company has no other users to choose from.",
+        "noMatch": "No user matches your search.",
+        "more": "Only the first {{count}} users are listed. Search to find others.",
+        "selected": "Chosen: {{email}}",
+        "userRequired": "Choose a user.",
+        "presentLegend": "The present Owner",
+        "replaceOne": "Replace {{email}}",
+        "replace": "Replace an Owner",
+        "add": "Add as another Owner",
+        "replaceWhich": "Owner to replace",
+        "submit": "Make Owner",
+        "done": "{{email}} is now an Owner.",
+        "replaceInvalid": "The Owner you wanted to replace can no longer be replaced. Close this window and try again.",
+        "notMember": "This user is no longer a member of the company.",
+        "userDeleted": "This account is deleted. Restore it before making it an Owner.",
+        "effects": {
+          "premium": "{{name}} gets Premium and the Owner tools.",
+          "subscriptionMoves": "The company's subscription and its payment e-mails move to {{name}}.",
+          "premiumUnchosen": "The person you choose gets Premium and the Owner tools.",
+          "subscriptionMovesUnchosen": "The company's subscription and its payment e-mails move to the person you choose.",
+          "subscriptionStays": "The company's subscription and its payment e-mails stay with {{email}}.",
+          "subscriptionMaybe": "If the company has a subscription, it and its payment e-mails move only when you replace the person who holds it, or when nobody holds it.",
+          "replaced": "{{email}} becomes an ordinary user of the company and keeps the present plan until you change it.",
+          "signInBoth": "Both have to sign in again.",
+          "signInOne": "They have to sign in again."
+        }
+      },
       "deactivate": {
         "action": "Deactivate",
         "title": "Deactivate this company?",
@@ -1572,31 +1611,36 @@
         "done": "Company deleted."
       },
       "admins": {
-        "title": "Company admins",
-        "empty": "No company admins yet.",
-        "create": "Add a company admin",
+        "title": "Owners",
+        "empty": "No Owners yet.",
+        "create": "Add an Owner",
         "email": "Email",
         "displayName": "Display name",
         "password": "Password",
-        "submit": "Create company admin",
+        "submit": "Create Owner",
         "revoke": "Revoke",
-        "revokeTitle": "Revoke company admin rights?",
+        "revokeTitle": "Revoke Owner rights?",
         "revokeBody": "{{name}} will no longer manage this company.",
         "lead": "The account gets Premium limits and the company tools. You choose the first password and share it yourself.",
-        "created": "Company admin created for {{email}}.",
-        "revoked": "Company admin rights revoked.",
-        "revokeFor": "Revoke company admin rights of {{email}}",
+        "created": "Owner created for {{email}}.",
+        "revoked": "Owner rights revoked.",
+        "revokeFor": "Revoke Owner rights of {{email}}",
+        "nowUser": "{{email}} is now an ordinary user of the company and keeps the present plan.",
+        "changePlan": "Change the plan",
+        "lastOwner": "This is the only Owner, and the company has a running subscription. Make another user the Owner first.",
+        "revokeMoves": "The company's subscription and its payment e-mails move to another Owner.",
+        "emailTaken": "That e-mail already has an account. If it is a user of this company, close this window and use \"Make Owner\".",
         "userLimit": {
           "label": "User limit",
-          "hint": "How many users this company admin may create (0 to 10000).",
+          "hint": "How many users this Owner may create (0 to 10000).",
           "required": "Enter a user limit.",
           "invalid": "Enter a whole number from 0 to 10000.",
           "used": "{{used}} of {{limit}} users created",
           "full": "Full",
           "save": "Save limit",
           "saved": "User limit saved for {{email}}.",
-          "belowUsed": "{{used}} users are already created. This admin can't create more until enough are deleted.",
-          "deleted": "This company admin is deleted. Restore the account before changing the limit."
+          "belowUsed": "{{used}} users are already created. This Owner can't create more until enough are deleted.",
+          "deleted": "This Owner is deleted. Restore the account before changing the limit."
         }
       },
       "errors": {
@@ -1606,7 +1650,8 @@
         "nameRequired": "Enter the name of the company.",
         "registryRequired": "Enter the registry ID.",
         "registryInvalid": "That registry ID is not valid.",
-        "nameInvalid": "That name is not valid."
+        "nameInvalid": "That name is not valid.",
+        "paymentProvider": "The payment provider did not respond, so nothing was saved. Please try again."
       },
       "noCountry": "No country",
       "forbiddenBody": "This area is for SuperAdmins.",
@@ -1615,8 +1660,8 @@
       "createdOn": "Created {{date}}",
       "members_one": "{{count}} member",
       "members_other": "{{count}} members",
-      "adminCount_one": "{{count}} company admin",
-      "adminCount_other": "{{count}} company admins",
+      "adminCount_one": "{{count}} Owner",
+      "adminCount_other": "{{count}} Owners",
       "back": "Back to companies",
       "viewMembers": "See the members",
       "stateTitle": "Status",
@@ -1638,20 +1683,28 @@
         "change": "Change kitchens",
         "cancel": "Cancel Business",
         "sendTitle": "Send Business checkout",
-        "sendBody": "The company admin gets an e-mail with a secure link to the payment page. The onboarding fee is agreed and invoiced separately and is not part of it.",
+        "sendBody": "The company's Owner gets an e-mail with a secure link to the payment page. The onboarding fee is agreed and invoiced separately and is not part of it.",
         "kitchensLabel": "Kitchens",
         "kitchensHint": "A whole number from 1 to 500. The price is per kitchen.",
         "kitchensInvalid": "Enter a whole number from 1 to 500.",
         "periodLabel": "Billing period",
-        "adminLabel": "Company admin",
-        "adminFirst": "The first company admin by e-mail",
+        "adminLabel": "Owner",
+        "adminFirst": "The first Owner by e-mail",
+        "holder": "The subscription is held by {{email}}.",
+        "noHolder": "The subscription is running, but no Owner holds it. Make a user the Owner.",
+        "vat": {
+          "finland": "This is a Finnish company: 25.5 % VAT is always added.",
+          "reverseCharge": "VAT number {{vatNumber}} is saved: no VAT will be added. The company accounts for it itself (reverse charge).",
+          "numberMissing": "No VAT number is saved. VAT will be added unless the company types its number on the payment page. It is better to close this window and enter the number in the company details first.",
+          "elsewhere": "VAT is added where it applies."
+        },
         "sendConfirm": "Send checkout link",
         "sentOk": "The checkout link was sent to {{email}}.",
         "sentNoEmail": "The e-mail could not be sent. Forward this link to {{email}} yourself.",
         "offer": "{{kitchens}} kitchens at {{price}} per kitchen per {{period}} excl. VAT. Free trial: {{trial}} days.",
         "link": "Checkout link",
         "changeTitle": "Change kitchens",
-        "changeBody": "The paid number of kitchens changes now and the next invoice is adjusted in proportion. The company user limit follows it.",
+        "changeBody": "The paid number of kitchens changes now and the next invoice is adjusted in proportion. The user limit is set separately.",
         "changeConfirm": "Change kitchens",
         "kitchensDone": "Kitchens updated.",
         "cancelTitle": "Cancel Business?",
@@ -3361,7 +3414,7 @@
         },
         "company": {
           "title": "Company accounts",
-          "body": "FridgeFork can set up a company account for a business. The company's administrator (CompanyAdmin) can:\n- create accounts for the company and choose their plans;\n- see and change the products in those accounts' fridges, see their menus and meal plans, and add products to their shopping lists;\n- approve the private recipes of those accounts.\n\nApproved private recipes are shared with everyone in the same company. They are not public.\n\nBecause the company manages the plan, members cannot change it themselves."
+          "body": "FridgeFork can set up a company account for a business. The company's Owner can:\n- create accounts for the company and choose their plans;\n- see and change the products in those accounts' fridges, see their menus and meal plans, and add products to their shopping lists;\n- approve the private recipes of those accounts.\n\nApproved private recipes are shared with everyone in the same company. They are not public.\n\nBecause the company manages the plan, members cannot change it themselves."
         },
         "liability": {
           "title": "Availability and liability",
@@ -3393,7 +3446,7 @@
         },
         "business": {
           "title": "Business plan",
-          "body": "The Business plan is for companies and is sold to a business, not to consumers. It is priced per kitchen (the price per kitchen is shown on the Plans page, monthly or yearly), plus an onboarding fee. The onboarding fee depends on what the business needs: we agree it with you and invoice it separately, outside the app and the payment page.\n\nA kitchen is one member account of the company. Every kitchen of an active Business plan has the limits of the Business plan shown on the Plans page. FridgeFork sets the plan up with the company: we send the company administrator a secure checkout link, and we change the number of kitchens when you ask. The next invoice is then adjusted in proportion. The 7-day free trial applies to the first Business subscription of a company. The subscription renews until it is cancelled; contact us to cancel or change it.\n\nBecause the Business plan is for businesses, the consumer right of withdrawal does not apply to it. A business in the EU with a valid VAT number outside Finland gives it at checkout; the price is then the same and VAT is reverse charged, so the invoice shows no VAT and you account for it yourself."
+          "body": "The Business plan is for companies and is sold to a business, not to consumers. It is priced per kitchen (the price per kitchen is shown on the Plans page, monthly or yearly), plus an onboarding fee. The onboarding fee depends on what the business needs: we agree it with you and invoice it separately, outside the app and the payment page.\n\nA kitchen is one member account of the company. Every kitchen of an active Business plan has the limits of the Business plan shown on the Plans page. FridgeFork sets the plan up with the company: we send the company's Owner a secure checkout link, and we change the number of kitchens when you ask. The next invoice is then adjusted in proportion. The 7-day free trial applies to the first Business subscription of a company. The subscription renews until it is cancelled; contact us to cancel or change it.\n\nBecause the Business plan is for businesses, the consumer right of withdrawal does not apply to it. A business in the EU with a valid VAT number outside Finland gives it at checkout; the price is then the same and VAT is reverse charged, so the invoice shows no VAT and you account for it yourself."
         }
       }
     },
@@ -3419,7 +3472,7 @@
         },
         "company": {
           "title": "Company accounts",
-          "body": "If your account belongs to a company, the company's administrator (CompanyAdmin) can see your name, email, plan, fridges, menus and meal plan. They can change your fridges and shopping list and approve your private recipes. These actions are logged.\n\nYour approved private recipes are visible to your colleagues in the same company."
+          "body": "If your account belongs to a company, the company's Owner can see your name, email, plan, fridges, menus and meal plan. They can change your fridges and shopping list and approve your private recipes. These actions are logged.\n\nYour approved private recipes are visible to your colleagues in the same company."
         },
         "transfers": {
           "title": "Transfers outside the EEA",
@@ -4475,10 +4528,10 @@
       "createdOn": "Created {{date}}",
       "deletedOn": "Deleted {{date}}",
       "lockedOut": "Locked out",
-      "adminTag": "Company admin",
+      "adminTag": "Owner",
       "selfTag": "You",
       "disabledSelf": "This is your own account.",
-      "disabledAdmin": "Company admins are managed by FridgeFork.",
+      "disabledAdmin": "Owners are managed by FridgeFork.",
       "disabledDeleted": "This account is deleted.",
       "quota": "{{used}} of {{limit}} users created",
       "limitReached": "You've reached your user limit. Ask the FridgeFork administrator to raise it."
@@ -4631,11 +4684,11 @@
       "feature-requires-pro": "This person's plan does not include that feature.",
       "no-visibility-request": "There is no visibility change to decline."
     },
-    "eyebrow": "Company admin",
+    "eyebrow": "Owner",
     "registryId": "Registry ID: {{id}}",
     "forbidden": {
       "eyebrow": "Company",
-      "title": "This area is for company admins",
+      "title": "This area is for Owners",
       "body": "Your account does not manage a company. If you think it should, ask FridgeFork."
     },
     "inactive": {
@@ -4671,7 +4724,9 @@
         "invalid": "This checkout link is not valid or has expired. Ask us for a new one.",
         "unavailable": "Business checkout is not available right now. Please try again later or contact us.",
         "already-subscribed": "Your company already has a Business subscription.",
-        "canceled": "Checkout was canceled and nothing was charged. Use the link in your e-mail to try again."
+        "canceled": "Checkout was canceled and nothing was charged. Use the link in your e-mail to try again.",
+        "subscription-ending": "Your company's Business subscription is cancelled but still runs, so you cannot start a new one yet. After it ends, ask us for a new payment link.",
+        "subscription-ending-until": "Your company's Business subscription is cancelled but still runs until {{date}}, so you cannot start a new one yet. After that date, ask us for a new payment link."
       },
       "paymentFailed": "The payment for Business failed on {{date}}. We retry automatically. You can also pay the open invoice with another card. If it cannot be collected, the plan ends.",
       "payInvoice": "Pay the open invoice",
@@ -5164,8 +5219,10 @@
       "validation": "Check the details and try again.",
       "generic": "Something went wrong. Please try again.",
       "organization-subscription": "This subscription belongs to a company and is managed by FridgeFork.",
-      "no-company-admin": "This organization has no active company admin to send the checkout link to. Add one first.",
+      "no-company-admin": "This organization has no active Owner to send the checkout link to. Add an Owner first.",
       "business-subscription-exists": "This organization already has a Business subscription. Change its kitchens or cancel it instead.",
+      "business-subscription-ending": "This company's Business subscription is cancelled but still runs. You can send a new payment link after it ends.",
+      "business-subscription-ending-until": "This company's Business subscription is cancelled but still runs until {{date}}. You can send a new payment link after that date.",
       "no-business-subscription": "This organization has no Business subscription.",
       "organization-inactive": "This organization is deactivated. Reactivate it first."
     },
@@ -5238,7 +5295,7 @@
       "payShort": "Pay",
       "back": "Back to plans",
       "trialThen": "Free until {{trialEndsAt}}, then {{amountGross}} incl. VAT per {{period}}",
-      "trialPrepaid": "Free until {{trialEndsAt}}. Pay for the year before then, from the link we email you.",
+      "trialPrepaid": "Free until {{trialEndsAt}}. The confirmation e-mail we send when you start has the payment link. You can pay right away; the paid year starts when the free trial ends.",
       "startTrial": "Start free trial"
     },
     "return": {
@@ -5249,7 +5306,8 @@
       "waiting": "We have not received the payment confirmation yet. A bank transfer or SEPA payment can take a few days: we activate your plan when the payment arrives and e-mail you. You can leave this page.",
       "toAccount": "Go to my plan",
       "trialing": "Your free trial of {{plan}} has started. It ends {{date}}.",
-      "trialPrepaid": "Your trial has started; pay for the year from the link we email you (before {{date}})."
+      "trialPrepaid": "Your free trial has started. The payment link is in the confirmation e-mail we have just sent you. You can pay right away; the year starts when the trial ends on {{date}}.",
+      "paidTrial": "Thank you! We have received your payment. Your free trial runs until {{trialEndsAt}}, and your paid year runs until {{endsAt}}."
     },
     "subscription": {
       "title": "Subscription",
@@ -5290,7 +5348,9 @@
       "trialEnds": "Trial ends",
       "kitchens": "Kitchens",
       "trialNote": "You are not charged during the trial. The first payment happens when it ends, unless you cancel before.",
-      "trialNotePrepaid": "Pay for the year before the trial ends, from the link we email you. Otherwise your access ends.",
+      "trialNotePrepaid": "The payment link is in the confirmation e-mail we sent you. You can pay right away; the year starts when the free trial ends. If the year is not paid by then, your access ends.",
+      "paidTrialNote": "We have received your payment. Free trial until {{trialEndsAt}}; your paid year runs until {{endsAt}}.",
+      "paidYearEnds": "Paid year runs until",
       "managedNote": "FridgeFork manages this subscription for your company. Contact us to change or cancel it.",
       "cancelBodyTrial": "Nothing will be charged. You keep your plan until the trial ends on {{date}}.",
       "paymentFailed": "The payment for {{plan}} failed on {{date}}. We retry automatically. You can also pay the open invoice with another card. If it cannot be collected, the plan ends.",

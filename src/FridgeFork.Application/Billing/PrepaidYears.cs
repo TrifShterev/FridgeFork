@@ -8,8 +8,9 @@ namespace FridgeFork.Application.Billing;
 /// <param name="ServiceStartedAt">When access began (UTC), or null.</param>
 /// <param name="CurrentPeriodStart">The paid period's start (UTC), or null.</param>
 /// <param name="CurrentPeriodEnd">The paid period's end (UTC), or null.</param>
+/// <param name="CanceledAt">When it was stopped or ended (UTC), or null.</param>
 public readonly record struct SubscriptionState(
-    SubscriptionStatus Status, DateTime? ServiceStartedAt, DateTime? CurrentPeriodStart, DateTime? CurrentPeriodEnd);
+    SubscriptionStatus Status, DateTime? ServiceStartedAt, DateTime? CurrentPeriodStart, DateTime? CurrentPeriodEnd, DateTime? CanceledAt = null);
 
 /// <summary>The plan a paid prepaid year gives.</summary>
 /// <param name="Level">Pro or Premium.</param>
@@ -17,7 +18,8 @@ public readonly record struct SubscriptionState(
 public sealed record PrepaidPlan(RoleLevel Level, DateTime Until);
 
 /// <summary>
-/// The one place that decides, by the clock, whether a prepaid year has started or is over. The billing job
+/// The one place that decides, by the clock, whether a prepaid year has started or is over and whether a free trial is over
+/// (<see cref="StateOf"/>; the trial of an auto-renewing subscription too). The billing job
 /// (<see cref="StartDuePrepaidHandler"/>, <see cref="EndExpiredPrepaidHandler"/>) runs only hourly, so a customer who renewed
 /// would otherwise lose the paid plan between the end of the old year and the next run. Everything that derives access or shows
 /// the current plan asks here: the account's roles (access token, <c>GET /me</c>, capabilities, quotas), the subscription DTO,
@@ -69,6 +71,22 @@ public static class PrepaidYears
             && initialPayment is not null && IsRefunded(initialPayment);
     }
 
+    /// <summary>
+    /// True when a prepaid free trial is over by the clock and nothing pays for the year after it: Ended, whether the billing job
+    /// (<see cref="EndExpiredPrepaidTrialsHandler"/>) has recorded it or not.
+    /// </summary>
+    public static bool IsLapsedTrial(Subscription subscription, SubscriptionPayment? initialPayment, DateTime nowUtc) =>
+        TrialIsOver(subscription, nowUtc)
+        && subscription.RenewalMode == RenewalMode.Prepaid
+        && (initialPayment is null || IsRefunded(initialPayment));
+
+    /// <summary>True while the row still says Trialing although the trial's end has passed.</summary>
+    private static bool TrialIsOver(Subscription subscription, DateTime nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(subscription);
+        return subscription.Status == SubscriptionStatus.Trialing && subscription.TrialEndsAt is { } end && end <= nowUtc;
+    }
+
     /// <summary>True when the whole payment was given back (or is being given back): the year must not start.</summary>
     public static bool IsRefunded(SubscriptionPayment payment)
     {
@@ -87,7 +105,9 @@ public static class PrepaidYears
 
     /// <summary>
     /// The effective state: Active for a year that <see cref="HasStarted"/>, Ended for one that <see cref="IsOver"/> or
-    /// <see cref="IsRefundedBeforeStart"/>, else as stored.
+    /// <see cref="IsRefundedBeforeStart"/>. A free trial whose end has passed is no trial any more: Ended when it was prepaid and
+    /// is not paid (<see cref="IsLapsedTrial"/>), else Active (an auto-renewing one waits for its first invoice; a failed charge
+    /// shows as <see cref="Subscription.PaymentFailedAt"/>). Everything else is as stored. The stored row is not touched.
     /// </summary>
     public static SubscriptionState StateOf(Subscription subscription, SubscriptionPayment? initialPayment, DateTime nowUtc)
     {
@@ -98,15 +118,32 @@ public static class PrepaidYears
                 SubscriptionStatus.Active,
                 subscription.ServiceStartedAt ?? subscription.ServiceStartsAt,
                 subscription.CurrentPeriodStart ?? initialPayment!.PeriodStart,
-                PeriodEnd(subscription, initialPayment));
+                PeriodEnd(subscription, initialPayment),
+                subscription.CanceledAt);
         }
 
-        var ended = IsOver(subscription, nowUtc) || IsRefundedBeforeStart(subscription, initialPayment, nowUtc);
-        return new SubscriptionState(
-            ended ? SubscriptionStatus.Ended : subscription.Status,
+        var stored = new SubscriptionState(
+            subscription.Status,
             subscription.ServiceStartedAt,
             subscription.CurrentPeriodStart,
-            subscription.CurrentPeriodEnd);
+            subscription.CurrentPeriodEnd,
+            subscription.CanceledAt);
+        if (IsLapsedTrial(subscription, initialPayment, nowUtc))
+        {
+            return stored with { Status = SubscriptionStatus.Ended, CanceledAt = subscription.CanceledAt ?? subscription.TrialEndsAt };
+        }
+
+        if (TrialIsOver(subscription, nowUtc))
+        {
+            // Prepaid and paid: the webhook has recorded the payment and is about to save the year on the row.
+            return subscription.RenewalMode == RenewalMode.Prepaid
+                ? stored with { Status = SubscriptionStatus.Active, CurrentPeriodStart = initialPayment!.PeriodStart, CurrentPeriodEnd = initialPayment.PeriodEnd }
+                : stored with { Status = SubscriptionStatus.Active };
+        }
+
+        return IsOver(subscription, nowUtc) || IsRefundedBeforeStart(subscription, initialPayment, nowUtc)
+            ? stored with { Status = SubscriptionStatus.Ended }
+            : stored;
     }
 
     /// <summary>

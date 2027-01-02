@@ -25,8 +25,8 @@ Test mode only. Use Stripe's published test cards, never a real card.
 | 8 | BG | Trial-ending email: a test clock (below), advanced to 3 days before the trial end | The "trial ends soon" email | `customer.subscription.trial_will_end` delivered (200 in `stripe listen`) |
 | 9 | Any | Checkout with a card that is declined after the trial: `4000 0000 0000 0341` | Trial starts. At trial end the payment fails and the plan lapses | `invoice.payment_failed`, then cancelled |
 | 10 | FI | Cancel in the account Plan tab during the trial | Plan ends at trial end; no charge | `cancel_at_period_end = true` |
-| 11 | Business org (SuperAdmin) | Admin → Organizations → org → Business: 3 kitchens, yearly, send the checkout link; open it as the company admin; enter a German address and VAT ID `DE123456789` | Org shows Business, 3 kitchens, until +1 year; kitchens get unlimited limits | Quantity 3 × €999. Reverse charge, VAT 0 (the test VAT ID validates as pending, which is fine) |
-| 12 | Business | Change kitchens 3 → 4 | Seat limit is 4 | Quantity 4, prorated invoice |
+| 11 | Business org (SuperAdmin) | Admin → Organizations → org: country Germany, VAT number `DE123456789`. Then Business: 3 kitchens, yearly, send the checkout link; open it as the Owner; enter a German address. Repeat with a company without a VAT number: Stripe's page then shows its own field | Org shows Business, 3 kitchens, until +1 year; kitchens get unlimited limits | Quantity 3 × €999. Reverse charge, VAT 0 (the test VAT ID validates as pending, which is fine) |
+| 12 | Business | Change kitchens 3 → 4 | 4 kitchens; the Owner's user limit does not change | Quantity 4, prorated invoice |
 | 13 | Any | 14-day withdrawal: withdraw within 14 days of a paid (non-trial) subscription | Full refund, plan back to Free | Refund created |
 
 ## Test clock (case 8)

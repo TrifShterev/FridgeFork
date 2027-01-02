@@ -1,17 +1,27 @@
 using System.Buffers.Text;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Infrastructure.Persistence;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FridgeFork.Infrastructure.Auth.Identity;
 
 /// <summary>
 /// <see cref="IPasswordResets"/> over <see cref="UserManager{TUser}"/>: Identity's password-reset token (the Data
 /// Protection provider, "Default"; lifespan 1 hour, see <c>AddAuth()</c>). Identity's token is base64; the link carries
-/// the same bytes as base64url, which needs no escaping. Never logs tokens or passwords.
+/// the same bytes as base64url, which needs no escaping. The token depends on the security stamp, so it dies with every
+/// change of the password or of admin rights (not with a plan change, which keeps the stamp). Never logs tokens or passwords;
+/// a refused link is logged once with its reason.
 /// </summary>
-public sealed class IdentityPasswordResets(UserManager<ApplicationUser> users, FridgeForkDbContext db) : IPasswordResets
+public sealed class IdentityPasswordResets(
+    UserManager<ApplicationUser> users,
+    FridgeForkDbContext db,
+    IDataProtectionProvider dataProtection,
+    IOptions<DataProtectionTokenProviderOptions> tokenOptions,
+    ILogger<IdentityPasswordResets> logger) : IPasswordResets
 {
     public async Task<string?> CreateTokenAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -30,6 +40,7 @@ public sealed class IdentityPasswordResets(UserManager<ApplicationUser> users, F
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null || string.IsNullOrEmpty(token) || !Base64Url.IsValid(token.AsSpan()))
         {
+            LinkTokenRefusals.LogResetRefused(logger, userId, user is null ? LinkTokenRefusals.UnknownUser : LinkTokenRefusals.Malformed);
             return PasswordResetResult.InvalidToken;
         }
 
@@ -46,6 +57,7 @@ public sealed class IdentityPasswordResets(UserManager<ApplicationUser> users, F
             await IdentityUserAccounts.ReloadTrackedUserAsync(db, user.Id);
             if (db.Entry(user).State == EntityState.Detached)
             {
+                LinkTokenRefusals.LogResetRefused(logger, userId, LinkTokenRefusals.UnknownUser);
                 return PasswordResetResult.InvalidToken;
             }
 
@@ -58,6 +70,17 @@ public sealed class IdentityPasswordResets(UserManager<ApplicationUser> users, F
             if (codes.Contains(describer.InvalidToken().Code, StringComparer.Ordinal)
                 || codes.Contains(describer.ConcurrencyFailure().Code, StringComparer.Ordinal))
             {
+                // A lost save had accepted the token before; the account in memory already carries the new stamp then.
+                var refusal = IsConcurrencyFailure(result)
+                    ? null
+                    : LinkTokenRefusals.OfIdentityToken(
+                        dataProtection.CreateProtector(tokenOptions.Value.Name),
+                        identityToken,
+                        user.Id.ToString(),
+                        UserManager<ApplicationUser>.ResetPasswordTokenPurpose,
+                        user.SecurityStamp,
+                        tokenOptions.Value.TokenLifespan);
+                LinkTokenRefusals.LogResetRefused(logger, userId, refusal ?? LinkTokenRefusals.SaveLost);
                 return PasswordResetResult.InvalidToken;
             }
 

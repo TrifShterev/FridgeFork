@@ -598,7 +598,7 @@ internal static class AdminEndpoints
                 "pending plan request " +
                 "(`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). " +
                 "`organizationId` keeps the members of one organization (company); each item has `organizationId`, " +
-                "`organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). " +
+                "`organizationName` and `isCompanyAdmin` (Owners are managed by the SuperAdmin only). " +
                 "Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose " +
                 "`proExpiresAt` has passed gets User features until renewed.");
 
@@ -679,7 +679,7 @@ internal static class AdminEndpoints
                 "or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a " +
                 "SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). " +
                 "A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor " +
-                "a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). " +
+                "a `proExpiresAt` (400); an Owner is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). " +
                 "Every session of the account ends at once (it signs in again with the new role). Audited " +
                 "(`auth.role-changed`, levels before and after). Returns the account.");
 
@@ -708,7 +708,7 @@ internal static class AdminEndpoints
                 "(set once at registration from the sign-up country; a profile country edit never changes it). A running " +
                 "subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role " +
                 "change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or " +
-                "above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a " +
+                "above your reach or an Owner (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a " +
                 "soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). " +
                 "Returns the account.");
 
@@ -729,12 +729,15 @@ internal static class AdminEndpoints
             })
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("SoftDeleteUser")
             .WithSummary("Soft-delete an account (Admin)")
             .WithDescription(
                 "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, " +
                 "SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has " +
                 "`deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). " +
+                "409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make " +
+                "another user the Owner first. " +
                 "Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.");
 
         users.MapPost("/{id:guid}/restore", async Task<Results<Ok<AdminUserDto>, ValidationProblem>> (
@@ -785,6 +788,8 @@ internal static class AdminEndpoints
             .WithDescription(
                 "SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An " +
                 "account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. " +
+                "An Owner of a company whose Business subscription runs cannot be erased while it has no other live Owner: 409 " +
+                "`code` = `last-owner-with-subscription`; otherwise their users go to the longest-serving Owner. " +
                 "In one transaction: public recipes the user wrote stay in the catalogue without an author, their other " +
                 "recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and " +
                 "submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are " +

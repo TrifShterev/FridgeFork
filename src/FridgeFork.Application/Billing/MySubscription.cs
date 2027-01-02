@@ -32,15 +32,25 @@ public sealed record MySubscriptionResponse(
 /// <param name="Status">
 /// <c>pendingStart</c> (a delayed payment not yet arrived), <c>trialing</c> (free trial with access until
 /// <paramref name="TrialEndsAt"/>), <c>active</c>, <c>cancelAtPeriodEnd</c>
-/// (renewal off, access until <paramref name="EndsAt"/>), <c>ended</c> or <c>withdrawn</c>. A paid prepaid year is
-/// <c>active</c> from its start and <c>ended</c> from its end by the clock, whatever the hourly billing job has recorded.
+/// (renewal off, access until <paramref name="EndsAt"/>), <c>ended</c> or <c>withdrawn</c>. The status follows the clock,
+/// whatever the webhooks and the hourly billing job have recorded: a paid prepaid year is <c>active</c> from its start and
+/// <c>ended</c> from its end; a free trial whose end has passed is never <c>trialing</c> any more, but <c>active</c> when it
+/// renews automatically (a failed first charge shows in <paramref name="PaymentFailedAt"/>) and <c>ended</c> when it was
+/// prepaid and not paid. A prepaid year paid during its trial is <c>active</c> at once: see
+/// <paramref name="TrialEndsAt"/>.
 /// </param>
 /// <param name="ContractConcludedAt">When the contract was concluded (UTC).</param>
 /// <param name="ServiceStartsAt">Deferred start: when access begins (UTC), else null.</param>
 /// <param name="ServiceStartedAt">When access began (UTC), or null.</param>
-/// <param name="CurrentPeriodStart">The paid period's start (UTC), or null.</param>
+/// <param name="CurrentPeriodStart">
+/// The paid period's start (UTC), or null. In the future for a prepaid year that was paid during its free trial.
+/// </param>
 /// <param name="CurrentPeriodEnd">The paid period's end (UTC), or null.</param>
-/// <param name="RenewsAt">When the next automatic charge happens (UTC); null when it will not renew.</param>
+/// <param name="RenewsAt">
+/// When the next automatic charge happens (UTC), always in the future. Null when it will not renew, and while nobody knows the
+/// date: a failed payment is open (<paramref name="PaymentFailedAt"/>), or the charge is due and its invoice has not been
+/// reported yet.
+/// </param>
 /// <param name="EndsAt">When access ends without renewal (cancelled or prepaid; UTC), else null.</param>
 /// <param name="CanceledAt">When renewal was stopped (UTC), or null.</param>
 /// <param name="WithdrawalDeadline">The end of the 14-day withdrawal period (UTC).</param>
@@ -48,11 +58,13 @@ public sealed record MySubscriptionResponse(
 /// <param name="CanCancel">Renewal can be stopped now.</param>
 /// <param name="CanResume">Renewal can be turned back on now.</param>
 /// <param name="TrialEndsAt">
-/// When the free trial ends (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be paid
-/// before (through the e-mailed link) or access ends.
+/// When the free trial ends or ended (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be
+/// paid before (through the link in the contract confirmation or a reminder e-mail) or access ends. Paid during the trial, the
+/// subscription is <c>active</c> while this date is still ahead: free trial until <paramref name="TrialEndsAt"/>
+/// (= <paramref name="CurrentPeriodStart"/>), then the paid year until <paramref name="EndsAt"/>.
 /// </param>
 /// <param name="OrganizationId">
-/// Set for an organization's Business subscription (shown to its company admin): no withdrawal, cancel or resume here (all
+/// Set for an organization's Business subscription (shown to its Owner): no withdrawal, cancel or resume here (all
 /// flags false); FridgeFork manages it.
 /// </param>
 /// <param name="Quantity">Business: the paid kitchens; 1 for personal plans.</param>
@@ -243,7 +255,8 @@ public sealed class CancelMySubscriptionHandler(
 /// <summary>
 /// Use case: turn the renewal back on while the cancelled period still runs; the plan end gets the late-payment grace back
 /// (period or trial end + <c>Billing:AccessGraceDays</c>). Idempotent on a renewing subscription. Not cancelled / prepaid:
-/// 409 <c>subscription-not-canceled</c>; none: 409 <c>no-subscription</c>. Audits <c>billing.subscription-resumed</c>.
+/// 409 <c>subscription-not-canceled</c>; none: 409 <c>no-subscription</c>. Audits <c>billing.subscription-resumed</c> and sends
+/// an e-mail with the plan and the next charge (only when the renewal was really turned back on, not for a repeat).
 /// </summary>
 public sealed class ResumeMySubscriptionHandler(
     IPaymentGateway gateway,
@@ -254,7 +267,7 @@ public sealed class ResumeMySubscriptionHandler(
     BillingOptions options,
     TimeProvider timeProvider)
 {
-    public async Task<SubscriptionDto> HandleAsync(CancellationToken cancellationToken)
+    public async Task<SubscriptionDto> HandleAsync(Language language, CancellationToken cancellationToken)
     {
         var userId = caller.RequireSignedIn();
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -268,7 +281,7 @@ public sealed class ResumeMySubscriptionHandler(
 
         if (subscription.Status == SubscriptionStatus.CancelAtPeriodEnd)
         {
-            _ = await gateway.ResumeAsync(subscription.ProviderSubscriptionId, cancellationToken);
+            var snapshot = await gateway.ResumeAsync(subscription.ProviderSubscriptionId, cancellationToken);
             subscription.Status = SubscriptionMapping.ResumedStatus(subscription, now);
             subscription.CanceledAt = null;
             await store.UpdateSubscriptionAsync(subscription, cancellationToken);
@@ -280,6 +293,7 @@ public sealed class ResumeMySubscriptionHandler(
             await audit.WriteAsync(
                 new AuditEntry(userId, AuditActions.BillingSubscriptionResumed, "Subscription", subscription.Id.ToString(), caller.IpAddress),
                 cancellationToken);
+            await access.SendResumedAsync(subscription, snapshot.Status, language, cancellationToken);
         }
 
         var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
@@ -294,17 +308,18 @@ public static class SubscriptionMapping
     public static bool HasWithdrawal(IEnumerable<WithdrawalRequest> withdrawals) =>
         withdrawals.Any(w => w.Status is WithdrawalStatus.Received or WithdrawalStatus.Refunded or WithdrawalStatus.NoPayment);
 
-    /// <summary>The subscription's initial payment among <paramref name="payments"/>, or null.</summary>
+    /// <summary>The subscription's initial payment (the oldest one) among <paramref name="payments"/>, or null.</summary>
     public static SubscriptionPayment? InitialPaymentOf(Subscription s, IEnumerable<SubscriptionPayment> payments)
     {
         ArgumentNullException.ThrowIfNull(s);
-        return payments.FirstOrDefault(p => p.SubscriptionId == s.Id && p.IsInitial);
+        return payments.Where(p => p.SubscriptionId == s.Id && p.IsInitial).MinBy(p => p.PaidAt);
     }
 
     /// <summary>
     /// The subscription with its derived flags at <paramref name="nowUtc"/>. Its status and dates are the effective ones
-    /// (<see cref="PrepaidYears.StateOf"/>): pass <paramref name="initialPayment"/> for a subscription that may be prepaid,
-    /// because without it a paid year that has started but is not recorded yet still shows as <c>pendingStart</c>.
+    /// (<see cref="PrepaidYears.StateOf"/>), and so are the flags and dates derived from them: pass
+    /// <paramref name="initialPayment"/> for a subscription that may be prepaid, because without it a paid year that has started
+    /// but is not recorded yet still shows as <c>pendingStart</c>, and one paid at the end of its trial as <c>ended</c>.
     /// </summary>
     public static SubscriptionDto ToDto(Subscription s, DateTime nowUtc, bool withdrawalPending, SubscriptionPayment? initialPayment = null)
     {
@@ -313,11 +328,15 @@ public static class SubscriptionMapping
         var running = BillingPlans.IsRunning(state.Status);
         var organization = BillingPlans.IsOrganization(s);
         var autoRenew = s.RenewalMode == RenewalMode.AutoRenew && s.ProviderSubscriptionId is not null;
-        DateTime? renewsAt = autoRenew && s.Status is SubscriptionStatus.Active ? s.CurrentPeriodEnd
-            : autoRenew && s.Status is SubscriptionStatus.Trialing ? s.TrialEndsAt ?? s.CurrentPeriodEnd
-            : autoRenew && s.Status is SubscriptionStatus.PendingStart ? s.ServiceStartsAt ?? s.CurrentPeriodEnd
-            : null;
-        DateTime? endsAt = s.Status == SubscriptionStatus.CancelAtPeriodEnd || (running && s.RenewalMode == RenewalMode.Prepaid)
+        var due = state.Status switch
+        {
+            SubscriptionStatus.Active => state.CurrentPeriodEnd,
+            SubscriptionStatus.Trialing => s.TrialEndsAt ?? state.CurrentPeriodEnd,
+            SubscriptionStatus.PendingStart => s.ServiceStartsAt ?? state.CurrentPeriodEnd,
+            _ => null,
+        };
+        var renewsAt = autoRenew ? BillingPlans.NextCharge(s, due, nowUtc) : null;
+        DateTime? endsAt = state.Status == SubscriptionStatus.CancelAtPeriodEnd || (running && s.RenewalMode == RenewalMode.Prepaid)
             ? state.CurrentPeriodEnd
             : null;
         var canWithdraw = !organization && running && !withdrawalPending && s.WithdrawalDeadline is { } deadline && nowUtc <= deadline;
@@ -338,11 +357,11 @@ public static class SubscriptionMapping
             Utc.From(state.CurrentPeriodEnd),
             Utc.From(renewsAt),
             Utc.From(endsAt),
-            Utc.From(s.CanceledAt),
+            Utc.From(state.CanceledAt),
             Utc.From(s.WithdrawalDeadline),
             canWithdraw,
-            selfService && s.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing,
-            selfService && s.Status == SubscriptionStatus.CancelAtPeriodEnd,
+            selfService && state.Status is SubscriptionStatus.Active or SubscriptionStatus.PendingStart or SubscriptionStatus.Trialing,
+            selfService && state.Status == SubscriptionStatus.CancelAtPeriodEnd,
             Utc.From(s.TrialEndsAt),
             s.OrganizationId,
             Math.Max(1, s.Quantity),

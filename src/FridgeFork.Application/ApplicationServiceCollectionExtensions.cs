@@ -203,6 +203,8 @@ public static class ApplicationServiceCollectionExtensions
         // this is the fallback (Fake provider, checkout off). IPaymentGateway comes from AddPayments(), IBillingStore from
         // AddPersistence() (domain-data). Every /me handler reads the user id from the token.
         services.TryAddSingleton(new BillingOptions());
+        services.TryAddScoped<BillingAudit>();
+        services.TryAddScoped<PrepaidPayLinks>();
         services.TryAddScoped<SubscriptionAccess>();
         services.TryAddScoped<GetCheckoutQuoteHandler>();
         services.TryAddScoped<StartCheckoutHandler>();
@@ -238,6 +240,8 @@ public static class ApplicationServiceCollectionExtensions
 
         // Business billing (per kitchen, sales-led; D3).
         services.TryAddScoped<OrganizationBillingSync>();
+        services.TryAddScoped<BusinessHolderSync>();
+        services.TryAddScoped<OrganizationVatNumbers>();
         services.TryAddScoped<SendBusinessCheckoutHandler>();
         services.TryAddScoped<StartBusinessCheckoutHandler>();
         services.TryAddScoped<SetBusinessKitchensHandler>();
@@ -399,6 +403,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<ReactivateOrganizationHandler>();
         services.TryAddScoped<DeleteOrganizationHandler>();
         services.TryAddScoped<CreateCompanyAdminHandler>();
+        services.TryAddScoped<AssignCompanyAdminHandler>();
         services.TryAddScoped<RevokeCompanyAdminHandler>();
         services.TryAddScoped<SetCompanyUserLimitHandler>();
 
@@ -436,6 +441,8 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton<IValidator<OrganizationIdCommand>, OrganizationIdCommandValidator>();
         services.TryAddSingleton<IValidator<CreateCompanyAdminRequest>, CreateCompanyAdminRequestValidator>();
         services.TryAddSingleton<IValidator<CreateCompanyAdminCommand>, CreateCompanyAdminCommandValidator>();
+        services.TryAddSingleton<IValidator<AssignCompanyAdminRequest>, AssignCompanyAdminRequestValidator>();
+        services.TryAddSingleton<IValidator<AssignCompanyAdminCommand>, AssignCompanyAdminCommandValidator>();
         services.TryAddSingleton<IValidator<RevokeCompanyAdminCommand>, RevokeCompanyAdminCommandValidator>();
         services.TryAddSingleton<IValidator<SetCompanyUserLimitRequest>, SetCompanyUserLimitRequestValidator>();
         services.TryAddSingleton<IValidator<SetCompanyUserLimitCommand>, SetCompanyUserLimitCommandValidator>();

@@ -37,6 +37,8 @@ export interface ProblemDetails {
   used?: number;
   /** scan-quota-exceeded: when the daily count starts again (UTC ISO timestamp). */
   resetsAt?: string;
+  /** business-subscription-ending: when the cancelled Business subscription stops running (UTC ISO timestamp), or null. */
+  endsAt?: string | null;
   /** spin-quota-exceeded: which section ran out. */
   section?: 'recipe' | 'menu';
   /** saved-limit-reached: what the cap counts. */
@@ -57,6 +59,7 @@ export const BUSINESS_PROBLEM_CODES = [
   'organization-subscription',
   'no-company-admin',
   'business-subscription-exists',
+  'business-subscription-ending',
   'no-business-subscription',
   'organization-inactive',
 ] as const;
@@ -231,6 +234,8 @@ export function toProblemDetails(body: unknown, status: number): ProblemDetails 
   if (typeof record.used === 'number') problem.used = record.used;
   const resetsAt = asString(record.resetsAt);
   if (resetsAt !== undefined) problem.resetsAt = resetsAt;
+  const endsAt = asString(record.endsAt);
+  if (endsAt !== undefined) problem.endsAt = endsAt;
   if (record.section === 'recipe' || record.section === 'menu') problem.section = record.section;
   if (record.kind === 'recipe' || record.kind === 'menu' || record.kind === 'customMenu' || record.kind === 'cookbook' || record.kind === 'fridge') {
     problem.kind = record.kind;

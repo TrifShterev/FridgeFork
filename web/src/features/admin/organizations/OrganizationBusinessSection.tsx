@@ -11,11 +11,13 @@ import {
 import type { BusinessCheckoutLinkDto } from '../../../api/generated/model/businessCheckoutLinkDto';
 import { BillingPeriod } from '../../../api/generated/model/billingPeriod';
 import { OrganizationPlan } from '../../../api/generated/model/organizationPlan';
+import { SubscriptionStatus } from '../../../api/generated/model/subscriptionStatus';
 import type { OrganizationDetailDto } from '../../../api/generated/model/organizationDetailDto';
 import { useLanguage } from '../../../i18n/useLanguage';
 import { formatMoney } from '../../../lib/usePlanPrices';
 import { nextCharge } from '../../billing/nextCharge';
 import { PaymentFailedNotice } from '../../billing/PaymentFailedNotice';
+import { describeBusinessEnding } from '../../billing/billingErrors';
 import { Button } from '../../../ui/Button/Button';
 import { formatDate } from '../../../ui/format';
 import { Input } from '../../../ui/Input/Input';
@@ -27,7 +29,10 @@ import { useToast } from '../../../ui/Toast/toastContext';
 import styles from '../Admin.module.css';
 import userStyles from '../AdminUsers.module.css';
 import { invalidatePlans } from '../../../lib/usePlanPrices';
+import { hasRunningSubscription } from './businessState';
 import { describeBusinessAdminError, invalidateOrganizations, parseKitchens } from './organizationErrors';
+import sectionStyles from './OrganizationSections.module.css';
+import { vatTreatment } from './vatTreatment';
 
 type Dialog = 'checkout' | 'kitchens' | 'cancel';
 
@@ -42,7 +47,14 @@ const NEXT_KEY = {
   excl: 'admin.organizations.business.nextAmountNet',
 } as const;
 
-export function OrganizationBusinessSection({ organization }: { organization: OrganizationDetailDto }) {
+export function OrganizationBusinessSection({
+  organization,
+  onMakeOwner,
+}: {
+  organization: OrganizationDetailDto;
+  /** Opens the "Make Owner" dialog, when a running subscription has no Owner. */
+  onMakeOwner: () => void;
+}) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
@@ -64,6 +76,9 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
   const next = business ? nextCharge(business) : null;
   const liveAdmins = organization.companyAdmins.filter((admin) => admin.deletedAt === null);
   const hasSubscription = business?.subscriptionId != null;
+  // A cancelled subscription still runs: the server refuses a new link until it ends, so say so before the click.
+  const ending = business?.cancelAtPeriodEnd === true;
+  const vat = vatTreatment(organization.countryCode, organization.vatNumber);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getGetOrganizationBusinessQueryKey(organization.id) });
@@ -149,7 +164,7 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
   };
 
   return (
-    <section aria-labelledby="admin-org-business-title" data-cy="admin-org-business">
+    <section className={sectionStyles.section} aria-labelledby="admin-org-business-title" data-cy="admin-org-business">
       <h2 id="admin-org-business-title" className={styles.legend}>
         {t('admin.organizations.business.title')}
       </h2>
@@ -177,7 +192,8 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
             <Tag tone={business.plan === OrganizationPlan.business ? 'success' : 'neutral'} data-cy="admin-org-business-plan">
               {t(business.plan === OrganizationPlan.business ? 'admin.organizations.business.planBusiness' : 'admin.organizations.business.planNone')}
             </Tag>
-            {business.status ? (
+            {/* A cancelled subscription is named once, by the "ends at period end" tag below. */}
+            {business.status && !(business.cancelAtPeriodEnd && business.status === SubscriptionStatus.cancelAtPeriodEnd) ? (
               <Tag tone="neutral" data-cy="admin-org-business-status">
                 {t(`billing.subscription.statuses.${business.status}`)}
               </Tag>
@@ -208,10 +224,33 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
               </Tag>
             ) : null}
           </div>
+          {business.ownerUserId != null ? (
+            <p className={styles.hint} data-cy="admin-org-business-holder">
+              {t('admin.organizations.business.holder', { email: business.ownerEmail ?? '' })}
+            </p>
+          ) : hasRunningSubscription(business) ? (
+            <div className={styles.bannerError} role="alert" data-cy="admin-org-business-no-holder">
+              <p id="admin-org-business-no-holder-text">{t('admin.organizations.business.noHolder')}</p>
+              <div>
+                <Button
+                  variant="primary"
+                  size="md"
+                  aria-describedby="admin-org-business-no-holder-text"
+                  onClick={onMakeOwner}
+                  data-cy="admin-org-business-make-owner"
+                >
+                  {t('admin.organizations.makeOwner.action')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
           <div className={styles.rowTags}>
             <Button
               variant="primary"
               size="md"
+              // aria-disabled, not disabled: the button stays focusable, so a screen reader reads why it is off.
+              aria-disabled={ending}
+              aria-describedby={ending ? 'admin-org-business-send-blocked' : undefined}
               onClick={() => {
                 open('checkout');
               }}
@@ -242,6 +281,11 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
               {t('admin.organizations.business.cancel')}
             </Button>
           </div>
+          {ending ? (
+            <p id="admin-org-business-send-blocked" className={styles.bannerInfo} data-cy="admin-org-business-send-blocked">
+              {describeBusinessEnding(t, business.currentPeriodEnd ?? business.businessExpiresAt)}
+            </p>
+          ) : null}
         </>
       )}
 
@@ -316,6 +360,13 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
               }}
               data-cy="admin-org-business-send-admin"
             />
+            <p
+              id="admin-org-business-send-vat"
+              className={vat === 'numberMissing' ? styles.bannerInfo : styles.hint}
+              data-cy="admin-org-business-send-vat"
+            >
+              {t(`admin.organizations.business.vat.${vat}`, { vatNumber: organization.vatNumber ?? '' })}
+            </p>
             {error ? (
               <p className={userStyles.formError} role="alert" data-cy="admin-org-business-send-error">
                 {error}
@@ -325,7 +376,7 @@ export function OrganizationBusinessSection({ organization }: { organization: Or
               <Button variant="ghost" size="md" onClick={close} data-cy="admin-org-business-send-cancel">
                 {t('common.cancel')}
               </Button>
-              <Button type="submit" variant="primary" size="md" loading={send.isPending} data-cy="admin-org-business-send-submit">
+              <Button type="submit" variant="primary" size="md" loading={send.isPending} aria-describedby="admin-org-business-send-vat" data-cy="admin-org-business-send-submit">
                 {t('admin.organizations.business.sendConfirm')}
               </Button>
             </div>
