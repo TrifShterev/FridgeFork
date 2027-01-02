@@ -215,12 +215,15 @@ internal static class CompanyEndpoints
             })
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .WithName("SoftDeleteCompanyUser")
             .WithSummary("Soft-delete a member")
             .WithDescription(
                 "The account keeps its data but can no longer sign in, and every session ends at once; restore and erase stay " +
                 "with the SuperAdmin. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted` when already " +
-                "deleted; 404 outside the company. Audited (`company.users.soft-delete`). 204.");
+                "deleted; 404 outside the company. Should the member have a personal plan that renews, it is stopped first (it ends " +
+                "with the paid period) and the member gets an e-mail; 502 `payment-provider-error`: that failed and nothing is " +
+                "deleted. Audited (`company.users.soft-delete`). 204.");
     }
 
     private static void MapFridges(RouteGroupBuilder fridges)

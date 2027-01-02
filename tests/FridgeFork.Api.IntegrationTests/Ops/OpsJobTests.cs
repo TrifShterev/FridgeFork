@@ -184,7 +184,8 @@ public sealed class OpsJobTests(SqlServerFixture database) : BillingTestBase(dat
         problem.GetProperty("code").GetString().ShouldBe("job-failed");
         var steps = StepsOf(problem);
         steps["prepaid-start"].Status.ShouldBe("failed");
-        steps.Count.ShouldBe(5);
+        steps.Count.ShouldBe(6);
+        steps.Keys.ShouldContain("deleted-account-renewals");
         steps.Where(s => s.Key != "prepaid-start").ShouldAllBe(s => s.Value.Status == "done");
         problem.GetRawText().ShouldNotContain(FailingDueStartStore.Message);
         problem.GetRawText().ShouldNotContain("InvalidOperationException");

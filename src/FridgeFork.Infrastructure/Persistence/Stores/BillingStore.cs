@@ -166,6 +166,24 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
             .Take(max)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Subscription>> ListRenewingOfDeletedAccountsAsync(PaymentProvider provider, int max, CancellationToken cancellationToken) =>
+        await db.Subscriptions.AsNoTracking()
+            .Where(s => s.Provider == provider
+                && s.RenewalMode == RenewalMode.AutoRenew
+                && s.ProviderSubscriptionId != null
+                && s.OrganizationId == null
+                && (s.Status == SubscriptionStatus.PendingStart
+                    || s.Status == SubscriptionStatus.Trialing
+                    || s.Status == SubscriptionStatus.Active
+                    || (s.Status == SubscriptionStatus.CancelAtPeriodEnd && s.PaymentFailedAt != null))
+                // No live account: soft-deleted, or the row is erased.
+                && !db.Users.Any(u => u.Id == s.UserId && u.DeletedAt == null))
+            // SQL Server sorts NULL first, so push it to the end.
+            .OrderBy(s => s.CurrentPeriodEnd == null)
+            .ThenBy(s => s.CurrentPeriodEnd)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+
     // ------------------------------------------------------------------ Payments
 
     public async Task<AddedRow<SubscriptionPayment>> AddPaymentIfNewAsync(SubscriptionPayment payment, CancellationToken cancellationToken)

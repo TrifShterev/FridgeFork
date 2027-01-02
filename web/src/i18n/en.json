@@ -973,7 +973,8 @@
       "validation": "Some values are not valid. Check the fields and try again.",
       "recipeDeleted": "This recipe is deleted. Restore it before editing.",
       "recipeAlreadyDeleted": "This recipe is already deleted.",
-      "recipeNotDeleted": "This recipe is not deleted."
+      "recipeNotDeleted": "This recipe is not deleted.",
+      "paymentProvider": "The payment provider did not answer, so this was not finished. Try again in a few minutes."
     },
     "queue": {
       "title": "Review queue",
@@ -1321,7 +1322,7 @@
       "delete": {
         "action": "Delete",
         "title": "Delete {{email}}?",
-        "body": "The account is disabled and can no longer log in. A SuperAdmin can restore it later.",
+        "body": "The account is disabled and can no longer log in. A SuperAdmin can restore it later. A running personal subscription does not renew any more, and nothing is refunded.",
         "confirm": "Delete account",
         "done": "{{email}} was deleted.",
         "actionFor": "Delete {{email}}"
@@ -1329,7 +1330,7 @@
       "restore": {
         "action": "Restore",
         "title": "Restore {{email}}?",
-        "body": "The account can log in again and keeps its saved items.",
+        "body": "The account can log in again and keeps its saved items. A paid personal plan runs until the end of its period and does not renew.",
         "confirm": "Restore account",
         "done": "{{email}} was restored.",
         "actionFor": "Restore {{email}}"
@@ -3716,7 +3717,8 @@
         "lockedOut": "Too many wrong attempts. Try again later.",
         "reauth": "Log in again, then retry.",
         "notDeletable": "Staff accounts cannot be deleted here.",
-        "generic": "The account could not be deleted. Try again."
+        "generic": "The account could not be deleted. Try again.",
+        "subscription": "We could not stop your subscription, so your account was not deleted. Try again in a few minutes."
       },
       "loseTitle": "You will lose:",
       "lose": {
@@ -3731,7 +3733,13 @@
       },
       "confirmWord": "DELETE",
       "wordLabel": "Type \"{{word}}\" to confirm",
-      "wordHint": "Your account has no password, so confirm with this word."
+      "wordHint": "Your account has no password, so confirm with this word.",
+      "plan": {
+        "noRenewal": "Your {{plan}} subscription will not renew, and you will not be charged again.",
+        "noRefund": "Deleting your account does not refund anything.",
+        "withdraw": "You can withdraw from the contract until {{date}} and get your money back. You can do this on the <plan>Plan tab</plan> before you delete the account, or later with the <withdrawal>withdrawal form</withdrawal>.",
+        "reference": "For the form you will need this contract reference: {{ref}}"
+      }
     },
     "privacy": {
       "exportTitle": "Download my data",

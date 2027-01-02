@@ -18,9 +18,11 @@ namespace FridgeFork.Application.Ops;
 /// <item><c>prepaid-trial-pay-links</c> (<see cref="SendPrepaidTrialPayLinksHandler"/>): reminders with the pay link on trial days 4 and 6, while
 /// the year is unpaid (the link itself is in the contract confirmation);</item>
 /// <item><c>prepaid-trial-end</c> (<see cref="EndExpiredPrepaidTrialsHandler"/>): unpaid prepaid trials that are over;</item>
+/// <item><c>deleted-account-renewals</c> (<see cref="StopDeletedAccountRenewalsHandler"/>): subscriptions that still renew although
+/// their account is deleted;</item>
 /// <item><c>renewal-reminders</c> (<see cref="SendPrepaidRenewalRemindersHandler"/>): 14 and 3 days before a year ends.</item>
 /// </list>
-/// Steps 1 to 5 need <c>Billing:Jobs:Enabled</c>, step 6 <c>Billing:RenewalReminders:Enabled</c>. Each takes at most
+/// Steps 1 to 6 need <c>Billing:Jobs:Enabled</c>, step 7 <c>Billing:RenewalReminders:Enabled</c>. Each takes at most
 /// <c>Billing:Jobs:BatchSize</c> rows per call; a full batch reports <c>moreRemains</c>.
 /// </summary>
 public sealed class RunBillingJobHandler(OpsJobRunner runner, BillingOptions options)
@@ -35,6 +37,7 @@ public sealed class RunBillingJobHandler(OpsJobRunner runner, BillingOptions opt
             steps.Add(Step<ResendConfirmationsHandler>("confirmations", (h, ct) => h.HandleAsync(ct)));
             steps.Add(Step<SendPrepaidTrialPayLinksHandler>("prepaid-trial-pay-links", (h, ct) => h.HandleAsync(ct)));
             steps.Add(Step<EndExpiredPrepaidTrialsHandler>("prepaid-trial-end", (h, ct) => h.HandleAsync(ct)));
+            steps.Add(Step<StopDeletedAccountRenewalsHandler>("deleted-account-renewals", (h, ct) => h.HandleAsync(ct)));
         }
 
         if (options.RenewalReminders.Enabled)

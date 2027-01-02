@@ -670,3 +670,44 @@ public sealed partial class EndExpiredPrepaidTrialsHandler(
     [LoggerMessage(Level = LogLevel.Error, Message = "Ending the unpaid prepaid trial {SubscriptionId} failed; retried next run")]
     private static partial void LogEndFailed(ILogger logger, Exception exception, Guid subscriptionId);
 }
+
+/// <summary>
+/// Job step (with <c>Billing:Jobs:Enabled</c>): stops the renewal of subscriptions whose account is deleted
+/// (<see cref="IBillingStore.ListRenewingOfDeletedAccountsAsync"/>). A deletion does this itself (<see cref="AccountRenewals"/>);
+/// this step finds what it could not see, e.g. a payment page that was open during the deletion and was paid after it. Audited
+/// like a deletion, without an actor; no e-mail. A row with nothing to stop is not counted.
+/// </summary>
+public sealed partial class StopDeletedAccountRenewalsHandler(
+    IBillingStore store,
+    IPaymentGateway gateway,
+    AccountRenewals renewals,
+    BillingOptions options,
+    ILogger<StopDeletedAccountRenewalsHandler> logger)
+{
+    public async Task<BillingJobResult> HandleAsync(CancellationToken cancellationToken)
+    {
+        var renewing = await store.ListRenewingOfDeletedAccountsAsync(
+            gateway.Provider, Math.Clamp(options.Jobs.BatchSize, 1, 1000), cancellationToken);
+        int processed = 0, failed = 0;
+        foreach (var subscription in renewing)
+        {
+            try
+            {
+                if (await renewals.StopOneAsync(subscription, actorId: null, ip: null, cancellationToken) is not null)
+                {
+                    processed++;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogStopFailed(logger, ex, subscription.Id);
+                failed++;
+            }
+        }
+
+        return new BillingJobResult(processed, failed);
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Stopping the renewal of subscription {SubscriptionId} of a deleted account failed; retried next run")]
+    private static partial void LogStopFailed(ILogger logger, Exception exception, Guid subscriptionId);
+}

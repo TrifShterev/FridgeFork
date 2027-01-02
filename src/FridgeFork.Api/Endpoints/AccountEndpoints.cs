@@ -291,6 +291,7 @@ internal static class AccountEndpoints
             .AllowPendingLegalAcceptance()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .WithName("DeleteMyAccount")
             .WithSummary("Delete my account")
             .WithDescription(
@@ -302,7 +303,11 @@ internal static class AccountEndpoints
                 "`account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase " +
                 "it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is " +
                 "audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the " +
-                "queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no " +
+                "queue. A Pro or Premium plan that renews is stopped first: it ends with the paid period (a free trial " +
+                "without a charge; after a failed payment at once), nothing is refunded, and an e-mail confirms it. Within the " +
+                "withdrawal period the customer can still withdraw with `POST /withdrawals`. 502 `payment-provider-error`: the " +
+                "renewal could not be stopped and nothing is deleted; try again later. " +
+                "Allowed while legal documents wait for acceptance. 204: clear the session in the app (no " +
                 "`POST /auth/logout` needed).");
 
         me.MapGet("/export", async (

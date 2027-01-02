@@ -325,3 +325,20 @@
   padding-inline-start: var(--ff-space-5);
   color: var(--ff-color-ink-muted);
 }
+
+.deletePlan {
+  display: grid;
+  gap: var(--ff-space-2);
+  margin-bottom: var(--ff-space-3);
+  overflow-wrap: anywhere;
+}
+
+.deletePlan p {
+  margin: 0;
+}
+
+.inlineLink {
+  color: var(--ff-color-berry-deep);
+  font-weight: var(--ff-weight-bold);
+  text-decoration: underline;
+}

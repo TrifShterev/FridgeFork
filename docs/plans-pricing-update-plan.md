@@ -413,5 +413,9 @@ Found with Stripe test purchases on stage, before live checkout (T3.4 in `docs/d
 - **Resuming** a subscription sends an e-mail with the next charge date.
 - **Trial state by the clock:** after the trial's end the API answers `active` (auto-renew) or `ended` (prepaid, unpaid), whatever the stored row says.
 - **After "Cancel Business"** a new checkout link is refused until the period ends: 409 `business-subscription-ending` with `endsAt`.
+- **A deleted account is not charged again** (user decision, 2027-01-02). Every deletion (own, Admin, company Owner, permanent erase) first stops a renewing personal plan through `AccountRenewals`: it ends at Stripe at the period end, or at once when a payment has failed or the first one has not gone through, so that Stripe stops trying the card. If Stripe fails, the answer is 502 and the account stays.
+  - **No refund** by the deletion. The 14-day right to withdraw stays: the delete dialog links to it, and the public form works for a deleted account. One e-mail names the contract reference and, while it is possible, the form.
+  - **A restored account** keeps the plan until the end of the paid period, without renewal; the customer can turn the renewal back on.
+  - The hourly billing job (`deleted-account-renewals`) finds what a deletion could not see: accounts deleted before this rule, and a payment page that was open during the deletion and is paid after it.
 - **Kitchens and the user limit are separate**, **Owner** replaces "company admin", and companies have a **VAT number** (§5.2 and `docs/implementation-plan.md`).
 - **Migration:** `20270101_BillingStageFixes` (two nullable columns).
