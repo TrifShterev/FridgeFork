@@ -197,11 +197,14 @@ public sealed class GetMySubscriptionHandler(
 /// late-payment grace (<c>Billing:AccessGraceDays</c>), which only renewing subscriptions get. No refund (that is a
 /// withdrawal). Idempotent on an
 /// already cancelled subscription. A prepaid year does not renew: 409 <c>subscription-not-renewing</c>; none: 409
-/// <c>no-subscription</c>. Sends the cancellation e-mail and audits <c>billing.subscription-canceled</c>.
+/// <c>no-subscription</c>. Sends the cancellation e-mail and audits <c>billing.subscription-canceled</c>. A webhook at the same
+/// moment is never undone (<see cref="SubscriptionWrites"/>); a subscription that is over by then stays as it is, without an
+/// e-mail or audit row.
 /// </summary>
 public sealed class CancelMySubscriptionHandler(
     IPaymentGateway gateway,
     IBillingStore store,
+    SubscriptionWrites writes,
     SubscriptionAccess access,
     IAuditLogWriter audit,
     ICurrentUser caller,
@@ -222,29 +225,30 @@ public sealed class CancelMySubscriptionHandler(
         if (subscription.Status != SubscriptionStatus.CancelAtPeriodEnd)
         {
             var snapshot = await gateway.CancelAtPeriodEndAsync(subscription.ProviderSubscriptionId, cancellationToken);
-            subscription.Status = SubscriptionStatus.CancelAtPeriodEnd;
-            subscription.CanceledAt = now;
-            subscription.CurrentPeriodEnd ??= snapshot.CurrentPeriodEnd;
-            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-            if (subscription.CurrentPeriodEnd is { } periodEnd)
-            {
-                await access.AdjustAccessEndAsync(subscription, periodEnd, "canceled", cancellationToken);
-            }
-
-            var accessUntil = subscription.CurrentPeriodEnd ?? subscription.WithdrawalDeadline ?? now;
-            await audit.WriteAsync(
-                new AuditEntry(
-                    userId,
-                    AuditActions.BillingSubscriptionCanceled,
-                    "Subscription",
-                    subscription.Id.ToString(),
-                    caller.IpAddress,
-                    JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
-                    {
-                        ["accessUntil"] = Utc.From(accessUntil),
-                    })),
+            subscription = await writes.SaveAcceptedAsync(
+                subscription,
+                row => SubscriptionWrites.StopRenewal(row, snapshot, now),
+                (row, ct) => row.CurrentPeriodEnd is { } periodEnd
+                    ? access.AdjustAccessEndAsync(row, periodEnd, "canceled", ct)
+                    : Task.CompletedTask,
                 cancellationToken);
-            await access.SendCancellationAsync(subscription, snapshot.Status, accessUntil, language, cancellationToken);
+            if (BillingPlans.IsRunning(subscription.Status))
+            {
+                var accessUntil = subscription.CurrentPeriodEnd ?? subscription.WithdrawalDeadline ?? now;
+                await audit.WriteAsync(
+                    new AuditEntry(
+                        userId,
+                        AuditActions.BillingSubscriptionCanceled,
+                        "Subscription",
+                        subscription.Id.ToString(),
+                        caller.IpAddress,
+                        JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                        {
+                            ["accessUntil"] = Utc.From(accessUntil),
+                        })),
+                    cancellationToken);
+                await access.SendCancellationAsync(subscription, snapshot.Status, accessUntil, language, cancellationToken);
+            }
         }
 
         var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);
@@ -256,11 +260,14 @@ public sealed class CancelMySubscriptionHandler(
 /// Use case: turn the renewal back on while the cancelled period still runs; the plan end gets the late-payment grace back
 /// (period or trial end + <c>Billing:AccessGraceDays</c>). Idempotent on a renewing subscription. Not cancelled / prepaid:
 /// 409 <c>subscription-not-canceled</c>; none: 409 <c>no-subscription</c>. Audits <c>billing.subscription-resumed</c> and sends
-/// an e-mail with the plan and the next charge (only when the renewal was really turned back on, not for a repeat).
+/// an e-mail with the plan and the next charge (only when the renewal was really turned back on, not for a repeat). A webhook at
+/// the same moment is never undone (<see cref="SubscriptionWrites"/>); a subscription that is over by then stays as it is,
+/// without an e-mail or audit row.
 /// </summary>
 public sealed class ResumeMySubscriptionHandler(
     IPaymentGateway gateway,
     IBillingStore store,
+    SubscriptionWrites writes,
     SubscriptionAccess access,
     IAuditLogWriter audit,
     ICurrentUser caller,
@@ -282,18 +289,27 @@ public sealed class ResumeMySubscriptionHandler(
         if (subscription.Status == SubscriptionStatus.CancelAtPeriodEnd)
         {
             var snapshot = await gateway.ResumeAsync(subscription.ProviderSubscriptionId, cancellationToken);
-            subscription.Status = SubscriptionMapping.ResumedStatus(subscription, now);
-            subscription.CanceledAt = null;
-            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-            if (subscription.CurrentPeriodEnd is { } periodEnd)
-            {
-                await access.AdjustAccessEndAsync(subscription, options.AccessUntil(subscription, periodEnd), "resumed", cancellationToken);
-            }
-
-            await audit.WriteAsync(
-                new AuditEntry(userId, AuditActions.BillingSubscriptionResumed, "Subscription", subscription.Id.ToString(), caller.IpAddress),
+            subscription = await writes.SaveAcceptedAsync(
+                subscription,
+                row =>
+                {
+                    if (row.Status == SubscriptionStatus.CancelAtPeriodEnd) // else the provider's event was faster
+                    {
+                        row.Status = SubscriptionMapping.ResumedStatus(row, now);
+                        row.CanceledAt = null;
+                    }
+                },
+                (row, ct) => row.CurrentPeriodEnd is { } periodEnd
+                    ? access.AdjustAccessEndAsync(row, options.AccessUntil(row, periodEnd), "resumed", ct)
+                    : Task.CompletedTask,
                 cancellationToken);
-            await access.SendResumedAsync(subscription, snapshot.Status, language, cancellationToken);
+            if (BillingPlans.IsRunning(subscription.Status))
+            {
+                await audit.WriteAsync(
+                    new AuditEntry(userId, AuditActions.BillingSubscriptionResumed, "Subscription", subscription.Id.ToString(), caller.IpAddress),
+                    cancellationToken);
+                await access.SendResumedAsync(subscription, snapshot.Status, language, cancellationToken);
+            }
         }
 
         var withdrawals = await store.ListWithdrawalsForSubscriptionAsync(subscription.Id, cancellationToken);

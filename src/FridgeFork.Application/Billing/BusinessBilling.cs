@@ -425,6 +425,8 @@ internal static class BusinessReads
     /// The organization's Business plan with its current (else newest) subscription. The next charge comes from the
     /// provider's preview of the next invoice (real VAT) when <paramref name="gateway"/> can give one, else the net list price
     /// × kitchens; the pay link of a failed invoice is read from the provider only while a failure is open.
+    /// <paramref name="changed"/> is the row a handler has just changed: it counts instead of the stored one, which is still the
+    /// old one when the change is left to the provider's event (<see cref="SubscriptionWrites"/>).
     /// </summary>
     public static async Task<BusinessSubscriptionDto> DtoAsync(
         IOrganizationStore organizations,
@@ -433,11 +435,13 @@ internal static class BusinessReads
         Guid organizationId,
         DateTime nowUtc,
         CancellationToken cancellationToken,
-        IPaymentGateway? gateway = null)
+        IPaymentGateway? gateway = null,
+        Subscription? changed = null)
     {
         var detail = await organizations.GetAsync(organizationId, cancellationToken)
             ?? throw new EntityNotFoundException("Organization", organizationId.ToString());
-        var all = await store.ListOrganizationSubscriptionsAsync(organizationId, cancellationToken);
+        var stored = await store.ListOrganizationSubscriptionsAsync(organizationId, cancellationToken);
+        var all = changed is null ? stored : [.. stored.Select(s => s.Id == changed.Id ? changed : s)];
         var current = BusinessHolder.Current(all);
         var owner = current is null ? null : detail.CompanyAdmins.FirstOrDefault(a => a.UserId == current.UserId && !a.IsDeleted);
         var renews = current is { Status: SubscriptionStatus.Active or SubscriptionStatus.Trialing or SubscriptionStatus.PendingStart };
@@ -645,12 +649,14 @@ public sealed partial class SendBusinessCheckoutHandler(
 /// prorates for the rest of the period: more kitchens are invoiced and charged at once (decision K; a failed charge follows
 /// the failed-payment flow), fewer become a credit on the next invoice. The organization's kitchens follow; no Owner's
 /// user limit changes (kitchens are not user seats). 409 <c>no-business-subscription</c>.
-/// Audited (<c>organizations.business-kitchens-changed</c>, <c>from</c> and <c>to</c>).
+/// Audited (<c>organizations.business-kitchens-changed</c>, <c>from</c> and <c>to</c>). A webhook at the same moment is never
+/// undone (<see cref="SubscriptionWrites"/>); a subscription that is over by then stays as it is.
 /// </summary>
 public sealed class SetBusinessKitchensHandler(
     IPaymentGateway gateway,
     IBillingStore store,
     IOrganizationStore organizations,
+    SubscriptionWrites writes,
     OrganizationBillingSync sync,
     IAuditLogWriter audit,
     ICurrentUser caller,
@@ -670,22 +676,30 @@ public sealed class SetBusinessKitchensHandler(
         }
 
         var from = subscription.Quantity;
+        int? kitchens = null;
         if (from != request.Kitchens)
         {
+            var periodEndBefore = subscription.CurrentPeriodEnd;
             var snapshot = await gateway.SetQuantityAsync(subscription.ProviderSubscriptionId, request.Kitchens, cancellationToken);
-            subscription.Quantity = Math.Max(1, snapshot.Quantity);
-            if (BusinessReads.PeriodUnpaid(subscription, snapshot))
-            {
-                // A renewal is unpaid: the period is held at the paid-through point (never moved on by a kitchen change).
-                await BusinessReads.ApplyProviderPeriodAsync(store, subscription, snapshot, cancellationToken);
-            }
-            else
-            {
-                subscription.CurrentPeriodEnd = snapshot.CurrentPeriodEnd ?? subscription.CurrentPeriodEnd;
-            }
-
-            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-            await sync.SyncAsync(subscription, cancellationToken);
+            var to = Math.Max(1, snapshot.Quantity);
+            subscription = await writes.SaveAcceptedAsync(
+                subscription,
+                async (row, ct) =>
+                {
+                    row.Quantity = to;
+                    if (BusinessReads.PeriodUnpaid(row, snapshot))
+                    {
+                        // A renewal is unpaid: the period is held at the paid-through point (never moved on by a kitchen change).
+                        await BusinessReads.ApplyProviderPeriodAsync(store, row, snapshot, ct);
+                    }
+                    else if (row.CurrentPeriodEnd == periodEndBefore) // else a webhook moved it after this snapshot was taken
+                    {
+                        row.CurrentPeriodEnd = snapshot.CurrentPeriodEnd ?? row.CurrentPeriodEnd;
+                    }
+                },
+                sync.SyncAsync,
+                cancellationToken);
+            kitchens = BillingPlans.IsRunning(subscription.Status) ? to : null;
             await audit.WriteAsync(
                 new AuditEntry(
                     actor.ActorId,
@@ -697,24 +711,28 @@ public sealed class SetBusinessKitchensHandler(
                     {
                         ["subscriptionId"] = subscription.Id,
                         ["from"] = from,
-                        ["to"] = subscription.Quantity,
+                        ["to"] = to,
                     })),
                 cancellationToken);
         }
 
-        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken, gateway);
+        var dto = await BusinessReads.DtoAsync(
+            organizations, store, plans, organizationId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken, gateway, subscription);
+        return kitchens is null ? dto : dto with { Kitchens = kitchens };
     }
 }
 
 /// <summary>
 /// Use case (SuperAdmin): cancel the organization's Business subscription at the period end (or the trial end). Access
 /// stays until exactly then (<c>BusinessExpiresAt</c> loses the late-payment grace); idempotent. 409
-/// <c>no-business-subscription</c>. Audited (<c>organizations.business-canceled</c>).
+/// <c>no-business-subscription</c>. Audited (<c>organizations.business-canceled</c>). A webhook at the same moment is never undone
+/// (<see cref="SubscriptionWrites"/>); a subscription that is over by then stays as it is.
 /// </summary>
 public sealed class CancelBusinessSubscriptionHandler(
     IPaymentGateway gateway,
     IBillingStore store,
     IOrganizationStore organizations,
+    SubscriptionWrites writes,
     OrganizationBillingSync sync,
     IAuditLogWriter audit,
     ICurrentUser caller,
@@ -736,15 +754,13 @@ public sealed class CancelBusinessSubscriptionHandler(
         if (subscription.Status != SubscriptionStatus.CancelAtPeriodEnd)
         {
             var snapshot = await gateway.CancelAtPeriodEndAsync(subscription.ProviderSubscriptionId, cancellationToken);
-            subscription.Status = SubscriptionStatus.CancelAtPeriodEnd;
-            subscription.CanceledAt = now;
-            subscription.CurrentPeriodEnd ??= snapshot.CurrentPeriodEnd;
-            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-            if (subscription.ServiceStartedAt is not null)
-            {
-                await sync.SyncAsync(subscription, cancellationToken); // BusinessExpiresAt = exactly the period / trial end
-            }
-
+            subscription = await writes.SaveAcceptedAsync(
+                subscription,
+                row => SubscriptionWrites.StopRenewal(row, snapshot, now),
+                (row, ct) => row.ServiceStartedAt is null
+                    ? Task.CompletedTask
+                    : sync.SyncAsync(row, ct), // BusinessExpiresAt = exactly the period / trial end
+                cancellationToken);
             await audit.WriteAsync(
                 new AuditEntry(
                     actor.ActorId,
@@ -760,7 +776,7 @@ public sealed class CancelBusinessSubscriptionHandler(
                 cancellationToken);
         }
 
-        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, now, cancellationToken, gateway);
+        return await BusinessReads.DtoAsync(organizations, store, plans, organizationId, now, cancellationToken, gateway, subscription);
     }
 }
 

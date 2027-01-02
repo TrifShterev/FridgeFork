@@ -23,11 +23,13 @@ public sealed record BillingJobResult(int Processed, int Failed);
 /// PendingStart, <c>ServiceStartsAt</c> ≤ now) become Active and grant the tier until the year's end. Audited
 /// (<c>billing.prepaid-started</c>). A year whose payment was refunded in full never starts: it becomes Ended. The customer
 /// does not wait for this step (<see cref="PrepaidYears"/> already gives access by the clock); it writes the same result
-/// down. The row becomes Active last: until then the next run finds it again and finishes what is missing. Called by the
-/// billing job and directly by tests.
+/// down. The row becomes Active last: until then the next run finds it again and finishes what is missing. Each row is read
+/// again under its customer lock (<see cref="SubscriptionWrites"/>); one that is not due any more is skipped and not counted.
+/// Called by the billing job and directly by tests.
 /// </summary>
 public sealed partial class StartDuePrepaidHandler(
     IBillingStore store,
+    SubscriptionWrites writes,
     SubscriptionAccess access,
     BillingAudit audit,
     BillingOptions options,
@@ -43,37 +45,10 @@ public sealed partial class StartDuePrepaidHandler(
         {
             try
             {
-                var payment = await store.FindInitialPaymentAsync(subscription.Id, cancellationToken);
-                if (payment is not null && PrepaidYears.IsRefunded(payment))
+                if (await writes.WithCurrentAsync(subscription, (row, ct) => StartAsync(row, now, ct), cancellationToken))
                 {
-                    subscription.Status = SubscriptionStatus.Ended;
-                    subscription.CanceledAt ??= now;
-                    await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-                    LogRefundedYearEnded(logger, subscription.Id);
                     processed++;
-                    continue;
                 }
-
-                var start = subscription.ServiceStartsAt ?? now;
-                subscription.Status = SubscriptionStatus.Active;
-                subscription.ServiceStartedAt ??= start <= now ? start : now;
-                subscription.CurrentPeriodStart ??= payment?.PeriodStart ?? start;
-                subscription.CurrentPeriodEnd ??= payment?.PeriodEnd ?? start.AddYears(1);
-                await access.GrantAsync(subscription, subscription.CurrentPeriodEnd.Value, "prepaid-start", cancellationToken);
-                await audit.WriteOnceAsync(
-                    new AuditEntry(
-                        null,
-                        AuditActions.BillingPrepaidStarted,
-                        "Subscription",
-                        subscription.Id.ToString(),
-                        null,
-                        JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
-                        {
-                            ["accessUntil"] = Utc.From(subscription.CurrentPeriodEnd.Value),
-                        })),
-                    cancellationToken);
-                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-                processed++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -85,6 +60,47 @@ public sealed partial class StartDuePrepaidHandler(
         return new BillingJobResult(processed, failed);
     }
 
+    /// <summary>False when the row is not due any more (the conditions of <see cref="IBillingStore.ListPrepaidDueToStartAsync"/>).</summary>
+    private async Task<bool> StartAsync(Subscription subscription, DateTime now, CancellationToken cancellationToken)
+    {
+        if (subscription is not { Status: SubscriptionStatus.PendingStart, RenewalMode: RenewalMode.Prepaid, ServiceStartsAt: { } start }
+            || start > now
+            || !await store.HasPaymentsAsync(subscription.Id, cancellationToken))
+        {
+            return false;
+        }
+
+        var payment = await store.FindInitialPaymentAsync(subscription.Id, cancellationToken);
+        if (payment is not null && PrepaidYears.IsRefunded(payment))
+        {
+            subscription.Status = SubscriptionStatus.Ended;
+            subscription.CanceledAt ??= now;
+            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            LogRefundedYearEnded(logger, subscription.Id);
+            return true;
+        }
+
+        subscription.Status = SubscriptionStatus.Active;
+        subscription.ServiceStartedAt ??= start;
+        subscription.CurrentPeriodStart ??= payment?.PeriodStart ?? start;
+        subscription.CurrentPeriodEnd ??= payment?.PeriodEnd ?? start.AddYears(1);
+        await access.GrantAsync(subscription, subscription.CurrentPeriodEnd.Value, "prepaid-start", cancellationToken);
+        await audit.WriteOnceAsync(
+            new AuditEntry(
+                null,
+                AuditActions.BillingPrepaidStarted,
+                "Subscription",
+                subscription.Id.ToString(),
+                null,
+                JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["accessUntil"] = Utc.From(subscription.CurrentPeriodEnd.Value),
+                })),
+            cancellationToken);
+        await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+        return true;
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Prepaid subscription {SubscriptionId} was refunded in full before its start; ended without access")]
     private static partial void LogRefundedYearEnded(ILogger logger, Guid subscriptionId);
 
@@ -94,9 +110,15 @@ public sealed partial class StartDuePrepaidHandler(
 
 /// <summary>
 /// Job step: Active prepaid years whose period is over become Ended (the plan itself already lapsed with
-/// <c>ProExpiresAt</c>; a renewal that started meanwhile keeps its own access), so the account can buy again.
+/// <c>ProExpiresAt</c>; a renewal that started meanwhile keeps its own access), so the account can buy again. Each row is read
+/// again under its customer lock (<see cref="SubscriptionWrites"/>); one that is not over any more is skipped and not counted.
 /// </summary>
-public sealed class EndExpiredPrepaidHandler(IBillingStore store, BillingOptions options, TimeProvider timeProvider)
+public sealed partial class EndExpiredPrepaidHandler(
+    IBillingStore store,
+    SubscriptionWrites writes,
+    BillingOptions options,
+    TimeProvider timeProvider,
+    ILogger<EndExpiredPrepaidHandler> logger)
 {
     private static readonly DateTime Epoch = new(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -104,14 +126,41 @@ public sealed class EndExpiredPrepaidHandler(IBillingStore store, BillingOptions
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var over = await store.ListPrepaidEndingAsync(Epoch, now, Math.Clamp(options.Jobs.BatchSize, 1, 1000), cancellationToken);
+        int processed = 0, failed = 0;
         foreach (var subscription in over)
         {
-            subscription.Status = SubscriptionStatus.Ended;
-            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            try
+            {
+                if (await writes.WithCurrentAsync(subscription, (row, ct) => EndAsync(row, now, ct), cancellationToken))
+                {
+                    processed++;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogEndFailed(logger, ex, subscription.Id);
+                failed++;
+            }
         }
 
-        return new BillingJobResult(over.Count, 0);
+        return new BillingJobResult(processed, failed);
     }
+
+    /// <summary>False when the row is not over any more.</summary>
+    private async Task<bool> EndAsync(Subscription subscription, DateTime now, CancellationToken cancellationToken)
+    {
+        if (!PrepaidYears.IsOver(subscription, now))
+        {
+            return false;
+        }
+
+        subscription.Status = SubscriptionStatus.Ended;
+        await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+        return true;
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Ending the finished prepaid subscription {SubscriptionId} failed; retried next run")]
+    private static partial void LogEndFailed(ILogger logger, Exception exception, Guid subscriptionId);
 }
 
 /// <summary>
@@ -358,6 +407,29 @@ public sealed class RenewPrepaidHandler(
             new BillingCustomer(claims.UserId, account.Email, account.DisplayName, language, Country: BillingCountry.Normalize(profile?.CountryCode)),
             knownCustomer,
             cancellationToken);
+        if (trialPayment && subscription.ProviderCustomerId != customerId)
+        {
+            // The trial started without the provider. Before its pay page exists, the row names the customer whose webhooks will
+            // change it, so every other change of the row waits for the same lock (SubscriptionWrites). A change that began
+            // without a customer runs under the row lock: it finishes first.
+            try
+            {
+                _ = await store.RunExclusiveAsync(
+                    HandlePaymentWebhookHandler.RowLock(subscription.Id),
+                    HandlePaymentWebhookHandler.LockTimeout,
+                    async ct =>
+                    {
+                        await store.SetProviderCustomerAsync(subscription.Id, customerId, ct);
+                        return true;
+                    },
+                    cancellationToken);
+            }
+            catch (BillingBusyException)
+            {
+                return Fail("unavailable", language); // a browser follows this link: a page, not the 503 of the API
+            }
+        }
+
         var quote = await gateway.QuoteAsync(new QuoteRequest(subscription.Tier, BillingPeriod.Yearly, PaymentMethodGroup.Prepaid, QuoteCountry, subscription.Region), cancellationToken);
         var consentId = Guid.CreateVersion7();
         var lang = language.ToCode();
@@ -528,10 +600,12 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
 /// <see cref="SubscriptionStatus.Ended"/> (access already lapsed with <c>ProExpiresAt</c> = the trial end; the paid role is
 /// removed here too), so the account can buy again. Audited (<c>billing.trial-lapsed</c>). A payment that still arrives
 /// through a pay link opened before the end activates the year (the webhook). The row becomes Ended last: until then the next
-/// run finds it again and finishes what is missing.
+/// run finds it again and finishes what is missing. Each row is read again under its customer lock
+/// (<see cref="SubscriptionWrites"/>); one that is paid or over by then is skipped and not counted.
 /// </summary>
 public sealed partial class EndExpiredPrepaidTrialsHandler(
     IBillingStore store,
+    SubscriptionWrites writes,
     SubscriptionAccess access,
     BillingAudit audit,
     BillingOptions options,
@@ -549,28 +623,10 @@ public sealed partial class EndExpiredPrepaidTrialsHandler(
         {
             try
             {
-                if (await store.HasPaymentsAsync(subscription.Id, cancellationToken))
+                if (await writes.WithCurrentAsync(subscription, (row, ct) => EndAsync(row, now, ct), cancellationToken))
                 {
-                    continue; // paid meanwhile: the webhook activates it
+                    processed++;
                 }
-
-                subscription.Status = SubscriptionStatus.Ended;
-                subscription.CanceledAt ??= subscription.TrialEndsAt ?? now;
-                await access.RevokeAsync(subscription, "trial-ended-unpaid", cancellationToken);
-                await audit.WriteOnceAsync(
-                    new AuditEntry(
-                        null,
-                        AuditActions.BillingTrialLapsed,
-                        "Subscription",
-                        subscription.Id.ToString(),
-                        null,
-                        JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
-                        {
-                            ["trialEndsAt"] = Utc.From(subscription.TrialEndsAt),
-                        })),
-                    cancellationToken);
-                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-                processed++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -580,6 +636,35 @@ public sealed partial class EndExpiredPrepaidTrialsHandler(
         }
 
         return new BillingJobResult(processed, failed);
+    }
+
+    /// <summary>False when the row is no unpaid, finished trial any more (<see cref="IBillingStore.ListPrepaidTrialsAsync"/>).</summary>
+    private async Task<bool> EndAsync(Subscription subscription, DateTime now, CancellationToken cancellationToken)
+    {
+        if (subscription is not { Status: SubscriptionStatus.Trialing, RenewalMode: RenewalMode.Prepaid, TrialEndsAt: { } trialEnd }
+            || trialEnd >= now
+            || await store.HasPaymentsAsync(subscription.Id, cancellationToken)) // paid meanwhile: the webhook activates it
+        {
+            return false;
+        }
+
+        subscription.Status = SubscriptionStatus.Ended;
+        subscription.CanceledAt ??= trialEnd;
+        await access.RevokeAsync(subscription, "trial-ended-unpaid", cancellationToken);
+        await audit.WriteOnceAsync(
+            new AuditEntry(
+                null,
+                AuditActions.BillingTrialLapsed,
+                "Subscription",
+                subscription.Id.ToString(),
+                null,
+                JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["trialEndsAt"] = Utc.From(trialEnd),
+                })),
+            cancellationToken);
+        await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+        return true;
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Ending the unpaid prepaid trial {SubscriptionId} failed; retried next run")]

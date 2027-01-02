@@ -29,6 +29,8 @@ function messageForCode(t: TFunction, { code, endsAt }: ProblemDetails): string 
       return t('billing.errors.prepaid-yearly-only');
     case 'consent-wording-outdated':
       return t('billing.errors.consent-wording-outdated');
+    case 'billing-busy':
+      return t('billing.errors.billing-busy');
     case 'payment-provider-error':
       return t('billing.errors.payment-provider-error');
     case 'billing-country-unsupported':

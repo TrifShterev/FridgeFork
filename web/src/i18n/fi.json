@@ -1797,7 +1797,8 @@
         "amount": "Anna summa, joka on yli 0, tai jätä kenttä tyhjäksi.",
         "reason": "Valitse maksu ja kirjoita syy.",
         "exceeds": "Summa ylittää hyvitettävissä olevan määrän. Jäljellä: {{remaining}}.",
-        "receivedAt": "Anna peruutuksen vastaanottoaika."
+        "receivedAt": "Anna peruutuksen vastaanottoaika.",
+        "unanswered": "Maksupalvelu ei vastannut, joten hyvitys on voitu tehdä tai jäädä tekemättä. Lähetä sama hyvitys uudelleen: sitä ei makseta kahdesti."
       }
     },
     "retailers": {
@@ -3376,7 +3377,6 @@
   },
   "legal": {
     "nav": "Oikeudelliset tiedot",
-    "draftBanner": "Luonnos – tarvitsee juridisen tarkistuksen ennen julkaisua",
     "version": "Versio {{version}}",
     "contents": "Sisältö",
     "backToTop": "Takaisin ylös",
@@ -5215,6 +5215,7 @@
       "plan-managed-by-subscription": "Paketti määräytyy tilauksen mukaan.",
       "refund-exceeds-remaining": "Summa ylittää hyvitettävissä olevan määrän.",
       "payment-not-refundable": "Tätä maksua ei voi hyvittää.",
+      "billing-busy": "Toinen muutos tähän tilaukseen on vielä tallentumassa. Odota hetki ja yritä uudelleen.",
       "rateLimited": "Liian monta yritystä. Odota hetki ja yritä uudelleen.",
       "validation": "Tarkista tiedot ja yritä uudelleen.",
       "generic": "Jokin meni pieleen. Yritä uudelleen.",

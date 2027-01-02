@@ -730,6 +730,7 @@ internal static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("SoftDeleteUser")
             .WithSummary("Soft-delete an account (Admin)")
             .WithDescription(
@@ -757,6 +758,7 @@ internal static class AdminEndpoints
             .RequireAuthorization(AuthPolicies.SuperAdmin)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("RestoreUser")
             .WithSummary("Restore a soft-deleted account (SuperAdmin)")
             .WithDescription(
@@ -783,6 +785,7 @@ internal static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("EraseUser")
             .WithSummary("Permanently erase a soft-deleted account (SuperAdmin)")
             .WithDescription(

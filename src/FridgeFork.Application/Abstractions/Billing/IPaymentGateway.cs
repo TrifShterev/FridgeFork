@@ -521,8 +521,9 @@ public sealed class WebhookSignatureException : Exception
 /// <summary>
 /// The payment provider refused or failed a call. Maps to <b>502</b> <c>payment-provider-error</c>; never carries card data.
 /// Subclasses: <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>),
-/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>) and
-/// <see cref="PaymentVatNumberRejectedException"/> (400 on <c>vatNumber</c> in the organization form).
+/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>),
+/// <see cref="PaymentVatNumberRejectedException"/> (400 on <c>vatNumber</c> in the organization form) and
+/// <see cref="PaymentProviderUnreachableException"/> (the same 502, but the outcome of the call is unknown).
 /// </summary>
 public class PaymentProviderException : Exception
 {
@@ -609,6 +610,53 @@ public sealed class PaymentVatNumberRejectedException : PaymentProviderException
     }
 
     public PaymentVatNumberRejectedException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// The connection to the provider was lost or timed out (or, for a refund, its error leaves the outcome open), so nobody knows
+/// whether the call was carried out there. Answered like every <see cref="PaymentProviderException"/> (<b>502</b>
+/// <c>payment-provider-error</c>). Only a caller that records the outcome (a refund) has to tell it from a refusal: it repeats
+/// the call with the same idempotency key, never with a new one.
+/// </summary>
+public sealed class PaymentProviderUnreachableException : PaymentProviderException
+{
+    public PaymentProviderUnreachableException()
+        : base("The payment provider could not be reached.")
+    {
+    }
+
+    public PaymentProviderUnreachableException(string message)
+        : base(message)
+    {
+    }
+
+    public PaymentProviderUnreachableException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// Another change of the same provider customer (usually a webhook) still holds the lock of
+/// <see cref="IBillingStore.RunExclusiveAsync"/>; the protected work has not run. Maps to <b>503</b> <c>billing-busy</c> with
+/// <c>Retry-After</c>. Not a <see cref="TimeoutException"/> on purpose: the database's retry strategy would repeat that one.
+/// </summary>
+public sealed class BillingBusyException : Exception
+{
+    public BillingBusyException()
+        : base("Another change of this subscription is still being saved.")
+    {
+    }
+
+    public BillingBusyException(string message)
+        : base(message)
+    {
+    }
+
+    public BillingBusyException(string message, Exception innerException)
         : base(message, innerException)
     {
     }

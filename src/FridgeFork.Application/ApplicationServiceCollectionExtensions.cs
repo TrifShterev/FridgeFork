@@ -206,6 +206,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<BillingAudit>();
         services.TryAddScoped<PrepaidPayLinks>();
         services.TryAddScoped<SubscriptionAccess>();
+        services.TryAddScoped<SubscriptionWrites>();
         services.TryAddScoped<GetCheckoutQuoteHandler>();
         services.TryAddScoped<StartCheckoutHandler>();
         services.TryAddScoped<HandlePaymentWebhookHandler>();

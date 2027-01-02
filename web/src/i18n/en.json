@@ -1797,7 +1797,8 @@
         "amount": "Enter an amount above 0, or leave it empty.",
         "reason": "Choose a payment and write the reason.",
         "exceeds": "That is more than what is left to refund. Remaining: {{remaining}}.",
-        "receivedAt": "Enter when the withdrawal was received."
+        "receivedAt": "Enter when the withdrawal was received.",
+        "unanswered": "The payment provider did not answer, so the refund may or may not have been made. Send the same refund again: it will not be paid twice."
       }
     },
     "retailers": {
@@ -3376,7 +3377,6 @@
   },
   "legal": {
     "nav": "Legal",
-    "draftBanner": "Draft – needs legal review before launch",
     "version": "Version {{version}}",
     "contents": "Contents",
     "backToTop": "Back to top",
@@ -5215,6 +5215,7 @@
       "plan-managed-by-subscription": "The plan is managed by the subscription.",
       "refund-exceeds-remaining": "That is more than what is left to refund.",
       "payment-not-refundable": "This payment cannot be refunded.",
+      "billing-busy": "Another change to this subscription is still being saved. Please wait a moment and try again.",
       "rateLimited": "Too many tries. Please wait a moment and try again.",
       "validation": "Check the details and try again.",
       "generic": "Something went wrong. Please try again.",

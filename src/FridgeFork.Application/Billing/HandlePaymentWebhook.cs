@@ -5,6 +5,7 @@ using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
 using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Companies;
+using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Users;
 using FridgeFork.Domain.Billing;
@@ -120,6 +121,12 @@ public sealed partial class HandlePaymentWebhookHandler(
 
     /// <summary>The lock that keeps the events of one provider customer apart (<see cref="IBillingStore.RunExclusiveAsync"/>).</summary>
     internal static string CustomerLock(PaymentProvider provider, string customerId) => $"customer:{provider}:{customerId}";
+
+    /// <summary>
+    /// The lock of a subscription row that has no provider customer yet, and so no <see cref="CustomerLock"/>. The customer is
+    /// stored under it. Lock order: <see cref="SubscriptionWrites"/>.
+    /// </summary>
+    internal static string RowLock(Guid subscriptionId) => $"subscription:{subscriptionId:N}";
 
     public async Task<PaymentWebhookOutcome> HandleAsync(PaymentWebhookRequest request, CancellationToken cancellationToken)
     {
@@ -314,10 +321,20 @@ public sealed partial class HandlePaymentWebhookHandler(
         if (string.Equals(consent.WordingVersion, ConsentWording.TrialPayLinkVersion, StringComparison.Ordinal)
             && await TrialOfAsync(consent, ct) is { } trialRow)
         {
-            if (trialRow.ProviderCustomerId is null && checkout.CustomerId is not null)
+            if (trialRow.ProviderCustomerId is null && checkout.CustomerId is { } customerId)
             {
-                trialRow.ProviderCustomerId = checkout.CustomerId;
-                await store.UpdateSubscriptionAsync(trialRow, ct);
+                // An action that found the row without a customer runs under the row lock: wait for it, and go on with the row as
+                // it left it. A later one sees the customer and waits for this delivery.
+                var trialId = trialRow.Id;
+                trialRow = await store.RunExclusiveAsync(
+                    RowLock(trialId),
+                    LockTimeout,
+                    async inner =>
+                    {
+                        await store.SetProviderCustomerAsync(trialId, customerId, inner);
+                        return await store.GetSubscriptionAsync(trialId, inner) ?? throw new EntityNotFoundException("Subscription", trialId.ToString());
+                    },
+                    ct);
             }
 
             if (IsOver(trialRow))

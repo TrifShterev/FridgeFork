@@ -25,7 +25,7 @@ export interface LegalDocumentProps {
   sections: readonly LegalSection[];
 }
 
-/** A long-form legal text: draft banner, version, contents list and numbered sections. All plain text. */
+/** A long-form legal text: version, contents list and numbered sections. All plain text. */
 export function LegalDocument({
   doc,
   title,
@@ -50,9 +50,6 @@ export function LegalDocument({
         language={lang}
         basicGraph
       />
-      <p className={styles.banner} role="note" data-cy="legal-draft-banner">
-        {t("legal.draftBanner")}
-      </p>
       <header className={styles.header}>
         <h1
           id={`legal-${doc}-title`}
