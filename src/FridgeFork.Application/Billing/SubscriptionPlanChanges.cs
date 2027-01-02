@@ -20,10 +20,13 @@ namespace FridgeFork.Application.Billing;
 /// until then. Prepaid: 409 <c>subscription-not-renewing</c>. Already cancelled (<c>cancel_at_period_end</c>): there is no
 /// next renewal, so 409 <c>subscription-canceled</c> and nothing changes.</item>
 /// </list>
-/// Audited (<c>billing.plan-change-scheduled</c>). The role does not change here, so no session ends.
+/// Audited (<c>billing.plan-change-scheduled</c>). The role does not change here, so no session ends. A webhook at the same
+/// moment is never undone (<see cref="SubscriptionWrites"/>); a subscription that is over by then stays as it is, without an
+/// e-mail or audit row.
 /// </summary>
 public sealed class SubscriptionPlanChanges(
     IBillingStore store,
+    SubscriptionWrites writes,
     IPaymentGateway gateway,
     SubscriptionAccess access,
     IAuditLogWriter audit,
@@ -56,13 +59,16 @@ public sealed class SubscriptionPlanChanges(
             if (subscription.Status != SubscriptionStatus.CancelAtPeriodEnd)
             {
                 var snapshot = await gateway.CancelAtPeriodEndAsync(providerId, cancellationToken);
-                subscription.Status = SubscriptionStatus.CancelAtPeriodEnd;
-                subscription.CanceledAt = now;
-                subscription.CurrentPeriodEnd ??= snapshot.CurrentPeriodEnd;
-                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
-                if (subscription.CurrentPeriodEnd is { } periodEnd)
+                subscription = await writes.SaveAcceptedAsync(
+                    subscription,
+                    row => SubscriptionWrites.StopRenewal(row, snapshot, now),
+                    (row, ct) => row.CurrentPeriodEnd is { } periodEnd
+                        ? access.AdjustAccessEndAsync(row, periodEnd, "canceled", ct)
+                        : Task.CompletedTask,
+                    cancellationToken);
+                if (!BillingPlans.IsRunning(subscription.Status))
                 {
-                    await access.AdjustAccessEndAsync(subscription, periodEnd, "canceled", cancellationToken);
+                    return true;
                 }
 
                 var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken);
@@ -80,9 +86,19 @@ public sealed class SubscriptionPlanChanges(
 
             change = "pro-at-renewal";
             var snapshot = await gateway.ChangeTierAsync(providerId, BillingTier.Pro, subscription.Period, cancellationToken);
-            subscription.Tier = snapshot.Tier ?? BillingTier.Pro;
-            subscription.Period = snapshot.Period ?? subscription.Period;
-            await store.UpdateSubscriptionAsync(subscription, cancellationToken);
+            subscription = await writes.SaveAcceptedAsync(
+                subscription,
+                row =>
+                {
+                    row.Tier = snapshot.Tier ?? BillingTier.Pro;
+                    row.Period = snapshot.Period ?? row.Period;
+                },
+                follow: null,
+                cancellationToken);
+            if (!BillingPlans.IsRunning(subscription.Status))
+            {
+                return true;
+            }
         }
 
         await audit.WriteAsync(

@@ -53,6 +53,15 @@ Not applicable:
 - Art. 22: the scan makes no decision with legal or similarly significant effect, and the user confirms every item.
 - Art. 8: the service is 16+.
 
+## Decision 2027-01-02: public texts do not name the AI service
+
+The product owner wants to be able to change the AI service, so the Privacy Notice, the photo notice (`snap.privacy.sent`) and the blog article say "an AI service" instead of "OpenRouter".
+
+- Art. 13(1)(e) allows categories of recipients. The **transfer to the United States stays in the Privacy Notice** (Art. 13(1)(f)): do not remove it while the service or a model host is there.
+- The name stays in this internal review. A person who asks who received their data (Art. 15) must get the actual name (CJEU C-154/21).
+- The processing did not change, so `LegalDocuments.CurrentVersion` stays. Raise it once, together with the sign-in provider wording (`docs/deployment-plan.md`, T4.7), before production opens.
+- Changing to another service: check its processor agreement, its country and "does not keep or train on photos" first, because these texts promise that.
+
 ## Proposed wording (EN; bg and fi to match)
 
 ### First-use notice (`snap.privacy`)

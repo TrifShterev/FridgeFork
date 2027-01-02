@@ -261,6 +261,9 @@
   <data name="Title.PaymentProviderError" xml:space="preserve">
     <value>Maksupalvelu ei vastannut. Tämä pyyntö ei veloittanut mitään; yritä uudelleen.</value>
   </data>
+  <data name="Title.BillingBusy" xml:space="preserve">
+    <value>Toinen muutos tähän tilaukseen on vielä tallentumassa. Odota hetki ja yritä uudelleen.</value>
+  </data>
   <data name="Title.TaxNotConfigured" xml:space="preserve">
     <value>Maksaminen ei ole tilapäisesti käytettävissä.</value>
   </data>

@@ -189,6 +189,7 @@ internal static class BillingEndpoints
             .RequireRateLimiting(RateLimits.Account)
             .AllowPendingLegalAcceptance()
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("WithdrawMySubscription")
             .WithSummary("Step 2: \"Confirm withdrawal\"")
             .WithDescription(
@@ -222,6 +223,7 @@ internal static class BillingEndpoints
             .RequireRateLimiting(RateLimits.Withdrawal)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("SubmitPublicWithdrawal")
             .WithSummary("The public withdrawal form (no sign-in)")
             .WithDescription(
@@ -322,6 +324,7 @@ internal static class BillingEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("IssueRefund")
             .WithSummary("Refund a payment for a service defect or as goodwill (Admin)")
             .WithDescription(
@@ -329,8 +332,9 @@ internal static class BillingEndpoints
                 "(2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and " +
                 "`endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the " +
                 "original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or " +
-                "`payment-not-refundable`; 502 `payment-provider-error` (nothing refunded). 201 with the refund " +
-                "(`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).");
+                "`payment-not-refundable`; 502 `payment-provider-error` (the refund may be unconfirmed: the same request with " +
+                "the same `requestId` can be sent again). 201 with the refund (`status` `pending` until the provider " +
+                "confirms). Audited (`billing.refund-issued`).");
 
         admin.MapPost("/withdrawals", async Task<Results<Created<AdminWithdrawalDto>, ValidationProblem>> (
                 RecordWithdrawalRequest body,
@@ -351,6 +355,7 @@ internal static class BillingEndpoints
             })
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status502BadGateway)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("RecordWithdrawal")
             .WithSummary("Record a withdrawal received by e-mail or post (Admin)")
             .WithDescription(

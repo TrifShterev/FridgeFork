@@ -10712,7 +10712,7 @@ export const getIssueRefundUrl = (id: string,) => {
 }
 
 /**
- * `paymentId` (must belong to the user in the URL, else 404), `kind` `serviceDefect` | `goodwill`, `amount` (2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and `endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or `payment-not-refundable`; 502 `payment-provider-error` (nothing refunded). 201 with the refund (`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).
+ * `paymentId` (must belong to the user in the URL, else 404), `kind` `serviceDefect` | `goodwill`, `amount` (2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and `endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or `payment-not-refundable`; 502 `payment-provider-error` (the refund may be unconfirmed: the same request with the same `requestId` can be sent again). 201 with the refund (`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).
  * @summary Refund a payment for a service defect or as goodwill (Admin)
  */
 export const issueRefund = async (id: string,
@@ -10766,7 +10766,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type IssueRefundMutationVariables = {id: string;data: BodyType<IssueRefundRequest>}
 
     /**
- * `paymentId` (must belong to the user in the URL, else 404), `kind` `serviceDefect` | `goodwill`, `amount` (2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and `endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or `payment-not-refundable`; 502 `payment-provider-error` (nothing refunded). 201 with the refund (`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).
+ * `paymentId` (must belong to the user in the URL, else 404), `kind` `serviceDefect` | `goodwill`, `amount` (2 decimals, up to `remaining`; omit for all of it), `reason` (1–500, required, stored and audited) and `endAccess` (also end the subscription now: the plan becomes Free and every session ends). Refunds to the original payment method; the customer gets an e-mail. 409 `refund-exceeds-remaining` (with `remaining`) or `payment-not-refundable`; 502 `payment-provider-error` (the refund may be unconfirmed: the same request with the same `requestId` can be sent again). 201 with the refund (`status` `pending` until the provider confirms). Audited (`billing.refund-issued`).
  * @summary Refund a payment for a service defect or as goodwill (Admin)
  */
 export const useIssueRefund = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,

@@ -58,6 +58,13 @@ public sealed class BillingAudit(IAuditLogWriter writer, IAuditLogReader reader,
         await writer.WriteAsync(entry, cancellationToken);
     }
 
+    /// <summary>
+    /// Whether <paramref name="action"/> was audited for this target in the last 31 days: for work whose audit row is its last
+    /// step, so a missing row means that it was not finished.
+    /// </summary>
+    public async Task<bool> ExistsAsync(string action, string targetType, string targetId, CancellationToken cancellationToken) =>
+        (await EarlierAsync(new AuditEntry(null, action, targetType, targetId), max: 1, cancellationToken)).Count > 0;
+
     /// <summary>Earlier rows of the same action and target, newest first.</summary>
     private async Task<IReadOnlyList<AuditLogRow>> EarlierAsync(AuditEntry entry, int max, CancellationToken cancellationToken) =>
         (await reader.ListAsync(

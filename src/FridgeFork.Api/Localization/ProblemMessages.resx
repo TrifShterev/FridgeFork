@@ -261,6 +261,9 @@
   <data name="Title.PaymentProviderError" xml:space="preserve">
     <value>The payment service did not respond. Nothing was charged by this request; please try again.</value>
   </data>
+  <data name="Title.BillingBusy" xml:space="preserve">
+    <value>Another change to this subscription is still being saved. Please wait a moment and try again.</value>
+  </data>
   <data name="Title.TaxNotConfigured" xml:space="preserve">
     <value>Checkout is temporarily unavailable.</value>
   </data>

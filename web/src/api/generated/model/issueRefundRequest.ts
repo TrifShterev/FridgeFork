@@ -24,4 +24,9 @@ export interface IssueRefundRequest {
   reason: string;
   /** Also end the subscription now and take the paid plan away (termination). */
   endAccess: boolean;
+  /**
+     * Chosen by the client and sent again unchanged when the same request is repeated; a repeat never refunds twice.
+     * @nullable
+     */
+  requestId?: string | null;
 }

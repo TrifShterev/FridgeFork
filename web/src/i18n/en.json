@@ -1797,7 +1797,8 @@
         "amount": "Enter an amount above 0, or leave it empty.",
         "reason": "Choose a payment and write the reason.",
         "exceeds": "That is more than what is left to refund. Remaining: {{remaining}}.",
-        "receivedAt": "Enter when the withdrawal was received."
+        "receivedAt": "Enter when the withdrawal was received.",
+        "unanswered": "The payment provider did not answer, so the refund may or may not have been made. Send the same refund again: it will not be paid twice."
       }
     },
     "retailers": {
@@ -3376,7 +3377,6 @@
   },
   "legal": {
     "nav": "Legal",
-    "draftBanner": "Draft – needs legal review before launch",
     "version": "Version {{version}}",
     "contents": "Contents",
     "backToTop": "Back to top",
@@ -3468,7 +3468,7 @@
         },
         "processors": {
           "title": "Who receives your data (processors)",
-          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- OpenRouter and the AI model providers it routes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n- Google Ireland Limited (Google Analytics 4), under Google's Data Processing Terms, only if you accept analytics cookies. We do not use Google Signals, advertising features or ad personalisation, and all advertising consent is denied.\n\nWe do not sell your personal data.\n\nPayments: Stripe, our payment processor, handles card, Klarna, SEPA, MobilePay and bank-transfer payments and calculates VAT. Stripe receives your name, e-mail address, billing country and payment details. We never see your full card number."
+          "body": "We use carefully chosen providers who process data on our instructions:\n- Hosting and database providers that run the service.\n- An AI service and the AI model providers it passes requests to. Recipe and comment text, and the photos you send with SnapMyFridge, may be sent for translation, classification and food recognition. We never send your email, phone number or password. For photos we only use providers that do not keep them or train on them.\n- Cloudflare, for Turnstile human verification (it receives technical data such as your IP address) and content delivery.\n- Google and Facebook (Meta), only if you choose to sign in with them.\n- An email provider that delivers our service emails.\n- Google Ireland Limited (Google Analytics 4), under Google's Data Processing Terms, only if you accept analytics cookies. We do not use Google Signals, advertising features or ad personalisation, and all advertising consent is denied.\n\nWe do not sell your personal data.\n\nPayments: Stripe, our payment processor, handles card, Klarna, SEPA, MobilePay and bank-transfer payments and calculates VAT. Stripe receives your name, e-mail address, billing country and payment details. We never see your full card number."
         },
         "company": {
           "title": "Company accounts",
@@ -3476,7 +3476,7 @@
         },
         "transfers": {
           "title": "Transfers outside the EEA",
-          "body": "Some providers are based outside the European Economic Area. Where that happens we rely on an adequacy decision or on Standard Contractual Clauses, together with other safeguards. OpenRouter and some AI model providers are in the United States. Google Ireland Limited may transfer analytics data to Google LLC in the United States, relying on the EU–US Data Privacy Framework or Standard Contractual Clauses."
+          "body": "Some providers are based outside the European Economic Area. Where that happens we rely on an adequacy decision or on Standard Contractual Clauses, together with other safeguards. The AI service we use and some AI model providers are in the United States. Google Ireland Limited may transfer analytics data to Google LLC in the United States, relying on the EU–US Data Privacy Framework or Standard Contractual Clauses."
         },
         "retention": {
           "title": "How long we keep data",
@@ -3986,7 +3986,7 @@
     },
     "privacy": {
       "title": "Before your first photo",
-      "sent": "Your photo is sent to OpenRouter, an AI service in the United States, which passes it to an AI model provider so it can name the food it sees. We only use providers that do not keep the photo or train on it.",
+      "sent": "Your photo is sent to an AI service in the United States, which passes it to an AI model provider so it can name the food it sees. We only use providers that do not keep the photo or train on it.",
       "notKept": "FridgeFork does not keep the photo, and location and camera details are removed before it is sent. Only the list of products found is saved in your scan history. It is deleted after 90 days, and you can delete a scan sooner.",
       "avoid": "Only photograph food. Keep people, documents, medicine and anything else personal out of the shot.",
       "link": "Read our privacy policy",
@@ -5215,6 +5215,7 @@
       "plan-managed-by-subscription": "The plan is managed by the subscription.",
       "refund-exceeds-remaining": "That is more than what is left to refund.",
       "payment-not-refundable": "This payment cannot be refunded.",
+      "billing-busy": "Another change to this subscription is still being saved. Please wait a moment and try again.",
       "rateLimited": "Too many tries. Please wait a moment and try again.",
       "validation": "Check the details and try again.",
       "generic": "Something went wrong. Please try again.",

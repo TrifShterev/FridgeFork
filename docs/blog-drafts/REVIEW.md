@@ -73,7 +73,7 @@ One row per article and language. Every file is `draft: true` until it's approve
 
 | Lang | Slug | Status | What to check | Approved |
 |---|---|---|---|---|
-| EN | `fridge-photo-privacy` | Ready for review | Matches the privacy notice. Publish only when the "Draft – needs legal review" banner is gone | |
+| EN | `fridge-photo-privacy` | Ready for review | Matches the privacy notice | |
 | BG | `snimkata-na-hladilnika-i-poveritelnostta` | Needs native check | Matches the BG notice („Известие за поверителност“) on every fact; Data Protection Ombudsman of Finland named as the supervisory authority | |
 | FI | `jaakaappikuvan-tietosuoja` | Needs native check | Matches the FI notice („Tietosuojaseloste“). **Recipe swap:** buttered-cabbage → braised-red-cabbage (the FI title has a typo) | |
 

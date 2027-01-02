@@ -257,6 +257,7 @@ internal static class OrganizationEndpoints
             })
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("AssignCompanyAdmin")
             .WithSummary("Make a member the Owner (SuperAdmin)")
             .WithDescription(
@@ -326,6 +327,7 @@ internal static class OrganizationEndpoints
             })
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("RevokeCompanyAdmin")
             .WithSummary("Revoke an Owner (SuperAdmin)")
             .WithDescription(

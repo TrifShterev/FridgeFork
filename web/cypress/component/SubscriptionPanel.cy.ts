@@ -129,6 +129,18 @@ describe('Subscription panel: cancel and resume', () => {
     cy.wait('@resume');
   });
 
+  it('a 503 billing-busy on cancel shows its message, and sends once', () => {
+    cy.intercept({ method: 'POST', pathname: CANCEL }, problemResponse(503, 'billing-busy', { code: 'billing-busy' })).as('cancel');
+    mountPanel(subscription());
+
+    dc('billing-subscription-cancel').click();
+    dc('billing-subscription-cancel-confirm').click();
+    cy.wait('@cancel');
+
+    dc('billing-subscription-error').should('contain.text', t('en', 'billing.errors.billing-busy'));
+    cy.get('@cancel.all').should('have.length', 1);
+  });
+
   it('a conflict shows the message of its code', () => {
     cy.intercept({ method: 'POST', pathname: CANCEL }, problemResponse(409, 'conflict', { code: 'subscription-not-renewing' })).as('cancel');
     mountPanel(subscription());
