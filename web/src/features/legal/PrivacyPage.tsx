@@ -18,7 +18,7 @@ const SECTION_IDS = [
   'contact',
 ] as const;
 
-/** Privacy Notice under the GDPR (draft text, needs legal review before launch). */
+/** Privacy Notice under the GDPR. */
 export function PrivacyPage() {
   const { t } = useTranslation();
   return (

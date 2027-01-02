@@ -7,7 +7,8 @@
  */
 
 /**
- * An external sign-in provider. On the wire: `google`, `facebook`.
+ * An external sign-in provider, in the order every list and button row uses. On the wire: `google`, `facebook`,
+ * `apple`.
  */
 export type ExternalProvider = typeof ExternalProvider[keyof typeof ExternalProvider];
 
@@ -15,4 +16,5 @@ export type ExternalProvider = typeof ExternalProvider[keyof typeof ExternalProv
 export const ExternalProvider = {
   google: 'google',
   facebook: 'facebook',
+  apple: 'apple',
 } as const;

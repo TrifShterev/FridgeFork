@@ -75,7 +75,7 @@ const EXTERNAL_ERROR_KEYS = {
   'external-failed': 'auth.externalErrors.externalFailed',
 } as const;
 
-/** The message for the `?error=<code>` the Google/Facebook callback adds to the login URL (null when there is no error). */
+/** The message for the `?error=<code>` the Google/Facebook/Apple callback adds to the login URL (null when there is no error). */
 export function describeExternalError(t: TFunction, code: string | null): string | null {
   if (code === null || code === '') return null;
   const key = Object.hasOwn(EXTERNAL_ERROR_KEYS, code) ? EXTERNAL_ERROR_KEYS[code as keyof typeof EXTERNAL_ERROR_KEYS] : null;

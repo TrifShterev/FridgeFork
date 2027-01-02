@@ -8,10 +8,10 @@
 import type { ExternalProvider } from './externalProvider';
 
 /**
- * What the sign-up wizard shows after Google or Facebook.
+ * What the sign-up wizard shows after an external provider.
  */
 export interface ExternalTicketResponse {
-  /** `google` or `facebook`. */
+  /** `google`, `facebook` or `apple`. */
   provider: ExternalProvider;
   /** The e-mail the provider returned (the account's e-mail; not editable). */
   email: string;

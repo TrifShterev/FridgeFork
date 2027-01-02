@@ -10,7 +10,7 @@ import type { Language } from './language';
 import type { PlanChoice } from './planChoice';
 
 /**
- * Sign-up after Google or Facebook (`POST /api/v1/auth/register/external`): the e-mail comes from the ticket.
+ * Sign-up after an external provider (`POST /api/v1/auth/register/external`): the e-mail comes from the ticket.
  */
 export interface ExternalRegisterRequest {
   /** The `ext` value of the sign-up page URL (valid 15 minutes). */

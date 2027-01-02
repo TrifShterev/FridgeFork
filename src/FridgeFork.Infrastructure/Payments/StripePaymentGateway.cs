@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using FridgeFork.Application.Abstractions.Billing;
@@ -31,7 +32,9 @@ namespace FridgeFork.Infrastructure.Payments;
 /// <item>Stripe errors become <see cref="PaymentProviderException"/> with the Stripe error type and code only; tax set-up
 /// errors (Stripe Tax not activated) become <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>),
 /// never an untaxed price; a refused billing location (<see cref="IsCountryRejection"/>, e.g. US without a postcode) becomes
-/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>).</item>
+/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>). A lost connection or a timeout
+/// (<see cref="IsConnectionFailure"/>) becomes <see cref="PaymentProviderUnreachableException"/>: Stripe may have carried the
+/// call out. So does an error that leaves the outcome of a refund open (<see cref="RefundAsync"/>).</item>
 /// <item>The customer gets an address country (<see cref="BillingCustomer.Country"/>) when it is created, or when it has
 /// none, so Checkout pre-selects it (<c>customer_update[address]=auto</c> saves what the customer enters).</item>
 /// <item>A company's VAT number is a tax id of type <c>eu_vat</c> on its customer (<see cref="CustomerVatNumberSync"/>; what
@@ -480,20 +483,60 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                 cancellationToken));
         });
 
-    public async Task<GatewayRefund> RefundAsync(string paymentRef, decimal amount, string currency, Guid refundId, CancellationToken cancellationToken) =>
-        await CallAsync(async () =>
+    /// <summary>
+    /// After a refusal the next try is a new refund with a new id. So only an answer that proves "nothing was refunded" may count as a
+    /// refusal. Two errors do not prove it:
+    /// <list type="bullet">
+    /// <item>409: the first call with this idempotency key still runs. The outcome is unknown; a repeat gets its result.</item>
+    /// <item>5xx: the refund may exist, and Stripe repeats a stored 5xx for the same key, so asking again gives no answer. The
+    /// refunds of the payment tell: the one with our id is the answer, none is a refusal, no list is an unknown outcome.</item>
+    /// </list>
+    /// </summary>
+    public async Task<GatewayRefund> RefundAsync(string paymentRef, decimal amount, string currency, Guid refundId, CancellationToken cancellationToken)
+    {
+        try
         {
-            var refund = await Client.V1.Refunds.CreateAsync(
-                new RefundCreateOptions
-                {
-                    PaymentIntent = paymentRef,
-                    Amount = Minor(amount),
-                    Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [RefundIdKey] = refundId.ToString("D") },
-                },
-                new RequestOptions { IdempotencyKey = "refund-" + refundId.ToString("N") },
-                cancellationToken);
-            return Map(refund, paymentRef);
-        });
+            return await CallAsync(async () =>
+            {
+                var refund = await Client.V1.Refunds.CreateAsync(
+                    new RefundCreateOptions
+                    {
+                        PaymentIntent = paymentRef,
+                        Amount = Minor(amount),
+                        Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [RefundIdKey] = refundId.ToString("D") },
+                    },
+                    new RequestOptions { IdempotencyKey = "refund-" + refundId.ToString("N") },
+                    cancellationToken);
+                return Map(refund, paymentRef);
+            });
+        }
+        catch (PaymentProviderException ex) when (ex.InnerException is StripeException { HttpStatusCode: HttpStatusCode.Conflict })
+        {
+            LogStripeRefundUnknown(logger, refundId);
+            throw new PaymentProviderUnreachableException("Stripe is still working on the refund.", ex);
+        }
+        catch (PaymentProviderException ex) when (ex.InnerException is StripeException { HttpStatusCode: >= HttpStatusCode.InternalServerError })
+        {
+            IReadOnlyList<GatewayRefund> refunds;
+            try
+            {
+                refunds = await ListRefundsAsync(paymentRef, cancellationToken);
+            }
+            catch (PaymentProviderException listFailure)
+            {
+                LogStripeRefundUnknown(logger, refundId);
+                throw new PaymentProviderUnreachableException("Stripe did not tell whether the refund was made.", listFailure);
+            }
+
+            if (refunds.FirstOrDefault(r => r.RefundId == refundId) is not { } made)
+            {
+                throw;
+            }
+
+            LogStripeRefundMade(logger, refundId);
+            return made;
+        }
+    }
 
     public async Task<IReadOnlyList<GatewayRefund>> ListRefundsAsync(string paymentRef, CancellationToken cancellationToken) =>
         await CallAsync(async () =>
@@ -819,7 +862,19 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
             LogStripeError(logger, ex.StripeError?.Type, ex.StripeError?.Code, (int)ex.HttpStatusCode);
             throw new PaymentProviderException($"Stripe failed ({ex.StripeError?.Type ?? "error"}: {ex.StripeError?.Code ?? "unknown"}).", ex);
         }
+        catch (Exception ex) when (IsConnectionFailure(ex))
+        {
+            LogStripeUnreachable(logger, ex);
+            throw new PaymentProviderUnreachableException("The connection to Stripe was lost.", ex);
+        }
     }
+
+    /// <summary>
+    /// True when no answer came from Stripe: the connection failed or broke, or the HTTP client's own timeout passed (its
+    /// <see cref="TaskCanceledException"/> carries a <see cref="TimeoutException"/>). A call the caller cancelled is not one.
+    /// </summary>
+    internal static bool IsConnectionFailure(Exception exception) =>
+        exception is HttpRequestException or IOException or TaskCanceledException { InnerException: TimeoutException };
 
     /// <summary>Stripe refuses a tax id whose format it does not accept.</summary>
     private const string VatNumberRejectionCode = "tax_id_invalid";
@@ -909,6 +964,15 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Stripe call failed: {ErrorType} {ErrorCode} (HTTP {StatusCode})")]
     private static partial void LogStripeError(ILogger logger, string? errorType, string? errorCode, int statusCode);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The connection to Stripe was lost or timed out; the outcome of the call is unknown")]
+    private static partial void LogStripeUnreachable(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stripe did not tell whether refund {RefundId} was made; it stays pending and can be repeated")]
+    private static partial void LogStripeRefundUnknown(ILogger logger, Guid refundId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stripe answered refund {RefundId} with an error but has made it")]
+    private static partial void LogStripeRefundMade(ILogger logger, Guid refundId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stripe refused a VAT number: tax_id_invalid (HTTP {StatusCode})")]
     private static partial void LogStripeVatNumberRejected(ILogger logger, int statusCode);

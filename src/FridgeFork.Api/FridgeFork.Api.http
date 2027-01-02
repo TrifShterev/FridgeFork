@@ -832,6 +832,24 @@ Content-Type: application/json
 
 { "note": "Please keep it private until the photos are ready." }
 
+### My sign-in methods: hasPassword and, per provider, linked / canLink / canUnlink
+GET {{baseUrl}}/api/v1/me/logins
+Authorization: Bearer {{userToken}}
+
+### Connect a provider: open the returned startUrl in the same browser (404 when the provider is not switched on)
+POST {{baseUrl}}/api/v1/me/logins/google/link
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "password": "paste-the-password", "lang": "en" }
+
+### Disconnect a provider (204; 409 last-sign-in-method; accounts without a password send {})
+DELETE {{baseUrl}}/api/v1/me/logins/google
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{ "password": "paste-the-password" }
+
 ### Delete my account (204, refresh cookie cleared; 400 wrong-password; 403 account-not-deletable for admins)
 DELETE {{baseUrl}}/api/v1/me
 Authorization: Bearer {{userToken}}

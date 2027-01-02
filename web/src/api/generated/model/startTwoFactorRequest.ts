@@ -11,8 +11,8 @@
  */
 export interface StartTwoFactorRequest {
   /**
-     * The current password; required when the account has one (`hasPassword`). Google- and Facebook-only accounts send
-     * nothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise).
+     * The current password; required when the account has one (`hasPassword`). Accounts without one (an external
+     * provider only) send nothing but must have signed in within the last 10 minutes (403 `reauthentication-required` otherwise).
      * @nullable
      */
   password: string | null;

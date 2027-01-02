@@ -1,3 +1,4 @@
+import type { ExternalProvider } from '../../../api/generated/model/externalProvider';
 import type { AvatarPresetId } from '../../../ui/Avatar/presets';
 import { passwordMeetsRules } from '../passwordRules';
 
@@ -105,7 +106,7 @@ export function allConsentsGiven(consents: Record<ConsentId, boolean>): boolean 
 }
 
 /**
- * Client-side checks for one step. With `external` set (Google or Facebook sign-up) the e-mail and the
+ * Client-side checks for one step. With `external` set (Google, Facebook or Apple sign-up) the e-mail and the
  * password belong to the provider, so step 1 has nothing to check.
  */
 export function validateStep(step: SignUpStepId, draft: SignUpDraft, external: boolean): Partial<Record<SignUpField, SignUpErrorCode>> {
@@ -148,7 +149,7 @@ export interface PlanPrices {
 
 /** The provider an external (social) sign-up started with. */
 export interface ExternalSignUp {
-  provider: 'google' | 'facebook';
+  provider: ExternalProvider;
   email: string;
 }
 

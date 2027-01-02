@@ -45,6 +45,9 @@ internal sealed partial class ApiExceptionHandler(
     /// <summary>Retry-After when no vision model could analyse a fridge photo (503 <c>scan-unavailable</c>).</summary>
     public const int ScanRetryAfterSeconds = 30;
 
+    /// <summary>Retry-After while another change of the same subscription is being saved (503 <c>billing-busy</c>).</summary>
+    public const int BillingBusyRetryAfterSeconds = 5;
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
@@ -87,6 +90,7 @@ internal sealed partial class ApiExceptionHandler(
             PaymentTaxNotConfiguredException => TaxNotConfigured(extensions),
             PaymentCountryUnsupportedException => CountryUnsupported(extensions),
             PaymentProviderException => PaymentProvider(extensions),
+            BillingBusyException => BillingBusy(extensions),
             RefundExceedsRemainingException exceeds => RefundExceeds(exceeds, extensions),
             BusinessSubscriptionEndingException ending => BusinessSubscriptionEnding(ending, extensions),
             WebhookSignatureException => (StatusCodes.Status400BadRequest, ProblemTypes.BadRequest, ProblemMessages.TitleBadRequest, null),
@@ -115,6 +119,10 @@ internal sealed partial class ApiExceptionHandler(
         if (exception is CatalogueNotReadyException)
         {
             httpContext.Response.Headers.RetryAfter = CatalogueRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (exception is BillingBusyException)
+        {
+            httpContext.Response.Headers.RetryAfter = BillingBusyRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         else if (exception is TranslationFailedException)
         {
@@ -381,6 +389,12 @@ internal sealed partial class ApiExceptionHandler(
     {
         extensions["code"] = BillingProblemCodes.PaymentProviderError;
         return (StatusCodes.Status502BadGateway, ProblemTypes.PaymentProviderError, ProblemMessages.TitlePaymentProviderError, null);
+    }
+
+    private static (int, string, string, string?) BillingBusy(Dictionary<string, object?> extensions)
+    {
+        extensions["code"] = BillingProblemCodes.BillingBusy;
+        return (StatusCodes.Status503ServiceUnavailable, ProblemTypes.BillingBusy, ProblemMessages.TitleBillingBusy, null);
     }
 
     /// <summary>The provider's tax set-up is incomplete (operator fix; the gateway logged a warning). No Retry-After: it is not transient.</summary>

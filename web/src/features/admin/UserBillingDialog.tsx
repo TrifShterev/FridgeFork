@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEventHandler } from 'react';
+import { useRef, useState, type SubmitEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   getGetUserBillingQueryKey,
@@ -8,6 +8,7 @@ import {
   useRecordWithdrawal,
 } from '../../api/generated/endpoints/admin/admin';
 import type { AdminPaymentDto } from '../../api/generated/model/adminPaymentDto';
+import type { AdminRefundDto } from '../../api/generated/model/adminRefundDto';
 import type { AdminUserDto } from '../../api/generated/model/adminUserDto';
 import { AdminRefundKind } from '../../api/generated/model/adminRefundKind';
 import { isApiError } from '../../api/problem';
@@ -62,7 +63,8 @@ function BillingBody({ user }: { user: AdminUserDto }) {
       </SkeletonGroup>
     );
   }
-  if (query.isError) {
+  // A failed refresh keeps what is shown, so the forms keep what was typed.
+  if (query.data === undefined) {
     return (
       <p className={styles.error} role="alert" data-cy="admin-billing-error">
         {describeBillingError(t, query.error)}
@@ -204,26 +206,36 @@ function BillingBody({ user }: { user: AdminUserDto }) {
         </ul>
       </section>
 
-      <RefundForm user={user} payments={data.payments} />
+      <RefundForm user={user} payments={data.payments} refunds={data.refunds} />
       <RecordWithdrawalForm user={user} />
     </div>
   );
 }
 
-function RefundForm({ user, payments }: { user: AdminUserDto; payments: AdminPaymentDto[] }) {
+function RefundForm({ user, payments, refunds }: { user: AdminUserDto; payments: AdminPaymentDto[]; refunds: AdminRefundDto[] }) {
   const { t } = useTranslation();
   const lang = useLanguage();
   const toast = useToast();
   const queryClient = useQueryClient();
   const refund = useIssueRefund();
-  const refundable = payments.filter((p) => p.remaining > 0);
   const [paymentId, setPaymentId] = useState('');
+  const [failedPaymentId, setFailedPaymentId] = useState<string | null>(null);
   const [kind, setKind] = useState<AdminRefundKind>(AdminRefundKind.goodwill);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [endAccess, setEndAccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const selected = paymentId !== '' ? paymentId : (refundable[0]?.payment.id ?? '');
+  // The id of the refund last sent, so that the API recognizes a repeat of it and does not refund twice.
+  const attempt = useRef<{ body: string; requestId: string | null } | null>(null);
+  // A refund without an answer can be repeated, also when it has reserved everything left of its payment.
+  const unanswered = new Set(
+    refunds.filter((r) => r.refund.status === 'pending' && r.initiatedBy && !r.providerRefundId).map((r) => r.refund.paymentId),
+  );
+  const refundable = payments.filter((p) => p.remaining > 0 || p.payment.id === failedPaymentId || unanswered.has(p.payment.id));
+  const selected = refundable.some((p) => p.payment.id === paymentId) ? paymentId : (refundable[0]?.payment.id ?? '');
+  const refreshBilling = () => {
+    void queryClient.invalidateQueries({ queryKey: getGetUserBillingQueryKey(user.id) });
+  };
 
   const submit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -237,19 +249,33 @@ function RefundForm({ user, payments }: { user: AdminUserDto; payments: AdminPay
       setError(t('admin.billing.errors.reason'));
       return;
     }
+    // Pinned, so that a refresh cannot move the default choice and a repeat sends the same body.
+    setPaymentId(selected);
     // An empty amount means the whole remaining amount: sent as an explicit null.
+    const data = { paymentId: selected, kind, amount: parsed, reason: reason.trim(), endAccess };
+    const body = JSON.stringify(data);
+    if (attempt.current?.body !== body) {
+      // randomUUID exists in secure contexts only; the field is optional.
+      attempt.current = { body, requestId: typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : null };
+    }
     refund.mutate(
-      { id: user.id, data: { paymentId: selected, kind, amount: parsed, reason: reason.trim(), endAccess } },
+      { id: user.id, data: { ...data, requestId: attempt.current.requestId } },
       {
         onSuccess: () => {
+          attempt.current = null;
           toast.show({ message: t('admin.billing.refundDone'), tone: 'success', 'data-cy': 'admin-billing-refund-toast' });
           setAmount('');
           setReason('');
           setEndAccess(false);
-          void queryClient.invalidateQueries({ queryKey: getGetUserBillingQueryKey(user.id) });
+          setFailedPaymentId(null);
+          refreshBilling();
         },
         onError: (failure) => {
-          if (isApiError(failure) && failure.problem.code === 'refund-exceeds-remaining') {
+          setFailedPaymentId(selected);
+          refreshBilling();
+          if (isApiError(failure) && (failure.status === 502 || failure.kind === 'network')) {
+            setError(t('admin.billing.errors.unanswered'));
+          } else if (isApiError(failure) && failure.problem.code === 'refund-exceeds-remaining') {
             const remaining = failure.problem.remaining;
             const currency = refundable.find((p) => p.payment.id === selected)?.payment.currency ?? 'EUR';
             setError(

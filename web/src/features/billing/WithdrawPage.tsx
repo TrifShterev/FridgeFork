@@ -19,6 +19,7 @@ function failureMessage(t: TFunction, failure: unknown): string {
   if (isApiError(failure)) {
     if (failure.kind === 'network') return t('errors.network');
     if (failure.kind === 'turnstile-failed') return t('auth.errors.turnstileFailed');
+    if (failure.problem.code === 'billing-busy') return t('billing.errors.billing-busy');
     if (failure.status === 429) return t('billing.errors.rateLimited');
     if (failure.kind === 'validation') return t('billing.errors.validation');
   }

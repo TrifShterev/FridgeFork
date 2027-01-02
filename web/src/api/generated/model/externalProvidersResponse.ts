@@ -11,6 +11,6 @@ import type { ExternalProvider } from './externalProvider';
  * The external sign-in providers that are switched on.
  */
 export interface ExternalProvidersResponse {
-  /** `google`, `facebook`; empty when none is configured (hide the buttons). */
+  /** `google`, `facebook`, `apple`, in this order; empty when none is configured (hide the buttons). */
   providers: ExternalProvider[];
 }

@@ -37,7 +37,7 @@ public sealed class ActionForbiddenException : Exception
 /// <summary>Stable <c>code</c> values of <see cref="ActionForbiddenException"/>.</summary>
 public static class ForbiddenCodes
 {
-    /// <summary>The account's e-mail is not confirmed yet (e.g. writing recipes).</summary>
+    /// <summary>The account's e-mail is not confirmed yet (writing recipes, connecting a sign-in provider).</summary>
     public const string EmailNotConfirmed = "email-not-confirmed";
 
     /// <summary>Admin and SuperAdmin accounts must keep 2FA on.</summary>
@@ -48,6 +48,9 @@ public static class ForbiddenCodes
 
     /// <summary>An account without a password must sign in again (a fresh session) before this change.</summary>
     public const string ReauthenticationRequired = "reauthentication-required";
+
+    /// <summary>Admin and SuperAdmin accounts never sign in with an external provider, so they cannot connect one.</summary>
+    public const string ExternalLoginNotAllowedForRole = "external-login-not-allowed-for-role";
 
     /// <summary>A Pro request makes no sense for this account (Admin and above already have every Pro feature).</summary>
     public const string PlanNotApplicable = "plan-not-applicable";

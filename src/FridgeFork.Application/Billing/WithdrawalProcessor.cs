@@ -130,16 +130,22 @@ public sealed record WithdrawalProcessResult(WithdrawalRequest Withdrawal, Withd
 /// <item><b>Access</b>: role User, <c>ProExpiresAt</c> null (when the subscription had granted access), then the subscription
 /// becomes <c>Withdrawn</c>, and the sessions end (all of them; for the account channel all but the current one, which the web
 /// app refreshes). The row changes after the access: when the request stops in between, the provider's own "subscription
-/// deleted" event still finds a running row and takes the plan away.</item>
+/// deleted" event still finds a running row and takes the plan away. Both happen under the customer lock, on the row as it is
+/// then (<see cref="SubscriptionWrites"/>): access that a webhook gave meanwhile goes too, and a row that the "deleted" event
+/// has ended already becomes <c>Withdrawn</c> all the same.</item>
+/// <item><b>Paid meanwhile.</b> When there was no payment at the start but there is one now, it is refunded by the same rules:
+/// no money of a withdrawn contract stays with FridgeFork.</item>
 /// <item><b>Durable acknowledgement</b> (<see cref="WithdrawalReceivedEmail"/>: date and time of receipt, Helsinki and UTC),
 /// plus <see cref="RefundIssuedEmail"/> when a refund went out; audit <c>billing.withdrawal-received</c>;
 /// <c>RefundDueBy</c> = receipt + 14 days.</item>
 /// </list>
 /// A provider failure in the refund or cancel step never loses the notice: it stays <c>Received</c> (the admin queue shows
-/// it, overdue after <c>RefundDueBy</c>) and is resumed by the next withdraw call for the same subscription.
+/// it, overdue after <c>RefundDueBy</c>) and is resumed by the next withdraw call for the same subscription. The same holds when
+/// the customer lock is not granted in time (<see cref="BillingBusyException"/>, 503 <c>billing-busy</c>).
 /// </summary>
 public sealed partial class WithdrawalProcessor(
     IBillingStore store,
+    SubscriptionWrites writes,
     IPaymentGateway gateway,
     IUserAdministration users,
     IUserAccounts accounts,
@@ -294,15 +300,33 @@ public sealed partial class WithdrawalProcessor(
             : await RefundAsync(subscription, estimate, notice, now, cancellationToken);
         var cancelled = await CancelAtProviderAsync(subscription, cancellationToken);
 
-        if (accessGranted)
-        {
-            await access.RevokeAsync(subscription, "withdrawn", cancellationToken);
-        }
+        subscription = await writes.WithCurrentAsync(
+            subscription,
+            async (current, ct) =>
+            {
+                accessGranted |= current.ServiceStartedAt is not null; // a webhook can have given it meanwhile
+                if (accessGranted)
+                {
+                    await access.RevokeAsync(current, "withdrawn", ct);
+                }
 
-        await MarkWithdrawnAsync(subscription, now, cancellationToken);
+                await MarkWithdrawnAsync(current, now, ct);
+                return current;
+            },
+            cancellationToken);
         if (accessGranted)
         {
             await EndSessionsAsync(subscription.UserId, notice, now, cancellationToken);
+        }
+
+        if (estimate.NoPayment
+            && await EstimateAsync(subscription, receivedAt, cancellationToken) is { NoPayment: false } paidMeanwhile)
+        {
+            // Whether the contract can be withdrawn was decided above; the row is Withdrawn by now, so only the amounts count.
+            estimate = paidMeanwhile with { IneligibleReason = estimate.IneligibleReason };
+            refund = await RefundAsync(subscription, estimate, notice, now, cancellationToken);
+            row.CompensationAmount = estimate.Compensation;
+            row.CalculationJson = CalculationJson(subscription, estimate, receivedAt);
         }
 
         row.RefundAmount = estimate.NoPayment ? null : refund.Amount;

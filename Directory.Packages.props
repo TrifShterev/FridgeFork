@@ -20,9 +20,11 @@
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetCoreVersion)" />
-    <!-- External sign-in (Infrastructure/Auth/External): registered only when Auth:External:{Google,Facebook} is configured. -->
+    <!-- External sign-in (Infrastructure/Auth/External): registered only when Auth:External:{Google,Facebook,Apple} is configured. -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Google" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.Facebook" Version="$(AspNetCoreVersion)" />
+    <!-- Sign in with Apple. 10.x goes with .NET 10 (11.x is for .NET 11). -->
+    <PackageVersion Include="AspNet.Security.OAuth.Apple" Version="10.1.0" />
     <!-- Infrastructure/Auth/DataProtection: the key ring in the database is encrypted with a Key Vault key, through the managed
          identity. Microsoft.Data.SqlClient brings Azure.Identity too; this version applies to both. -->
     <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />

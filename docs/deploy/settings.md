@@ -118,10 +118,15 @@ Recommended, without a password: `Server=tcp:<server>.database.windows.net,1433;
 | `Auth__External__Google__ClientSecret` | none | secret | secret | Key Vault | Google sign-in |
 | `Auth__External__Facebook__ClientId` | none | from T3.7 | from T3.7 | Env | Facebook app id, same rule |
 | `Auth__External__Facebook__ClientSecret` | none | secret | secret | Key Vault | Facebook app secret |
+| `Auth__External__Apple__ClientId` | none | from T4.1 | from T4.1 | Env | Apple Services ID (not the App ID); the button appears only when all four Apple values are set |
+| `Auth__External__Apple__TeamId` | none | from T4.1 | from T4.1 | Env | Apple team ID (10 characters) |
+| `Auth__External__Apple__KeyId` | none | from T4.1 | from T4.1 | Env | ID of the Sign in with Apple key |
+| `Auth__External__Apple__PrivateKey` | none | secret | secret | Key Vault | The whole text of the key's `.p8` file, with real line breaks or `\n`. Signs the client secret, so there is nothing to renew every 6 months. A key that cannot be read stops start-up (the message does not show it) |
+| `Auth__External__Fake` | `false` | never set | never set | Env | Tests only: replaces all providers with fakes that let anyone sign in as anyone. Start-up stops when it is on outside the `Testing` environment |
 | `Auth__{AccessTokenLifetime,RefreshTokenLifetime,AdminIdleTimeout,ChallengeLifetime,ReauthenticationWindow}` | 15 min, 14 days, 30 min, 5 min, 10 min | default | default | Env | Session lifetimes (product rules) |
 | `Auth__{FreeFailedAttempts,FailuresPerStep,FirstThrottleDelay,FailureWindow,MaxLockoutDuration}` | 5, 5, 30 s, 24 h, 24 h | default | default | Env | Login throttle (product rules) |
 
-Return addresses to register with the providers: `https://<api host>/api/v1/auth/external/google/callback` and `.../facebook/callback`. Apple sign-in has no settings yet (T4.3).
+Return addresses to register with the providers: `https://<api host>/api/v1/auth/external/google/callback`, `.../facebook/callback` and `.../apple/callback` (Apple accepts only `https` and no `localhost`).
 
 ### Key ring (Data Protection)
 

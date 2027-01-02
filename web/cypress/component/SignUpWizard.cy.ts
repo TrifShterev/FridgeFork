@@ -34,7 +34,7 @@ function mountSignUp(lang: Lang = 'en', query = '') {
   return mountConnected(lang, createElement(Fragment, null, routes), { route: { path: '/:lang/*', entry: `/${lang}/signup${query}` } });
 }
 
-function stubBasics(providers: readonly ('google' | 'facebook')[] = []) {
+function stubBasics(providers: readonly ('google' | 'facebook' | 'apple')[] = []) {
   stubPlans();
   stubProviders(providers);
 }

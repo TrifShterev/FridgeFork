@@ -21,6 +21,7 @@ internal sealed class ProblemMessages
     public const string TitleServerError = "Title.ServerError";
     public const string TitleServiceUnavailable = "Title.ServiceUnavailable";
     public const string TitlePaymentProviderError = "Title.PaymentProviderError";
+    public const string TitleBillingBusy = "Title.BillingBusy";
     public const string TitleTaxNotConfigured = "Title.TaxNotConfigured";
     public const string DetailTaxNotConfigured = "Detail.TaxNotConfigured";
     public const string TitleBillingCountryUnsupported = "Title.BillingCountryUnsupported";

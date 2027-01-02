@@ -57,6 +57,20 @@ describe('Public withdrawal form', () => {
     dc('billing-withdraw-ack-received-at').invoke('text').should('match', /\d{1,2}[:.]\d{2}/);
   });
 
+  it('a 503 billing-busy says that the subscription is still being saved, and sends once', () => {
+    cy.intercept({ method: 'POST', pathname: WITHDRAWALS }, problemResponse(503, 'billing-busy', { code: 'billing-busy' })).as('send');
+    mountForm();
+    dc('billing-withdraw-name').type('A Buyer');
+    dc('billing-withdraw-email').type('buyer@example.test');
+    dc('billing-withdraw-contract-ref').type(REF);
+
+    dc('billing-withdraw-submit').click();
+    cy.wait('@send');
+
+    dc('billing-withdraw-form-error').should('contain.text', t('en', 'billing.errors.billing-busy'));
+    cy.get('@send.all').should('have.length', 1);
+  });
+
   it('a Turnstile failure shows an error message', () => {
     cy.intercept({ method: 'POST', pathname: WITHDRAWALS }, problemResponse(400, 'turnstile-failed')).as('send');
     mountForm();

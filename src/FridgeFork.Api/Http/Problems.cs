@@ -94,6 +94,10 @@ internal static class ProblemTypes
     // Billing: the payment provider (Stripe) failed or refused a call (502; nothing was charged by that request).
     public const string PaymentProviderError = Base + "payment-provider-error";
 
+    // Billing: another change of the same subscription (usually a webhook) is still being saved (503 with Retry-After and
+    // `code` = `billing-busy`): the same request can be sent again in a moment.
+    public const string BillingBusy = Base + "billing-busy";
+
     // Billing: the provider's tax set-up is incomplete (Stripe Tax not activated), so no VAT-inclusive quote or checkout
     // is possible until an operator fixes it (503; nothing was charged).
     public const string TaxNotConfigured = Base + "tax-not-configured";

@@ -4,7 +4,7 @@ import { LegalDocument } from './LegalDocument';
 // `conduct` and `content` are link targets of the sign-up agreements (/terms#conduct, /terms#content).
 const SECTION_IDS = ['about', 'account', 'use', 'conduct', 'content', 'ai', 'plans', 'business', 'cancellation', 'withdrawal', 'defects', 'company', 'liability', 'ending', 'changes', 'law'] as const;
 
-/** Terms of Use (draft text, needs legal review before launch). */
+/** Terms of Use. */
 export function TermsPage() {
   const { t } = useTranslation();
   return (

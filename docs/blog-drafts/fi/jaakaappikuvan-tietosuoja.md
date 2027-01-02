@@ -7,8 +7,7 @@
 # Recipe swap:  buttered-cabbage → braised-red-cabbage (FI title of buttered-cabbage has a typo:
 #               „Voikehkaali“).
 # Checked:      2026-11-22 against the FI privacy notice in fi.json (legal.privacy.*:
-#               „Tietosuojaseloste“) and snap.privacy.*, snap.history.*. Go-live only when
-#               legal.draftBanner is gone (see REVIEW.md).
+#               „Tietosuojaseloste“) and snap.privacy.*, snap.history.*.
 # ──────────────────────────────────────────────────────────────────────────
 draft: true
 id: fridge-photo-privacy

@@ -265,7 +265,6 @@ Every Kaggle recipe is CC BY-SA 3.0 (Epicurious dataset): the recipe card or pag
 | **No Bulgarian cuisine hub:** all Bulgarian-cuisine recipes are gotvach.bg, so `/bg/recipes/cuisine/bulgarian` has no indexable recipes. E3-BG's hub card goes on `/bg/recipes/course/main`. Note: `web/src/ui/nav/hubLinks.ts` falls back to `bulgarian` as the cuisine hub while facets load | E3-BG | frontend (fallback), orchestrator |
 | `ogImage` front-matter field: read it in `scripts/blogContent.ts` and use it for `og:image` | all | frontend |
 | Duplicate catalogue products with different `IsPantryStaple` flags (e.g. two "paprika", "cumin", "sugar", "vinegar" entries, one flagged and one not). A2 names examples only, so the article stays true, but the Pantry label can differ per recipe | A2 | domain-data |
-| The privacy notice page still renders `legal.draftBanner` ("Draft – needs legal review before launch"). B3 matches the notice text; remove the banner when legal signs off | B3 | application-api / frontend, you |
 | `kitchenHome.shopping.lockedBody` says "Pro keeps a shopping list…", but the shopping list is free with an account (`CanUseShoppingList`: User and up). The articles follow the code | C1, D5 | frontend |
 
 ## 7. Feature changes checked on 2026-11-21

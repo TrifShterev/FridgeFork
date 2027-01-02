@@ -23,9 +23,10 @@ internal static class ApiV1Endpoints
         // guest and admin maps).
         v1.MapMe();
 
-        // Self-service accounts: sign-up (e-mail or Google / Facebook), e-mail confirmation, profile, avatar, Pro request,
+        // Self-service accounts: sign-up (e-mail or Google / Facebook / Apple), e-mail confirmation, profile, avatar, Pro request,
         // self-service 2FA, the Pro prices and the public media route.
         v1.MapAccounts();
+        v1.MapConnectedLogins();
 
         // User-submitted recipes: the author side (/me/recipes) and the admin queue (/admin/submissions).
         v1.MapUserRecipes();

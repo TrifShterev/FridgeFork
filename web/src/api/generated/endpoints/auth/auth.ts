@@ -223,7 +223,7 @@ export const useLogin = <TError = ErrorType<HttpValidationProblemDetails | Probl
 }
 
 /**
- * Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of a Google / Facebook sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.
+ * Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of an external sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.
  * @summary Finish signing in with a TOTP code
  */
 export const loginTwoFactor = async (twoFactorCodeRequest: TwoFactorCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SessionResponse> => {
@@ -276,7 +276,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginTwoFactorMutationVariables = {data: BodyType<TwoFactorCodeRequest>}
 
     /**
- * Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of a Google / Facebook sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.
+ * Sends the 6-digit authenticator code (or an unused recovery code, `XXXXX-XXXXX`) with the `challenge.token` from `POST /auth/login` (or from the `challenge` of an external sign-in). A code works once. Wrong code: 401 `invalid-code` (counts toward the same throttle as passwords; when it locks the account, 429 `locked-out` with `Retry-After`). Expired challenge (5 minutes): 401 `invalid-challenge`. Success sets the refresh cookie.
  * @summary Finish signing in with a TOTP code
  */
 export const useLoginTwoFactor = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
@@ -899,7 +899,7 @@ export const useRegister = <TError = ErrorType<HttpValidationProblemDetails | Pr
 
 /**
  * The same body as `POST /auth/register` with `ticket` (the sign-up page's `ext` value) instead of `email` and `password`; `countryCode` is required here too (the wizard asks for it before the account is created). The provider's e-mail becomes the account's e-mail and counts as confirmed; the login is linked (later sign-ins go through the provider; no password). Signs the user in. Expired or invalid ticket (15 minutes): 400 `invalid-token` (start again with the provider). 409 `code` = `email-taken` or `external-login-taken`.
- * @summary Finish signing up after Google or Facebook
+ * @summary Finish signing up after Google, Facebook or Apple
  */
 export const registerExternal = async (externalRegisterRequest: ExternalRegisterRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SessionResponse> => {
 
@@ -952,7 +952,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /**
  * The same body as `POST /auth/register` with `ticket` (the sign-up page's `ext` value) instead of `email` and `password`; `countryCode` is required here too (the wizard asks for it before the account is created). The provider's e-mail becomes the account's e-mail and counts as confirmed; the login is linked (later sign-ins go through the provider; no password). Signs the user in. Expired or invalid ticket (15 minutes): 400 `invalid-token` (start again with the provider). 409 `code` = `email-taken` or `external-login-taken`.
- * @summary Finish signing up after Google or Facebook
+ * @summary Finish signing up after Google, Facebook or Apple
  */
 export const useRegisterExternal = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerExternal>>, TError,RegisterExternalMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -973,8 +973,8 @@ export const useRegisterExternal = <TError = ErrorType<HttpValidationProblemDeta
 }
 
 /**
- * For the sign-up wizard's `?ext=` mode: the provider, the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.
- * @summary What a Google / Facebook sign-up ticket holds
+ * For the sign-up wizard's `?ext=` mode: the provider (`google`, `facebook` or `apple`), the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.
+ * @summary What an external sign-up ticket holds
  */
 export const readExternalSignUpTicket = async (externalTicketRequest: ExternalTicketRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ExternalTicketResponse> => {
 
@@ -1026,8 +1026,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReadExternalSignUpTicketMutationVariables = {data: BodyType<ExternalTicketRequest>}
 
     /**
- * For the sign-up wizard's `?ext=` mode: the provider, the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.
- * @summary What a Google / Facebook sign-up ticket holds
+ * For the sign-up wizard's `?ext=` mode: the provider (`google`, `facebook` or `apple`), the e-mail (read-only) and the provider's name (to prefill). Invalid or expired: 400 `invalid-token`.
+ * @summary What an external sign-up ticket holds
  */
 export const useReadExternalSignUpTicket = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readExternalSignUpTicket>>, TError,ReadExternalSignUpTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -1123,7 +1123,7 @@ export const useConfirmEmail = <TError = ErrorType<HttpValidationProblemDetails 
 }
 
 /**
- * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * `providers`: any of `google`, `facebook`, `apple`, in this order, or empty. Show a provider's button only when it is listed.
  * @summary The external sign-in providers that are switched on
  */
 export const getExternalProviders = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ExternalProvidersResponse> => {
@@ -1172,7 +1172,7 @@ export type GetExternalProvidersQueryError = ErrorType<ProblemDetails>
 
 
 /**
- * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * `providers`: any of `google`, `facebook`, `apple`, in this order, or empty. Show a provider's button only when it is listed.
  * @summary The external sign-in providers that are switched on
  */
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
@@ -1186,7 +1186,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> }
 /**
- * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * `providers`: any of `google`, `facebook`, `apple`, in this order, or empty. Show a provider's button only when it is listed.
  * @summary The external sign-in providers that are switched on
  */
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
@@ -1200,7 +1200,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> }
 /**
- * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * `providers`: any of `google`, `facebook`, `apple`, in this order, or empty. Show a provider's button only when it is listed.
  * @summary The external sign-in providers that are switched on
  */
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
@@ -1208,7 +1208,7 @@ export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExt
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExternalProviders>>, TError> }
 /**
- * `providers`: `google`, `facebook`, or empty. Show a provider's button only when it is listed.
+ * `providers`: any of `google`, `facebook`, `apple`, in this order, or empty. Show a provider's button only when it is listed.
  * @summary The external sign-in providers that are switched on
  */
 export function useGetExternalProviders<TData = Awaited<ReturnType<typeof getExternalProviders>>, TError = ErrorType<ProblemDetails>>(
@@ -1245,8 +1245,8 @@ export const getStartExternalSignInUrl = (provider: string,
 }
 
 /**
- * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
- * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google`, `facebook` or `apple`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app. `link=true` is set by the `startUrl` of `POST /me/logins/{provider}/link` (connect a provider to the signed-in account); without that request's cookie it redirects to the account page with `linkError=external-failed`.
+ * @summary Go to Google, Facebook or Apple to sign in or sign up (browser navigation)
  */
 export const startExternalSignIn = async (provider: string,
     params?: StartExternalSignInParams, options?: Parameters<typeof apiFetch>[1]): Promise<unknown> => {
@@ -1297,8 +1297,8 @@ export type StartExternalSignInQueryError = ErrorType<void | HttpValidationProbl
 
 
 /**
- * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
- * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google`, `facebook` or `apple`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app. `link=true` is set by the `startUrl` of `POST /me/logins/{provider}/link` (connect a provider to the signed-in account); without that request's cookie it redirects to the account page with `linkError=external-failed`.
+ * @summary Go to Google, Facebook or Apple to sign in or sign up (browser navigation)
  */
 export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  provider: string,
@@ -1312,8 +1312,8 @@ export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startEx
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> }
 /**
- * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
- * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google`, `facebook` or `apple`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app. `link=true` is set by the `startUrl` of `POST /me/logins/{provider}/link` (connect a provider to the signed-in account); without that request's cookie it redirects to the account page with `linkError=external-failed`.
+ * @summary Go to Google, Facebook or Apple to sign in or sign up (browser navigation)
  */
 export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  provider: string,
@@ -1327,8 +1327,8 @@ export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startEx
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> }
 /**
- * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
- * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google`, `facebook` or `apple`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app. `link=true` is set by the `startUrl` of `POST /me/logins/{provider}/link` (connect a provider to the signed-in account); without that request's cookie it redirects to the account page with `linkError=external-failed`.
+ * @summary Go to Google, Facebook or Apple to sign in or sign up (browser navigation)
  */
 export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  provider: string,
@@ -1336,8 +1336,8 @@ export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startEx
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof startExternalSignIn>>, TError> }
 /**
- * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google` or `facebook`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app.
- * @summary Go to Google or Facebook to sign in or sign up (browser navigation)
+ * Navigate the browser here (a link, not a fetch): 302 to the provider. `provider` = `google`, `facebook` or `apple`; 404 when it is not switched on (`GET /auth/providers`). `lang` = the web app's language to come back to; `next` = a local path such as `/en/fridge` (anything else is ignored). The provider returns to `/api/v1/auth/external/{provider}/callback` (register that redirect URI with the provider), then to `/api/v1/auth/external/complete`, which redirects to the web app. `link=true` is set by the `startUrl` of `POST /me/logins/{provider}/link` (connect a provider to the signed-in account); without that request's cookie it redirects to the account page with `linkError=external-failed`.
+ * @summary Go to Google, Facebook or Apple to sign in or sign up (browser navigation)
  */
 export function useStartExternalSignIn<TData = Awaited<ReturnType<typeof startExternalSignIn>>, TError = ErrorType<void | HttpValidationProblemDetails | ProblemDetails>>(
  provider: string,
@@ -1366,8 +1366,8 @@ export const getCompleteExternalSignInUrl = () => {
 }
 
 /**
- * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
- * @summary End of a Google / Facebook round-trip (browser navigation)
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing` (none, or one Google or Apple does not call verified), `locked-out` or `external-failed`. When the round-trip connects a provider (`POST /me/logins/{provider}/link`) it goes to `account?tab=security` with `linked=` or `linkError=` instead and signs nobody in. No access or refresh token is ever put in a URL.
+ * @summary End of an external provider's round-trip (browser navigation)
  */
 export const completeExternalSignIn = async ( options?: Parameters<typeof apiFetch>[1]): Promise<unknown> => {
 
@@ -1415,8 +1415,8 @@ export type CompleteExternalSignInQueryError = ErrorType<void | ProblemDetails>
 
 
 /**
- * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
- * @summary End of a Google / Facebook round-trip (browser navigation)
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing` (none, or one Google or Apple does not call verified), `locked-out` or `external-failed`. When the round-trip connects a provider (`POST /me/logins/{provider}/link`) it goes to `account?tab=security` with `linked=` or `linkError=` instead and signs nobody in. No access or refresh token is ever put in a URL.
+ * @summary End of an external provider's round-trip (browser navigation)
  */
 export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>> & Pick<
@@ -1429,8 +1429,8 @@ export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof comp
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> }
 /**
- * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
- * @summary End of a Google / Facebook round-trip (browser navigation)
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing` (none, or one Google or Apple does not call verified), `locked-out` or `external-failed`. When the round-trip connects a provider (`POST /me/logins/{provider}/link`) it goes to `account?tab=security` with `linked=` or `linkError=` instead and signs nobody in. No access or refresh token is ever put in a URL.
+ * @summary End of an external provider's round-trip (browser navigation)
  */
 export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>> & Pick<
@@ -1443,16 +1443,16 @@ export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof comp
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> }
 /**
- * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
- * @summary End of a Google / Facebook round-trip (browser navigation)
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing` (none, or one Google or Apple does not call verified), `locked-out` or `external-failed`. When the round-trip connects a provider (`POST /me/logins/{provider}/link`) it goes to `account?tab=security` with `linked=` or `linkError=` instead and signs nobody in. No access or refresh token is ever put in a URL.
+ * @summary End of an external provider's round-trip (browser navigation)
  */
 export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof completeExternalSignIn>>, TError> }
 /**
- * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing`, `locked-out` or `external-failed`. No access or refresh token is ever put in a URL.
- * @summary End of a Google / Facebook round-trip (browser navigation)
+ * Reached by the browser after the provider; never call it yourself. Always 302 to the web app (`{web}/{lang}/...`): `auth/external/done?next=` when signed in (the refresh cookie is set: call `POST /auth/refresh`), `login?challenge=` when the account has 2FA (send the code to `/auth/login/2fa`), `signup?ext=` for a new user, or `login?error=` `external-email-exists` (the e-mail belongs to an account: sign in with the password), `external-refused` (admin or disabled accounts), `external-email-missing` (none, or one Google or Apple does not call verified), `locked-out` or `external-failed`. When the round-trip connects a provider (`POST /me/logins/{provider}/link`) it goes to `account?tab=security` with `linked=` or `linkError=` instead and signs nobody in. No access or refresh token is ever put in a URL.
+ * @summary End of an external provider's round-trip (browser navigation)
  */
 export function useCompleteExternalSignIn<TData = Awaited<ReturnType<typeof completeExternalSignIn>>, TError = ErrorType<void | ProblemDetails>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof completeExternalSignIn>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}

@@ -6,6 +6,7 @@ using FridgeFork.Application.Admin.Users;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Application.Users.Auth;
+using FridgeFork.Application.Users.Logins;
 using FridgeFork.Application.Users.Security;
 using FridgeFork.Domain.Common;
 
@@ -13,8 +14,8 @@ namespace FridgeFork.Application.Users.Account;
 
 /// <summary>Delete my account (<c>DELETE /api/v1/me</c>).</summary>
 /// <param name="Password">
-/// The current password; required when the account has one (<c>hasPassword</c>). Google- and Facebook-only accounts send
-/// nothing but must have signed in within the last 10 minutes (403 <c>reauthentication-required</c> otherwise).
+/// The current password; required when the account has one (<c>hasPassword</c>). Accounts without one (an external
+/// provider only) send nothing but must have signed in within the last 10 minutes (403 <c>reauthentication-required</c> otherwise).
 /// </param>
 public sealed record DeleteMyAccountRequest(string? Password)
 {
@@ -39,8 +40,9 @@ public sealed class DeleteMyAccountRequestValidator : AbstractValidator<DeleteMy
 /// <c>DeletedBy</c> = the user (locked for good, kept for a SuperAdmin restore or erase), <b>every</b> session ends at
 /// once (this one too), and <see cref="AuditActions.UserSelfDeleted"/> is audited (level and sessions ended only).
 /// Content effects follow from the soft delete: public recipes stay listed without a byline, and the user's recipes waiting
-/// for approval leave the admin queue; the user's votes stop counting, so the in-memory rating totals are reloaded. Returns
-/// null on success, or the credential failure to answer.
+/// for approval leave the admin queue; the user's votes stop counting, so the in-memory rating totals are reloaded. After
+/// the commit Apple's sign-in is revoked at Apple (<see cref="ExternalGrants"/>); when that fails the token stays stored and the
+/// erase tries again. Returns null on success, or the credential failure to answer.
 /// </summary>
 public sealed class DeleteMyAccountHandler(
     IUserAccounts accounts,
@@ -51,6 +53,7 @@ public sealed class DeleteMyAccountHandler(
     ICurrentUser caller,
     AuthSettings settings,
     TimeProvider timeProvider,
+    ExternalGrants grants,
     RecipeTotalsReloader? totals = null)
 {
     public async Task<(AuthFailure Failure, DateTimeOffset? LockoutEnd)?> HandleAsync(DeleteMyAccountRequest request, CancellationToken cancellationToken)
@@ -75,6 +78,7 @@ public sealed class DeleteMyAccountHandler(
             return failure;
         }
 
+        var storedGrants = await grants.ReadAsync(user.Id, provider: null, cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         _ = await users.SoftDeleteAsync(user.Id, user.Id, now, cancellationToken)
             ?? throw new AccessDeniedException(isAuthenticated: false);
@@ -91,6 +95,7 @@ public sealed class DeleteMyAccountHandler(
             user.Id,
             new(StringComparer.Ordinal) { ["role"] = user.Level.WireName(), ["sessionsEnded"] = ended },
             cancellationToken);
+        await grants.RevokeAsync(storedGrants);
         return null;
     }
 }

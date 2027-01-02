@@ -730,11 +730,12 @@ internal static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("SoftDeleteUser")
             .WithSummary("Soft-delete an account (Admin)")
             .WithDescription(
                 "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, " +
-                "SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has " +
+                "SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has " +
                 "`deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). " +
                 "409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make " +
                 "another user the Owner first. " +
@@ -757,6 +758,7 @@ internal static class AdminEndpoints
             .RequireAuthorization(AuthPolicies.SuperAdmin)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("RestoreUser")
             .WithSummary("Restore a soft-deleted account (SuperAdmin)")
             .WithDescription(
@@ -783,6 +785,7 @@ internal static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("EraseUser")
             .WithSummary("Permanently erase a soft-deleted account (SuperAdmin)")
             .WithDescription(

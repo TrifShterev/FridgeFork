@@ -97,10 +97,34 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
             : null;
     }
 
-    public Task UpdateSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken) =>
+    public Task UpdateSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken)
+    {
         // The holder changes only through MoveOrganizationSubscriptionsAsync: an older copy must not undo a move.
-        UpdateAsync(db.Subscriptions, subscription, "Subscription", cancellationToken,
-            nameof(Subscription.UserId), nameof(Subscription.OrganizationId));
+        List<string> unchanged = [nameof(Subscription.UserId), nameof(Subscription.OrganizationId)];
+
+        // Nor may a copy without a provider reference clear one stored since it was read.
+        if (subscription.ProviderCustomerId is null)
+        {
+            unchanged.Add(nameof(Subscription.ProviderCustomerId));
+        }
+
+        if (subscription.ProviderSubscriptionId is null)
+        {
+            unchanged.Add(nameof(Subscription.ProviderSubscriptionId));
+        }
+
+        if (subscription.ProviderCheckoutId is null)
+        {
+            unchanged.Add(nameof(Subscription.ProviderCheckoutId));
+        }
+
+        return UpdateAsync(db.Subscriptions, subscription, "Subscription", cancellationToken, [.. unchanged]);
+    }
+
+    public async Task SetProviderCustomerAsync(Guid subscriptionId, string customerId, CancellationToken cancellationToken) =>
+        await db.Subscriptions
+            .Where(s => s.Id == subscriptionId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.ProviderCustomerId, customerId), cancellationToken);
 
     public Task<int> MoveOrganizationSubscriptionsAsync(Guid organizationId, Guid toUserId, DateTime nowUtc, CancellationToken cancellationToken) =>
         // Subscriptions have no "updated at" column, so nowUtc is not stored.
@@ -513,7 +537,8 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
         var connectionString = builder.ConnectionString;
 
         // Only opening and locking is retried on transient errors; the work runs outside the strategy, so never twice.
-        // The timeout is thrown outside too: the strategy treats TimeoutException as transient.
+        // A refused lock is thrown outside too, so it is never retried (and as BillingBusyException, not TimeoutException,
+        // which the strategy treats as transient).
         var (connection, result) = await db.Database.CreateExecutionStrategy().ExecuteAsync(
             ct => AcquireLockAsync(connectionString, resource, timeout, ct),
             cancellationToken);
@@ -525,7 +550,7 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 throw result is LockTimedOut or LockDeadlockVictim
-                    ? new TimeoutException($"The billing application lock was not granted in time (sp_getapplock returned {result}).")
+                    ? new BillingBusyException($"The billing application lock was not granted in time (sp_getapplock returned {result}).")
                     : new InvalidOperationException($"The billing application lock failed (sp_getapplock returned {result}).");
             }
 

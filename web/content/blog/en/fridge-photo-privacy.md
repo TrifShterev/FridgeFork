@@ -12,7 +12,7 @@
 #               (legal.privacy.sections.data / purposes / processors / transfers / retention /
 #               rights) and snap.privacy.*, snap.history.*. Blocker B3 cleared by the owner.
 #               If the notice changes (version bump in LegalDocuments.History), re-check this
-#               article. The notice page still shows legal.draftBanner: see REVIEW.md.
+#               article.
 # ──────────────────────────────────────────────────────────────────────────
 draft: false
 id: fridge-photo-privacy
