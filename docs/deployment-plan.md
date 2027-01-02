@@ -28,7 +28,7 @@ Related plans: `docs/implementation-plan.md` (Wave 2.4, Phase 4), `docs/billing-
 | Phase 2 Guest MVP + pre-launch | Code done; **stage is live and tested since 2026-12-29** (§1.3) and updated by every merge to `main` that changes the app (§1.4) | The first run of the weekly jobs (T2.3, 4 January 2027), Stripe test mode and test accounts on stage, then production |
 | Plans + billing | Done: Stripe checkout, webhooks, withdrawal, refunds, trials, regional prices, Business | Live Stripe set-up; `Billing:CheckoutEnabled` is still `false` |
 | Phase 3 Accounts | Done for the web MVP | Report/block for the app stores (§4). Breached-password check after launch. User recipe photos stay Admin-only (user decision) |
-| Sign-in providers | Google, Facebook and Apple built on the web, with connect and disconnect in Account (§6.6). Tested with a fake provider only; each button stays hidden until its keys are set | Provider apps and keys (T3.7, T4.1), the check with real accounts on stage, the privacy wording (T4.7); native sign-in for the apps (T4.6) |
+| Sign-in providers | Google, Facebook and Apple built on the web, with connect and disconnect in Account (§6.6). **Google and Facebook work on stage with real accounts (2027-01-02).** Each button stays hidden until its keys are set | Production keys for Google and Facebook (T3.7). Apple waits for the iPhone app (§6.5): its keys (T4.1) and privacy wording (T4.7); native sign-in for the apps (T4.6) |
 | Phase 4 Launch | Not started | Production smoke spec, ZAP / Observatory / ASVS, OpenRouter spend alert, the launch switch |
 | SnapMyFridge | S0–S4 done | Beta in production (`SnapFridge:MinLevel=Admin`), real home-fridge photos, GDPR items (OpenRouter DPA, DPIA screening, breach runbook) |
 | Allergens | P1 done; 8,214 products reviewed, `db/catalogue/allergens.json` committed | P2 waits for the lawyer check (D5); BG/FI cereal and nut names |
@@ -163,7 +163,7 @@ Everything on stage works: the app, sign-in with two-step login, e-mail, AI, pho
 | Cloudflare Access | Application 1 covers `stage.` and `stage-api.` (testers by e-mail code). **Eager redirect cookie** and **Bypass options requests to origin** must be on, or the web app cannot call the API. The service tokens of the smoke test and of the job Worker, one each, enter here through a Service Auth policy. Application 2 covers only the upload addresses `*.fridgefork-stage.pages.dev` |
 | The main `pages.dev` address | A Bulk Redirect sends `fridgefork-stage.pages.dev` to `stage.` (subdomains not included). **Never put an Access application on it:** `stage.` is served from that address, so every visitor would have to pass a second login wall, which refuses testers and the service token. Check after a change: an `OPTIONS` request with `Origin` and `Access-Control-Request-Method` to `stage.` must answer 405, not 403 |
 | Cloudflare's visitor statistics | Off for all of `fridgefork.com` by a Configuration Rule (**Disable Real User Monitoring**). On the free plan Cloudflare adds its own script by itself for visitors outside the EU, the UK and Switzerland; our security policy does not allow it and the privacy text does not mention it |
-| Not set up yet | The Access bypass for the Stripe webhook and the sign-in callbacks |
+| Paths open to everyone | The Stripe webhook and the three sign-in callbacks (`/api/v1/auth/external/{google,facebook,apple}/callback`), as public path overrides of application 1 (edit the application → **Manage public paths**), on `stage-api.` only. Everything else still needs the login |
 | Pages Functions | `API_ORIGIN` stays **unset** on stage, because the Functions cannot pass Access. Recipe pages for search engines, hubs and sitemaps are checked locally and on production |
 | Database access | Entra sign-in only. The firewall allows only Azure services. GitHub runs a part of its Linux machines at Amazon, so the migration job uses a **Windows** machine, which is always at Azure |
 | Free allowance | About 6,000 of 100,000 vCore-seconds used, including the catalogue copy |
@@ -457,8 +457,8 @@ Steps for each new database:
 
 ### 6.5 Order
 
-1. **Web launch:** Google and Facebook only need their provider apps and keys (the code exists).
-2. **Before the iOS app:** Apple on the web and in the apps, connected sign-in methods, and the native endpoint. Launch Apple on the web first, so iPhone users can also sign in on the web.
+1. **Web launch: Google and Facebook only** (decided 2027-01-02). Apple's yearly fee would start long before the iPhone app needs it. The Apple code is on stage, and its button stays hidden without keys.
+2. **Before the iOS app:** the Apple membership and keys, Apple on the web and in the apps, and the native endpoint. Launch Apple on the web first, so iPhone users can also sign in on the web.
 
 ### 6.6 Design of the web round (T4.2–T4.5, 2026-12-30)
 
@@ -494,9 +494,11 @@ Decided from the code, so there is **no migration**: Identity's `AspNetUserLogin
 - Proposed, not decided: an e-mail to the account owner whenever a provider is connected or disconnected.
 - Disconnecting changes the account's security stamp, so an open password-reset link stops working. Confirmation links keep working (since #48 they no longer depend on the stamp).
 
-**Draft privacy wording (T4.7, not published)**
+**Privacy wording (T4.7)**
 
-Three sentences in `legal.privacy.sections` change. The cookie sentence is needed for Google and Facebook too: today's text says there is one necessary cookie. A new legal version asks every user to accept again, so publish it together with the other pending changes, but before the Apple button appears. For the lawyer check: the list calls the sign-in providers processors "on our instructions", although each one handles the sign-in under its own privacy policy.
+Google and Facebook are covered. The `data` and `processors` sections have named them since legal version `2026-11-06`, and version `2027-01-02` adds their sign-in cookies to `storage`.
+
+**For Apple, drafted and not published.** These sentences replace the ones about Google and Facebook. They need a new legal version, which asks every user to accept again, so publish them with the other changes of that time, but before the Apple button appears.
 
 | Section | en | bg | fi |
 |---|---|---|---|
@@ -670,7 +672,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | T0.5 | GitHub Environments `stage` and `production`, each limited to `main` (§1.4) | You + orchestrator | – | S | Both exist with secret placeholders |
 | T0.6 | The decisions in §12 | You | – | S | All done except #16 (decided at T2.5) |
 | T0.7 | GDPR: OpenRouter DPA, DPIA screening, breach runbook | You + orchestrator | – | M | Documents filed |
-| T0.8 | Apple Developer Program as an **individual** (§9.1) + Small Business Program | You | – | S (wait days) | Membership active |
+| T0.8 | Apple Developer Program as an **individual** (§9.1) + Small Business Program. **Waits for the iPhone app** (decided 2027-01-02, §6.5) | You | – | S (wait days) | Membership active |
 | T0.9 | Google Play Console **personal** account (§9.1), payments, DSA declaration; recruit 12+ Android testers | You | T0.10 | S (wait days) | Account verified; tester list ready |
 | T0.10 | Ask Google Play support whether a personal account fits a recipe app with calories and meal planning; choose the public address. (Shterev TD is a toiminimi: confirmed 2026-12-23) | You | – | S | Google's written answer on file; address chosen |
 
@@ -708,11 +710,11 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | T3.4 | Live Stripe: `-Live`, tax registrations, webhook, invoice details, real purchase + refund, checkout on | You + orchestrator | T3.3, T0.2 | S | `Billing:CheckoutEnabled=true` |
 | T3.5 | Launch day: public, indexable, the `nutrition` and `smart-basket` switches as decided, GA4, Search Console, Observatory, ASVS, spend alerts, first-week watch | orchestrator + you | T3.4, T0.7, T3.7 | S | Public; smoke green; alerts work |
 | T3.6 | Business sales ops: Shop the Fork switch per the T2.5 result, wholesaler grants, onboarding-fee invoicing tool | You + orchestrator | T3.4, T2.5 | S | First Business customer onboarded end to end |
-| T3.7 | Google and Facebook provider apps (§6.2): consent screen, web clients, redirect URIs for stage and production, Meta app Live with data-deletion URL; keys into stage and production | You (guided) + orchestrator | T0.4 | S | Both buttons appear and sign in on stage, then production |
+| T3.7 | Google and Facebook provider apps (§6.2): consent screen, web clients, redirect URIs for stage and production, Meta app Live with data-deletion URL; keys into stage and production. **Stage done 2027-01-02.** Production: its own Google client and secret, the Google app published; the Meta app gets the production return address, an icon and the data-deletion page, then goes Live (check first what the dashboard says about `email`) | You (guided) + orchestrator | T0.4 | S | Both buttons appear and sign in on stage, then production |
 
 ### Track 4 — Sign-in: Apple, linking, native
 
-**Status 2026-12-30: T4.2–T4.5 and the web part of T4.8 are built on `feature/sign-in-providers`** (design in §6.6), tested with the fake provider. T4.3 is finished only when Apple works on stage (`docs/testing/sign-in-providers-checklist.md`), which needs T4.1 and T3.7. The wording for T4.7 is drafted in §6.6 and waits for approval. T4.6 is not started.
+**Status 2027-01-02: T4.2, T4.4, T4.5 and the web part of T4.8 are done and live on stage** (#47, design in §6.6). With real accounts on stage: Google sign-up, sign-in, connect and disconnect work; Facebook sign-in, connect and disconnect work, and an e-mail that already has an account is refused. **Not tested yet: a new sign-up through Facebook**, which needs a second person as a Tester of the Meta app; do it before launch. T4.1 and the rest of T4.3 (Apple on stage) wait for the iPhone app. T4.7 is done for Google and Facebook. T4.6 is not started.
 
 | ID | Task | Owner | Depends on | Size | Done when |
 |---|---|---|---|---|---|
@@ -722,7 +724,7 @@ Owners follow the ownership map in `AGENTS.md`. Size: **S** ≈ a day or less, *
 | T4.4 | Connected sign-in methods: `GET /me/logins`, link, unlink (never the last method), audited | domain-data → application-api | T4.2 | M | Link/unlink covered by integration tests |
 | T4.5 | Web UI: three provider buttons (Login, sign-up) + Connected methods panel in Account, bg/en/fi | frontend | T5.2 (designs), T4.3, T4.4 | M | Lint, typecheck, component specs green |
 | T4.6 | Native sign-in endpoint for Google, Apple, Facebook (incl. Limited Login JWT), tokens in the body | application-api | T6.1, T4.3 | M | Token checks covered by tests with fake validators |
-| T4.7 | Privacy and Terms: Google, Meta and Apple as sign-in providers; legal version bump | You + frontend | T4.3 | S | New legal version live; re-acceptance works |
+| T4.7 | Privacy: sign-in providers and their cookies; legal version bump. **Google and Facebook done** (version `2027-01-02`); Apple's wording is drafted in §6.6 | You + frontend | Apple part: T4.1 | S | New legal version live; re-acceptance works |
 | T4.8 | Tests for Track 4 (integration, component, E2E with the fake provider) + a manual real-provider checklist for stage | qa-test | T4.3–T4.6 | M | All green; checklist in `docs/` |
 
 ### Track 5 — Mobile design

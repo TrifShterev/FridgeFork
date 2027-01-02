@@ -2,6 +2,8 @@
 
 The automated tests use a fake provider. This list checks the real ones on stage. Design: `docs/deployment-plan.md` §6.6.
 
+**State 2027-01-02:** Google and Facebook are set up on stage. Checked with real accounts: Google sign-up, sign-in, connect and disconnect; Facebook sign-in, connect, disconnect and the refusal of an e-mail that already has an account. Open: a new sign-up through Facebook, and the items below that are not named here. Apple waits for the iPhone app.
+
 ## Before you start
 
 - [ ] Keys are set on stage (names in `docs/deploy/settings.md`):

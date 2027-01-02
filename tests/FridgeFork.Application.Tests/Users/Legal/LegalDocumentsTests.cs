@@ -60,10 +60,16 @@ public sealed class LegalDocumentsTests
     }
 
     [Fact]
-    public void TheCurrentVersion_IsTheDocumentedOne_AndChangedTermsAndPrivacy()
+    public void TheCurrentVersion_IsTheDocumentedOne_AndChangedPrivacyOnly()
     {
-        LegalDocuments.CurrentVersion.ShouldBe("2026-12-13");
-        LegalDocuments.History[^1].Documents.ShouldBe([ConsentKind.Terms, ConsentKind.Privacy]);
+        LegalDocuments.CurrentVersion.ShouldBe("2027-01-02");
+        LegalDocuments.History[^1].Documents.ShouldBe([ConsentKind.Privacy]);
+    }
+
+    [Fact]
+    public void EverythingAtTheBusinessPlansVersion_MeansOnlyPrivacyIsPending()
+    {
+        LegalDocuments.PendingFor(AllAt("2026-12-13")).ShouldBe([ConsentKind.Privacy]);
     }
 
     [Fact]

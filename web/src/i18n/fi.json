@@ -3488,7 +3488,7 @@
         },
         "storage": {
           "title": "Evästeet ja paikallinen tallennustila",
-          "body": "Käytämme yhtä ehdottoman välttämätöntä HttpOnly-evästettä, jotta pysyt kirjautuneena. Vierailijan jääkaappi, kielesi ja satunnainen selaimen tunniste tallennetaan selaimesi paikalliseen tallennustilaan. Cloudflare Turnstile voi asettaa omia teknisiä evästeitään. Muistamme laitteellasi myös, että olet lukenut SnapMyFridge-ilmoituksen.\n\nEvästevalintasi tallennetaan selaimesi paikalliseen tallennustilaan nimellä ff.consent. Vain jos hyväksyt, Google Analytics asettaa evästeet _ga ja _ga_<id>, jotka säilyvät noin 2 vuotta. Jos hylkäät tai peruutat suostumuksen myöhemmin sivun alalaidan kohdasta \"Evästeasetukset\", analytiikka lopetetaan ja nämä evästeet poistetaan."
+          "body": "Käytämme yhtä ehdottoman välttämätöntä HttpOnly-evästettä, jotta pysyt kirjautuneena. Kun kirjaudut Googlella tai Facebookilla tai liität jommankumman niistä, asetamme lisäksi muutaman ehdottoman välttämättömän evästeen. Ne ovat voimassa enintään 15 minuuttia. Vierailijan jääkaappi, kielesi ja satunnainen selaimen tunniste tallennetaan selaimesi paikalliseen tallennustilaan. Cloudflare Turnstile voi asettaa omia teknisiä evästeitään. Muistamme laitteellasi myös, että olet lukenut SnapMyFridge-ilmoituksen.\n\nEvästevalintasi tallennetaan selaimesi paikalliseen tallennustilaan nimellä ff.consent. Vain jos hyväksyt, Google Analytics asettaa evästeet _ga ja _ga_<id>, jotka säilyvät noin 2 vuotta. Jos hylkäät tai peruutat suostumuksen myöhemmin sivun alalaidan kohdasta \"Evästeasetukset\", analytiikka lopetetaan ja nämä evästeet poistetaan."
         },
         "children": {
           "title": "Lapset",

@@ -59,7 +59,7 @@ The product owner wants to be able to change the AI service, so the Privacy Noti
 
 - Art. 13(1)(e) allows categories of recipients. The **transfer to the United States stays in the Privacy Notice** (Art. 13(1)(f)): do not remove it while the service or a model host is there.
 - The name stays in this internal review. A person who asks who received their data (Art. 15) must get the actual name (CJEU C-154/21).
-- The processing did not change, so `LegalDocuments.CurrentVersion` stays. Raise it once, together with the sign-in provider wording (`docs/deployment-plan.md`, T4.7), before production opens.
+- The processing did not change. The new wording is part of legal version `2027-01-02`, together with the sign-in cookies (`docs/deployment-plan.md`, T4.7).
 - Changing to another service: check its processor agreement, its country and "does not keep or train on photos" first, because these texts promise that.
 
 ## Proposed wording (EN; bg and fi to match)

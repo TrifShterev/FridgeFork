@@ -7,6 +7,7 @@
 // webhooks through the real handler), because the fake hosted-page URL is http://, which the Pay button refuses to follow
 // (safeHttpsUrl). Everything the user sees (return page, plan tab, withdraw dialog, receipt) is driven in the UI.
 // Each test buys with its own fresh account so specs stay independent. Owner: qa-test.
+import { LEGAL_VERSION } from '../../src/features/legal/legalVersion';
 import { E2E_SUBSCRIBER } from '../support/e2eData';
 import { apiLogin, signInThroughForm } from '../support/auth';
 import { t } from '../support/i18n';
@@ -24,7 +25,6 @@ function newAccount(): Cypress.Chainable<Account> {
     .request({
       method: 'POST',
       url: '/api/v1/auth/register',
-      failOnStatusCode: false,
       body: {
         email,
         password: PASSWORD,
@@ -36,7 +36,7 @@ function newAccount(): Cypress.Chainable<Account> {
         countryCode: 'FI',
         avatarPresetId: 'tomato',
         plan: 'free',
-        consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: '2026-12-13' },
+        consents: { terms: true, conduct: true, contentLicence: true, privacy: true, version: LEGAL_VERSION },
         language: 'en',
         turnstileToken: 'turnstile-not-configured',
       },
