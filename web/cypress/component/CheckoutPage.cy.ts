@@ -3,7 +3,7 @@
 // Pay sending the plan + wordingVersion (no startNow), and error codes. Stubbed network. Owner: qa-test.
 import { createElement } from 'react';
 import { CheckoutPage } from '../../src/features/billing/CheckoutPage';
-import { safeCheckoutRedirect } from '../../src/ui/format';
+import { formatDate, safeCheckoutRedirect } from '../../src/ui/format';
 import { PLANS, problemResponse, stubPlans } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { t } from '../support/i18n';
@@ -87,11 +87,11 @@ describe('Checkout page: the quote and the free trial', () => {
     dc('billing-checkout-pay').should('have.text', t('en', 'billing.checkout.startTrial'));
   });
 
-  it('a prepaid quote with a trial says to pay before the trial ends, with the same button', () => {
+  it('a prepaid quote with a trial says the pay link is in the confirmation e-mail, with the same button', () => {
     mountCheckout({ methodGroup: 'prepaid', renewsAutomatically: false });
     cy.wait('@quote');
 
-    dc('billing-checkout-trial').should('contain.text', 'Pay for the year');
+    dc('billing-checkout-trial').should('have.text', t('en', 'billing.checkout.trialPrepaid', { trialEndsAt: formatDate('en', '2026-12-20T12:00:00Z') }));
     dc('billing-checkout-pay').should('have.text', t('en', 'billing.checkout.startTrial'));
   });
 

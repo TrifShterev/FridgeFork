@@ -28,9 +28,13 @@ interface FieldErrors {
   form?: string;
   name?: string;
   registryId?: string;
+  vatNumber?: string;
 }
 
-/** Create or edit an organization: name, official registry ID (EIK, VAT or Y-tunnus) and an optional country. */
+/**
+ * Create or edit an organization: name, official registry ID (EIK, VAT or Y-tunnus), an optional country and an optional
+ * EU VAT number. PUT replaces everything, so the VAT number is always sent: leaving it out would remove the stored one.
+ */
 export function OrganizationForm({ organization, onDone, onCancel }: OrganizationFormProps) {
   const { t } = useTranslation();
   const lang = useLanguage();
@@ -41,9 +45,13 @@ export function OrganizationForm({ organization, onDone, onCancel }: Organizatio
   const [name, setName] = useState(organization?.name ?? '');
   const [registryId, setRegistryId] = useState(organization?.registryId ?? '');
   const [country, setCountry] = useState(organization?.countryCode ?? '');
+  const [vatNumber, setVatNumber] = useState(organization?.vatNumber ?? '');
   const [errors, setErrors] = useState<FieldErrors>({});
   useModalDirty(
-    name !== (organization?.name ?? '') || registryId !== (organization?.registryId ?? '') || country !== (organization?.countryCode ?? ''),
+    name !== (organization?.name ?? '') ||
+      registryId !== (organization?.registryId ?? '') ||
+      country !== (organization?.countryCode ?? '') ||
+      vatNumber !== (organization?.vatNumber ?? ''),
   );
   const pending = create.isPending || update.isPending;
 
@@ -60,7 +68,7 @@ export function OrganizationForm({ organization, onDone, onCancel }: Organizatio
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    const data = { name: name.trim(), registryId: registryId.trim(), countryCode: country === '' ? null : country };
+    const data = { name: name.trim(), registryId: registryId.trim(), countryCode: country === '' ? null : country, vatNumber: vatNumber.trim() === '' ? null : vatNumber.trim() };
     const handlers = {
       onSuccess: (saved: OrganizationDetailDto) => {
         toast.show({
@@ -68,6 +76,8 @@ export function OrganizationForm({ organization, onDone, onCancel }: Organizatio
           tone: 'success',
           'data-cy': 'admin-org-saved-toast',
         });
+        // The server normalizes the number (upper case, no spaces or dots): show what it kept.
+        setVatNumber(saved.vatNumber ?? '');
         invalidateOrganizations(queryClient);
         onDone(saved);
       },
@@ -76,12 +86,16 @@ export function OrganizationForm({ organization, onDone, onCancel }: Organizatio
           setErrors({ registryId: t('admin.organizations.errors.registry-id-taken') });
         } else if (isApiError(failure) && failure.status === 400 && failure.problem.errors) {
           const out: FieldErrors = {};
-          for (const field of Object.keys(failure.problem.errors)) {
+          for (const [field, messages] of Object.entries(failure.problem.errors)) {
             const key = field.toLowerCase();
-            if (key.includes('registry')) out.registryId = t('admin.organizations.errors.registryInvalid');
+            // The server's message is in the request language and says what is wrong (with an example).
+            if (key.includes('vat')) out.vatNumber = messages.join(' ');
+            else if (key.includes('registry')) out.registryId = t('admin.organizations.errors.registryInvalid');
             else if (key.includes('name')) out.name = t('admin.organizations.errors.nameInvalid');
           }
           setErrors(Object.keys(out).length > 0 ? out : { form: describeOrganizationError(t, failure) });
+        } else if (isApiError(failure) && (failure.status === 502 || failure.problem.code === 'payment-provider-error')) {
+          setErrors({ form: t('admin.organizations.errors.paymentProvider') });
         } else setErrors({ form: describeOrganizationError(t, failure) });
       },
     };
@@ -122,6 +136,21 @@ export function OrganizationForm({ organization, onDone, onCancel }: Organizatio
           setCountry(event.target.value);
         }}
         data-cy="admin-org-country"
+      />
+      <Input
+        label={t('admin.organizations.vatNumber')}
+        value={vatNumber}
+        onChange={(event) => {
+          setVatNumber(event.target.value);
+        }}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        maxLength={32}
+        hint={t('admin.organizations.vatHelp')}
+        {...(errors.vatNumber ? { error: errors.vatNumber } : {})}
+        data-cy="admin-org-vat-number"
+        hintDataCy="admin-org-vat-help"
       />
       {errors.form ? (
         <p className={styles.formError} role="alert" data-cy="admin-org-error">

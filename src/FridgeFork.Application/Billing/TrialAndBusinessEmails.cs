@@ -160,8 +160,9 @@ public static class PaymentFailedEmail
 }
 
 /// <summary>
-/// The pay link of a prepaid free trial (D5), e-mailed on trial days 4 and 6: the trial end, the yearly amount incl. VAT,
-/// and the link (<c>GET /api/v1/billing/renew?token=…</c>). Nothing is charged automatically. Plain text, bg / en / fi.
+/// The reminder of a prepaid free trial (D5) that is not paid yet, e-mailed on trial days 4 and 6: the trial end, the yearly
+/// amount incl. VAT, the pay link (<see cref="PrepaidPayLinks"/>; the contract confirmation had it already) and that a bank
+/// transfer can take a few days. Nothing is charged automatically. Plain text, bg / en / fi.
 /// </summary>
 public static class PrepaidTrialPaymentEmail
 {
@@ -169,15 +170,15 @@ public static class PrepaidTrialPaymentEmail
 
     private static readonly Texts Bg = new(
         "Безплатният Ви пробен период FridgeFork {0} изтича на {1}",
-        "Здравейте,\n\nБезплатният Ви пробен период FridgeFork {0} изтича на {1}. Той не се подновява автоматично и нищо не се таксува без Вашето действие.\n\nЗа да продължите, платете предплатената година ({2} с ДДС) тук; годината започва, когато пробният период изтече: {3}\n\nАко не платите, достъпът Ви приключва на {1}.\n\nНомер на договора: {4}\n\nFridgeFork");
+        "Здравейте,\n\nБезплатният Ви пробен период FridgeFork {0} изтича на {1}. Той не се подновява автоматично и нищо не се таксува без Вашето действие.\n\nЗа да продължите, платете предплатената година ({2} с ДДС) тук; годината започва, когато пробният период изтече: {3}\n\nАко не платите, достъпът Ви приключва на {1}.\n\nБанковият превод може да отнеме няколко дни. Ако вече сте го направили, не обръщайте внимание на този имейл.\n\nНомер на договора: {4}\n\nFridgeFork");
 
     private static readonly Texts En = new(
         "Your free FridgeFork {0} trial ends on {1}",
-        "Hello,\n\nYour free FridgeFork {0} trial ends on {1}. It does not renew automatically and nothing is charged without your action.\n\nTo continue, pay for the prepaid year ({2} incl. VAT) here; the year starts when the trial ends: {3}\n\nIf you do not pay, your access ends on {1}.\n\nContract reference: {4}\n\nFridgeFork");
+        "Hello,\n\nYour free FridgeFork {0} trial ends on {1}. It does not renew automatically and nothing is charged without your action.\n\nTo continue, pay for the prepaid year ({2} incl. VAT) here; the year starts when the trial ends: {3}\n\nIf you do not pay, your access ends on {1}.\n\nA bank transfer can take a few days. If you have already sent one, you can ignore this e-mail.\n\nContract reference: {4}\n\nFridgeFork");
 
     private static readonly Texts Fi = new(
         "Maksuton FridgeFork {0} -kokeilujaksosi päättyy {1}",
-        "Hei,\n\nMaksuton FridgeFork {0} -kokeilujaksosi päättyy {1}. Se ei uusiudu automaattisesti, eikä mitään veloiteta ilman toimenpidettäsi.\n\nJatkaaksesi maksa ennakkoon maksettava vuosi ({2} sis. ALV) täällä; vuosi alkaa, kun kokeilujakso päättyy: {3}\n\nJos et maksa, käyttöoikeutesi päättyy {1}.\n\nSopimusnumero: {4}\n\nFridgeFork");
+        "Hei,\n\nMaksuton FridgeFork {0} -kokeilujaksosi päättyy {1}. Se ei uusiudu automaattisesti, eikä mitään veloiteta ilman toimenpidettäsi.\n\nJatkaaksesi maksa ennakkoon maksettava vuosi ({2} sis. ALV) täällä; vuosi alkaa, kun kokeilujakso päättyy: {3}\n\nJos et maksa, käyttöoikeutesi päättyy {1}.\n\nTilisiirto voi kestää muutaman päivän. Jos olet jo tehnyt sen, voit jättää tämän viestin huomiotta.\n\nSopimusnumero: {4}\n\nFridgeFork");
 
     /// <summary>Builds the e-mail.</summary>
     public static EmailMessage Create(
@@ -214,6 +215,9 @@ public static class PrepaidTrialPaymentEmail
 /// <param name="CheckoutUrl">The signed checkout link.</param>
 /// <param name="LinkExpiresAtUtc">When the link stops working.</param>
 /// <param name="TimeZone">Whose local time the dates are shown in.</param>
+/// <param name="VatNumberKnown">
+/// True when FridgeFork has the company's VAT number: the checkout page then does not ask for it, so the e-mail does not either.
+/// </param>
 public sealed record BusinessOffer(
     string OrganizationName,
     int Kitchens,
@@ -223,18 +227,21 @@ public sealed record BusinessOffer(
     int TrialDays,
     string CheckoutUrl,
     DateTime LinkExpiresAtUtc,
-    TimeZoneInfo TimeZone);
+    TimeZoneInfo TimeZone,
+    bool VatNumberKnown = false);
 
 /// <summary>
-/// The Business checkout link a SuperAdmin sends to an organization's company admin (D3, sales-led): kitchens, the price per
+/// The Business checkout link a SuperAdmin sends to an organization's Owner (D3, sales-led): kitchens, the price per
 /// kitchen and the total per period, the free trial, the onboarding fee note (invoiced separately, never part of checkout)
-/// and the link with its expiry. Plain text, bg / en / fi. DRAFT: needs review.
+/// and the link with its expiry. It asks for the VAT number, and says what it changes, only when FridgeFork does not have it.
+/// Plain text, bg / en / fi. DRAFT: needs review.
 /// </summary>
 public static class BusinessCheckoutEmail
 {
     private sealed record Texts(
         string Subject,
         string Intro,
+        string IntroVatNumberKnown,
         string Kitchens,
         string Price,
         string PerMonth,
@@ -248,7 +255,8 @@ public static class BusinessCheckoutEmail
 
     private static readonly Texts Bg = new(
         "Вашият абонамент FridgeFork Business за {0}",
-        "Здравейте,\n\nПодготвихме абонамента FridgeFork Business за {0}. Завършете поръчката чрез защитената връзка по-долу; там можете да въведете фирмените данни и ДДС номера си.",
+        "Здравейте,\n\nПодготвихме абонамента FridgeFork Business за {0}. Завършете поръчката чрез защитената връзка по-долу; там можете да въведете фирмените данни и ДДС номера си. Фирма от ЕС извън Финландия, която въведе там ДДС номера си, не плаща ДДС; без номера се начислява ДДС.",
+        "Здравейте,\n\nПодготвихме абонамента FridgeFork Business за {0}. Завършете поръчката чрез защитената връзка по-долу; там можете да въведете фирмените данни.",
         "Кухни: {0}",
         "Цена: {0} на кухня {1}, общо {2} {1} (без ДДС; ДДС се начислява, където е приложимо)",
         "на месец",
@@ -262,7 +270,8 @@ public static class BusinessCheckoutEmail
 
     private static readonly Texts En = new(
         "Your FridgeFork Business subscription for {0}",
-        "Hello,\n\nWe have prepared the FridgeFork Business subscription for {0}. Complete it through the secure link below; there you can enter your company details and VAT number.",
+        "Hello,\n\nWe have prepared the FridgeFork Business subscription for {0}. Complete it through the secure link below; there you can enter your company details and VAT number. An EU company outside Finland that enters its VAT number there pays no VAT; without the number, VAT is added.",
+        "Hello,\n\nWe have prepared the FridgeFork Business subscription for {0}. Complete it through the secure link below; there you can enter your company details.",
         "Kitchens: {0}",
         "Price: {0} per kitchen {1}, {2} {1} in total (excl. VAT; VAT is added where it applies)",
         "per month",
@@ -276,7 +285,8 @@ public static class BusinessCheckoutEmail
 
     private static readonly Texts Fi = new(
         "FridgeFork Business -tilauksenne: {0}",
-        "Hei,\n\nOlemme valmistelleet FridgeFork Business -tilauksen yritykselle {0}. Viimeistelkää tilaus alla olevan suojatun linkin kautta; siellä voitte antaa yrityksen tiedot ja ALV-tunnuksen.",
+        "Hei,\n\nOlemme valmistelleet FridgeFork Business -tilauksen yritykselle {0}. Viimeistelkää tilaus alla olevan suojatun linkin kautta; siellä voitte antaa yrityksen tiedot ja ALV-tunnuksen. Suomen ulkopuolinen EU-yritys, joka antaa siellä ALV-tunnuksensa, ei maksa arvonlisäveroa; ilman tunnusta arvonlisävero lisätään.",
+        "Hei,\n\nOlemme valmistelleet FridgeFork Business -tilauksen yritykselle {0}. Viimeistelkää tilaus alla olevan suojatun linkin kautta; siellä voitte antaa yrityksen tiedot.",
         "Keittiöt: {0}",
         "Hinta: {0} keittiöltä {1}, yhteensä {2} {1} (ei sis. ALV:tä; ALV lisätään, jos sitä sovelletaan)",
         "kuukaudessa",
@@ -298,7 +308,7 @@ public static class BusinessCheckoutEmail
         var per = offer.Period == BillingPeriod.Yearly ? t.PerYear : t.PerMonth;
         var lines = new List<string>
         {
-            F(t.Intro, offer.OrganizationName),
+            F(offer.VatNumberKnown ? t.IntroVatNumberKnown : t.Intro, offer.OrganizationName),
             string.Empty,
             F(t.Kitchens, offer.Kitchens),
             F(t.Price,

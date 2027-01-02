@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using Serilog.Core;
+using Serilog.Events;
 using System.Diagnostics;
 using System.Net;
 using FridgeFork.Api.Hosting;
@@ -231,5 +234,41 @@ public sealed class DeploymentSettingsTests
         watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));
         hosted.ShouldContain("DataProtectionKeyRingWarmup");
         hosted.ShouldNotContain("DataProtectionHostedService");
+    }
+
+    private sealed class CapturingSink : ILogEventSink
+    {
+        public ConcurrentQueue<LogEvent> Events { get; } = new();
+
+        public void Emit(LogEvent logEvent) => Events.Enqueue(logEvent);
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("https://api.example.test", false)]
+    public void WithoutAnApiBaseUrl_AProductionHostStarts_AndWarns(string apiBaseUrl, bool warns)
+    {
+        var sink = new CapturingSink();
+        using var factory = new ProductionApiFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("App:PublicApiBaseUrl", apiBaseUrl);
+            builder.ConfigureTestServices(services => services.AddSingleton<ILogEventSink>(sink));
+        });
+
+        using var client = factory.CreateClient();
+
+        var warnings = sink.Events.Where(e => e.Level == LogEventLevel.Warning && e.MessageTemplate.Text.Contains("App:PublicApiBaseUrl", StringComparison.Ordinal));
+        warnings.Count().ShouldBe(warns ? 1 : 0);
+    }
+
+    [Theory]
+    [InlineData("api.example.test")]
+    [InlineData("https://api.example.test/?x=1")]
+    public void AnInvalidApiBaseUrl_StopsTheStart(string apiBaseUrl)
+    {
+        using var factory = new ProductionApiFactory().WithWebHostBuilder(builder => builder.UseSetting("App:PublicApiBaseUrl", apiBaseUrl));
+
+        // The same host starts with a valid URL (above), so the value alone stops it.
+        Should.Throw<Exception>(() => factory.CreateClient());
     }
 }

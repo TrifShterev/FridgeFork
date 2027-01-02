@@ -34,6 +34,10 @@ namespace FridgeFork.Infrastructure.Payments;
 /// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>).</item>
 /// <item>The customer gets an address country (<see cref="BillingCustomer.Country"/>) when it is created, or when it has
 /// none, so Checkout pre-selects it (<c>customer_update[address]=auto</c> saves what the customer enters).</item>
+/// <item>A company's VAT number is a tax id of type <c>eu_vat</c> on its customer (<see cref="CustomerVatNumberSync"/>; what
+/// FridgeFork set is marked in the customer's metadata, <see cref="VatNumbersKey"/>). Stripe then hides the tax-id field on
+/// its page and bills an EU company outside Finland without VAT. Stripe's own check against VIES runs later and blocks
+/// nothing.</item>
 /// </list>
 /// </summary>
 public sealed partial class StripePaymentGateway(BillingOptions options, TimeProvider timeProvider, ILogger<StripePaymentGateway> logger)
@@ -47,6 +51,9 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
     internal const string RegionKey = "fridgefork_region";
     internal const string OrganizationKey = "fridgefork_org";
     internal const string RefundIdKey = "fridgefork_refund_id";
+
+    /// <summary>Customer metadata: the EU VAT numbers FridgeFork stored on it (<see cref="CustomerVatNumberSync"/>).</summary>
+    internal const string VatNumbersKey = "fridgefork_vat";
 
     private readonly ConcurrentDictionary<string, Price> _prices = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _priceLoad = new(1, 1);
@@ -65,30 +72,12 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         return await CallAsync(async () =>
         {
             var country = BillingCountry.Normalize(customer.Country);
-            if (!string.IsNullOrEmpty(knownCustomerId))
-            {
-                try
-                {
-                    var known = await Client.V1.Customers.GetAsync(knownCustomerId, cancellationToken: cancellationToken);
-                    if (known is { Deleted: not true })
-                    {
-                        return await WithCountryAsync(known, country, cancellationToken);
-                    }
-                }
-                catch (StripeException ex) when (ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    // Deleted in the Dashboard: find or create another.
-                }
-            }
 
-            // A Business customer is the organization (one per organization), never the company admin's personal customer.
+            // A Business customer is the organization (one per organization), never the Owner's personal customer.
             var query = customer.OrganizationId is { } organizationId
-                ? $"metadata['{OrganizationKey}']:'{organizationId:D}'"
+                ? OrganizationQuery(organizationId)
                 : $"metadata['{UserIdKey}']:'{customer.UserId:D}'";
-            var found = await Client.V1.Customers.SearchAsync(
-                new CustomerSearchOptions { Query = query, Limit = 1 },
-                cancellationToken: cancellationToken);
-            if (found.Data.FirstOrDefault(c => c.Deleted != true) is { } existing)
+            if (await FindCustomerAsync(knownCustomerId, query, cancellationToken) is { } existing)
             {
                 return await WithCountryAsync(existing, country, cancellationToken);
             }
@@ -118,6 +107,93 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
                 cancellationToken);
             return created.Id;
         });
+    }
+
+    public async Task<string?> FindOrganizationCustomerAsync(Guid organizationId, string? knownCustomerId, CancellationToken cancellationToken) =>
+        await CallAsync(async () => (await FindCustomerAsync(knownCustomerId, OrganizationQuery(organizationId), cancellationToken))?.Id);
+
+    public async Task<CustomerVatNumber?> SetCustomerVatNumberAsync(string customerId, CustomerVatNumber? wanted, CancellationToken cancellationToken) =>
+        await CallAsync(() => CustomerVatNumberSync.ApplyAsync(new CustomerTaxIds(Client, customerId), wanted, cancellationToken));
+
+    public async Task<bool> SetOrganizationContactAsync(string customerId, BillingCustomer contact, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contact);
+        var organization = (contact.OrganizationId ?? throw new ArgumentException("The contact needs an organization.", nameof(contact))).ToString("D");
+        return await CallAsync(async () =>
+        {
+            var customer = await GetOrNullAsync(() => Client.V1.Customers.GetAsync(customerId, cancellationToken: cancellationToken));
+            if (customer is null or { Deleted: true }
+                || !string.Equals(customer.Metadata?.GetValueOrDefault(OrganizationKey), organization, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var user = contact.UserId.ToString("D");
+            var otherUser = customer.Metadata!.GetValueOrDefault(UserIdKey) is { } carried && !string.Equals(carried, user, StringComparison.OrdinalIgnoreCase);
+            var locale = contact.Language.ToString().ToLowerInvariant();
+            if (otherUser || !string.Equals(customer.Email, contact.Email, StringComparison.Ordinal) || customer.PreferredLocales is not [var first, ..] || first != locale)
+            {
+                _ = await Client.V1.Customers.UpdateAsync(
+                    customerId,
+                    new CustomerUpdateOptions
+                    {
+                        Email = contact.Email,
+                        PreferredLocales = [locale],
+                        Metadata = otherUser ? new Dictionary<string, string>(StringComparer.Ordinal) { [UserIdKey] = user } : null,
+                    },
+                    cancellationToken: cancellationToken);
+            }
+
+            return true;
+        });
+    }
+
+    private static string OrganizationQuery(Guid organizationId) => $"metadata['{OrganizationKey}']:'{organizationId:D}'";
+
+    /// <summary>The customer <paramref name="knownCustomerId"/> while it exists, else the first one the search finds, or null.</summary>
+    private async Task<Customer?> FindCustomerAsync(string? knownCustomerId, string query, CancellationToken cancellationToken)
+    {
+        // Null or Deleted: removed in the Dashboard.
+        if (!string.IsNullOrEmpty(knownCustomerId)
+            && await GetOrNullAsync(() => Client.V1.Customers.GetAsync(knownCustomerId, cancellationToken: cancellationToken)) is { Deleted: not true } known)
+        {
+            return known;
+        }
+
+        var found = await Client.V1.Customers.SearchAsync(
+            new CustomerSearchOptions { Query = query, Limit = 1 },
+            cancellationToken: cancellationToken);
+        return found.Data.FirstOrDefault(c => c.Deleted != true);
+    }
+
+    /// <summary>The tax ids of one Stripe customer.</summary>
+    private sealed class CustomerTaxIds(StripeClient client, string customerId) : ICustomerTaxIds
+    {
+        public async Task<(IReadOnlyList<CustomerTaxId> TaxIds, string? Marker)> ReadAsync(CancellationToken cancellationToken)
+        {
+            var getOptions = new CustomerGetOptions();
+            getOptions.AddExpand("tax_ids");
+            var customer = await client.V1.Customers.GetAsync(customerId, getOptions, cancellationToken: cancellationToken);
+            return (
+                [.. (customer.TaxIds?.Data ?? []).Select(t => new CustomerTaxId(t.Id, t.Type, t.Value))],
+                customer.Metadata?.GetValueOrDefault(VatNumbersKey));
+        }
+
+        public Task WriteMarkerAsync(string marker, CancellationToken cancellationToken) =>
+            client.V1.Customers.UpdateAsync(
+                customerId,
+                new CustomerUpdateOptions { Metadata = new Dictionary<string, string>(StringComparer.Ordinal) { [VatNumbersKey] = marker } },
+                cancellationToken: cancellationToken);
+
+        public Task CreateAsync(string value, string attempt, CancellationToken cancellationToken) =>
+            client.V1.Customers.TaxIds.CreateAsync(
+                customerId,
+                new CustomerTaxIdCreateOptions { Type = CustomerVatNumberSync.VatType, Value = value },
+                new RequestOptions { IdempotencyKey = "tax-id-" + customerId + "-" + attempt + "-" + ShortHash(value) },
+                cancellationToken);
+
+        public Task DeleteAsync(string taxIdId, CancellationToken cancellationToken) =>
+            GetOrNullAsync(() => client.V1.Customers.TaxIds.DeleteAsync(customerId, taxIdId, cancellationToken: cancellationToken));
     }
 
     public async Task<TaxQuote> QuoteAsync(QuoteRequest request, CancellationToken cancellationToken)
@@ -469,8 +545,24 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
             (data as IHasId)?.Id,
             paymentRef,
             consentId,
-            DateTime.SpecifyKind(stripeEvent.Created, DateTimeKind.Utc));
+            DateTime.SpecifyKind(stripeEvent.Created, DateTimeKind.Utc),
+            CustomerOf(data));
     }
+
+    /// <summary>
+    /// The customer a webhook object belongs to (<c>data.object.customer</c>; the object itself for <c>customer.*</c>). Only the
+    /// id in the event is read, no call to Stripe. A refund object names no customer.
+    /// </summary>
+    private static string? CustomerOf(IHasObject? data) => data switch
+    {
+        Customer customer => customer.Id,
+        Session session => session.CustomerId,
+        Stripe.Subscription subscription => subscription.CustomerId,
+        Invoice invoice => invoice.CustomerId,
+        PaymentIntent intent => intent.CustomerId,
+        Charge charge => charge.CustomerId,
+        _ => null,
+    };
 
     public void Dispose() => _priceLoad.Dispose();
 
@@ -705,6 +797,11 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
         {
             return await call();
         }
+        catch (StripeException ex) when (string.Equals(ex.StripeError?.Code, VatNumberRejectionCode, StringComparison.Ordinal))
+        {
+            LogStripeVatNumberRejected(logger, (int)ex.HttpStatusCode);
+            throw new PaymentVatNumberRejectedException(); // without the Stripe exception: its message may repeat the number
+        }
         catch (StripeException ex) when (IsCountryRejection(ex.StripeError?.Type, ex.StripeError?.Code, ex.StripeError?.Param)
             && !TaxConfigurationErrorCodes.Contains(ex.StripeError?.Code ?? string.Empty))
         {
@@ -723,6 +820,9 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
             throw new PaymentProviderException($"Stripe failed ({ex.StripeError?.Type ?? "error"}: {ex.StripeError?.Code ?? "unknown"}).", ex);
         }
     }
+
+    /// <summary>Stripe refuses a tax id whose format it does not accept.</summary>
+    private const string VatNumberRejectionCode = "tax_id_invalid";
 
     /// <summary>
     /// Stripe error codes that mean the <b>account's</b> tax set-up is incomplete, so a tax calculation or an
@@ -809,6 +909,9 @@ public sealed partial class StripePaymentGateway(BillingOptions options, TimePro
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Stripe call failed: {ErrorType} {ErrorCode} (HTTP {StatusCode})")]
     private static partial void LogStripeError(ILogger logger, string? errorType, string? errorCode, int statusCode);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stripe refused a VAT number: tax_id_invalid (HTTP {StatusCode})")]
+    private static partial void LogStripeVatNumberRejected(ILogger logger, int statusCode);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stripe refused the billing location: {ErrorCode} {ErrorParam} (HTTP {StatusCode}); answered 400 billing-country-unsupported")]
     private static partial void LogStripeCountryRejected(ILogger logger, string? errorCode, string? errorParam, int statusCode);

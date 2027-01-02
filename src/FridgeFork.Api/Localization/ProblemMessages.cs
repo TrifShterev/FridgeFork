@@ -82,7 +82,13 @@ internal sealed class ProblemMessages
     public const string TitleMainFridge = "Title.MainFridge";
     public const string TitleOrganizationSubscription = "Title.OrganizationSubscription";
     public const string TitleNoCompanyAdmin = "Title.NoCompanyAdmin";
+    public const string TitleLastOwnerWithSubscription = "Title.LastOwnerWithSubscription";
+    public const string DetailLastOwnerWithSubscription = "Detail.LastOwnerWithSubscription";
     public const string TitleBusinessSubscriptionExists = "Title.BusinessSubscriptionExists";
+    public const string TitleBusinessSubscriptionEnding = "Title.BusinessSubscriptionEnding";
+
+    /// <summary>{0} = the end (UTC).</summary>
+    public const string DetailBusinessSubscriptionEnding = "Detail.BusinessSubscriptionEnding";
     public const string TitleNoBusinessSubscription = "Title.NoBusinessSubscription";
     public const string TitleOrganizationInactive = "Title.OrganizationInactive";
     public const string TitleRatingOwnRecipe = "Title.RatingOwnRecipe";

@@ -1,0 +1,14 @@
+/* The Business and Owners sections of one organization: the same space between their blocks. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+/* A section heading with its buttons on one line. */
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-1-5);
+}

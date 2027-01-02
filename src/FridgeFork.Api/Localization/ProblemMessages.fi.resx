@@ -220,10 +220,22 @@
     <value>Tämä on yrityksesi Business-tilaus. FridgeFork hallinnoi sitä: ota yhteyttä muuttaaksesi tai peruuttaaksesi sen.</value>
   </data>
   <data name="Title.NoCompanyAdmin" xml:space="preserve">
-    <value>Organisaatiolla ei ole aktiivista yrityksen ylläpitäjää, jolle linkki lähetettäisiin.</value>
+    <value>Organisaatiolla ei ole aktiivista omistajaa, jolle linkki lähetettäisiin.</value>
+  </data>
+  <data name="Title.LastOwnerWithSubscription" xml:space="preserve">
+    <value>Tämä on yrityksen viimeinen omistaja, ja yrityksen Business-tilaus on voimassa.</value>
+  </data>
+  <data name="Detail.LastOwnerWithSubscription" xml:space="preserve">
+    <value>Tee ensin toisesta yrityksen käyttäjästä omistaja. Tilaus siirtyy silloin hänelle.</value>
   </data>
   <data name="Title.BusinessSubscriptionExists" xml:space="preserve">
     <value>Organisaatiolla on jo voimassa oleva Business-tilaus.</value>
+  </data>
+  <data name="Title.BusinessSubscriptionEnding" xml:space="preserve">
+    <value>Business-tilaus on peruutettu, mutta se on vielä voimassa.</value>
+  </data>
+  <data name="Detail.BusinessSubscriptionEnding" xml:space="preserve">
+    <value>Nykyinen tilaus on voimassa {0} asti. Sen jälkeen voit lähettää uuden maksulinkin.</value>
   </data>
   <data name="Title.NoBusinessSubscription" xml:space="preserve">
     <value>Organisaatiolla ei ole voimassa olevaa Business-tilausta.</value>
@@ -244,7 +256,7 @@
     <value>Käyttöehtomme tai tietosuojaselosteemme ovat muuttuneet. Lue ja hyväksy ne, jotta voit jatkaa muutosten tekemistä.</value>
   </data>
   <data name="Title.CompanyUserLimitReached" xml:space="preserve">
-    <value>Olet käyttänyt kaikki yrityksen ylläpitäjätilisi sallimat käyttäjäpaikat. Poista jäsen tai pyydä suurempaa rajaa.</value>
+    <value>Olet käyttänyt kaikki omistajatilisi sallimat käyttäjäpaikat. Poista jäsen tai pyydä suurempaa rajaa.</value>
   </data>
   <data name="Title.PaymentProviderError" xml:space="preserve">
     <value>Maksupalvelu ei vastannut. Tämä pyyntö ei veloittanut mitään; yritä uudelleen.</value>

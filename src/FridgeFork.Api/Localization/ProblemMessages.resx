@@ -220,10 +220,22 @@
     <value>This is your company's Business subscription. FridgeFork manages it: contact us to change or cancel it.</value>
   </data>
   <data name="Title.NoCompanyAdmin" xml:space="preserve">
-    <value>The organization has no active company admin to send the link to.</value>
+    <value>The organization has no active Owner to send the link to.</value>
+  </data>
+  <data name="Title.LastOwnerWithSubscription" xml:space="preserve">
+    <value>This is the company's last Owner, and its Business subscription is running.</value>
+  </data>
+  <data name="Detail.LastOwnerWithSubscription" xml:space="preserve">
+    <value>Make another user of the company the Owner first. The subscription then moves to them.</value>
   </data>
   <data name="Title.BusinessSubscriptionExists" xml:space="preserve">
     <value>The organization already has a running Business subscription.</value>
+  </data>
+  <data name="Title.BusinessSubscriptionEnding" xml:space="preserve">
+    <value>The Business subscription is cancelled but still runs.</value>
+  </data>
+  <data name="Detail.BusinessSubscriptionEnding" xml:space="preserve">
+    <value>The present subscription runs until {0}. You can send a new checkout link after that.</value>
   </data>
   <data name="Title.NoBusinessSubscription" xml:space="preserve">
     <value>The organization has no running Business subscription.</value>
@@ -244,7 +256,7 @@
     <value>Our Terms of Use or Privacy Notice have changed. Read and accept them to keep making changes.</value>
   </data>
   <data name="Title.CompanyUserLimitReached" xml:space="preserve">
-    <value>You have used all the user seats your company admin account allows. Delete a member or ask for a higher limit.</value>
+    <value>You have used all the user seats your Owner account allows. Delete a member or ask for a higher limit.</value>
   </data>
   <data name="Title.PaymentProviderError" xml:space="preserve">
     <value>The payment service did not respond. Nothing was charged by this request; please try again.</value>

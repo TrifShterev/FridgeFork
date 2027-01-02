@@ -8,7 +8,7 @@
 import type { RoleLevel } from './roleLevel';
 
 /**
- * A member of the company, as the company admin sees it.
+ * A member of the company, as the Owner sees it.
  */
 export interface CompanyUserDto {
   /** The account id. */
@@ -22,7 +22,7 @@ export interface CompanyUserDto {
   displayName: string | null;
   /** The plan: `user`, `pro` or `premium`. */
   roleLevel: RoleLevel;
-  /** True for a company admin (only the SuperAdmin manages those: no write is allowed on them here). */
+  /** True for an Owner (only the SuperAdmin manages those: no write is allowed on them here). */
   isCompanyAdmin: boolean;
   /** True for the caller's own account (no write is allowed on it here). */
   isSelf: boolean;

@@ -73,7 +73,9 @@ public sealed record FakeWebhookDelivery(string Body, string Signature);
 /// Pro and Premium prices are VAT-inclusive like Stripe's: the gross amount is the region's price from
 /// <see cref="PlansOptions"/>, and the VAT is worked out of it with a fixed EU table (net = gross ÷ (1 + rate); BG 20 %,
 /// FI 25.5 %, DE 19 %; non-EU 0 %). Business prices are VAT-exclusive: the net amount is the price and VAT = net × rate is
-/// added (the fake knows no VAT ids, so no reverse charge). Unpaid invoices get a fake hosted pay URL
+/// added, or 0 % (reverse charge) when the customer has an EU VAT number and the checkout country is in the EU outside Finland
+/// (<see cref="EuVatNumber.AllowsReverseCharge"/>). The numbers are kept per customer (<see cref="CustomerVatNumbers"/>) and read
+/// again for every invoice and preview, like Stripe does. Unpaid invoices get a fake hosted pay URL
 /// (<see cref="HostedUrlBase"/>). Nothing leaves the process. Checkout "pages" are the success URL itself; the Testing-only endpoint
 /// (<c>POST /billing/fake/checkout/{id}/complete</c>) drives the outcome through <see cref="Simulate"/>, which returns
 /// signed webhook deliveries that go through the real webhook handler. State is lost on restart.
@@ -108,12 +110,22 @@ public sealed class FakePaymentGateway(
     /// </summary>
     public const string UnsupportedCountry = "XX";
 
+    /// <summary>
+    /// A VAT number in the right form that the fake refuses, like Stripe refuses one with <c>tax_id_invalid</c>
+    /// (<see cref="PaymentVatNumberRejectedException"/>), so tests can drive that path. It refuses every number without the
+    /// form of a member state too, but FridgeFork's own check stops those earlier.
+    /// </summary>
+    public const string RefusedVatNumber = "DE999999999";
+
     /// <summary>The fake's hosted invoice page: <c>{HostedUrlBase}{invoiceId}</c> (a reserved <c>.invalid</c> host: never reachable).</summary>
     public const string HostedUrlBase = "https://pay.fake-provider.invalid/invoice/";
 
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, string> _customers = [];
+    private readonly Dictionary<string, BillingCustomer> _customerContacts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _customerCountries = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<CustomerTaxId>> _customerTaxIds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _customerVatMarkers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FakeSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FakeSubscription> _subscriptions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, InvoiceSnapshot> _invoices = new(StringComparer.Ordinal);
@@ -146,6 +158,9 @@ public sealed class FakePaymentGateway(
                 _customers[key] = id;
             }
 
+            // Like Stripe: an existing customer keeps its e-mail (SetOrganizationContactAsync changes it).
+            _customerContacts.TryAdd(id, customer);
+
             // Like Stripe: the address country is set on a new customer or on one without it, never overwritten.
             if (BillingCountry.Normalize(customer.Country) is { } country)
             {
@@ -153,6 +168,106 @@ public sealed class FakePaymentGateway(
             }
 
             return Task.FromResult(id);
+        }
+    }
+
+    public Task<string?> FindOrganizationCustomerAsync(Guid organizationId, string? knownCustomerId, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            return Task.FromResult(knownCustomerId ?? _customers.GetValueOrDefault(organizationId));
+        }
+    }
+
+    public Task<bool> SetOrganizationContactAsync(string customerId, BillingCustomer contact, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(contact);
+        lock (_gate)
+        {
+            if (contact.OrganizationId is null
+                || _customerContacts.GetValueOrDefault(customerId) is not { } present || present.OrganizationId != contact.OrganizationId)
+            {
+                return Task.FromResult(false);
+            }
+
+            _customerContacts[customerId] = contact;
+            return Task.FromResult(true);
+        }
+    }
+
+    /// <summary>Whom the fake provider writes to (e-mail, user id, language), or null for an unknown customer (tests inspect it).</summary>
+    public BillingCustomer? CustomerContact(string customerId)
+    {
+        lock (_gate)
+        {
+            return _customerContacts.GetValueOrDefault(customerId);
+        }
+    }
+
+    public Task<CustomerVatNumber?> SetCustomerVatNumberAsync(string customerId, CustomerVatNumber? wanted, CancellationToken cancellationToken) =>
+        CustomerVatNumberSync.ApplyAsync(new CustomerTaxIds(this, customerId), wanted, cancellationToken);
+
+    /// <summary>The EU VAT numbers the fake customer has, oldest first (tests inspect them).</summary>
+    public IReadOnlyList<CustomerVatNumber> CustomerVatNumbers(string customerId)
+    {
+        lock (_gate)
+        {
+            var ours = (_customerVatMarkers.GetValueOrDefault(customerId) ?? string.Empty).Split(':', ',');
+            return [.. TaxIdsOf(customerId).Select(t => new CustomerVatNumber(t.Value, EnteredByCustomer: !ours.Contains(t.Value)))];
+        }
+    }
+
+    private List<CustomerTaxId> TaxIdsOf(string customerId) =>
+        _customerTaxIds.TryGetValue(customerId, out var list) ? list : _customerTaxIds[customerId] = [];
+
+    /// <summary>Stores an EU VAT number (from FridgeFork, or typed on the checkout page); a wrong one is refused.</summary>
+    private void AddVatNumber(string customerId, string value)
+    {
+        if (!EuVatNumber.IsValidInAnyMemberState(value) || value == RefusedVatNumber)
+        {
+            throw new PaymentVatNumberRejectedException();
+        }
+
+        TaxIdsOf(customerId).Add(new CustomerTaxId(Next("txi_fake"), CustomerVatNumberSync.VatType, value));
+    }
+
+    /// <summary>The tax ids of one fake customer.</summary>
+    private sealed class CustomerTaxIds(FakePaymentGateway fake, string customerId) : ICustomerTaxIds
+    {
+        public Task<(IReadOnlyList<CustomerTaxId> TaxIds, string? Marker)> ReadAsync(CancellationToken cancellationToken)
+        {
+            lock (fake._gate)
+            {
+                return Task.FromResult<(IReadOnlyList<CustomerTaxId>, string?)>(
+                    ([.. fake.TaxIdsOf(customerId)], fake._customerVatMarkers.GetValueOrDefault(customerId)));
+            }
+        }
+
+        public Task WriteMarkerAsync(string marker, CancellationToken cancellationToken)
+        {
+            lock (fake._gate)
+            {
+                fake._customerVatMarkers[customerId] = marker;
+                return Task.CompletedTask;
+            }
+        }
+
+        public Task CreateAsync(string value, string attempt, CancellationToken cancellationToken)
+        {
+            lock (fake._gate)
+            {
+                fake.AddVatNumber(customerId, value);
+                return Task.CompletedTask;
+            }
+        }
+
+        public Task DeleteAsync(string taxIdId, CancellationToken cancellationToken)
+        {
+            lock (fake._gate)
+            {
+                fake.TaxIdsOf(customerId).RemoveAll(t => t.Id == taxIdId);
+                return Task.CompletedTask;
+            }
         }
     }
 
@@ -204,8 +319,8 @@ public sealed class FakePaymentGateway(
 
     /// <summary>
     /// The next invoice: the open (failed) one when there is one, else the next period's charge at the region's price ×
-    /// quantity with the checkout country's VAT (from the trial end during a trial). Null when the subscription is unknown,
-    /// ended or cancelled.
+    /// quantity with the VAT of the checkout country and the customer's VAT number (from the trial end during a trial). Null
+    /// when the subscription is unknown, ended or cancelled.
     /// </summary>
     public Task<InvoiceSnapshot?> PreviewNextInvoiceAsync(string providerSubscriptionId, CancellationToken cancellationToken)
     {
@@ -223,7 +338,7 @@ public sealed class FakePaymentGateway(
             }
 
             var start = sub.PeriodEnd;
-            var quote = Quote(sub.Region, sub.Tier, sub.Period, sub.Country, sub.Quantity);
+            var quote = QuoteFor(sub, sub.Quantity);
             return Task.FromResult<InvoiceSnapshot?>(new InvoiceSnapshot(
                 "upcoming_" + sub.Id, sub.Id, sub.CustomerId, Paid: false, null, null, start, Advance(start, sub.Period),
                 quote.AmountNet, quote.Vat, quote.AmountGross, quote.Currency, null));
@@ -298,7 +413,7 @@ public sealed class FakePaymentGateway(
                 var now = Now();
                 var length = (s.PeriodEnd - s.PeriodStart).Ticks;
                 var fraction = length > 0 && s.PeriodEnd > now ? Math.Clamp((decimal)(s.PeriodEnd - now).Ticks / length, 0m, 1m) : 0m;
-                var full = Quote(s.Region, s.Tier, s.Period, s.Country, target - s.Quantity);
+                var full = QuoteFor(s, target - s.Quantity);
                 var net = Math.Round(full.AmountNet * fraction, 2, MidpointRounding.AwayFromZero);
                 if (net > 0m)
                 {
@@ -375,7 +490,8 @@ public sealed class FakePaymentGateway(
             parsed.ObjectId,
             parsed.PaymentRef,
             parsed.ConsentId,
-            DateTimeOffset.FromUnixTimeSeconds(parsed.Created).UtcDateTime);
+            DateTimeOffset.FromUnixTimeSeconds(parsed.Created).UtcDateTime,
+            parsed.CustomerId);
     }
 
     // ------------------------------------------------------------------ Simulation (Testing only)
@@ -385,11 +501,23 @@ public sealed class FakePaymentGateway(
     /// Throws <see cref="KeyNotFoundException"/> for an unknown checkout and <see cref="InvalidOperationException"/> for an
     /// outcome that does not fit its state (e.g. <see cref="FakeCheckoutOutcome.Renew"/> on a prepaid year).
     /// </summary>
-    public IReadOnlyList<FakeWebhookDelivery> Simulate(string checkoutId, FakeCheckoutOutcome outcome)
+    /// <param name="checkoutId">The fake checkout.</param>
+    /// <param name="outcome">What happens to it.</param>
+    /// <param name="vatNumber">
+    /// What the buyer types in the page's VAT number field before finishing, or null (the field left empty). Like Stripe's page
+    /// it exists in an open Business checkout whose customer has no tax id yet, and a wrong number does not get through:
+    /// otherwise <see cref="InvalidOperationException"/>, and nothing happens.
+    /// </param>
+    public IReadOnlyList<FakeWebhookDelivery> Simulate(string checkoutId, FakeCheckoutOutcome outcome, string? vatNumber = null)
     {
         lock (_gate)
         {
             var session = _sessions.TryGetValue(checkoutId, out var s) ? s : throw new KeyNotFoundException("Unknown fake checkout.");
+            if (EuVatNumber.Normalize(vatNumber) is { } typed)
+            {
+                TypeVatNumber(session, outcome, typed);
+            }
+
             var events = new List<FakeEventBody>();
             var now = Now();
             switch (outcome)
@@ -467,7 +595,10 @@ public sealed class FakePaymentGateway(
         }
     }
 
-    /// <summary>A signed delivery of an arbitrary fake event (tests: replays, refunds, tampered bodies).</summary>
+    /// <summary>
+    /// A signed delivery of an arbitrary fake event (tests: replays, refunds, tampered bodies). Like every delivery it names the
+    /// customer of its object when the fake knows the object (never for <c>refund.*</c>, as at Stripe).
+    /// </summary>
     public FakeWebhookDelivery CreateDelivery(string eventId, string type, string? objectId, string? paymentRef = null, Guid? consentId = null) =>
         Deliver(new FakeEventBody(eventId, type, timeProvider.GetUtcNow().ToUnixTimeSeconds(), objectId, paymentRef, consentId));
 
@@ -509,8 +640,57 @@ public sealed class FakePaymentGateway(
 
     private FakeWebhookDelivery Deliver(FakeEventBody body)
     {
-        var json = JsonSerializer.Serialize(body, Json);
+        var json = JsonSerializer.Serialize(body with { CustomerId = CustomerOf(body) }, Json);
         return new FakeWebhookDelivery(json, Sign(json, options.Fake.WebhookSecret, timeProvider.GetUtcNow().ToUnixTimeSeconds()));
+    }
+
+    /// <summary>The customer of the session, subscription, invoice or payment the event names, or null.</summary>
+    private string? CustomerOf(FakeEventBody body)
+    {
+        if (body.ObjectId is not { } id || body.Type.StartsWith("refund.", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        lock (_gate)
+        {
+            if (_sessions.TryGetValue(id, out var session))
+            {
+                return session.Request.CustomerId;
+            }
+
+            if (_subscriptions.TryGetValue(id, out var subscription))
+            {
+                return subscription.CustomerId;
+            }
+
+            var paymentRef = body.PaymentRef ?? id;
+            var invoice = _invoices.GetValueOrDefault(id) ?? _invoices.Values.FirstOrDefault(i => i.PaymentRef == paymentRef);
+            return invoice is not null
+                ? invoice.CustomerId
+                    ?? (invoice.ProviderSubscriptionId is { } subId ? _subscriptions.GetValueOrDefault(subId)?.CustomerId : null)
+                : _sessions.Values.FirstOrDefault(s => s.PaymentRef == paymentRef)?.Request.CustomerId;
+        }
+    }
+
+    /// <summary>The VAT number field of the fake checkout page.</summary>
+    private void TypeVatNumber(FakeSession session, FakeCheckoutOutcome outcome, string vatNumber)
+    {
+        if (session.Completed || session.Request.Tier != BillingTier.Business
+            || outcome is not (FakeCheckoutOutcome.Paid or FakeCheckoutOutcome.Pending)
+            || TaxIdsOf(session.Request.CustomerId).Count > 0)
+        {
+            throw new InvalidOperationException("The fake checkout page shows no VAT number field.");
+        }
+
+        try
+        {
+            AddVatNumber(session.Request.CustomerId, vatNumber);
+        }
+        catch (PaymentVatNumberRejectedException ex)
+        {
+            throw new InvalidOperationException("The fake checkout page refuses this VAT number.", ex);
+        }
     }
 
     private void Complete(FakeSession session, DateTime now, bool paid, List<FakeEventBody> events)
@@ -577,7 +757,8 @@ public sealed class FakePaymentGateway(
         }
 
         sub.Status = ProviderSubscriptionStatus.Active;
-        AddInvoice(sub, sub.PeriodStart, sub.PeriodEnd, session.Quote.AmountNet, session.Quote.Vat, now, events);
+        var quote = QuoteFor(sub, sub.Quantity);
+        AddInvoice(sub, sub.PeriodStart, sub.PeriodEnd, quote.AmountNet, quote.Vat, now, events);
     }
 
     private void Renew(FakeSession session, DateTime now, List<FakeEventBody> events)
@@ -610,7 +791,7 @@ public sealed class FakePaymentGateway(
         sub.PeriodEnd = end;
         sub.TrialEnd = null;
         sub.Status = ProviderSubscriptionStatus.Active;
-        var quote = Quote(sub.Region, sub.Tier, sub.Period, sub.Country, sub.Quantity);
+        var quote = QuoteFor(sub, sub.Quantity);
         AddInvoice(sub, start, end, quote.AmountNet, quote.Vat, now, events);
         events.Add(Event("customer.subscription.updated", sub.Id, now));
     }
@@ -636,7 +817,7 @@ public sealed class FakePaymentGateway(
         {
             var start = sub.PeriodEnd;
             var end = Advance(start, sub.Period);
-            var quote = Quote(sub.Region, sub.Tier, sub.Period, sub.Country, sub.Quantity);
+            var quote = QuoteFor(sub, sub.Quantity);
             var id = Next("in_fake");
             _invoices[id] = new InvoiceSnapshot(
                 id, sub.Id, sub.CustomerId, Paid: false, null, null, start, end,
@@ -697,13 +878,18 @@ public sealed class FakePaymentGateway(
         return new TaxQuote(amount, vat, amount + vat, ratePercent, currency.ToUpperInvariant());
     }
 
-    private TaxQuote Quote(PriceRegion region, BillingTier tier, BillingPeriod period, string country, int quantity = 1)
+    private TaxQuote Quote(PriceRegion region, BillingTier tier, BillingPeriod period, string country, int quantity = 1, bool reverseCharge = false)
     {
         var listed = plans.PricesFor(region).For(tier, period) * Math.Max(1, quantity);
         return BillingPlans.PriceIncludesVat(tier)
             ? InclusiveQuote(listed, VatRateOf(country), plans.Currency)
-            : ExclusiveQuote(listed, VatRateOf(country), plans.Currency);
+            : ExclusiveQuote(listed, reverseCharge ? 0m : VatRateOf(country), plans.Currency);
     }
+
+    /// <summary>What a subscription's invoice costs now: the customer's VAT number of this moment decides on reverse charge.</summary>
+    private TaxQuote QuoteFor(FakeSubscription sub, int quantity) =>
+        Quote(sub.Region, sub.Tier, sub.Period, sub.Country, quantity,
+            reverseCharge: EuVatNumber.AllowsReverseCharge(sub.Country) && TaxIdsOf(sub.CustomerId).Count > 0);
 
     private Task<SubscriptionSnapshot> Change(string id, Action<FakeSubscription> change)
     {
@@ -767,7 +953,8 @@ public sealed class FakePaymentGateway(
         + Guid.NewGuid().ToString("N")[..8];
 
     /// <summary>The fake webhook JSON body.</summary>
-    internal sealed record FakeEventBody(string Id, string Type, long Created, string? ObjectId, string? PaymentRef, Guid? ConsentId);
+    internal sealed record FakeEventBody(
+        string Id, string Type, long Created, string? ObjectId, string? PaymentRef, Guid? ConsentId, string? CustomerId = null);
 
     private sealed class FakeSession(string id, CheckoutRequest request, TaxQuote quote)
     {

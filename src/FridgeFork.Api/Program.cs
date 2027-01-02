@@ -234,12 +234,15 @@ try
     });
 
     // App:PublicWebBaseUrl: the web app's address, for links in e-mails (password reset). When set it must be an
-    // absolute http(s) URL; it is required whenever e-mail is actually sent (Email:Mode other than None). Checked at
-    // start-up; read lazily, so test hosts can override it.
+    // absolute http(s) URL; it is required whenever e-mail is actually sent (Email:Mode other than None).
+    // App:PublicApiBaseUrl: the API's own address, for the e-mail links that open an API address (Business checkout, prepaid
+    // pay links); the web address when unset. Checked at start-up; read lazily, so test hosts can override them.
     builder.Services.AddOptions<AppOptions>()
         .Bind(builder.Configuration.GetSection(AppOptions.SectionName))
         .Validate(app => AppOptions.IsValidBaseUrl(app.PublicWebBaseUrl),
             "App:PublicWebBaseUrl must be an absolute http(s) URL without query, fragment or user info.")
+        .Validate(app => AppOptions.IsValidBaseUrl(app.PublicApiBaseUrl),
+            "App:PublicApiBaseUrl must be an absolute http(s) URL without query, fragment or user info.")
         .Validate<IOptions<EmailOptions>>(
             (app, email) => email.Value.Mode == EmailMode.None || !string.IsNullOrWhiteSpace(app.PublicWebBaseUrl),
             "App:PublicWebBaseUrl is required when Email:Mode sends e-mail.")

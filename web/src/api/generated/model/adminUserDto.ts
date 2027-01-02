@@ -65,7 +65,7 @@ export interface AdminUserDto {
      */
   organizationName: string | null;
   /**
-     * True for a company admin (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts
+     * True for an Owner of a company (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts
      * (403 `user-not-manageable` for an Admin).
      */
   isCompanyAdmin: boolean;

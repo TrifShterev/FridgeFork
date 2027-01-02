@@ -289,7 +289,7 @@ public sealed record PlanLimitsDto(
 /// <param name="Free">A free account.</param>
 /// <param name="Pro">Pro.</param>
 /// <param name="Premium">Premium.</param>
-/// <param name="Business">Business: each account (kitchen) of a Business organization, its company admin included.</param>
+/// <param name="Business">Business: each account (kitchen) of a Business organization, its Owner included.</param>
 public sealed record PlansLimitsDto(PlanLimitsDto Free, PlanLimitsDto Pro, PlanLimitsDto Premium, PlanLimitsDto Business);
 
 /// <summary>The input of <c>GET /api/v1/plans</c>.</summary>

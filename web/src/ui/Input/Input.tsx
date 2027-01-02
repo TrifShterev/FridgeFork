@@ -13,10 +13,12 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /** Input selector; the error text gets `${data-cy}-error` unless `errorDataCy` is given. */
   'data-cy'?: string;
   errorDataCy?: string;
+  /** Selector of the hint text, when a test reads it. */
+  hintDataCy?: string;
 }
 
 /** Labelled text input with optional hint and error, wired with aria-describedby. */
-export function Input({ label, labelAside, hint, error, id, className, ref, required, 'data-cy': dataCy, errorDataCy, ...rest }: InputProps) {
+export function Input({ label, labelAside, hint, error, id, className, ref, required, 'data-cy': dataCy, errorDataCy, hintDataCy, ...rest }: InputProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -47,7 +49,7 @@ export function Input({ label, labelAside, hint, error, id, className, ref, requ
         data-cy={dataCy}
       />
       {hint ? (
-        <span id={hintId} className={styles.hint}>
+        <span id={hintId} className={styles.hint} data-cy={hintDataCy}>
           {hint}
         </span>
       ) : null}

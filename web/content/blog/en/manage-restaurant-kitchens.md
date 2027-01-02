@@ -51,11 +51,11 @@ takeaways:
   - "FridgeFork hands each list to the shop or supplier you choose; you finish the order there."
 faq:
   - q: "Can one manager handle several restaurant kitchens in FridgeFork?"
-    a: "Yes. With a company account, the company admin sees every kitchen account of the company: its fridges, expiry dates, menus, meal plan and shopping list."
+    a: "Yes. With a company account, the company's Owner sees every kitchen account of the company: its fridges, expiry dates, menus, meal plan and shopping list."
   - q: "Does FridgeFork order from suppliers?"
     a: "Not yet. FridgeFork builds each kitchen's list and hands it to the shop or supplier you choose; you finish the order there. Ordering in the app is on our roadmap."
   - q: "Are our house recipes public?"
-    a: "No. Recipes your chefs keep private are approved by the company admin and shared only within your company. Company recipes are never made public."
+    a: "No. Recipes your chefs keep private are approved by the company's Owner and shared only within your company. Company recipes are never made public."
   - q: "How do we get a company account?"
     a: "Company accounts are set up by FridgeFork. Contact us through the business partnerships form and we'll set it up with you."
 recipes:
@@ -97,7 +97,7 @@ This sits next to your food-safety routines, not instead of them. Keep your own-
 
 ## How FridgeFork company accounts work
 
-A company account is set up by FridgeFork for your business. You become its **company admin**, with a *Company* area that shows and manages every kitchen.
+A company account is set up by FridgeFork for your business. You become its **Owner**, with a *Company* area that shows and manages every kitchen.
 
 ### One account per kitchen
 
@@ -134,11 +134,11 @@ Read more in [from shopping list to local markets and suppliers](/en/blog/from-s
 
 ### House recipes, shared only with your company
 
-Chefs can write their own recipes and keep them private to the company. As company admin, you approve them under *Recipes to approve*, and they're then shared with everyone in your company, so every kitchen cooks the same dish the same way. Company recipes are never made public.
+Chefs can write their own recipes and keep them private to the company. As the Owner, you approve them under *Recipes to approve*, and they're then shared with everyone in your company, so every kitchen cooks the same dish the same way. Company recipes are never made public.
 
 ### Clear rules for your team
 
-Your staff can read in FridgeFork's [privacy notice](/en/privacy) exactly what a company admin can see and change. Every change a company admin makes is logged.
+Your staff can read in FridgeFork's [privacy notice](/en/privacy) exactly what the company's Owner can see and change. Every change an Owner makes is logged.
 
 ## What FridgeFork doesn't do
 

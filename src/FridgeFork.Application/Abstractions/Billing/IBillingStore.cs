@@ -59,7 +59,11 @@ public interface IBillingStore
     /// </summary>
     Task<AddedRow<Subscription>> AddSubscriptionIfNewAsync(Subscription subscription, CancellationToken cancellationToken);
 
-    /// <summary>Writes every column of the subscription (by id).</summary>
+    /// <summary>
+    /// Writes every column of the subscription (by id) except <see cref="Subscription.UserId"/> and
+    /// <see cref="Subscription.OrganizationId"/> (set on insert; the holder changes only through
+    /// <see cref="MoveOrganizationSubscriptionsAsync"/>).
+    /// </summary>
     Task UpdateSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken);
 
     /// <summary>
@@ -249,11 +253,49 @@ public interface IBillingStore
     /// <summary>
     /// Prepaid trials (no Stripe subscription; MobilePay / bank transfer): <see cref="SubscriptionStatus.Trialing"/>,
     /// <see cref="Subscription.RenewalMode"/> = Prepaid, <see cref="Subscription.TrialEndsAt"/> in [<paramref name="fromUtc"/>,
-    /// <paramref name="toUtc"/>), oldest trial end first, at most <paramref name="max"/>. Used for the pay-link e-mails
+    /// <paramref name="toUtc"/>), oldest trial end first, at most <paramref name="max"/>. Used for the payment reminders
     /// (trials still running) and for ending unpaid trials (trial end already passed). <b>Default: none</b>.
     /// </summary>
     Task<IReadOnlyList<Subscription>> ListPrepaidTrialsAsync(DateTime fromUtc, DateTime toUtc, int max, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Subscription>>([]);
+
+    // ------------------------------------------------------------------ Concurrency and ownership
+    // Default bodies keep test doubles compiling; only BillingStore gives the guarantees.
+
+    /// <summary>
+    /// Claims the contract confirmation e-mail of a consent with one atomic update: only when
+    /// <see cref="ImmediateStartConsent.ConfirmationSentAt"/> is null and
+    /// <see cref="ImmediateStartConsent.ConfirmationClaimedAt"/> is null or older than
+    /// <paramref name="abandonedBeforeUtc"/>. True only for the one caller that won (send, then
+    /// <see cref="MarkConfirmationSentAsync"/>, or release on failure). <b>Default: always true</b>.
+    /// </summary>
+    Task<bool> TryClaimConfirmationAsync(Guid consentId, DateTime claimedAtUtc, DateTime abandonedBeforeUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(true);
+
+    /// <summary>
+    /// Clears the claim, only while it is still the claim made at <paramref name="claimedAtUtc"/> (the same value) and
+    /// nothing was sent. <b>Default: nothing</b>.
+    /// </summary>
+    Task ReleaseConfirmationClaimAsync(Guid consentId, DateTime claimedAtUtc, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
+
+    /// <summary>
+    /// Runs <paramref name="work"/> once while holding an exclusive database application lock for <paramref name="key"/>,
+    /// across all API instances. Not re-entrant: a nested call with the same key waits until it times out. Throws
+    /// <see cref="TimeoutException"/> when the lock is not granted within <paramref name="timeout"/> (or the wait is chosen
+    /// as a deadlock victim); <paramref name="work"/> has not run then. <b>Default: runs the work without a lock</b>.
+    /// </summary>
+    Task<T> RunExclusiveAsync<T>(string key, TimeSpan timeout, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken) =>
+        work(cancellationToken);
+
+    /// <summary>
+    /// Makes <paramref name="toUserId"/> the holder (<see cref="Subscription.UserId"/>) of every subscription row of the
+    /// organization and returns how many rows changed. Payments and refunds follow (they hang on the subscription);
+    /// consents and withdrawals keep the person who made them. <see cref="UpdateSubscriptionAsync"/> never writes the holder,
+    /// so an older copy cannot undo the move. <b>Default: nothing moved</b>.
+    /// </summary>
+    Task<int> MoveOrganizationSubscriptionsAsync(Guid organizationId, Guid toUserId, DateTime nowUtc, CancellationToken cancellationToken) =>
+        Task.FromResult(0);
 }
 
 /// <summary>The stored row of an insert-if-new.</summary>

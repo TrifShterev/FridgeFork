@@ -101,7 +101,8 @@ public sealed class OrganizationStore(DbContextOptions<FridgeForkDbContext> opti
             [.. admins.Select(a => new CompanyAdminRecord(a.Id, a.Email ?? string.Empty, a.DisplayName, a.DeletedAt))],
             org.Plan,
             org.BusinessKitchens,
-            org.BusinessExpiresAt);
+            org.BusinessExpiresAt,
+            org.VatNumber);
     }
 
     public async Task<OrganizationWriteOutcome> SetBusinessPlanAsync(OrganizationBusinessUpdate update, CancellationToken cancellationToken)
@@ -144,6 +145,7 @@ public sealed class OrganizationStore(DbContextOptions<FridgeForkDbContext> opti
             RegistryId = organization.RegistryId,
             NormalizedRegistryId = normalized,
             CountryCode = organization.CountryCode,
+            VatNumber = organization.VatNumber,
             CreatedAt = organization.NowUtc,
             CreatedBy = organization.CreatedBy,
             UpdatedAt = organization.NowUtc,
@@ -199,6 +201,12 @@ public sealed class OrganizationStore(DbContextOptions<FridgeForkDbContext> opti
         if (org.CountryCode != update.CountryCode)
         {
             org.CountryCode = update.CountryCode;
+            changed = true;
+        }
+
+        if (org.VatNumber != update.VatNumber)
+        {
+            org.VatNumber = update.VatNumber;
             changed = true;
         }
 

@@ -14,7 +14,7 @@ import type { PriceRegion } from './priceRegion';
 export interface BusinessCheckoutLinkDto {
   /** The organization. */
   organizationId: string;
-  /** The company admin the link was sent to. */
+  /** The Owner the link was sent to. */
   companyAdminUserId: string;
   /** … and their e-mail. */
   companyAdminEmail: string;

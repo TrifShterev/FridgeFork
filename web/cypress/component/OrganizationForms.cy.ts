@@ -10,6 +10,7 @@ import type { OrganizationDetailDto } from '../../src/api/generated/model/organi
 import { problemResponse, SUPER_ADMIN_USER } from '../support/accountFixtures';
 import { dc } from '../support/dc';
 import { LANGS, t, type Lang } from '../support/i18n';
+import { mountDetail, shot } from '../support/organizationFixtures';
 import { endSession, mountConnected } from '../support/mountConnected';
 
 const ORG: OrganizationDetailDto = {
@@ -72,7 +73,7 @@ describe('Admin: create an organization', () => {
     dc('admin-org-registry-id').type(' 2757634-1 ');
     dc('admin-org-submit').click();
 
-    cy.wait('@create').its('request.body').should('deep.equal', { name: 'Shterev TD', registryId: '2757634-1', countryCode: null });
+    cy.wait('@create').its('request.body').should('deep.equal', { name: 'Shterev TD', registryId: '2757634-1', countryCode: null, vatNumber: null });
     dc('admin-org-saved-toast').should('contain.text', t('en', 'admin.organizations.created'));
     cy.get('@done').should('have.been.calledOnce');
   });
@@ -158,7 +159,7 @@ describe('Admin: edit an organization', () => {
     dc('admin-org-country').select('');
     dc('admin-org-submit').click();
 
-    cy.wait('@update').its('request.body').should('deep.equal', { name: 'Shterev TD Oy', registryId: '2757634-1', countryCode: null });
+    cy.wait('@update').its('request.body').should('deep.equal', { name: 'Shterev TD Oy', registryId: '2757634-1', countryCode: null, vatNumber: null });
     dc('admin-org-saved-toast').should('contain.text', t('en', 'admin.organizations.updated'));
     cy.get('@done').should('have.been.calledOnce');
   });
@@ -282,7 +283,8 @@ describe('Admin: add a company admin', () => {
     dc('admin-org-admin-submit').click();
 
     cy.wait('@taken');
-    cy.contains(t('en', 'admin.users.errors.emailTaken')).should('be.visible');
+    // This form has its own text: the account may be a user of this company, who is made an Owner instead.
+    cy.contains(t('en', 'admin.organizations.admins.emailTaken')).should('be.visible');
     dc('admin-org-admin-password').should('have.value', '');
   });
 
@@ -340,4 +342,84 @@ describe('Admin: add a company admin', () => {
       dc('admin-org-admin-submit').should('have.text', t(lang, 'admin.organizations.admins.submit'));
     });
   }
+});
+
+describe('Admin: the VAT number of an organization', () => {
+  const PUT = { method: 'PUT', pathname: '/api/v1/admin/organizations/org-1' };
+  const POST = { method: 'POST', pathname: '/api/v1/admin/organizations' };
+  const STORED: OrganizationDetailDto = { ...ORG, countryCode: 'DE', vatNumber: 'DE136695976' };
+
+  it('is empty on a new company, with the help text, and is sent trimmed', () => {
+    cy.intercept(POST, { statusCode: 201, body: STORED }).as('create');
+    mountOrg();
+
+    dc('admin-org-vat-number').should('have.value', '').and('not.have.attr', 'required');
+    dc('admin-org-vat-help').should('have.text', t('en', 'admin.organizations.vatHelp'));
+    dc('admin-org-name').type('Bistro');
+    dc('admin-org-registry-id').type('B-1');
+    dc('admin-org-country').select('DE');
+    dc('admin-org-vat-number').type('  de 136 695 976 ');
+    dc('admin-org-submit').click();
+
+    cy.wait('@create').its('request.body.vatNumber').should('equal', 'de 136 695 976');
+    // The server's normalized number is what the field shows afterwards.
+    dc('admin-org-vat-number').should('have.value', 'DE136695976');
+  });
+
+  it('a name-only edit sends the stored number back', () => {
+    cy.intercept(PUT, { body: STORED }).as('update');
+    mountOrg(STORED);
+
+    dc('admin-org-vat-number').should('have.value', 'DE136695976');
+    dc('admin-org-name').clear().type('Bistro Neu');
+    dc('admin-org-submit').click();
+
+    cy.wait('@update').its('request.body.vatNumber').should('equal', 'DE136695976');
+  });
+
+  it('a cleared or blank number is sent as null', () => {
+    cy.intercept(PUT, { body: { ...STORED, vatNumber: null } }).as('update');
+    mountOrg(STORED);
+
+    dc('admin-org-vat-number').clear().type('   ');
+    dc('admin-org-submit').click();
+
+    cy.wait('@update').its('request.body.vatNumber').should('be.null');
+  });
+
+  it("a 400 on vatNumber shows the server's message on the field", () => {
+    const message = 'The VAT number does not match the format for DE, for example DE123456789.';
+    cy.intercept(PUT, problemResponse(400, 'validation', { errors: { vatNumber: [message] } })).as('update');
+    mountOrg(STORED);
+
+    dc('admin-org-submit').click();
+
+    cy.wait('@update');
+    dc('admin-org-vat-number-error').should('have.text', message);
+    dc('admin-org-vat-number').should('have.attr', 'aria-invalid', 'true');
+    dc('admin-org-error').should('not.exist');
+    cy.get('@done').should('not.have.been.called');
+  });
+
+  for (const lang of LANGS) {
+    it(`/${lang}: a 502 from the payment provider says that nothing was saved`, () => {
+      cy.intercept(PUT, problemResponse(502, 'server-error', { code: 'payment-provider-error' })).as('update');
+      mountOrg(STORED, lang);
+
+      dc('admin-org-submit').click();
+
+      cy.wait('@update');
+      dc('admin-org-error').should('have.text', t(lang, 'admin.organizations.errors.paymentProvider'));
+      dc('admin-org-vat-help').should('have.text', t(lang, 'admin.organizations.vatHelp'));
+      cy.get('@done').should('not.have.been.called');
+    });
+  }
+
+  it('the organization page shows the number as a tag, or that none was entered', () => {
+    mountDetail();
+    dc('admin-org-detail-vat').should('have.text', t('en', 'admin.organizations.vatNotEntered'));
+    cy.viewport(390, 844);
+    dc('admin-org-vat-number').scrollIntoView();
+    shot('org-form-vat-mobile');
+  });
 });

@@ -176,6 +176,8 @@
 }
 
 .receipt {
+  /* The list's own width decides the layout: the same list sits in a card, a page and a narrower dialog. */
+  container-type: inline-size;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: var(--ff-space-2) var(--ff-space-4);
@@ -189,7 +191,25 @@
 .receipt dd {
   margin: 0;
   font-weight: var(--ff-weight-semibold);
-  overflow-wrap: anywhere;
+
+  /* A word breaks only when it does not fit on a line of its own (the contract reference may). */
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* Narrow list: the label above its value, with less space inside a pair than between pairs. */
+@container (width < 23rem) {
+  .receipt > * {
+    grid-column: 1 / -1;
+  }
+
+  .receipt dt:not(:first-child) {
+    margin-block-start: var(--ff-space-2);
+  }
+
+  .receipt dd {
+    margin-block-start: calc(var(--ff-space-1) - var(--ff-space-2));
+  }
 }
 
 .plain {

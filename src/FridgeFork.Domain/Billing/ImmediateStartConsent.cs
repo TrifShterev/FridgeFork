@@ -27,4 +27,10 @@ public class ImmediateStartConsent : Entity
 
     /// <summary>Proof the art. 8(7)(b) durable-medium confirmation was sent.</summary>
     public DateTime? ConfirmationSentAt { get; set; }
+
+    /// <summary>
+    /// When a sender claimed the contract confirmation e-mail. An old claim without <see cref="ConfirmationSentAt"/> counts
+    /// as abandoned.
+    /// </summary>
+    public DateTime? ConfirmationClaimedAt { get; set; }
 }

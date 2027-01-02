@@ -1,7 +1,11 @@
+using System.Data;
+using System.Security.Cryptography;
+using System.Text;
 using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Domain.Billing;
 using FridgeFork.Domain.Common;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace FridgeFork.Infrastructure.Persistence.Stores;
@@ -42,30 +46,18 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
 
     public Task<string?> FindProviderCustomerIdAsync(Guid userId, PaymentProvider provider, CancellationToken cancellationToken) =>
         db.Subscriptions.AsNoTracking()
-            .Where(s => s.UserId == userId && s.Provider == provider && s.ProviderCustomerId != null)
+            // A Business row belongs to the company's provider customer (it carries the company's VAT number), and its holder
+            // can change: never reuse it for a personal purchase.
+            .Where(s => s.UserId == userId && s.OrganizationId == null && s.Provider == provider && s.ProviderCustomerId != null)
             .OrderByDescending(s => s.ContractConcludedAt)
             .Select(s => s.ProviderCustomerId)
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task<AddedRow<Subscription>> AddSubscriptionIfNewAsync(Subscription subscription, CancellationToken cancellationToken)
     {
-        if (subscription.ProviderCheckoutId is { } checkoutId)
+        if (await FindDuplicateSubscriptionAsync(subscription, cancellationToken) is { } existing)
         {
-            var existing = await FindByProviderCheckoutIdAsync(subscription.Provider, checkoutId, cancellationToken);
-            if (existing is not null)
-            {
-                return new AddedRow<Subscription>(existing, false);
-            }
-        }
-
-        else if (subscription.ProviderSubscriptionId is { } providerSubId)
-        {
-            // Organization rows have no checkout id: deduplicate by the provider subscription id.
-            var existing = await FindByProviderSubscriptionIdAsync(subscription.Provider, providerSubId, cancellationToken);
-            if (existing is not null)
-            {
-                return new AddedRow<Subscription>(existing, false);
-            }
+            return new AddedRow<Subscription>(existing, false);
         }
 
         db.Subscriptions.Add(subscription);
@@ -75,20 +67,46 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
             db.Entry(subscription).State = EntityState.Detached;
             return new AddedRow<Subscription>(subscription, true);
         }
-        catch (DbUpdateException ex) when (IsUnique(ex) && (subscription.ProviderCheckoutId is not null || subscription.ProviderSubscriptionId is not null))
+        catch (DbUpdateException ex) when (IsUnique(ex))
         {
-            // Lost the race on the unique key: return the winner's row.
+            // Lost the race on a unique key: return the winner's row.
             db.Entry(subscription).State = EntityState.Detached;
-            var winner = subscription.ProviderCheckoutId is not null
-                ? await FindByProviderCheckoutIdAsync(subscription.Provider, subscription.ProviderCheckoutId, cancellationToken)
-                : await FindByProviderSubscriptionIdAsync(subscription.Provider, subscription.ProviderSubscriptionId!, cancellationToken);
-            if (winner is null) { throw; }
+            if (await FindDuplicateSubscriptionAsync(subscription, cancellationToken) is not { } winner)
+            {
+                throw;
+            }
+
             return new AddedRow<Subscription>(winner, false);
         }
     }
 
+    /// <summary>
+    /// The row that already holds one of the two unique keys: the checkout id, else the provider subscription id (rows
+    /// written from subscription events, e.g. Business, have no checkout id).
+    /// </summary>
+    private async Task<Subscription?> FindDuplicateSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken)
+    {
+        if (subscription.ProviderCheckoutId is { } checkoutId
+            && await FindByProviderCheckoutIdAsync(subscription.Provider, checkoutId, cancellationToken) is { } byCheckout)
+        {
+            return byCheckout;
+        }
+
+        return subscription.ProviderSubscriptionId is { } providerSubscriptionId
+            ? await FindByProviderSubscriptionIdAsync(subscription.Provider, providerSubscriptionId, cancellationToken)
+            : null;
+    }
+
     public Task UpdateSubscriptionAsync(Subscription subscription, CancellationToken cancellationToken) =>
-        UpdateAsync(db.Subscriptions, subscription, "Subscription", cancellationToken);
+        // The holder changes only through MoveOrganizationSubscriptionsAsync: an older copy must not undo a move.
+        UpdateAsync(db.Subscriptions, subscription, "Subscription", cancellationToken,
+            nameof(Subscription.UserId), nameof(Subscription.OrganizationId));
+
+    public Task<int> MoveOrganizationSubscriptionsAsync(Guid organizationId, Guid toUserId, DateTime nowUtc, CancellationToken cancellationToken) =>
+        // Subscriptions have no "updated at" column, so nowUtc is not stored.
+        db.Subscriptions
+            .Where(s => s.OrganizationId == organizationId && s.UserId != toUserId)
+            .ExecuteUpdateAsync(set => set.SetProperty(s => s.UserId, toUserId), cancellationToken);
 
     public async Task<IReadOnlyList<Subscription>> ListPrepaidDueToStartAsync(DateTime nowUtc, int max, CancellationToken cancellationToken) =>
         await db.Subscriptions.AsNoTracking()
@@ -224,6 +242,18 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
         await db.ImmediateStartConsents
             .Where(c => c.Id == consentId && c.ConfirmationSentAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.ConfirmationSentAt, (DateTime?)sentAtUtc), cancellationToken);
+
+    public async Task<bool> TryClaimConfirmationAsync(Guid consentId, DateTime claimedAtUtc, DateTime abandonedBeforeUtc, CancellationToken cancellationToken) =>
+        await db.ImmediateStartConsents
+            .Where(c => c.Id == consentId && c.ConfirmationSentAt == null
+                && (c.ConfirmationClaimedAt == null || c.ConfirmationClaimedAt < abandonedBeforeUtc))
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.ConfirmationClaimedAt, (DateTime?)claimedAtUtc), cancellationToken) == 1;
+
+    // The column is datetime2(7), the precision of DateTime, so the equality below is exact.
+    public async Task ReleaseConfirmationClaimAsync(Guid consentId, DateTime claimedAtUtc, CancellationToken cancellationToken) =>
+        await db.ImmediateStartConsents
+            .Where(c => c.Id == consentId && c.ConfirmationSentAt == null && c.ConfirmationClaimedAt == claimedAtUtc)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.ConfirmationClaimedAt, (DateTime?)null), cancellationToken);
 
     // ------------------------------------------------------------------ Withdrawals
 
@@ -459,6 +489,126 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
         }
     }
 
+    // ------------------------------------------------------------------ Application lock
+
+    private const string LockPrefix = "billing:";
+    private const int MaxLockResource = 255;
+
+    public async Task<T> RunExclusiveAsync<T>(string key, TimeSpan timeout, Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(work);
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeout, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(timeout, TimeSpan.FromHours(1));
+
+        var resource = LockPrefix + key;
+        if (resource.Length > MaxLockResource)
+        {
+            resource = LockPrefix + "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+        }
+
+        // A separate pool: callers waiting for a lock must not use up the connections the lock holder's work needs.
+        var builder = new SqlConnectionStringBuilder(db.Database.GetConnectionString());
+        builder.ApplicationName += " (locks)";
+        var connectionString = builder.ConnectionString;
+
+        // Only opening and locking is retried on transient errors; the work runs outside the strategy, so never twice.
+        // The timeout is thrown outside too: the strategy treats TimeoutException as transient.
+        var (connection, result) = await db.Database.CreateExecutionStrategy().ExecuteAsync(
+            ct => AcquireLockAsync(connectionString, resource, timeout, ct),
+            cancellationToken);
+
+        var released = result < 0;
+        try
+        {
+            if (result < 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                throw result is LockTimedOut or LockDeadlockVictim
+                    ? new TimeoutException($"The billing application lock was not granted in time (sp_getapplock returned {result}).")
+                    : new InvalidOperationException($"The billing application lock failed (sp_getapplock returned {result}).");
+            }
+
+            return await work(cancellationToken);
+        }
+        finally
+        {
+            if (!released)
+            {
+                released = await TryReleaseLockAsync(connection, resource);
+            }
+
+            await CloseLockConnectionAsync(connection, released);
+        }
+    }
+
+    private const int LockTimedOut = -1;
+    private const int LockDeadlockVictim = -3;
+
+    private static async Task<(SqlConnection Connection, int Result)> AcquireLockAsync(
+        string connectionString, string resource, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var connection = new SqlConnection(connectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
+            await using var command = new SqlCommand("sys.sp_getapplock", connection)
+            {
+                CommandType = CommandType.StoredProcedure,
+                CommandTimeout = (int)Math.Ceiling(timeout.TotalSeconds) + 30,
+            };
+            command.Parameters.Add("@Resource", SqlDbType.NVarChar, MaxLockResource).Value = resource;
+            command.Parameters.Add("@LockMode", SqlDbType.VarChar, 32).Value = "Exclusive";
+            command.Parameters.Add("@LockOwner", SqlDbType.VarChar, 32).Value = "Session";
+            command.Parameters.Add("@LockTimeout", SqlDbType.Int).Value = (int)timeout.TotalMilliseconds;
+            var returned = command.Parameters.Add("@Result", SqlDbType.Int);
+            returned.Direction = ParameterDirection.ReturnValue;
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return (connection, (int)returned.Value);
+        }
+        catch (Exception ex)
+        {
+            // The lock may have been granted just before a cancellation or a broken connection: never pool this session.
+            await CloseLockConnectionAsync(connection, released: false);
+            if (ex is SqlException && cancellationToken.IsCancellationRequested)
+            {
+                // SqlClient reports a cancelled command as a SqlException.
+                throw new OperationCanceledException("Waiting for the billing application lock was cancelled.", ex, cancellationToken);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>Releases the lock; false when that failed (the session is then discarded, which frees the lock).</summary>
+    private static async Task<bool> TryReleaseLockAsync(SqlConnection connection, string resource)
+    {
+        try
+        {
+            await using var command = new SqlCommand("sys.sp_releaseapplock", connection) { CommandType = CommandType.StoredProcedure };
+            command.Parameters.Add("@Resource", SqlDbType.NVarChar, MaxLockResource).Value = resource;
+            command.Parameters.Add("@LockOwner", SqlDbType.VarChar, 32).Value = "Session";
+            await command.ExecuteNonQueryAsync(CancellationToken.None);
+            return true;
+        }
+        catch (Exception ex) when (ex is SqlException or InvalidOperationException)
+        {
+            // Not rethrown: it must not hide the work's own result or exception.
+            return false;
+        }
+    }
+
+    private static async Task CloseLockConnectionAsync(SqlConnection connection, bool released)
+    {
+        if (!released)
+        {
+            // A pooled session keeps its locks until it is reused, so close this one for real.
+            SqlConnection.ClearPool(connection);
+        }
+
+        await connection.DisposeAsync();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static bool IsUnique(DbUpdateException ex) =>
@@ -493,7 +643,7 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
         });
     }
 
-    private async Task UpdateAsync<T>(DbSet<T> set, T entity, string name, CancellationToken cancellationToken)
+    private async Task UpdateAsync<T>(DbSet<T> set, T entity, string name, CancellationToken cancellationToken, params string[] unchanged)
         where T : Entity
     {
         if (!await set.AsNoTracking().AnyAsync(x => x.Id == entity.Id, cancellationToken))
@@ -507,6 +657,11 @@ public sealed class BillingStore(FridgeForkDbContext db) : IBillingStore
         }
 
         set.Update(entity);
+        foreach (var property in unchanged)
+        {
+            db.Entry(entity).Property(property).IsModified = false;
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         db.Entry(entity).State = EntityState.Detached;
     }

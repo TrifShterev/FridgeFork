@@ -7,7 +7,7 @@
  */
 
 /**
- * A plan a company admin gives a member. On the wire: `user`, `pro`, `premium`. Company plans have no expiry.
+ * A plan an Owner gives a member. On the wire: `user`, `pro`, `premium`. Company plans have no expiry.
  */
 export type CompanyPlan = typeof CompanyPlan[keyof typeof CompanyPlan];
 

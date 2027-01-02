@@ -11,7 +11,7 @@ import { useToast } from '../../../ui/Toast/toastContext';
 import { describeOrganizationError, invalidateOrganizations, parseUserLimit } from './organizationErrors';
 import styles from './CompanyAdminQuota.module.css';
 
-/** One company admin's seats: "used / limit", a "full" tag, and an inline editor for the SuperAdmin. The server decides; this only displays. */
+/** One Owner's seats: "used / limit", a "full" tag, and an inline editor for the SuperAdmin. The server decides; this only displays. */
 export function CompanyAdminQuota({ organizationId, admin }: { organizationId: string; admin: CompanyAdminDto }) {
   const { t } = useTranslation();
   const toast = useToast();

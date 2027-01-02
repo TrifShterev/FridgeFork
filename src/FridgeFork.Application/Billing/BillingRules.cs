@@ -28,7 +28,7 @@ public static class BillingProblemCodes
     /// <summary>A subscription cancelled at period end never renews, so it cannot move to Pro at the next renewal (409).</summary>
     public const string SubscriptionCanceled = "subscription-canceled";
 
-    /// <summary>Staff (Admin+, company admins) do not buy plans (403).</summary>
+    /// <summary>Staff (Admin+, Owners) do not buy plans (403).</summary>
     public const string PlanNotPurchasable = "plan-not-purchasable";
 
     /// <summary>The consent wording the client showed is not the current one (400).</summary>
@@ -76,11 +76,17 @@ public static class BillingProblemCodes
     /// </summary>
     public const string OrganizationSubscription = "organization-subscription";
 
-    /// <summary>The organization has no live company admin to send the Business checkout link to (409).</summary>
+    /// <summary>The organization has no live Owner to send the Business checkout link to (409).</summary>
     public const string NoCompanyAdmin = "no-company-admin";
 
     /// <summary>The organization already has a running Business subscription (409).</summary>
     public const string BusinessSubscriptionExists = "business-subscription-exists";
+
+    /// <summary>
+    /// The organization's Business subscription is cancelled but still runs until its period (or trial) end (409;
+    /// <c>endsAt</c> extension): a new checkout link can be sent after that.
+    /// </summary>
+    public const string BusinessSubscriptionEnding = "business-subscription-ending";
 
     /// <summary>The organization has no running Business subscription to change (409).</summary>
     public const string NoBusinessSubscription = "no-business-subscription";
@@ -205,6 +211,14 @@ public static class BillingPlans
         return IsRunning(subscription.Status) ? subscription.PaymentFailedAt : null;
     }
 
+    /// <summary>
+    /// When the next automatic charge happens, if <paramref name="dueUtc"/> (the end of the trial or period) can be trusted: null
+    /// when it is not ahead (the charge is due but its invoice has not been reported yet) or a failed payment is open (the
+    /// provider retries at a time we do not know). No date is better than a wrong one.
+    /// </summary>
+    public static DateTime? NextCharge(Subscription subscription, DateTime? dueUtc, DateTime nowUtc) =>
+        dueUtc > nowUtc && OpenPaymentFailure(subscription) is null ? dueUtc : null;
+
     /// <summary>The provider's hosted invoice URL when it is an absolute <c>https</c> URL (shown and e-mailed as a link), else null.</summary>
     public static string? SafePayUrl(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? uri.AbsoluteUri : null;
@@ -228,7 +242,7 @@ public static class BillingPlans
 public static class CheckoutEligibility
 {
     /// <summary>
-    /// Throws when the account may not buy a plan: company members (403 <c>plan-managed-by-company</c>), company admins and
+    /// Throws when the account may not buy a plan: company members (403 <c>plan-managed-by-company</c>), Owners and
     /// Admin+ (403 <c>plan-not-purchasable</c>). Consumers only (CRD scope).
     /// </summary>
     public static void Require(UserAccount account)
@@ -236,7 +250,7 @@ public static class CheckoutEligibility
         ArgumentNullException.ThrowIfNull(account);
         if (account.OrganizationId is not null)
         {
-            throw new ActionForbiddenException(ForbiddenCodes.PlanManagedByCompany, "The company admin manages this account's plan.");
+            throw new ActionForbiddenException(ForbiddenCodes.PlanManagedByCompany, "The Owner manages this account's plan.");
         }
 
         if (Roles.IsCompanyAdmin(account.Roles) || Roles.AtLeast(account.Roles, RoleLevel.Admin))
@@ -251,13 +265,22 @@ public static class CheckoutEligibility
 /// <see cref="ImmediateStartConsent.WordingTextHash"/>. Since the deferred start was removed (D7) there is no box: every
 /// purchase starts at once (with the free trial when eligible), the text is shown as information next to Pay, and the
 /// consent row is still stored (<c>Ticked</c> = <c>InitiallyTicked</c> = true), so the withdrawal rules engine is unchanged
-/// and a withdrawal always refunds in full. DRAFT: needs lawyer review. A changed text gets a new <see cref="CurrentVersion"/>.
+/// and a withdrawal always refunds in full. DRAFT: needs lawyer review.
+/// <para>
+/// A stored consent names its version and the hash of its text, and the contract confirmation quotes that text. So a text that
+/// was shown to buyers is never edited or removed: a changed text gets a new <see cref="CurrentVersion"/>, and the old one stays
+/// in <see cref="Versions"/>, where <see cref="FindShown"/> still finds it.
+/// </para>
 /// </summary>
 public static class ConsentWording
 {
     /// <summary>The current wording version (also the first entry a lawyer would add to <c>ApprovedConsentWordingVersions</c>).</summary>
     public const string CurrentVersion = "2026-12-13";
 
+    /// <summary>The wording of the former "start now" box (until the deferred start was removed).</summary>
+    private const string StartNowBoxVersion = "2026-12-01";
+
+    /// <summary>The current wording.</summary>
     private static readonly Dictionary<Language, (string Base, string Compensation)> Texts = new()
     {
         [Language.Bg] = (
@@ -270,6 +293,41 @@ public static class ConsentWording
             "Tilauksesi alkaa heti (myös maksuton kokeilujakso), ennen 14 päivän peruuttamisajan päättymistä. Voit silti peruuttaa sopimuksen 14 päivän kuluessa; peruutus maksuttoman kokeilujakson aikana ei maksa mitään.",
             " Jos peruutat, maksat suhteellisen osuuden peruuttamiseen asti toimitetusta palvelusta."),
     };
+
+    /// <summary>Every wording ever shown, by version. Old ones are evidence: add, never change.</summary>
+    private static readonly Dictionary<string, Dictionary<Language, (string Base, string Compensation)>> Versions = new(StringComparer.Ordinal)
+    {
+        [CurrentVersion] = Texts,
+        [StartNowBoxVersion] = new()
+        {
+            [Language.Bg] = (
+                "Искам абонаментът ми да започне веднага, преди края на 14-дневния срок за отказ. Разбирам, че мога да се откажа от договора в рамките на 14 дни.",
+                " Ако се откажа, ще платя пропорционална сума за услугата, предоставена до момента на отказа."),
+            [Language.En] = (
+                "I want my subscription to start now, before the 14-day withdrawal period ends. I understand that I can still withdraw from the contract within 14 days.",
+                " If I withdraw, I will pay a proportionate amount for the service supplied until I withdraw."),
+            [Language.Fi] = (
+                "Haluan tilaukseni alkavan heti, ennen 14 päivän peruuttamisajan päättymistä. Ymmärrän, että voin silti peruuttaa sopimuksen 14 päivän kuluessa.",
+                " Jos peruutan, maksan suhteellisen osuuden peruuttamiseen asti toimitetusta palvelusta."),
+        },
+    };
+
+    /// <summary>
+    /// The exact text a buyer was shown: the one of <paramref name="version"/> in <paramref name="language"/> (with or without
+    /// the compensation sentence) whose hash is <paramref name="textHash"/>. Null when the version is unknown or no text of it
+    /// has that hash: then nobody can say what was shown, and nothing may be quoted.
+    /// </summary>
+    public static string? FindShown(string version, Language language, string textHash)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        if (!Versions.TryGetValue(version, out var texts) || !texts.TryGetValue(language, out var text))
+        {
+            return null;
+        }
+
+        return new[] { text.Base, text.Base + text.Compensation }
+            .FirstOrDefault(shown => string.Equals(Hash(shown), textHash, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
     /// The version stored on the consent of the payment for a prepaid year after its free trial, made through the e-mailed

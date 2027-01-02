@@ -28,10 +28,10 @@ export interface OrganizationDto {
      * @nullable
      */
   deactivatedAt: string | null;
-  /** False when deactivated: its company admin tools are closed. */
+  /** False when deactivated: its company tools are closed. */
   isActive: boolean;
-  /** Members that are not soft-deleted (company admins included). */
+  /** Members that are not soft-deleted (Owners included). */
   memberCount: number;
-  /** Members that are not soft-deleted and are company admins. */
+  /** Members that are not soft-deleted and are Owners. */
   companyAdminCount: number;
 }

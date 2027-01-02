@@ -34,7 +34,7 @@
           "Me"
         ],
         "summary": "The signed-in user",
-        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for a company admin: of the company's Business subscription), else null: show an app-wide \"payment failed\" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for a company admin). An expired Pro or Premium is a `user`. Guests: 401.",
+        "description": "Id, e-mail, display name, effective roles, whether 2FA is on, the role level (`user` < `pro` < `premium` < `admin` < `superAdmin`), `proExpiresAt` and `capabilities`: what the account may do (use these instead of comparing roles; the server checks every one again), `emailConfirmed` (writing recipes needs it), `avatar` (`kind` none/preset/upload, `presetId`, `url`), `requestedPlan` / `planRequestedAt` (a pending plan request), `hasPassword`, `externalLogins` (`google`, `facebook`), `legalVersion` (the documents in force) and `acceptedLegalVersion`, and `pendingLegal`: null when up to date, otherwise `{ version, documents }` with the changed documents (`terms`, `conduct`, `contentLicence`, `privacy`) the user has not accepted yet. While it is set, every write under `/me` and `/admin` answers 403 `code` = `legal-acceptance-required`: show the documents and send them to `POST /me/legal-acceptance`. `paymentFailedAt`: when a charge of the account's running subscription failed (for an Owner: of the company's Business subscription), else null: show an app-wide \"payment failed\" banner while set (the provider retries and access continues; the pay link is `payInvoiceUrl` on `GET /me/subscription`, or `GET /company/business` for an Owner). An expired Pro or Premium is a `user`. Guests: 401.",
         "operationId": "GetCurrentUser",
         "responses": {
           "200": {
@@ -69,7 +69,7 @@
           "Me"
         ],
         "summary": "Delete my account",
-        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and company admin accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
+        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Google/Facebook-only accounts send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and Owner accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
         "operationId": "DeleteMyAccount",
         "requestBody": {
           "content": {
@@ -3128,7 +3128,7 @@
           "Admin"
         ],
         "summary": "List accounts (Admin)",
-        "description": "Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (company admins are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.",
+        "description": "Admin and above. Ordered by e-mail. `status` = `active` (default: not soft-deleted), `deleted` or `all`; `deletedAt` is set on soft-deleted accounts. `q` (max 100 chars) matches e-mail or display name (contains, case-insensitive). `role` = `user`, `pro`, `premium`, `admin` or `superAdmin` keeps accounts whose stored level is exactly that. `requestedPlan` = `any`, `proMonthly`, `proYearly`, `premiumMonthly` or `premiumYearly` keeps accounts with a pending plan request (`requestedPlan`, `planRequestedAt` on each item; grant it with `PUT /admin/users/{id}/role`). `organizationId` keeps the members of one organization (company); each item has `organizationId`, `organizationName` and `isCompanyAdmin` (Owners are managed by the SuperAdmin only). Paged: `page`, `pageSize` 1–100 (default 25). `roleLevel` is the stored level: a `pro` or `premium` whose `proExpiresAt` has passed gets User features until renewed.",
         "operationId": "ListUsers",
         "parameters": [
           {
@@ -3390,7 +3390,7 @@
           "Admin"
         ],
         "summary": "Soft-delete an account (Admin)",
-        "description": "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.",
+        "description": "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.",
         "operationId": "SoftDeleteUser",
         "parameters": [
           {
@@ -3446,6 +3446,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3461,7 +3471,7 @@
           "Admin"
         ],
         "summary": "Change an account's role (Admin)",
-        "description": "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); a company admin is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
+        "description": "`role`: `user`, `pro` or `premium`; `admin` only for the SuperAdmin (403 `code` = `role-not-assignable`). `proExpiresAt` only with `pro` or `premium` (in the future; null = no expiry; any other role clears it; an expired Premium falls back to User, like an expired Pro). Granting `pro` or `premium` to an account with a pending plan request clears the request and, without `proExpiresAt`, uses the requested period (+1 month / +1 year). 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach (an Admin manages accounts below Admin; the SuperAdmin also Admins, never a SuperAdmin); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account (restore it first). A company member (`organizationId` set) never gets `admin` (409 `code` = `company-member-not-promotable`) nor a `proExpiresAt` (400); an Owner is managed by the SuperAdmin only (403 `user-not-manageable` for an Admin). Every session of the account ends at once (it signs in again with the new role). Audited (`auth.role-changed`, levels before and after). Returns the account.",
         "operationId": "ChangeUserRole",
         "parameters": [
           {
@@ -3559,7 +3569,7 @@
           "Admin"
         ],
         "summary": "Change an account's price region (Admin)",
-        "description": "`region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or a company admin (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.",
+        "description": "`region`: `europe` or `bulgaria`: the price list `GET /plans` and the next checkout use for this account (set once at registration from the sign-up country; a profile country edit never changes it). A running subscription keeps the price it was bought at; sessions are not touched. Same target rules as the role change: 403 `code` = `cannot-manage-self` for your own account, `user-not-manageable` for an account at or above your reach or an Owner (SuperAdmin only); 404 unknown id; 409 `code` = `user-deleted` for a soft-deleted account. The same region changes nothing. Audited (`users.price-region`, before and after). Returns the account.",
         "operationId": "SetUserPriceRegion",
         "parameters": [
           {
@@ -3735,7 +3745,7 @@
           "Admin"
         ],
         "summary": "Permanently erase a soft-deleted account (SuperAdmin)",
-        "description": "SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.",
+        "description": "SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. An Owner of a company whose Business subscription runs cannot be erased while it has no other live Owner: 409 `code` = `last-owner-with-subscription`; otherwise their users go to the longest-serving Owner. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.",
         "operationId": "EraseUser",
         "parameters": [
           {
@@ -11391,7 +11401,7 @@
           "Admin"
         ],
         "summary": "List organizations (SuperAdmin)",
-        "description": "Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and company-admin counts (soft-deleted accounts not counted).",
+        "description": "Ordered by name. `q` (max 100 chars) matches the name or the registry id (also without spaces, `-` and `.`). `status` = `active` (default), `deactivated` or `all`. Paged: `page`, `pageSize` 1–100 (default 25). Each item has its member and Owner (`companyAdminCount`) counts (soft-deleted accounts not counted).",
         "operationId": "ListOrganizations",
         "parameters": [
           {
@@ -11478,7 +11488,7 @@
           "Admin"
         ],
         "summary": "Create an organization (SuperAdmin)",
-        "description": "`name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. Plain text only. Audited (`organizations.create`). 201 with `Location`.",
+        "description": "`name` 1–120 chars (names may repeat), `registryId` 1–32 chars (EIK, VAT number or Y-tunnus as written; unique after upper-casing and removing spaces, `-` and `.`: 409 `code` = `registry-id-taken`), `countryCode` two letters or null. `vatNumber` (optional) is the EU VAT number: it needs an EU `countryCode`, must start with that country's prefix (the country code; Greece `EL`) and have its format, e.g. `DE123456789`; spaces, `.`, `-` and `/` are removed and letters upper-cased, blank means none. Otherwise 400 with `errors.vatNumber` (in the request's language, with the expected form). Plain text only. Audited (`organizations.create`). 201 with `Location`.",
         "operationId": "CreateOrganization",
         "requestBody": {
           "content": {
@@ -11555,7 +11565,7 @@
           "Admin"
         ],
         "summary": "One organization (SuperAdmin)",
-        "description": "With its company admins (soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id.",
+        "description": "With its Owners (`companyAdmins`, soft-deleted ones flagged with `deletedAt`) and member counts. 404 unknown id. Names with `companyAdmin` or `company-admin` (fields, routes, codes) mean the **Owner** of a company; show people \"Owner\".",
         "operationId": "GetOrganization",
         "parameters": [
           {
@@ -11631,7 +11641,7 @@
           "Admin"
         ],
         "summary": "Change an organization (SuperAdmin)",
-        "description": "Replaces `name`, `registryId` and `countryCode` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). 404 unknown id. Audited (`organizations.update`) when something changed.",
+        "description": "Replaces `name`, `registryId`, `countryCode` and `vatNumber` (the same rules as create; 409 `registry-id-taken` when another organization has the registry id). Send all four: without `vatNumber` the stored number is removed, and a stored number that does not fit a new `countryCode` is a 400 on `vatNumber`. A changed VAT number is first stored on the organization's customer at the payment provider, when it has one (from its next invoice on, an EU company outside Finland then pays no VAT); it replaces a number the company typed at checkout. When the provider refuses the number: 400 on `vatNumber`; when it fails: 502 `payment-provider-error`; nothing is saved either way. 404 unknown id. Audited (`organizations.update`) when something changed.",
         "operationId": "UpdateOrganization",
         "parameters": [
           {
@@ -11707,6 +11717,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11808,7 +11828,7 @@
           "Admin"
         ],
         "summary": "Deactivate an organization (SuperAdmin)",
-        "description": "Closes its company admin tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).",
+        "description": "Closes its company tools at once (`/company/*` answers 403 `code` = `company-inactive`). Members, their plans and shared recipes stay. Idempotent. 404 unknown id. Audited (`organizations.deactivate`).",
         "operationId": "DeactivateOrganization",
         "parameters": [
           {
@@ -11886,7 +11906,7 @@
           "Admin"
         ],
         "summary": "Reactivate an organization (SuperAdmin)",
-        "description": "Opens the company admin tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).",
+        "description": "Opens the company tools again. Idempotent. 404 unknown id. Audited (`organizations.reactivate`).",
         "operationId": "ReactivateOrganization",
         "parameters": [
           {
@@ -11963,8 +11983,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Create a company admin (SuperAdmin)",
-        "description": "A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this company admin may create; change it with `PUT .../company-admins/{userId}/user-limit`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.",
+        "summary": "Create an Owner (SuperAdmin)",
+        "description": "A new account in the organization: the Premium plan without expiry, the `CompanyAdmin` role and a confirmed e-mail. It signs in like any user (no forced 2FA, no admin idle timeout) and gets the Company area (`capabilities.canManageCompanyUsers`). `password` 10–128 characters (400 on `password` when the policy rejects it), never echoed, logged or audited. `userLimit` (required, 0–10000) is how many live accounts this Owner may create; change it with `PUT .../company-admins/{userId}/user-limit`. An existing member becomes an Owner with `PUT .../company-admins/{userId}`. 404 unknown organization; 409 `email-taken`. Audited (`company-admins.create`, with `userLimit`). 201 with `Location` and the account.",
         "operationId": "CreateCompanyAdmin",
         "parameters": [
           {
@@ -12056,13 +12076,208 @@
         ]
       }
     },
+    "/api/v1/admin/organizations/{id}/company-admins/{userId}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Make a member the Owner (SuperAdmin)",
+        "description": "Makes a live member of the organization an Owner, also a former one: the `CompanyAdmin` role, the Premium plan without expiry and `userLimit` (required, 0–10000). `replaceUserId` (optional) is the present Owner they replace, who loses the role in the same step, keeps their plan and becomes an ordinary user of the company; without it the organization gets one more Owner. Whom to choose from: `GET /admin/users?organizationId={id}` without the ones with `isCompanyAdmin`.\n\nThe replaced Owner's users become the new Owner's (also those of earlier Owners when the organization had none left); members created by staff stay as they are. That may put `usersCreated` above `userLimit`, which only blocks new accounts. When the holder of the Business subscription is not a live Owner any more, the subscription, its payment e-mails and open checkout links move to the new Owner. Every session of both people ends.\n\nRepeating the call is harmless; for somebody who is an Owner already it sets `userLimit`. 400 when `replaceUserId` is the same user; 404 unless both are members of this organization; 409 `code` = `user-deleted` when the user is soft-deleted; 403 `user-not-manageable` for a platform administrator's account. Audited (`company-admins.assign`, and `company-admins.revoke` for the replaced one). Returns the organization.",
+        "operationId": "AssignCompanyAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignCompanyAdminRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Revoke an Owner (SuperAdmin)",
+        "description": "Takes the `CompanyAdmin` role away: the account becomes an ordinary user of the company with the plan it has (`PUT /admin/users/{id}/role` gives it any user plan), its user limit is cleared, every session ends at once and `/company/*` answers 403 from the next request. While another live Owner remains, the longest-serving one takes over the users and the Business subscription. 409 `code` = `last-owner-with-subscription` when nobody would be left while a Business subscription runs: make another user the Owner first (`PUT .../company-admins/{userId}` with `replaceUserId` does both in one step). 404 unless the account is an Owner of this organization. Audited (`company-admins.revoke`). 204.",
+        "operationId": "RevokeCompanyAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/admin/organizations/{id}/company-admins/{userId}/user-limit": {
       "put": {
         "tags": [
           "Admin"
         ],
-        "summary": "Change a company admin's user limit (SuperAdmin)",
-        "description": "`userLimit` 0–10000: how many live (not soft-deleted) accounts this company admin may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is a company admin of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the company admin with `userLimit` and `usersCreated`.",
+        "summary": "Change an Owner's user limit (SuperAdmin)",
+        "description": "`userLimit` 0–10000: how many live (not soft-deleted) accounts this Owner may create. A value below the current count is allowed: it only blocks new creations (`POST /company/users` answers 409 `company-user-limit-reached`). Sessions stay. 404 unless the account is an Owner of this organization; 409 `code` = `user-deleted` when it is soft-deleted. Audited (`company-admins.user-limit-changed`, `from` and `to`) only when the value changed. Returns the Owner with `userLimit` and `usersCreated`.",
         "operationId": "SetCompanyUserLimit",
         "parameters": [
           {
@@ -12163,93 +12378,13 @@
         ]
       }
     },
-    "/api/v1/admin/organizations/{id}/company-admins/{userId}": {
-      "delete": {
-        "tags": [
-          "Admin"
-        ],
-        "summary": "Revoke a company admin (SuperAdmin)",
-        "description": "Takes the `CompanyAdmin` role away: the account stays a member of the organization with its plan, every session ends at once and `/company/*` answers 403 from the next request. 404 unless the account is a company admin of this organization. Audited (`company-admins.revoke`). 204.",
-        "operationId": "RevokeCompanyAdmin",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "userId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
     "/api/v1/admin/organizations/{id}/business": {
       "get": {
         "tags": [
           "Admin"
         ],
         "summary": "An organization's Business plan and subscription (SuperAdmin)",
-        "description": "`plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show \"Trial ends …\" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say \"excl. VAT\" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. 404 unknown organization.",
+        "description": "`plan`, paid `kitchens`, `businessExpiresAt`, `active`, and the current (else newest) Business subscription: `status`, `period`, `trialEndsAt` (set **only while the free trial runs**; null once it ended, also when it was ended early and the subscription is `active`: show \"Trial ends …\" only when set), `currentPeriodEnd`, the next charge when it renews (else null): `nextAmountNet` (excl. VAT: Business prices are net), `nextVatAmount` (from the payment provider's preview of the next invoice; null when unknown) and `nextAmount` (the total; equals `nextAmountNet` when `nextVatAmount` is null: say \"excl. VAT\" then), `cancelAtPeriodEnd`, `reverseCharge` (the latest paid invoice had no VAT, e.g. EU reverse charge), and `paymentFailedAt` + `payInvoiceUrl` (a charge failed and the provider is retrying; the hosted pay page). `businessExpiresAt` is the period (or trial) end + the late-payment grace while it renews, exactly the period (or trial) end once cancelled. `ownerUserId` and `ownerEmail`: the Owner who holds the subscription and gets its payment e-mails; null when its holder is not a live Owner. While the subscription runs that means nobody looks after it: name an Owner. 404 unknown organization.",
         "operationId": "GetOrganizationBusiness",
         "parameters": [
           {
@@ -12316,8 +12451,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "E-mail a Business checkout link to the company admin (SuperAdmin)",
-        "description": "`kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live company admin by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the company admin a signed link (valid 14 days) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, VAT-id collection, card / SEPA Direct Debit. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).",
+        "summary": "E-mail a Business checkout link to the Owner (SuperAdmin)",
+        "description": "`kitchens` 1–500, `period` `monthly` | `yearly`, optional `companyAdminUserId` (default: the first live Owner by e-mail). The price list comes from the organization's country (`BG` → Bulgaria, else Europe). E-mails the Owner a signed link (valid 14 days; when the Owner changes meanwhile it works for the new one) to a Stripe checkout: the Business price × kitchens (net: `unitNet` excludes VAT, which Stripe adds where it applies), the 7-day free trial unless the organization had a Business trial, card / SEPA Direct Debit. The checkout uses the organization's `vatNumber`; without one it has an optional VAT number field. The onboarding fee is invoiced separately (mentioned in the e-mail only). Returns the offer and `checkoutUrl` (forward it by hand when `emailSent` is false). 404 unknown organization; 409 `organization-inactive`, `no-company-admin`, `business-subscription-exists`, or `business-subscription-ending` when the running subscription is cancelled already: the Problem Details then have `endsAt` (UTC; the same date as `currentPeriodEnd` of the organization's Business plan), and a new link can be sent after it; 403 `feature-disabled` while checkout is off. Audited (`organizations.business-checkout-sent`).",
         "operationId": "SendBusinessCheckout",
         "parameters": [
           {
@@ -12415,7 +12550,7 @@
           "Admin"
         ],
         "summary": "Change the paid kitchens of a Business subscription (SuperAdmin)",
-        "description": "`kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the company admin), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` and the buying company admin's user limit follow. 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.",
+        "description": "`kitchens` 1–500. Updates the Stripe subscription quantity, prorated for the rest of the period: **more** kitchens are invoiced and charged **at once** (`always_invoice`; nothing during the free trial; a failed charge sets `paymentFailedAt` and e-mails the Owner), **fewer** become a credit on the next invoice (no refund). The organization's `kitchens` follow; user limits do not change (kitchens are not user seats; they change with `PUT .../company-admins/{userId}/user-limit`). 409 `no-business-subscription`. Audited (`organizations.business-kitchens-changed`, `from` and `to`). Returns the Business plan.",
         "operationId": "SetBusinessKitchens",
         "parameters": [
           {
@@ -12611,7 +12746,7 @@
           "Company"
         ],
         "summary": "My company",
-        "description": "The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).",
+        "description": "The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts that count as the caller's users) and `canCreateUsers` (`usersCreated < userLimit`).",
         "operationId": "GetMyCompany",
         "responses": {
           "401": {
@@ -12705,7 +12840,7 @@
           "Company"
         ],
         "summary": "The company's accounts",
-        "description": "Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).",
+        "description": "Members of the caller's company (the caller and other Owners included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).",
         "operationId": "ListCompanyUsers",
         "parameters": [
           {
@@ -13026,7 +13161,7 @@
           "Company"
         ],
         "summary": "Change a member's plan",
-        "description": "`plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another company admin); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).",
+        "description": "`plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another Owner); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).",
         "operationId": "ChangeCompanyUserPlan",
         "parameters": [
           {
@@ -20158,7 +20293,7 @@
           "Billing"
         ],
         "summary": "Start a hosted checkout",
-        "description": "Every purchase starts at once. Stores the \"start now\" consent with the shown `wordingVersion` (an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns `redirectUrl`: send the browser there. After it the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or `active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, `redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the trial ends. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile country (else `country`) as the billing address country; the buyer can change it there. Same 400 `billing-country-unsupported` / 403 / 409 / 502 / 503 rules as the quote.",
+        "description": "Every purchase starts at once. Stores the \"start now\" consent with the shown `wordingVersion` (an outdated one is 400 `code` = `consent-wording-outdated`: reload the quote). **Auto-renew**: creates the payment page (with the free trial when eligible: no charge until `trialEndsAt` of the quote) and returns `redirectUrl`: send the browser there. After it the provider returns to `/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or `active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, `redirectUrl` = the return page): refresh the token. The contract confirmation e-mail, sent at once, has the link to pay for the year any time during the trial (reminders follow while it is unpaid); the paid year starts when the trial ends, and an unpaid trial ends without access. After that payment the provider returns to the same page with its own `session_id` (not `trial_…`): poll until `status` is `active`. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile country (else `country`) as the billing address country; the buyer can change it there. Same 400 `billing-country-unsupported` / 403 / 409 / 502 / 503 rules as the quote.",
         "operationId": "StartCheckout",
         "requestBody": {
           "content": {
@@ -20265,7 +20400,7 @@
           "Billing"
         ],
         "summary": "My subscription, payments and refunds",
-        "description": "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and `canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.",
+        "description": "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, `active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`; by the clock, so a trial whose end has passed is `active` or, prepaid and unpaid, `ended`), `renewsAt` (the next charge, always in the future; null also while a payment is open) / `endsAt`, the withdrawal deadline and `canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free trial's end, or null; still ahead while `status` is `active` for a prepaid year paid during its trial: free until `trialEndsAt`, then paid until `endsAt`), `organizationId` and `quantity` (a company's Business subscription, shown to its Owner: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.",
         "operationId": "GetMySubscription",
         "responses": {
           "401": {
@@ -20369,7 +20504,7 @@
           "Billing"
         ],
         "summary": "Turn the renewal back on",
-        "description": "Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or `subscription-not-canceled` (prepaid), `organization-subscription`. Returns the subscription.",
+        "description": "Undoes a cancel while the paid period (or the free trial) still runs, and e-mails the plan, the next charge and how to cancel again. Repeating it is harmless (no second e-mail). 409 `no-subscription`, or `subscription-not-canceled` (prepaid), `organization-subscription`. Returns the subscription.",
         "operationId": "ResumeMySubscription",
         "responses": {
           "401": {
@@ -20913,7 +21048,7 @@
           "Ops"
         ],
         "summary": "Run the billing job once (hourly)",
-        "description": "Steps: `prepaid-start`, `prepaid-end`, `confirmations`, `prepaid-trial-pay-links`, `prepaid-trial-end` (`Billing:Jobs:Enabled`) and `renewal-reminders` (`Billing:RenewalReminders:Enabled`). Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
+        "description": "Steps: `prepaid-start`, `prepaid-end`, `confirmations`, `prepaid-trial-pay-links` (reminders for trials that are not paid yet; the link itself is in the contract confirmation), `prepaid-trial-end` (`Billing:Jobs:Enabled`) and `renewal-reminders` (`Billing:RenewalReminders:Enabled`). Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
         "operationId": "RunBillingJob",
         "responses": {
           "401": {
@@ -23471,7 +23606,7 @@
           },
           "hasCurrentSubscription": {
             "type": "boolean",
-            "description": "A subscription runs: the plan is managed by it (the role change answers 409)."
+            "description": "The plan is managed by a subscription: the role change answers 409 `plan-managed-by-subscription`. Also true for up to\nan hour after a prepaid trial ended unpaid (shown as `ended`), until the billing job has closed it."
           },
           "subscriptions": {
             "type": "array",
@@ -23609,7 +23744,7 @@
           },
           "isCompanyAdmin": {
             "type": "boolean",
-            "description": "True for a company admin (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts\n(403 `user-not-manageable` for an Admin)."
+            "description": "True for an Owner of a company (the `CompanyAdmin` role, outside the ladder): only the SuperAdmin manages these accounts\n(403 `user-not-manageable` for an Admin)."
           },
           "priceRegion": {
             "description": "The account's price list (`europe` or `bulgaria`): set once at creation from the sign-up country, changed only\nwith `PUT /admin/users/{id}/price-region`. A running subscription keeps the price it was bought at.",
@@ -25594,6 +25729,28 @@
         ],
         "type": "string"
       },
+      "AssignCompanyAdminRequest": {
+        "required": [
+          "userLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "userLimit": {
+            "type": "integer",
+            "description": "Required: how many live accounts the Owner may have as users, 0–10000. Users taken over from a former Owner may put the\ncount above it; that only blocks new accounts.",
+            "format": "int32"
+          },
+          "replaceUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The present Owner this user replaces: they lose the role in the same step and become an ordinary user of the company. Null\nonly adds an Owner.",
+            "format": "uuid"
+          }
+        },
+        "description": "The body of `PUT /api/v1/admin/organizations/{id}/company-admins/{userId}`."
+      },
       "AvatarDto": {
         "required": [
           "kind",
@@ -25706,7 +25863,7 @@
           },
           "companyAdminUserId": {
             "type": "string",
-            "description": "The company admin the link was sent to.",
+            "description": "The Owner the link was sent to.",
             "format": "uuid"
           },
           "companyAdminEmail": {
@@ -25777,7 +25934,7 @@
               "null",
               "string"
             ],
-            "description": "Which company admin of the organization gets the link (and buys); null = the first live one by e-mail.",
+            "description": "Which Owner of the organization gets the link (and buys); null = the first live one by e-mail.",
             "format": "uuid"
           }
         },
@@ -25859,7 +26016,7 @@
                 "type": "null"
               },
               {
-                "description": "Its status (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), or null.",
+                "description": "Its status (`trialing`, `active`, `cancelAtPeriodEnd`, `ended`, …), or null. It follows the clock: a trial\nwhose end has passed is `active` (see PaymentFailedAt for a failed first charge), never\n`trialing`.",
                 "$ref": "#/components/schemas/SubscriptionStatus"
               }
             ]
@@ -25905,7 +26062,7 @@
           },
           "cancelAtPeriodEnd": {
             "type": "boolean",
-            "description": "True when it ends at CurrentPeriodEnd without renewing."
+            "description": "True when it is cancelled and ends at CurrentPeriodEnd without renewing. Until then no new checkout link can\nbe sent (409 `business-subscription-ending`)."
           },
           "reverseCharge": {
             "type": "boolean",
@@ -25941,6 +26098,21 @@
               "string"
             ],
             "description": "While PaymentFailedAt is set: the provider's hosted page (https) where the open invoice can be paid\nwith another card; else null (also when the provider did not answer). Open it as an external link."
+          },
+          "ownerUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The Owner who holds the subscription and gets its payment e-mails. Null when its holder is not an Owner with a live account\nany more, or there is no subscription. Null with a running subscription means nobody looks after it: name an Owner.",
+            "format": "uuid"
+          },
+          "ownerEmail": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "… and their e-mail (null together with OwnerUserId)."
           }
         },
         "description": "An organization's Business plan and subscription (`GET /company/business`, `/admin/organizations/{id}/business`)."
@@ -26145,15 +26317,15 @@
           },
           "canManageCompanyUsers": {
             "type": "boolean",
-            "description": "The Company area (`/company/*`): create the company's accounts, change their plans, soft-delete them, view and edit\ntheir fridges, view their menus and meal plans and build their shopping lists. Only a company admin (the\n`CompanyAdmin` role, outside the ladder) of an <b>active</b> organization; never derived from the level."
+            "description": "The Company area (`/company/*`): create the company's accounts, change their plans, soft-delete them, view and edit\ntheir fridges, view their menus and meal plans and build their shopping lists. Only an Owner (the\n`CompanyAdmin` role, outside the ladder) of an <b>active</b> organization; never derived from the level."
           },
           "canModerateCompanyRecipes": {
             "type": "boolean",
-            "description": "Company → Submissions: approve or reject the company members' <b>private</b> recipes (the company admin's own\nincluded). The same rule as CanManageCompanyUsers."
+            "description": "Company → Submissions: approve or reject the company members' <b>private</b> recipes (the Owner's own\nincluded). The same rule as CanManageCompanyUsers."
           },
           "canManageOrganizations": {
             "type": "boolean",
-            "description": "Admin → Organizations: create, edit, deactivate and delete companies and their company admins. SuperAdmin only."
+            "description": "Admin → Organizations: create, edit, deactivate and delete companies and their Owners. SuperAdmin only."
           },
           "canUseSmartBasket": {
             "type": "boolean",
@@ -26173,7 +26345,7 @@
           },
           "hasBusinessPlan": {
             "type": "boolean",
-            "description": "The account belongs to an organization with an active Business plan (Business, organization active, not expired): it\nhas the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company\nmembers and the company admin alike. Its own plan cannot be bought or changed while it is in an organization.",
+            "description": "The account belongs to an organization with an active Business plan (Business, organization active, not expired): it\nhas the Business limits (everything unlimited, planner 366 days) and Premium's features, whatever its own plan. Company\nmembers and the Owner alike. Its own plan cannot be bought or changed while it is in an organization.",
             "default": false
           },
           "canSeeNutrition": {
@@ -26553,7 +26725,7 @@
               "null",
               "string"
             ],
-            "description": "When the free trial of a purchase made now would end (UTC), or null without a trial. Auto-renew: the first charge of\nAmountGross happens then unless cancelled before (\"Free until {date}, then {price}\"). Prepaid: no\npayment page now; pay the year before this date through the link we e-mail.",
+            "description": "When the free trial of a purchase made now would end (UTC), or null without a trial. Auto-renew: the first charge of\nAmountGross happens then unless cancelled before (\"Free until {date}, then {price}\"). Prepaid: no\npayment page now; the contract confirmation e-mail, sent at once, has the link to pay for the year any time before this\ndate. The paid year starts when the trial ends.",
             "format": "date-time"
           }
         },
@@ -26768,16 +26940,16 @@
           },
           "userLimit": {
             "type": "integer",
-            "description": "How many live accounts this company admin may create (0–10000; change it with `PUT .../user-limit`).",
+            "description": "How many live accounts this Owner may create (0–10000; change it with `PUT .../user-limit`).",
             "format": "int32"
           },
           "usersCreated": {
             "type": "integer",
-            "description": "Live (not soft-deleted) accounts this company admin created. May be above `userLimit` after a restore or a\nlowered limit; that only blocks new creations.",
+            "description": "Live (not soft-deleted) accounts that count as this Owner's users: the ones it created and the ones it took over from a\nformer Owner. May be above `userLimit` after a restore, a lowered limit or an Owner change; that only blocks new\ncreations.",
             "format": "int32"
           }
         },
-        "description": "A company admin of an organization."
+        "description": "An Owner of an organization (names with `companyAdmin` or `company-admin` mean the Owner; show people \"Owner\")."
       },
       "CompanyDto": {
         "required": [
@@ -26815,12 +26987,12 @@
           },
           "memberCount": {
             "type": "integer",
-            "description": "Members that are not soft-deleted (company admins included).",
+            "description": "Members that are not soft-deleted (Owners included).",
             "format": "int32"
           },
           "companyAdminCount": {
             "type": "integer",
-            "description": "Company admins that are not soft-deleted.",
+            "description": "Owners that are not soft-deleted.",
             "format": "int32"
           },
           "userLimit": {
@@ -26830,7 +27002,7 @@
           },
           "usersCreated": {
             "type": "integer",
-            "description": "Live (not soft-deleted) accounts the caller created. May be above `userLimit`; soft-deleting a member frees a seat.",
+            "description": "Live (not soft-deleted) accounts that count as the caller's users: created by the caller or taken over from a former Owner.\nMay be above `userLimit`; soft-deleting a member frees a seat.",
             "format": "int32"
           },
           "canCreateUsers": {
@@ -26838,7 +27010,7 @@
             "description": "True while `usersCreated` is below `userLimit`: `POST /company/users` may succeed (otherwise it answers\n409 `company-user-limit-reached`)."
           }
         },
-        "description": "The company admin's organization (`GET /api/v1/company`)."
+        "description": "The Owner's organization (`GET /api/v1/company`)."
       },
       "CompanyFridgeDto": {
         "required": [
@@ -26849,7 +27021,7 @@
         "type": "object",
         "properties": {
           "fridge": {
-            "description": "The fridge (name, main, active, item count). Company admins never change which fridge is active.",
+            "description": "The fridge (name, main, active, item count). Owners never change which fridge is active.",
             "$ref": "#/components/schemas/FridgeSummaryDto"
           },
           "items": {
@@ -26907,7 +27079,7 @@
           },
           "isCompanyAdmin": {
             "type": "boolean",
-            "description": "True when this account is the company's admin (the Company area; see `capabilities.canManageCompanyUsers`)."
+            "description": "True when this account is an Owner of its company (the Company area; see `capabilities.canManageCompanyUsers`)."
           },
           "isActive": {
             "type": "boolean",
@@ -26948,7 +27120,7 @@
           "premium"
         ],
         "type": "string",
-        "description": "A plan a company admin gives a member. On the wire: `user`, `pro`, `premium`. Company plans have no expiry."
+        "description": "A plan an Owner gives a member. On the wire: `user`, `pro`, `premium`. Company plans have no expiry."
       },
       "CompanyRecipeDto": {
         "required": [
@@ -27297,7 +27469,7 @@
           },
           "isCompanyAdmin": {
             "type": "boolean",
-            "description": "True for a company admin (only the SuperAdmin manages those: no write is allowed on them here)."
+            "description": "True for an Owner (only the SuperAdmin manages those: no write is allowed on them here)."
           },
           "isSelf": {
             "type": "boolean",
@@ -27325,7 +27497,7 @@
             "format": "date-time"
           }
         },
-        "description": "A member of the company, as the company admin sees it."
+        "description": "A member of the company, as the Owner sees it."
       },
       "CompanyUserListResponse": {
         "required": [
@@ -28162,7 +28334,7 @@
           },
           "userLimit": {
             "type": "integer",
-            "description": "Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change\nit later with `PUT .../company-admins/{userId}/user-limit`.",
+            "description": "Required: how many live accounts this Owner may create, 0–10000. Soft-deleting a member frees a seat. Change\nit later with `PUT .../company-admins/{userId}/user-limit`.",
             "format": "int32"
           },
           "countryCode": {
@@ -28173,7 +28345,7 @@
             "description": "The account's country (ISO 3166-1 alpha-2), or null. Stored as its profile country and sets its price region once\n(`BG` → `bulgaria`, anything else or none → `europe`)."
           }
         },
-        "description": "A new company admin account (`POST /api/v1/admin/organizations/{id}/company-admins`)."
+        "description": "A new Owner account (`POST /api/v1/admin/organizations/{id}/company-admins`)."
       },
       "CreateCompanyUserRequest": {
         "required": [
@@ -28456,7 +28628,7 @@
               "null",
               "string"
             ],
-            "description": "When a charge of the account's running subscription failed (UTC), or null; for a company admin, the company's Business\nsubscription. While set, show an app-wide \"payment failed\" banner: the provider retries automatically and access\ncontinues; the link to pay the open invoice is `payInvoiceUrl` on `GET /me/subscription` (company admin:\n`GET /company/business`). Cleared when the invoice is paid or the subscription ends.",
+            "description": "When a charge of the account's running subscription failed (UTC), or null; for an Owner, the company's Business\nsubscription. While set, show an app-wide \"payment failed\" banner: the provider retries automatically and access\ncontinues; the link to pay the open invoice is `payInvoiceUrl` on `GET /me/subscription` (Owner:\n`GET /company/business`). Cleared when the invoice is paid or the subscription ends.",
             "format": "date-time"
           }
         },
@@ -34743,7 +34915,7 @@
           },
           "memberCount": {
             "type": "integer",
-            "description": "Members that are not soft-deleted (company admins included).",
+            "description": "Members that are not soft-deleted (Owners included).",
             "format": "int32"
           },
           "deletedMemberCount": {
@@ -34756,7 +34928,7 @@
             "items": {
               "$ref": "#/components/schemas/CompanyAdminDto"
             },
-            "description": "Its company admins, soft-deleted ones included, by e-mail."
+            "description": "Its Owners, soft-deleted ones included, by e-mail."
           },
           "plan": {
             "description": "`none` or `business` (set by the Business subscription; stays `business` after it ends).",
@@ -34777,6 +34949,13 @@
             ],
             "description": "When the Business access ends (UTC; trial or period end + grace), or null.",
             "format": "date-time"
+          },
+          "vatNumber": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The EU VAT number with its country prefix, normalized (`DE123456789`), or null."
           }
         },
         "description": "One organization in full (`GET /api/v1/admin/organizations/{id}`)."
@@ -34830,16 +35009,16 @@
           },
           "isActive": {
             "type": "boolean",
-            "description": "False when deactivated: its company admin tools are closed."
+            "description": "False when deactivated: its company tools are closed."
           },
           "memberCount": {
             "type": "integer",
-            "description": "Members that are not soft-deleted (company admins included).",
+            "description": "Members that are not soft-deleted (Owners included).",
             "format": "int32"
           },
           "companyAdminCount": {
             "type": "integer",
-            "description": "Members that are not soft-deleted and are company admins.",
+            "description": "Members that are not soft-deleted and are Owners.",
             "format": "int32"
           }
         },
@@ -34963,6 +35142,13 @@
               "string"
             ],
             "description": "An ISO 3166-1 alpha-2 country code (two letters, stored upper-case), or null."
+          },
+          "vatNumber": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The EU VAT number, or null or blank for none (a `PUT` without it removes the stored one). Needs an EU\nCountryCode, and must start with that country's prefix (the country code; Greece `EL`) and have its\nformat, e.g. `DE123456789`. Stored in upper case without spaces, `.`, `-` and `/`."
           }
         },
         "description": "A new organization, or its new values (`POST` / `PUT /api/v1/admin/organizations`)."
@@ -35263,7 +35449,7 @@
             "$ref": "#/components/schemas/PlanLimitsDto"
           },
           "business": {
-            "description": "Business: each account (kitchen) of a Business organization, its company admin included.",
+            "description": "Business: each account (kitchen) of a Business organization, its Owner included.",
             "$ref": "#/components/schemas/PlanLimitsDto"
           }
         },
@@ -37785,7 +37971,7 @@
         "properties": {
           "userLimit": {
             "type": "integer",
-            "description": "How many live accounts the company admin may create, 0–10000. A value below the current count is allowed: it only\nblocks new creations.",
+            "description": "How many live accounts the Owner may create, 0–10000. A value below the current count is allowed: it only\nblocks new creations.",
             "format": "int32"
           }
         },
@@ -39283,7 +39469,7 @@
             "$ref": "#/components/schemas/PaymentMethodType"
           },
           "status": {
-            "description": "`pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until\n        TrialEndsAt), `active`, `cancelAtPeriodEnd`\n        (renewal off, access until EndsAt), `ended` or `withdrawn`. A paid prepaid year is\n        `active` from its start and `ended` from its end by the clock, whatever the hourly billing job has recorded.",
+            "description": "`pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until\n        TrialEndsAt), `active`, `cancelAtPeriodEnd`\n        (renewal off, access until EndsAt), `ended` or `withdrawn`. The status follows the clock,\n        whatever the webhooks and the hourly billing job have recorded: a paid prepaid year is `active` from its start and\n        `ended` from its end; a free trial whose end has passed is never `trialing` any more, but `active` when it\n        renews automatically (a failed first charge shows in PaymentFailedAt) and `ended` when it was\n        prepaid and not paid. A prepaid year paid during its trial is `active` at once: see\n        TrialEndsAt.",
             "$ref": "#/components/schemas/SubscriptionStatus"
           },
           "contractConcludedAt": {
@@ -39312,7 +39498,7 @@
               "null",
               "string"
             ],
-            "description": "The paid period's start (UTC), or null.",
+            "description": "The paid period's start (UTC), or null. In the future for a prepaid year that was paid during its free trial.",
             "format": "date-time"
           },
           "currentPeriodEnd": {
@@ -39328,7 +39514,7 @@
               "null",
               "string"
             ],
-            "description": "When the next automatic charge happens (UTC); null when it will not renew.",
+            "description": "When the next automatic charge happens (UTC), always in the future. Null when it will not renew, and while nobody knows the\ndate: a failed payment is open (PaymentFailedAt), or the charge is due and its invoice has not been\nreported yet.",
             "format": "date-time"
           },
           "endsAt": {
@@ -39372,7 +39558,7 @@
               "null",
               "string"
             ],
-            "description": "When the free trial ends (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be paid\nbefore (through the e-mailed link) or access ends.",
+            "description": "When the free trial ends or ended (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be\npaid before (through the link in the contract confirmation or a reminder e-mail) or access ends. Paid during the trial, the\nsubscription is `active` while this date is still ahead: free trial until TrialEndsAt\n(= CurrentPeriodStart), then the paid year until EndsAt.",
             "format": "date-time"
           },
           "organizationId": {
@@ -39380,7 +39566,7 @@
               "null",
               "string"
             ],
-            "description": "Set for an organization's Business subscription (shown to its company admin): no withdrawal, cancel or resume here (all\nflags false); FridgeFork manages it.",
+            "description": "Set for an organization's Business subscription (shown to its Owner): no withdrawal, cancel or resume here (all\nflags false); FridgeFork manages it.",
             "format": "uuid"
           },
           "quantity": {

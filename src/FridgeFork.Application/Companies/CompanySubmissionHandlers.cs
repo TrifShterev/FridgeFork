@@ -19,12 +19,12 @@ using FridgeFork.Domain.Recipes;
 namespace FridgeFork.Application.Companies;
 
 /// <summary>
-/// The scope and visibility rules of the company admin's decisions on user recipes:
+/// The scope and visibility rules of the Owner's decisions on user recipes:
 /// <list type="bullet">
 /// <item>The recipe must be a user recipe whose author is a (not soft-deleted) member of the caller's organization — the
-/// caller included: a company admin may approve their <b>own</b> private recipes (<see cref="ICompanySubmissionReader.IsInOrganizationAsync"/>);
+/// caller included: an Owner may approve their <b>own</b> private recipes (<see cref="ICompanySubmissionReader.IsInOrganizationAsync"/>);
 /// otherwise 404.</item>
-/// <item>Only decisions that make a recipe <b>private</b> belong to the company admin: the requested visibility must be
+/// <item>Only decisions that make a recipe <b>private</b> belong to the Owner: the requested visibility must be
 /// Private (a missing request counts as Public); otherwise 403 <c>company-public-approval-forbidden</c> and the decision
 /// stays with the Admins.</item>
 /// </list>
@@ -53,7 +53,7 @@ internal static class CompanySubmissions
         {
             throw new ActionForbiddenException(
                 CompanyProblemCodes.PublicApprovalForbidden,
-                "A company admin decides only on recipes that become private; public requests go to the Admins.");
+                "An Owner decides only on recipes that become private; public requests go to the Admins.");
         }
     }
 
@@ -113,7 +113,7 @@ public sealed class GetCompanySubmissionHandler(
 }
 
 /// <summary>
-/// Use case: a company admin approves a member's recipe that asks to be <b>private</b> (a new or edited recipe, or a
+/// Use case: an Owner approves a member's recipe that asks to be <b>private</b> (a new or edited recipe, or a
 /// Public → Private change), with <c>If-Match</c>; the same write as the Admins' approval (the request and note are
 /// cleared, the audit row <c>user-recipes.approve</c> — with <c>scope</c> = <c>company</c> and the organization — is
 /// written in the same transaction, a new recipe joins the author's My Kitchen, and the catalogue index is refreshed).
@@ -165,7 +165,7 @@ public sealed class ApproveCompanySubmissionHandler(
 }
 
 /// <summary>
-/// Use case: a company admin rejects a member's pending recipe that asks to be private, with a note the author sees and
+/// Use case: an Owner rejects a member's pending recipe that asks to be private, with a note the author sees and
 /// <c>If-Match</c>; the same write as the Admins' rejection (audited <c>user-recipes.reject</c> with <c>scope</c> =
 /// <c>company</c>). 403 <c>company-public-approval-forbidden</c> for a public request; 404 outside the company; 409
 /// <c>recipe-not-pending</c>. Returns the recipe.
@@ -205,7 +205,7 @@ public sealed class RejectCompanySubmissionHandler(
 }
 
 /// <summary>
-/// Use case: a company admin declines a member's request to make an approved public recipe private, with a note and
+/// Use case: an Owner declines a member's request to make an approved public recipe private, with a note and
 /// <c>If-Match</c> (the recipe stays public). A Private → Public request stays with the Admins (403
 /// <c>company-public-approval-forbidden</c>); 409 <c>no-visibility-request</c> when none is open; 404 outside the
 /// company. Audited (<c>user-recipes.decline-visibility</c> with <c>scope</c> = <c>company</c>). Returns the recipe.

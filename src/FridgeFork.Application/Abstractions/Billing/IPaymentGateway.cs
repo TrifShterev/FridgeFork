@@ -33,6 +33,47 @@ public interface IPaymentGateway
     Task<string> GetOrCreateCustomerAsync(BillingCustomer customer, string? knownCustomerId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The provider customer an organization already has: <paramref name="knownCustomerId"/> when it still exists at the
+    /// provider, else the one tagged with the organization id (also one that only opened a checkout link). Null when there is
+    /// none; never creates one.
+    /// </summary>
+    /// <remarks>The default body (for test doubles written before this member) trusts the known id.</remarks>
+    Task<string?> FindOrganizationCustomerAsync(Guid organizationId, string? knownCustomerId, CancellationToken cancellationToken) =>
+        Task.FromResult(knownCustomerId);
+
+    /// <summary>
+    /// Makes <paramref name="contact"/> the person behind an organization's customer: the e-mail the provider sends receipts and
+    /// invoices to, their language, and the FridgeFork user id where the customer carries one. Changes nothing unless the
+    /// customer is tagged with <see cref="BillingCustomer.OrganizationId"/> (never a person's own customer). Repeatable.
+    /// </summary>
+    /// <param name="customerId">The organization's provider customer.</param>
+    /// <param name="contact">The organization's Owner who holds the subscription; the organization id is required.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>True when the customer has this contact now; false when it is gone or not the organization's.</returns>
+    /// <remarks>The default body (for test doubles written before this member) changes nothing.</remarks>
+    Task<bool> SetOrganizationContactAsync(string customerId, BillingCustomer contact, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
+
+    /// <summary>
+    /// Makes <paramref name="wanted"/> the EU VAT number (tax id type <c>eu_vat</c>) of a provider customer and returns the one
+    /// it had before, so the caller can put it back with a second call. The provider then taxes the next checkout and the next
+    /// invoices by it (an EU company outside Finland: reverse charge, 0 %). Safe to repeat.
+    /// <list type="bullet">
+    /// <item>A number: the customer ends with exactly this EU VAT number. The same number there already is kept (no duplicate)
+    /// and counts as FridgeFork's from now on; every other one is removed, <b>also one the customer typed</b> on the provider's
+    /// page. Reason: a provider prints every tax id of the customer on the invoice, and a reverse-charge invoice must name one
+    /// buyer number, the one the SuperAdmin entered.</item>
+    /// <item>Null: only a number FridgeFork set is removed. One the customer typed stays.</item>
+    /// </list>
+    /// The new number is stored before an old one is removed, so a refused number leaves the customer's numbers as they were.
+    /// Tax ids of other types are never touched. Throws <see cref="PaymentVatNumberRejectedException"/> when the provider refuses
+    /// the number.
+    /// </summary>
+    /// <remarks>The default body (for test doubles written before this member) refuses; both gateways implement it.</remarks>
+    Task<CustomerVatNumber?> SetCustomerVatNumberAsync(string customerId, CustomerVatNumber? wanted, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This payment gateway cannot store VAT numbers.");
+
+    /// <summary>
     /// The price of a plan for a billing country. Pro and Premium prices are <b>VAT-inclusive</b>: the gross amount is the
     /// region's listed price whatever the country, and the VAT is worked out of it for the country (Stripe Tax calculation
     /// with <c>tax_behavior=inclusive</c>; the fake uses a fixed VAT table: net = gross ÷ (1 + rate)). Business prices are
@@ -144,11 +185,11 @@ public enum PaymentMethodGroup
 /// <param name="Language">Preferred language for the provider's own pages and e-mails.</param>
 /// <param name="OrganizationId">
 /// Business: the organization the customer is (one provider customer per organization, found by <c>fridgefork_org</c>, never
-/// the company admin's personal customer); null for a person.
+/// the Owner's personal customer); null for a person.
 /// </param>
 /// <param name="Country">
 /// The customer's country, ISO 3166-1 alpha-2, upper case (<see cref="BillingCountry.Normalize"/>), or null when unknown: the
-/// profile country of a person; for Business the organization's country, else the company admin's profile country. Set as
+/// profile country of a person; for Business the organization's country, else the Owner's profile country. Set as
 /// the provider customer's address country when the customer is created, and on an existing customer that has no address
 /// country yet (an address the customer entered is never overwritten), so the hosted checkout pre-fills the right billing
 /// country and taxes it (Stripe <c>customer_update[address]=auto</c> then saves what the customer enters).
@@ -156,6 +197,18 @@ public enum PaymentMethodGroup
 public sealed record BillingCustomer(Guid UserId, string Email, string? Name, Language Language, Guid? OrganizationId = null, string? Country = null)
 {
     public override string ToString() => $"BillingCustomer {{ UserId = {UserId}, OrganizationId = {OrganizationId} }}";
+}
+
+/// <summary>The EU VAT number of a provider customer (<see cref="IPaymentGateway.SetCustomerVatNumberAsync"/>).</summary>
+/// <param name="Value">The number, normalized (<see cref="EuVatNumber.Normalize"/>).</param>
+/// <param name="EnteredByCustomer">
+/// True when the customer typed it on the provider's page: FridgeFork then does not remove it when the organization has no
+/// number. False for a number FridgeFork set.
+/// </param>
+public sealed record CustomerVatNumber(string Value, bool EnteredByCustomer = false)
+{
+    /// <summary>Keeps the number out of logs.</summary>
+    public override string ToString() => $"CustomerVatNumber {{ EnteredByCustomer = {EnteredByCustomer} }}";
 }
 
 /// <summary>Billing country codes.</summary>
@@ -198,7 +251,7 @@ public sealed record QuoteRequest(
 public sealed record TaxQuote(decimal AmountNet, decimal Vat, decimal AmountGross, decimal VatRatePercent, string Currency);
 
 /// <summary>What the Checkout session carries back on every event (provider metadata).</summary>
-/// <param name="UserId">The buyer (Business: the company admin the checkout link was sent to).</param>
+/// <param name="UserId">The buyer (Business: the Owner the checkout link was sent to).</param>
 /// <param name="ConsentId">
 /// The <c>ImmediateStartConsent</c> row stored before the session was created (Business: a reference of the checkout
 /// attempt only; no consent row exists for a B2B contract).
@@ -432,6 +485,10 @@ public enum PaymentEventKind
 /// <param name="PaymentRef">The related payment (intent) when the object has one (charge, refund, payment intent), else null.</param>
 /// <param name="ConsentId">The consent id from the object's metadata, when present.</param>
 /// <param name="CreatedAt">When the provider created the event (UTC).</param>
+/// <param name="CustomerId">
+/// The provider customer the event is about, when the object names one: the handler processes the events of one customer one
+/// after another. Null for an object without a customer (Stripe's refund objects) or when it is not known.
+/// </param>
 public sealed record PaymentEvent(
     string EventId,
     string Type,
@@ -439,7 +496,8 @@ public sealed record PaymentEvent(
     string? ObjectId,
     string? PaymentRef,
     Guid? ConsentId,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? CustomerId = null);
 
 /// <summary>The webhook signature, timestamp or body is not valid (answer 400; the provider will not retry forever).</summary>
 public sealed class WebhookSignatureException : Exception
@@ -462,8 +520,9 @@ public sealed class WebhookSignatureException : Exception
 
 /// <summary>
 /// The payment provider refused or failed a call. Maps to <b>502</b> <c>payment-provider-error</c>; never carries card data.
-/// Subclasses: <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>) and
-/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>).
+/// Subclasses: <see cref="PaymentTaxNotConfiguredException"/> (503 <c>tax-not-configured</c>),
+/// <see cref="PaymentCountryUnsupportedException"/> (400 <c>billing-country-unsupported</c>) and
+/// <see cref="PaymentVatNumberRejectedException"/> (400 on <c>vatNumber</c> in the organization form).
 /// </summary>
 public class PaymentProviderException : Exception
 {
@@ -526,6 +585,30 @@ public sealed class PaymentCountryUnsupportedException : PaymentProviderExceptio
     }
 
     public PaymentCountryUnsupportedException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// The provider refused the VAT number itself (Stripe <c>tax_id_invalid</c>; its format check may be stricter than
+/// <see cref="EuVatNumber"/>). The organization form answers <b>400</b> on <c>vatNumber</c>; a checkout opens without the
+/// number. Derives from <see cref="PaymentProviderException"/>, so existing provider catches still handle it. Never carries
+/// the number.
+/// </summary>
+public sealed class PaymentVatNumberRejectedException : PaymentProviderException
+{
+    public PaymentVatNumberRejectedException()
+        : base("The payment provider refused the VAT number.")
+    {
+    }
+
+    public PaymentVatNumberRejectedException(string message)
+        : base(message)
+    {
+    }
+
+    public PaymentVatNumberRejectedException(string message, Exception innerException)
         : base(message, innerException)
     {
     }

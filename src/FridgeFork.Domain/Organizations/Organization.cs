@@ -20,6 +20,9 @@ public class Organization
     /// <summary>ISO 3166-1 alpha-2 country code (upper case), or null.</summary>
     public string? CountryCode { get; set; }
 
+    /// <summary>EU VAT number, upper case, without spaces, with country prefix; or null.</summary>
+    public string? VatNumber { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public Guid? CreatedBy { get; set; }

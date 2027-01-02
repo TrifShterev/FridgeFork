@@ -60,7 +60,10 @@ export interface BusinessSubscriptionDto {
   nextAmount: number | null;
   /** ISO 4217. */
   currency: string;
-  /** True when it ends at CurrentPeriodEnd without renewing. */
+  /**
+     * True when it is cancelled and ends at CurrentPeriodEnd without renewing. Until then no new checkout link can
+     * be sent (409 `business-subscription-ending`).
+     */
   cancelAtPeriodEnd: boolean;
   /**
      * True when the latest paid invoice of this subscription charged money but no VAT (EU reverse charge for a company with a
@@ -92,4 +95,15 @@ export interface BusinessSubscriptionDto {
      * @nullable
      */
   payInvoiceUrl?: string | null;
+  /**
+     * The Owner who holds the subscription and gets its payment e-mails. Null when its holder is not an Owner with a live account
+     * any more, or there is no subscription. Null with a running subscription means nobody looks after it: name an Owner.
+     * @nullable
+     */
+  ownerUserId?: string | null;
+  /**
+     * … and their e-mail (null together with OwnerUserId).
+     * @nullable
+     */
+  ownerEmail?: string | null;
 }

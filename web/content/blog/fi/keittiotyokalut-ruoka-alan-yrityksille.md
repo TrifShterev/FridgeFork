@@ -54,7 +54,7 @@ Ravintolan, catering-yrityksen tai ruokalan pyörittäminen tarkoittaa paljon pi
 
 **Kenelle:** ketjujen omistajille ja esihenkilöille, usean toimipisteen catering-yrityksille, ruokaloiden pitäjille.
 
-Yrityksen pääkäyttäjä luo jokaiselle keittiölle tai jäsenelle oman tilin ja valitsee sen tilauksen. Tilauksella ei ole päättymispäivää, kun tili kuuluu yritykselle. Paikkojen määrä sovitaan FridgeForkin kanssa. Pääkäyttäjä näkee ja voi muokata jäsenten jääkaappeja ja päiväyksiä sekä näkee heidän menunsa ja ateriasuunnitelmansa. Jokainen pääkäyttäjän toimi kirjataan lokiin, joten tiimisi näkee, mitä on muutettu.
+Yrityksen omistaja luo jokaiselle keittiölle tai jäsenelle oman tilin ja valitsee sen tilauksen. Tilauksella ei ole päättymispäivää, kun tili kuuluu yritykselle. Paikkojen määrä sovitaan FridgeForkin kanssa. Omistaja näkee ja voi muokata jäsenten jääkaappeja ja päiväyksiä sekä näkee heidän menunsa ja ateriasuunnitelmansa. Jokainen omistajan toimi kirjataan lokiin, joten tiimisi näkee, mitä on muutettu.
 
 ## Tarvitsenko lisäjääkaappeja?
 
@@ -78,7 +78,7 @@ Jokaisella reseptisivulla **Suunnittele** lisää reseptin suunnittelijaan ilman
 
 **Kenelle:** kokeille, jotka haluavat jokaisen toimipisteen valmistavan annoksen samalla tavalla.
 
-**Kirjaan**-toiminnolla kokoat reseptejä kirjoihin Oma keittiö -osiossa. Kokit voivat kirjoittaa myös omia talon reseptejä. Yrityksen pääkäyttäjä hyväksyy ne, ja ne jaetaan vain yrityksen sisällä. Niitä ei koskaan julkaista.
+**Kirjaan**-toiminnolla kokoat reseptejä kirjoihin Oma keittiö -osiossa. Kokit voivat kirjoittaa myös omia talon reseptejä. Yrityksen omistaja hyväksyy ne, ja ne jaetaan vain yrityksen sisällä. Niitä ei koskaan julkaista.
 
 ## Miten ostoslista syntyy menuista varasto vähennettynä?
 
@@ -86,7 +86,7 @@ Jokaisella reseptisivulla **Suunnittele** lisää reseptin suunnittelijaan ilman
 
 **Kenelle:** tilaukset tekevälle, mikä on yleensä viikon aikaa vievin työ.
 
-Yrityksen pääkäyttäjä rakentaa keittiön listan menuista ja ateriasuunnitelman jaksosta ja vertaa sitä yhteen valittuun jääkaappiin. Jokainen tuote merkitään tilaan *Puuttuu*, *Osittain* tai *Katettu*, joten ostat vähemmän sitä, mitä jo on, ja hävikki pienenee.
+Yrityksen omistaja rakentaa keittiön listan menuista ja ateriasuunnitelman jaksosta ja vertaa sitä yhteen valittuun jääkaappiin. Jokainen tuote merkitään tilaan *Puuttuu*, *Osittain* tai *Katettu*, joten ostat vähemmän sitä, mitä jo on, ja hävikki pienenee.
 
 Listalta **Osta puuttuvat** avaa kolmivaiheisen siirtymän: valitset kaupan (maan mukaan, merkintänä kuluttaja- tai tukkukauppa), tarkistat tuotteet ja avaat jokaisen kaupan omalla sivustolla tai kopioit ja jaat listan. FridgeFork ei tilaa puolestasi: sovelluksessa mitään ei tilata eikä makseta, ja viimeistelet ostoksen kaupassa. Lisää tietoa: [ostoslistasta toreille ja tukkuihin](/fi/blog/ostoslistasta-toreille-ja-tukkuihin). Toiminto kuuluu Pro-tilauksiin ja sitä ylempiin, katso [Pro](/fi/pro).
 

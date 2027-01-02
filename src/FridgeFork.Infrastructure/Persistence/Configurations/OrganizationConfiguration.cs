@@ -19,6 +19,7 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
             .UseCollation(FridgeForkDbContext.BinaryCollation)
             .IsRequired();
         builder.Property(o => o.CountryCode).HasMaxLength(2).IsFixedLength().IsUnicode(false);
+        builder.Property(o => o.VatNumber).HasMaxLength(20);
 
         builder.Property(o => o.Plan).HasConversion<string>().HasMaxLength(24).IsUnicode(false).HasDefaultValue(OrganizationPlan.None);
 

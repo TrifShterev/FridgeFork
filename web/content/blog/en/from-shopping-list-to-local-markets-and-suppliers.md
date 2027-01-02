@@ -55,7 +55,7 @@ You've planned the menus and your list says what's missing. Now comes the part t
 
 ## How do I go from my menus to a shopping list?
 
-The short answer: your list is built from your plan, minus what you already have. Put menus and a meal plan together, and FridgeFork compares them with your fridge. Only the missing part lands on the list. If you run several kitchens, the company admin can do this for each one; [running several restaurant kitchens](/en/blog/manage-restaurant-kitchens) explains how.
+The short answer: your list is built from your plan, minus what you already have. Put menus and a meal plan together, and FridgeFork compares them with your fridge. Only the missing part lands on the list. If you run several kitchens, the company's Owner can do this for each one; [running several restaurant kitchens](/en/blog/manage-restaurant-kitchens) explains how.
 
 That list is the starting point for everything below. It works for a restaurant, a caterer, a canteen and for a household that just wants a shorter trip.
 

@@ -22,4 +22,11 @@ export interface OrganizationWriteRequest {
      * @nullable
      */
   countryCode: string | null;
+  /**
+     * The EU VAT number, or null or blank for none (a `PUT` without it removes the stored one). Needs an EU
+     * CountryCode, and must start with that country's prefix (the country code; Greece `EL`) and have its
+     * format, e.g. `DE123456789`. Stored in upper case without spaces, `.`, `-` and `/`.
+     * @nullable
+     */
+  vatNumber?: string | null;
 }

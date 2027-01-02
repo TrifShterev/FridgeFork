@@ -69,7 +69,8 @@ public sealed record StartCheckoutCommand(StartCheckoutRequest Request, Language
 /// <param name="TrialEndsAt">
 /// When the free trial of a purchase made now would end (UTC), or null without a trial. Auto-renew: the first charge of
 /// <paramref name="AmountGross"/> happens then unless cancelled before ("Free until {date}, then {price}"). Prepaid: no
-/// payment page now; pay the year before this date through the link we e-mail.
+/// payment page now; the contract confirmation e-mail, sent at once, has the link to pay for the year any time before this
+/// date. The paid year starts when the trial ends.
 /// </param>
 public sealed record CheckoutQuoteResponse(
     PlanChoice Plan,
@@ -170,9 +171,12 @@ public sealed class GetCheckoutQuoteHandler(
         var account = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
         CheckoutEligibility.Require(account);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
-
         var (tier, period) = BillingPlans.Of(request.Plan) ?? throw new ValidationException([new ValidationFailure("plan", "'plan' must be a paid plan.")]);
+        if (await CheckoutGuards.FindHalfStartedTrialAsync(store, account, request.MethodGroup, tier, now, cancellationToken) is null)
+        {
+            await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
+        }
+
         var country = request.Country.ToUpperInvariant();
         var quote = await gateway.QuoteAsync(new QuoteRequest(tier, period, request.MethodGroup, country, account.PriceRegion), cancellationToken);
         var trialDays = BillingPlans.TrialEligible(account, plans) ? plans.TrialDays : 0;
@@ -193,8 +197,10 @@ public sealed class GetCheckoutQuoteHandler(
 /// customer's address country is the profile country (else the request's billing country) when it has none yet, so the
 /// hosted page pre-selects it.</item>
 /// <item><b>Prepaid</b>, trial-eligible (D5): no payment page. A <see cref="SubscriptionStatus.Trialing"/> prepaid row is
-/// stored, access is granted until the trial end, <c>TrialUsedAt</c> is set and the contract confirmation is e-mailed; the
-/// billing job e-mails pay links during the trial. Not eligible: today's direct prepaid checkout.</item>
+/// stored, access is granted until the trial end, <c>TrialUsedAt</c> is set and the contract confirmation is e-mailed, with the
+/// link to pay for the year at once; the billing job sends reminders while it is unpaid. Not eligible: today's direct prepaid checkout. No provider event repeats
+/// this start, so the same request does: when an earlier one stopped half way, it finishes the trial that is there and gets
+/// the same answer. The prepaid requests of one account run one after another (an application lock).</item>
 /// </list>
 /// </summary>
 public sealed class StartCheckoutHandler(
@@ -204,13 +210,16 @@ public sealed class StartCheckoutHandler(
     IUserProfiles profiles,
     IUserAdministration users,
     SubscriptionAccess access,
-    IAuditLogWriter audit,
+    BillingAudit audit,
     ICurrentUser caller,
     BillingOptions options,
     PlansOptions plans,
     AppOptions app,
     TimeProvider timeProvider)
 {
+    /// <summary>How long a prepaid request waits for an earlier one of the same account.</summary>
+    private static readonly TimeSpan LockTimeout = TimeSpan.FromSeconds(20);
+
     public async Task<StartCheckoutResponse> HandleAsync(StartCheckoutCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -228,12 +237,25 @@ public sealed class StartCheckoutHandler(
             ]);
         }
 
+        // A prepaid trial starts right here, without the provider: two requests at once must not start two of them.
+        return request.MethodGroup == PaymentMethodGroup.Prepaid
+            ? await store.RunExclusiveAsync($"checkout-prepaid:{userId:N}", LockTimeout, ct => StartAsync(command, userId, ct), cancellationToken)
+            : await StartAsync(command, userId, cancellationToken);
+    }
+
+    private async Task<StartCheckoutResponse> StartAsync(StartCheckoutCommand command, Guid userId, CancellationToken cancellationToken)
+    {
+        var request = command.Request;
         var account = await accounts.FindByIdAsync(userId, cancellationToken) ?? throw new AccessDeniedException(isAuthenticated: false);
         CheckoutEligibility.Require(account);
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
-
         var (tier, period) = BillingPlans.Of(request.Plan) ?? throw new ValidationException([new ValidationFailure("plan", "'plan' must be a paid plan.")]);
+        var halfStarted = await CheckoutGuards.FindHalfStartedTrialAsync(store, account, request.MethodGroup, tier, now, cancellationToken);
+        if (halfStarted is null)
+        {
+            await CheckoutGuards.RequireNoRunningSubscriptionAsync(store, userId, now, cancellationToken);
+        }
+
         var baseUrl = app.NormalizedBaseUrl()
             ?? throw new InvalidOperationException("App:PublicWebBaseUrl is required for the checkout return links.");
         var country = request.Country.ToUpperInvariant();
@@ -261,6 +283,11 @@ public sealed class StartCheckoutHandler(
         };
 
         var lang = command.Language.ToCode();
+        if (halfStarted is not null)
+        {
+            return await FinishPrepaidTrialAsync(halfStarted, consent, baseUrl, lang, cancellationToken);
+        }
+
         if (request.MethodGroup == PaymentMethodGroup.Prepaid && trialDays > 0)
         {
             return await StartPrepaidTrialAsync(account, consent, tier, trialDays, baseUrl, lang, now, cancellationToken);
@@ -298,7 +325,8 @@ public sealed class StartCheckoutHandler(
 
     /// <summary>
     /// The prepaid trial (D5): a Trialing prepaid row without any provider object, access until the trial end, the trial
-    /// marked used, the contract confirmed by e-mail. The pay links come from the billing job.
+    /// marked used, the contract confirmed by e-mail. That e-mail has the link to pay for the year now; the billing job reminds
+    /// those who have not paid. The consent is stored before the row, so a row never exists without the evidence for it.
     /// </summary>
     private async Task<StartCheckoutResponse> StartPrepaidTrialAsync(
         UserAccount account,
@@ -310,7 +338,10 @@ public sealed class StartCheckoutHandler(
         DateTime now,
         CancellationToken cancellationToken)
     {
-        var reference = "trial_" + consent.Id.ToString("N");
+        var reference = CheckoutGuards.TrialReferencePrefix + consent.Id.ToString("N");
+        consent.CheckoutId = reference;
+        await store.AddConsentAsync(consent, cancellationToken);
+
         var trialEnd = now.AddDays(trialDays);
         var added = await store.AddSubscriptionIfNewAsync(
             new Subscription
@@ -332,17 +363,43 @@ public sealed class StartCheckoutHandler(
                 Region = account.PriceRegion,
             },
             cancellationToken);
-        var subscription = added.Row;
+        return await FinishPrepaidTrialAsync(added.Row, consent, baseUrl, lang, cancellationToken);
+    }
 
-        consent.CheckoutId = reference;
-        consent.SubscriptionId = subscription.Id;
-        await store.AddConsentAsync(consent, cancellationToken);
+    /// <summary>
+    /// Everything after the trial's row, for a new trial and for one whose first request stopped half way. Each step writes
+    /// only what is missing; <c>TrialUsedAt</c> comes after the access and the audit row, because while it is empty
+    /// <see cref="CheckoutGuards.FindHalfStartedTrialAsync"/> still finds the trial.
+    /// </summary>
+    /// <param name="subscription">The stored trial.</param>
+    /// <param name="newConsent">This request's consent, used only when none was stored for the trial.</param>
+    /// <param name="baseUrl">The web app's address.</param>
+    /// <param name="lang">The language segment of the return page.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    private async Task<StartCheckoutResponse> FinishPrepaidTrialAsync(
+        Subscription subscription, ImmediateStartConsent newConsent, string baseUrl, string lang, CancellationToken cancellationToken)
+    {
+        var reference = subscription.ProviderCheckoutId!;
+        var trialEnd = subscription.TrialEndsAt!.Value;
+        var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, cancellationToken)
+            ?? await store.FindConsentByCheckoutIdAsync(reference, cancellationToken);
+        if (consent is null)
+        {
+            consent = newConsent;
+            consent.CheckoutId = reference;
+            await store.AddConsentAsync(consent, cancellationToken);
+        }
 
-        _ = await users.MarkTrialUsedAsync(account.Id, now, cancellationToken);
+        if (consent.SubscriptionId is null)
+        {
+            await store.LinkConsentAsync(consent.Id, subscription.Id, cancellationToken);
+            consent.SubscriptionId = subscription.Id;
+        }
+
         await access.GrantAsync(subscription, trialEnd, "trial", cancellationToken);
-        await audit.WriteAsync(
+        await audit.WriteOnceAsync(
             new AuditEntry(
-                account.Id,
+                subscription.UserId,
                 AuditActions.BillingTrialStarted,
                 "Subscription",
                 subscription.Id.ToString(),
@@ -353,12 +410,13 @@ public sealed class StartCheckoutHandler(
                     ["trialEndsAt"] = Utc.From(trialEnd),
                 })),
             cancellationToken);
-        await access.SendConfirmationAsync(subscription, consent, cancellationToken);
+        _ = await users.MarkTrialUsedAsync(subscription.UserId, subscription.ContractConcludedAt, cancellationToken);
+        _ = await access.SendConfirmationAsync(subscription, consent, cancellationToken);
 
         return new StartCheckoutResponse(
             reference,
             $"{baseUrl}/{lang}/checkout/return?session_id={Uri.EscapeDataString(reference)}",
-            Utc.From(now),
+            Utc.From(subscription.ContractConcludedAt),
             Utc.From(trialEnd));
     }
 
@@ -379,6 +437,33 @@ internal static class CheckoutGuards
         }
     }
 
+    /// <summary>How FridgeFork's own reference of a prepaid trial starts (it has no provider checkout).</summary>
+    public const string TrialReferencePrefix = "trial_";
+
+    /// <summary>
+    /// The account's running prepaid trial of <paramref name="tier"/> that an earlier request started but did not finish: the
+    /// row is there, but the trial is not marked as used or the account does not have the plan. Null for everything else, also
+    /// for a trial that was started completely (the caller then answers 409 as for any running subscription).
+    /// </summary>
+    public static async Task<Subscription?> FindHalfStartedTrialAsync(
+        IBillingStore store, UserAccount account, PaymentMethodGroup group, BillingTier tier, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        if (group != PaymentMethodGroup.Prepaid || (account.TrialUsedAt is not null && Roles.AtLeast(account.Roles, BillingPlans.LevelOf(tier))))
+        {
+            return null;
+        }
+
+        return await store.FindCurrentSubscriptionAsync(account.Id, cancellationToken) is
+            {
+                OrganizationId: null, RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing, TrialEndsAt: { } trialEnd,
+            } current
+            && trialEnd > nowUtc
+            && current.Tier == tier
+            && current.ProviderCheckoutId?.StartsWith(TrialReferencePrefix, StringComparison.Ordinal) == true
+                ? current
+                : null;
+    }
+
     public static async Task RequireNoRunningSubscriptionAsync(IBillingStore store, Guid userId, DateTime nowUtc, CancellationToken cancellationToken)
     {
         // Prepaid contracts that are over by the clock but not swept by the hourly billing job yet are ended here, newest first (an
@@ -389,9 +474,10 @@ internal static class CheckoutGuards
             {
                 // A finished year: access already lapsed with ProExpiresAt.
             }
-            else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing, TrialEndsAt: { } trialEnd } && trialEnd <= nowUtc)
+            else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.Trialing }
+                && PrepaidYears.IsLapsedTrial(current, await store.FindInitialPaymentAsync(current.Id, cancellationToken), nowUtc))
             {
-                current.CanceledAt ??= trialEnd; // a trial that ended unpaid
+                current.CanceledAt ??= current.TrialEndsAt; // a trial that ended unpaid
             }
             else if (current is { RenewalMode: RenewalMode.Prepaid, Status: SubscriptionStatus.PendingStart }
                 && PrepaidYears.IsRefundedBeforeStart(current, await store.FindInitialPaymentAsync(current.Id, cancellationToken), nowUtc))

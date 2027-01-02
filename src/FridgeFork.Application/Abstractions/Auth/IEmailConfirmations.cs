@@ -2,8 +2,9 @@ namespace FridgeFork.Application.Abstractions.Auth;
 
 /// <summary>
 /// E-mail confirmation tokens over ASP.NET Core Identity (a Data Protection token provider of its own, 3-day lifetime;
-/// see <c>AddAuth()</c>). A token is bound to the account's security stamp. Implemented by application-api in
-/// <c>Infrastructure/Auth/Identity</c>, registered <b>scoped</b>. Never logs tokens.
+/// see <c>AddAuth()</c>). A token is bound to the account's e-mail address and password, not to its security stamp: a plan
+/// change does not kill a link that waits in the mailbox. Implemented by application-api in
+/// <c>Infrastructure/Auth/Identity</c>, registered <b>scoped</b>. Never logs tokens; a refused one is logged with the reason.
 /// </summary>
 public interface IEmailConfirmations
 {
