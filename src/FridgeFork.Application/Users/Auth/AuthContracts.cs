@@ -25,7 +25,7 @@ namespace FridgeFork.Application.Users.Auth;
 /// a SuperAdmin (later, payment) activates it.
 /// </param>
 /// <param name="PlanRequestedAt">When the pending plan request was made (UTC), or null.</param>
-/// <param name="HasPassword">The account has a password (false for Google- or Facebook-only accounts).</param>
+/// <param name="HasPassword">The account has a password (false for accounts that only sign in with an external provider).</param>
 /// <param name="ExternalLogins">The linked external providers.</param>
 /// <param name="LegalVersion">The version of the legal documents in force.</param>
 /// <param name="AcceptedLegalVersion">The newest version the user accepted, or null (accounts created before sign-up existed).</param>
@@ -179,13 +179,13 @@ public sealed record AvatarDto(Domain.Users.AvatarKind Kind, string? PresetId, s
     }
 }
 
-/// <summary>Scheme names of the external providers ("Google", "Facebook") ↔ <see cref="ExternalProvider"/>.</summary>
+/// <summary>Scheme names of the external providers ("Google", "Facebook", "Apple") ↔ <see cref="ExternalProvider"/>.</summary>
 public static class ExternalProviders
 {
     /// <summary>The authentication scheme name (also the stored <c>LoginProvider</c>).</summary>
     public static string SchemeName(this ExternalProvider provider) => provider.ToString();
 
-    /// <summary>The route segment: <c>google</c>, <c>facebook</c>.</summary>
+    /// <summary>The route segment: <c>google</c>, <c>facebook</c>, <c>apple</c>.</summary>
     public static string RouteName(this ExternalProvider provider) => provider.ToString().ToLowerInvariant();
 
     /// <summary>Parses a scheme or route name (case-insensitive).</summary>
@@ -267,8 +267,8 @@ public enum AuthFailure
     InvalidToken = 6,
 
     /// <summary>
-    /// 400 <c>wrong-password</c>: the current password sent to confirm a security change (<c>/me/2fa/*</c>) is wrong.
-    /// Counts toward the sign-in throttle. Not a 401: the session itself is fine.
+    /// 400 <c>wrong-password</c>: the current password sent to confirm a security change (<c>/me/2fa/*</c>,
+    /// <c>/me/logins/*</c>, <c>DELETE /me</c>) is wrong. Counts toward the sign-in throttle. Not a 401: the session itself is fine.
     /// </summary>
     WrongPassword = 7,
 

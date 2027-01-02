@@ -23,9 +23,10 @@
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <!-- Auth (application-api): JWT bearer validation and token creation. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
-    <!-- Auth/External (application-api): Google and Facebook sign-in. -->
+    <!-- Auth/External (application-api): Google, Facebook and Apple sign-in. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" />
+    <PackageReference Include="AspNet.Security.OAuth.Apple" />
     <!-- Auth/DataProtection (application-api): the key ring is encrypted with a Key Vault key (DataProtection:KeyVaultKeyId). -->
     <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Keys" />
     <PackageReference Include="Azure.Identity" />

@@ -766,6 +766,7 @@ public sealed class RestoreUserHandler(
 /// <item>After the commit the avatar and the deleted recipes' photos are removed from storage (best effort: a file
 /// left behind is unreachable, its key random).</item>
 /// <item>The in-memory rating totals and comment counts are reloaded (the erase deletes votes and recipes).</item>
+/// <item>Apple's sign-in is revoked at Apple when its token is still stored (best effort).</item>
 /// <item>Audited as <c>users.erase</c> with the level and counts only (the target id stays as the entity id; no
 /// e-mail, name or other personal data).</item>
 /// </list>
@@ -777,6 +778,7 @@ public sealed partial class EraseUserHandler(
     ICurrentUser caller,
     Microsoft.Extensions.Logging.ILogger<EraseUserHandler> logger,
     Billing.BusinessHolderSync holders,
+    FridgeFork.Application.Users.Logins.ExternalGrants grants,
     RecipeTotalsReloader? totals = null)
 {
     public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
@@ -796,6 +798,8 @@ public sealed partial class EraseUserHandler(
             _ = await holders.RunExclusiveAsync(organizationId, ct => holders.EnsureAsync(organizationId, ct), cancellationToken);
         }
 
+        // Read first: the erase deletes the account's stored provider tokens.
+        var storedGrants = await grants.ReadAsync(command.UserId, provider: null, cancellationToken);
         var result = await users.EraseAsync(command.UserId, cancellationToken);
         switch (result.Outcome)
         {
@@ -843,6 +847,8 @@ public sealed partial class EraseUserHandler(
                     ["filesDeleted"] = filesDeleted,
                 })),
             CancellationToken.None);
+
+        await grants.RevokeAsync(storedGrants);
     }
 
     [Microsoft.Extensions.Logging.LoggerMessage(Level = Microsoft.Extensions.Logging.LogLevel.Warning, Message = "A file of an erased account could not be deleted ({ExceptionType})")]

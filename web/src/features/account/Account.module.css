@@ -172,12 +172,77 @@
   gap: var(--ff-space-3);
 }
 
-.linked {
+.methods {
   display: flex;
   flex-direction: column;
-  gap: var(--ff-space-2);
   margin: 0;
-  padding-inline-start: var(--ff-space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.method {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding-block: var(--ff-space-3);
+  border-top: var(--ff-border-width) solid var(--ff-color-line);
+}
+
+.methodText {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.methodName {
+  font-weight: var(--ff-weight-bold);
+}
+
+.methodState {
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.methodOn {
+  color: var(--ff-color-mint-ink);
+  font-weight: var(--ff-weight-bold);
+}
+
+/* The reason or the link belonging to a row takes the whole line under it. */
+.methodNote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ff-color-ink-muted);
+  font-size: var(--ff-text-sm);
+}
+
+.methodLink {
+  display: inline-block;
+  padding-block: var(--ff-space-2);
+  color: var(--ff-color-berry);
+  font-weight: var(--ff-weight-semibold);
+  text-decoration: underline;
+}
+
+.dialogForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-4);
+}
+
+/* The connect result takes focus after the round-trip: keep it clear of the sticky header. */
+.result {
+  scroll-margin-top: calc(var(--ff-header-height) + var(--ff-space-4));
+}
+
+.success {
+  margin: 0;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-color-mint);
+  color: var(--ff-color-mint-ink);
   font-weight: var(--ff-weight-semibold);
 }
 

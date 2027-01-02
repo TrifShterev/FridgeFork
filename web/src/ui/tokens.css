@@ -9,6 +9,9 @@
   --ff-font-display: "Nunito Variable", "Nunito", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
   --ff-font-body: "Nunito Sans Variable", "Nunito Sans", system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
   --ff-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", consolas, monospace;
+
+  /* The platform's own font, for the third-party sign-in buttons (Apple asks for it). */
+  --ff-font-system: system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
   --ff-font-script: "Caveat", "Segoe Script", "Bradley Hand", cursive;
 
   /* ---------- Kitchen palette (locked) ---------- */
@@ -92,6 +95,21 @@
   --ff-color-selected-bg: var(--ff-color-berry-tint);
   --ff-glow-gold: radial-gradient(closest-side, rgb(245 184 46 / 35%), rgb(245 184 46 / 0%));
   --ff-glow-gold-strong: radial-gradient(closest-side, rgb(245 184 46 / 45%), rgb(245 184 46 / 0%));
+
+  /* ---------- Third-party sign-in brands ----------
+   * The providers' own colours and button values (Google, Meta and Apple brand guidelines). Only the sign-in
+   * buttons and marks use them; they are never themed. */
+  --ff-brand-google-blue: #4285f4;
+  --ff-brand-google-red: #ea4335;
+  --ff-brand-google-yellow: #fbbc05;
+  --ff-brand-google-green: #34a853;
+  --ff-brand-facebook-blue: #0866ff;
+  --ff-brand-facebook-white: #fff;
+  --ff-brand-apple-black: #000;
+  --ff-brand-button-bg: #fff;
+  --ff-brand-button-hover: #f2f2f2;
+  --ff-brand-button-border: #747775;
+  --ff-brand-button-text: #1f1f1f;
 
   /* ---------- Product categories (dot colour + pastel tile ground) ---------- */
   --ff-cat-dairy: #c98a00;

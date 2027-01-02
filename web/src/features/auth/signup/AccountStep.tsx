@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Input } from '../../../ui/Input/Input';
 import styles from '../Auth.module.css';
-import type { ProviderHrefs } from '../externalProviders';
+import { PROVIDER_NAMES, type ProviderHrefs } from '../externalProviders';
 import { SocialButtons } from '../SocialButtons';
 import { PasswordInput } from '../PasswordInput';
 import { PasswordRulesList } from '../PasswordRulesList';
@@ -22,12 +22,12 @@ export interface AccountStepProps {
   loginHref: string;
 }
 
-/** Step 1: sign up with Google, Facebook or e-mail + password. */
+/** Step 1: sign up with Google, Facebook, Apple or e-mail + password. */
 export function AccountStep({ draft, onChange, errors, external, providerHrefs, loginHref }: AccountStepProps) {
   const { t } = useTranslation();
 
   if (external) {
-    const provider = external.provider === 'google' ? 'Google' : 'Facebook';
+    const provider = PROVIDER_NAMES[external.provider];
     return (
       <p className={styles.formSuccess} role="status" data-cy="signup-external-note">
         {t('auth.signup.signedInWith', { provider, email: external.email })}

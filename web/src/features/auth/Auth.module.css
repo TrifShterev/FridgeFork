@@ -185,10 +185,58 @@
   }
 }
 
+/* Equal rows: when one label wraps (a wide system font, large text), every provider button grows with it. */
 .social {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-rows: 1fr;
   gap: var(--ff-space-3);
+}
+
+/* One look for every provider, from their guidelines: white, thin outline, dark text, the brand mark at the left. */
+.socialButton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--ff-control-md);
+  padding: var(--ff-space-2) var(--ff-space-12);
+  border: var(--ff-border-width) solid var(--ff-brand-button-border);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-brand-button-bg);
+  color: var(--ff-brand-button-text);
+  font-family: var(--ff-font-system);
+  font-size: var(--ff-text-xl);
+  font-weight: var(--ff-weight-semibold);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.socialApple {
+  color: var(--ff-brand-apple-black);
+}
+
+.socialButton:hover {
+  background: var(--ff-brand-button-hover);
+}
+
+.socialButton:focus-visible {
+  outline: var(--ff-focus-ring-width) solid var(--ff-color-focus);
+  outline-offset: 2px;
+}
+
+.socialMark {
+  position: absolute;
+  inset-inline-start: var(--ff-space-5);
+}
+
+@media (forced-colors: active) {
+  .socialButton {
+    border-color: linktext;
+    background: canvas;
+    color: linktext;
+  }
 }
 
 /* "or" between the social buttons and the e-mail form: a rule, a word, a rule. */

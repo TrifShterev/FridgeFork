@@ -6,8 +6,10 @@ using FridgeFork.Application.Tests.ShoppingList;
 using FridgeFork.Application.Tests.Spins;
 using FridgeFork.Application.Users;
 using FridgeFork.Application.Users.Account;
+using FridgeFork.Application.Users.Logins;
 using FridgeFork.Domain.Common;
 using FridgeFork.Domain.Users;
+using Microsoft.Extensions.Logging.Abstractions;
 using static FridgeFork.Application.Tests.Companies.CompanyTestData;
 
 namespace FridgeFork.Application.Tests.Users;
@@ -24,6 +26,19 @@ public sealed class SelfServicePlanTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     // ---------------------------------------------------------------- fakes
+
+    /// <summary>No provider tokens: nothing to revoke when an account is deleted.</summary>
+    private sealed class NoStoredGrants : IExternalRefreshTokens, IExternalTokenRevocation
+    {
+        public Task StoreAsync(ExternalRefreshToken token, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<ExternalRefreshToken>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ExternalRefreshToken>>([]);
+
+        public Task RemoveAsync(ExternalRefreshToken token, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<bool> RevokeAsync(ExternalProvider provider, string refreshToken, CancellationToken cancellationToken) => Task.FromResult(true);
+    }
 
     private sealed class FakeAccounts(UserAccount account) : IUserAccounts
     {
@@ -184,7 +199,8 @@ public sealed class SelfServicePlanTests
         audit,
         TestCaller.At(account.Level, MemberId),
         new AuthSettings(),
-        new FixedUtcClock(Now));
+        new FixedUtcClock(Now),
+        new ExternalGrants(new NoStoredGrants(), new NoStoredGrants(), NullLogger<ExternalGrants>.Instance));
 
     [Fact]
     public async Task ACompanyAdmin_DeletingTheirOwnAccount_Is403_AccountNotDeletable()

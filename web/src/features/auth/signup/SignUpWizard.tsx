@@ -25,7 +25,7 @@ export interface SignUpWizardProps {
   /** Social sign-up in progress (`?ext=`): the provider supplied the e-mail, so step 1 only confirms it. */
   external?: ExternalSignUp;
   providerHrefs?: AccountStepProps['providerHrefs'];
-  /** Starting values, e.g. the name Google or Facebook returned. */
+  /** Starting values, e.g. the name the sign-in provider returned. */
   initial?: Partial<SignUpDraft>;
   loginHref: string;
   /** Server-side field errors (already translated). The wizard jumps to the first step that owns one. */

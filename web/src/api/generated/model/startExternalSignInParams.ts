@@ -9,4 +9,5 @@
 export type StartExternalSignInParams = {
   lang?: string;
   next?: string;
+  link?: boolean;
 };

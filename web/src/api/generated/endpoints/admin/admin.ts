@@ -2287,7 +2287,7 @@ export const getSoftDeleteUserUrl = (id: string,) => {
 }
 
 /**
- * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
+ * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
  * @summary Soft-delete an account (Admin)
  */
 export const softDeleteUser = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
@@ -2340,7 +2340,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SoftDeleteUserMutationVariables = {id: string}
 
     /**
- * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
+ * The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.
  * @summary Soft-delete an account (Admin)
  */
 export const useSoftDeleteUser = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,

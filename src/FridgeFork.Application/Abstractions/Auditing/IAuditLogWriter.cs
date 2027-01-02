@@ -195,8 +195,18 @@ public static class AuditActions
     /// <summary>A sign-in used a recovery code instead of a TOTP code.</summary>
     public const string RecoveryCodeUsed = "auth.recovery-code-used";
 
-    /// <summary>An external sign-in was refused (Admin+ account, disabled account, or an e-mail that belongs to a local account).</summary>
+    /// <summary>
+    /// An external sign-in was refused (reasons <c>admin</c>, <c>disabled</c>, <c>email-exists</c>), or connecting a provider to
+    /// an account was (<c>link-admin</c>, <c>link-disabled</c>, <c>link-email-unconfirmed</c>, <c>link-login-taken</c>, <c>link-provider-linked</c>,
+    /// <c>link-session-ended</c>). The details also hold the provider (<c>method</c>), never whose login it is.
+    /// </summary>
     public const string ExternalLoginRefused = "auth.external-refused";
+
+    /// <summary>A user connected an external sign-in provider to their account (details: the provider as <c>method</c>).</summary>
+    public const string ExternalLoginLinked = "auth.external-linked";
+
+    /// <summary>A user disconnected an external sign-in provider (details: the provider as <c>method</c>, how many other sessions ended).</summary>
+    public const string ExternalLoginUnlinked = "auth.external-unlinked";
 
     public const string TranslationEdit = "translations.edit";
     public const string TranslationsApprove = "translations.approve";

@@ -776,6 +776,7 @@
       "or": "tai",
       "google": "Jatka Googlella",
       "facebook": "Jatka Facebookilla",
+      "apple": "Jatka Applella",
       "signedInWith": "Kirjautunut palvelulla {{provider}} osoitteella {{email}}",
       "haveAccount": "Onko sinulla jo tili?",
       "login": "Kirjaudu sisään",
@@ -806,8 +807,8 @@
         "avatarInvalid": "Valitse jokin avatareista tai toinen kuva.",
         "legalVersion": "Juridiset tekstit on päivitetty. Lataa sivu uudelleen ja hyväksy ne uudelleen.",
         "prelaunch": "FridgeFork ei ole vielä avoinna rekisteröitymiselle.",
-        "invalidTicket": "Google- tai Facebook-kirjautumisesi on vanhentunut. Aloita alusta.",
-        "externalTaken": "Tämä Google- tai Facebook-tili on jo liitetty toiseen FridgeFork-tiliin."
+        "invalidTicket": "Rekisteröitymisesi toisella tilillä on vanhentunut. Aloita alusta.",
+        "externalTaken": "Tämä kirjautumistili on jo liitetty toiseen FridgeFork-tiliin."
       },
       "avatarTitle": "Avatarisi",
       "avatarLead": "Valitse ruoka-avatar tai lataa oma kuvasi. Voit vaihtaa sen myöhemmin.",
@@ -840,11 +841,11 @@
       "paymentNoteCheckout": "Maksullisen paketin ilmaisen kokeilun aloitat seuraavassa vaiheessa, kun tilisi on luotu."
     },
     "externalErrors": {
-      "externalEmailExists": "Tällä sähköpostilla on jo tili. Kirjaudu sisään sähköpostilla ja salasanalla.",
-      "externalRefused": "Ylläpitäjät kirjautuvat salasanalla ja tunnistautumissovelluksen koodilla, eivät Googlella tai Facebookilla.",
-      "externalEmailMissing": "Google tai Facebook ei jakanut sähköpostiosoitetta, joten kirjautuminen ei onnistunut.",
+      "externalEmailExists": "Tällä sähköpostilla on jo tili. Kirjaudu salasanallasi (tai samalla tavalla kuin rekisteröidyit) ja liitä sitten uusi kirjautumistapa kohdassa Tili → Tietoturva.",
+      "externalRefused": "Ylläpitäjät kirjautuvat vain salasanalla ja tunnistautumissovelluksen koodilla.",
+      "externalEmailMissing": "Emme saaneet kirjautumispalvelulta vahvistettua sähköpostiosoitetta, joten kirjautuminen ei onnistunut.",
       "lockedOut": "Liian monta yritystä. Yritä uudelleen muutaman minuutin kuluttua.",
-      "externalFailed": "Kirjautuminen Googlella tai Facebookilla ei onnistunut. Yritä uudelleen."
+      "externalFailed": "Kirjautuminen tällä tilillä ei onnistunut. Yritä uudelleen."
     },
     "externalDone": {
       "working": "Kirjataan sisään…",
@@ -3616,11 +3617,48 @@
           "generic": "Jokin meni pieleen. Yritä uudelleen."
         }
       },
-      "linked": {
-        "title": "Liitetyt kirjautumistilit",
-        "none": "Kirjaudut vain sähköpostilla ja salasanalla.",
-        "google": "Google",
-        "facebook": "Facebook"
+      "logins": {
+        "title": "Kirjautumistavat",
+        "lead": "Näillä tavoilla voit kirjautua tilillesi.",
+        "password": "Salasana",
+        "passwordSet": "Asetettu",
+        "passwordNotSet": "Ei asetettu",
+        "passwordNotSetHint": "Lähetämme sähköpostiisi linkin, jolla voit luoda sen.",
+        "setPassword": "Aseta salasana ”Unohtunut salasana” -sivulla",
+        "connected": "Liitetty",
+        "notConnected": "Ei liitetty",
+        "connect": "Liitä",
+        "disconnect": "Poista liitos",
+        "connectLabel": "Liitä {{provider}}",
+        "disconnectLabel": "Poista liitos: {{provider}}",
+        "onlyMethod": "Tämä on ainoa tapasi kirjautua. Aseta ensin salasana tai liitä toinen tapa.",
+        "adminNote": "Ylläpitäjät kirjautuvat vain salasanalla ja tunnistautumissovelluksen koodilla, joten muita tilejä ei voi liittää.",
+        "confirmEmailNote": "Vahvista ensin sähköpostisi, niin voit liittää toisen tilin. Voit lähettää vahvistuslinkin uudelleen yläpuolelta.",
+        "connectTitle": "Liitetäänkö {{provider}}?",
+        "connectBody": "Siirryt vahvistamaan liitoksen palveluun {{provider}}. Sen jälkeen voit kirjautua sillä.",
+        "disconnectTitle": "Poistetaanko liitos: {{provider}}?",
+        "disconnectBody": "Et voi enää kirjautua palvelulla {{provider}}. Sinut kirjataan ulos muilta laitteiltasi.",
+        "passwordLabel": "Salasanasi",
+        "passwordHint": "Kysymme sitä varmistaaksemme, että se olet sinä.",
+        "cancel": "Peruuta",
+        "linked": "{{provider}} on nyt liitetty.",
+        "disconnected": "Liitos poistettu: {{provider}}.",
+        "linkErrors": {
+          "taken": "Tämä tili on jo käytössä toisessa FridgeFork-tilissä.",
+          "providerLinked": "Saman palvelun toinen tili on jo liitetty. Poista ensin sen liitos.",
+          "refused": "Tätä tiliä ei voi liittää.",
+          "failed": "Liittäminen ei onnistunut. Yritä uudelleen."
+        },
+        "errors": {
+          "wrongPassword": "Salasana ei ole oikein.",
+          "lockedOut": "Liian monta yritystä. Yritä myöhemmin uudelleen.",
+          "reauth": "Turvallisuutesi vuoksi kirjaudu ulos ja uudelleen sisään, ja palaa sitten kohtaan Tili → Tietoturva.",
+          "unavailable": "Kirjautuminen palvelulla {{provider}} ei ole juuri nyt käytettävissä.",
+          "notConnected": "{{provider}} ei ole enää liitetty.",
+          "generic": "Jokin meni pieleen. Yritä uudelleen."
+        },
+        "loadError": "Kirjautumistapoja ei voitu ladata.",
+        "retry": "Yritä uudelleen"
       }
     },
     "plan": {

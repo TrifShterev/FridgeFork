@@ -89,6 +89,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Testing
       ConnectionStrings__FridgeFork: Server=mssql,1433;Database=FridgeFork_E2E;User Id=ff_runtime;Password=${FF_TEST_RUNTIME_PASSWORD:?FF_TEST_RUNTIME_PASSWORD is required};TrustServerCertificate=true
       Ai__Provider: Fake
+      # Sign in with Google, Facebook and Apple without a network (the test cookie ff-fake-external answers for the provider).
+      Auth__External__Fake: "true"
       Email__Mode: Pickup
       Email__PickupDirectory: /data/mail
       Storage__RootDirectory: /data/storage
