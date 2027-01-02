@@ -3377,7 +3377,6 @@
   },
   "legal": {
     "nav": "Oikeudelliset tiedot",
-    "draftBanner": "Luonnos – tarvitsee juridisen tarkistuksen ennen julkaisua",
     "version": "Versio {{version}}",
     "contents": "Sisältö",
     "backToTop": "Takaisin ylös",

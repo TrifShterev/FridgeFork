@@ -6,7 +6,6 @@
 # Hub link:     /bg/recipes/course/side
 # Checked:      2026-11-22 against the BG privacy notice in bg.json (legal.privacy.*: „Известие за
 #               поверителност“) and snap.privacy.*, snap.history.*. Re-check on any notice change.
-#               Go-live only when legal.draftBanner is gone (see REVIEW.md).
 # ──────────────────────────────────────────────────────────────────────────
 draft: false
 id: fridge-photo-privacy

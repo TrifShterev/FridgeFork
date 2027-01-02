@@ -3377,7 +3377,6 @@
   },
   "legal": {
     "nav": "Legal",
-    "draftBanner": "Draft – needs legal review before launch",
     "version": "Version {{version}}",
     "contents": "Contents",
     "backToTop": "Back to top",

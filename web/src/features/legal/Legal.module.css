@@ -7,17 +7,6 @@
   padding: var(--ff-space-8) var(--ff-gutter) var(--ff-space-16);
 }
 
-.banner {
-  max-width: var(--ff-measure);
-  margin: 0;
-  padding: var(--ff-space-3) var(--ff-space-4);
-  border-radius: var(--ff-radius-md);
-  background: var(--ff-color-peach);
-  color: var(--ff-color-peach-ink);
-  font-size: var(--ff-text-small);
-  font-weight: var(--ff-weight-bold);
-}
-
 .header {
   display: flex;
   flex-direction: column;
