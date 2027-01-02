@@ -48,9 +48,9 @@ namespace FridgeFork.Application.Users.Auth;
 /// to this account (hide "Try it free for 7 days"; the checkout quote's <c>trialDays</c> is 0).
 /// </param>
 /// <param name="PaymentFailedAt">
-/// When a charge of the account's running subscription failed (UTC), or null; for a company admin, the company's Business
+/// When a charge of the account's running subscription failed (UTC), or null; for an Owner, the company's Business
 /// subscription. While set, show an app-wide "payment failed" banner: the provider retries automatically and access
-/// continues; the link to pay the open invoice is <c>payInvoiceUrl</c> on <c>GET /me/subscription</c> (company admin:
+/// continues; the link to pay the open invoice is <c>payInvoiceUrl</c> on <c>GET /me/subscription</c> (Owner:
 /// <c>GET /company/business</c>). Cleared when the invoice is paid or the subscription ends.
 /// </param>
 public sealed record CurrentUserDto(
@@ -119,7 +119,7 @@ public sealed record CurrentUserDto(
 /// <summary>The organization (company) a signed-in account belongs to.</summary>
 /// <param name="OrganizationId">The organization id.</param>
 /// <param name="Name">The company name (plain text).</param>
-/// <param name="IsCompanyAdmin">True when this account is the company's admin (the Company area; see <c>capabilities.canManageCompanyUsers</c>).</param>
+/// <param name="IsCompanyAdmin">True when this account is an Owner of its company (the Company area; see <c>capabilities.canManageCompanyUsers</c>).</param>
 /// <param name="IsActive">False when the SuperAdmin deactivated the organization: the company tools are closed; membership and shared recipes stay.</param>
 /// <param name="Plan">The organization's plan (<c>none</c> or <c>business</c>).</param>
 /// <param name="BusinessKitchens">The kitchens the Business plan is paid for, or null.</param>

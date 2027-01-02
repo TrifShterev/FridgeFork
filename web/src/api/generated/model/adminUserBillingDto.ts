@@ -17,7 +17,10 @@ import type { AdminWithdrawalDto } from './adminWithdrawalDto';
 export interface AdminUserBillingDto {
   /** The account. */
   userId: string;
-  /** A subscription runs: the plan is managed by it (the role change answers 409). */
+  /**
+     * The plan is managed by a subscription: the role change answers 409 `plan-managed-by-subscription`. Also true for up to
+     * an hour after a prepaid trial ended unpaid (shown as `ended`), until the billing job has closed it.
+     */
   hasCurrentSubscription: boolean;
   /** Every subscription, newest first. */
   subscriptions: AdminSubscriptionDto[];

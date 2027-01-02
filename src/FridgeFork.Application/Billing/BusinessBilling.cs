@@ -27,7 +27,7 @@ namespace FridgeFork.Application.Billing;
 /// <param name="Kitchens">Paid kitchens (the Stripe quantity), 1–500.</param>
 /// <param name="Period"><c>monthly</c> or <c>yearly</c>.</param>
 /// <param name="CompanyAdminUserId">
-/// Which company admin of the organization gets the link (and buys); null = the first live one by e-mail.
+/// Which Owner of the organization gets the link (and buys); null = the first live one by e-mail.
 /// </param>
 public sealed record BusinessCheckoutRequest(int Kitchens, BillingPeriod Period, Guid? CompanyAdminUserId = null);
 
@@ -70,7 +70,7 @@ public sealed class BusinessKitchensRequestValidator : AbstractValidator<Busines
 
 /// <summary>The e-mailed Business offer.</summary>
 /// <param name="OrganizationId">The organization.</param>
-/// <param name="CompanyAdminUserId">The company admin the link was sent to.</param>
+/// <param name="CompanyAdminUserId">The Owner the link was sent to.</param>
 /// <param name="CompanyAdminEmail">… and their e-mail.</param>
 /// <param name="Kitchens">Paid kitchens.</param>
 /// <param name="Period"><c>monthly</c> or <c>yearly</c>.</param>
@@ -108,7 +108,11 @@ public sealed record BusinessCheckoutLinkDto(
 /// </param>
 /// <param name="Active">True while the Business access runs (<paramref name="BusinessExpiresAt"/> in the future).</param>
 /// <param name="SubscriptionId">The current (else the newest) Business subscription, or null when there never was one.</param>
-/// <param name="Status">Its status (<c>trialing</c>, <c>active</c>, <c>cancelAtPeriodEnd</c>, <c>ended</c>, …), or null.</param>
+/// <param name="Status">
+/// Its status (<c>trialing</c>, <c>active</c>, <c>cancelAtPeriodEnd</c>, <c>ended</c>, …), or null. It follows the clock: a trial
+/// whose end has passed is <c>active</c> (see <paramref name="PaymentFailedAt"/> for a failed first charge), never
+/// <c>trialing</c>.
+/// </param>
 /// <param name="Period"><c>monthly</c> or <c>yearly</c>, or null.</param>
 /// <param name="TrialEndsAt">
 /// When the free trial ends (UTC), only while the trial still runs (status <c>trialing</c>, or <c>cancelAtPeriodEnd</c>
@@ -124,7 +128,10 @@ public sealed record BusinessCheckoutLinkDto(
 /// this equals <paramref name="NextAmountNet"/> (list price × kitchens): show it as "excl. VAT" then.
 /// </param>
 /// <param name="Currency">ISO 4217.</param>
-/// <param name="CancelAtPeriodEnd">True when it ends at <paramref name="CurrentPeriodEnd"/> without renewing.</param>
+/// <param name="CancelAtPeriodEnd">
+/// True when it is cancelled and ends at <paramref name="CurrentPeriodEnd"/> without renewing. Until then no new checkout link can
+/// be sent (409 <c>business-subscription-ending</c>).
+/// </param>
 /// <param name="ReverseCharge">
 /// True when the latest paid invoice of this subscription charged money but no VAT (EU reverse charge for a company with a
 /// valid VAT id, or no VAT due in its country): the next charge is expected without VAT too. False before the first paid
@@ -144,6 +151,11 @@ public sealed record BusinessCheckoutLinkDto(
 /// While <paramref name="PaymentFailedAt"/> is set: the provider's hosted page (https) where the open invoice can be paid
 /// with another card; else null (also when the provider did not answer). Open it as an external link.
 /// </param>
+/// <param name="OwnerUserId">
+/// The Owner who holds the subscription and gets its payment e-mails. Null when its holder is not an Owner with a live account
+/// any more, or there is no subscription. Null with a running subscription means nobody looks after it: name an Owner.
+/// </param>
+/// <param name="OwnerEmail">… and their e-mail (null together with <paramref name="OwnerUserId"/>).</param>
 public sealed record BusinessSubscriptionDto(
     Guid OrganizationId,
     OrganizationPlan Plan,
@@ -162,12 +174,50 @@ public sealed record BusinessSubscriptionDto(
     decimal? NextAmountNet = null,
     decimal? NextVatAmount = null,
     DateTimeOffset? PaymentFailedAt = null,
-    string? PayInvoiceUrl = null);
+    string? PayInvoiceUrl = null,
+    Guid? OwnerUserId = null,
+    string? OwnerEmail = null);
 
 /// <summary>Where <c>GET /billing/business-checkout</c> sends the browser.</summary>
 /// <param name="Location">The provider's checkout page, or the web app's company page explaining what went wrong.</param>
-/// <param name="Failure">Null on success; else <c>invalid</c>, <c>unavailable</c> or <c>already-subscribed</c>.</param>
+/// <param name="Failure">
+/// Null on success; else <c>invalid</c>, <c>unavailable</c>, <c>already-subscribed</c> or <c>subscription-ending</c> (the
+/// present subscription is cancelled but still runs until its period end: the company needs a new link after that).
+/// </param>
 public sealed record BusinessCheckoutLinkResult(Uri Location, string? Failure);
+
+/// <summary>
+/// 409 <c>business-subscription-ending</c>: the organization's Business subscription is cancelled but still runs, so there is no
+/// second one yet. Carries when it ends.
+/// </summary>
+public sealed class BusinessSubscriptionEndingException : Exception
+{
+    private const string Text = "The organization's Business subscription is cancelled but still runs.";
+
+    public BusinessSubscriptionEndingException(DateTime? endsAtUtc)
+        : base(Text)
+    {
+        EndsAtUtc = endsAtUtc;
+    }
+
+    public BusinessSubscriptionEndingException()
+        : base(Text)
+    {
+    }
+
+    public BusinessSubscriptionEndingException(string message)
+        : base(message)
+    {
+    }
+
+    public BusinessSubscriptionEndingException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+
+    /// <summary>When the present subscription ends (UTC): a new link can be sent after it. Null when it is not known.</summary>
+    public DateTime? EndsAtUtc { get; }
+}
 
 // ---------------------------------------------------------------- Sync (webhook side)
 
@@ -175,15 +225,23 @@ public sealed record BusinessCheckoutLinkResult(Uri Location, string? Failure);
 /// Copies a Business subscription's state onto its organization (the subscription is the source of truth):
 /// <c>Plan</c> = Business, <c>BusinessKitchens</c> = quantity, <c>BusinessExpiresAt</c> = trial or period end +
 /// <c>Billing:AccessGraceDays</c> while it renews (exactly the trial or period end once cancelled; never later than the
-/// stored value while a failed payment is open), and the buying company admin's <c>CompanyUserLimit</c> = kitchens. An ended subscription
-/// keeps the plan and lets the access lapse (the expiry is never extended, and is cut to now); an incomplete one (no
-/// payment yet, no trial) changes nothing. Organization rows never go through <see cref="SubscriptionAccess"/>: no personal
+/// stored value while a failed payment is open). Paid kitchens are not user seats: an Owner's <c>CompanyUserLimit</c>
+/// is set by the SuperAdmin alone and never changes here. An ended subscription
+/// keeps the plan and lets the access lapse (the expiry is never extended, and is cut to now), unless another Business
+/// subscription of the organization runs: then that one counts. An incomplete one (no
+/// payment yet, no trial) changes nothing but the holder: every call first sees to it that a live Owner holds the rows
+/// (<see cref="BusinessHolderSync"/>). Organization rows never go through <see cref="SubscriptionAccess"/>: no personal
 /// role is granted or revoked. Audited (<c>organizations.business-plan-synced</c>) when something changed.
+/// <para>
+/// Repeatable: it compares before it writes. The audit row comes first and the plan last, because after the plan is saved a
+/// repeated call finds nothing to do.
+/// </para>
 /// </summary>
 public sealed partial class OrganizationBillingSync(
     IOrganizationStore organizations,
-    ICompanyAdminRoles companyAdmins,
-    IAuditLogWriter audit,
+    IBillingStore store,
+    BusinessHolderSync holders,
+    BillingAudit audit,
     BillingOptions options,
     TimeProvider timeProvider,
     ILogger<OrganizationBillingSync> logger)
@@ -191,6 +249,7 @@ public sealed partial class OrganizationBillingSync(
     public async Task SyncAsync(Subscription subscription, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
+        await holders.FollowAsync(subscription, cancellationToken);
         if (subscription.OrganizationId is not { } organizationId || subscription.Status == SubscriptionStatus.PendingStart)
         {
             return;
@@ -201,6 +260,14 @@ public sealed partial class OrganizationBillingSync(
         {
             LogOrganizationMissing(logger, subscription.Id, organizationId);
             return;
+        }
+
+        // The end of an old subscription can be reported after a new one has started.
+        if (subscription.Status is SubscriptionStatus.Ended or SubscriptionStatus.Withdrawn
+            && (await store.ListOrganizationSubscriptionsAsync(organizationId, cancellationToken))
+                .FirstOrDefault(s => s.Id != subscription.Id && BillingPlans.IsRunning(s.Status) && s.Status != SubscriptionStatus.PendingStart) is { } running)
+        {
+            subscription = running;
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -227,40 +294,32 @@ public sealed partial class OrganizationBillingSync(
             }
         }
 
-        var changed = detail.Plan != OrganizationPlan.Business || detail.BusinessKitchens != kitchens || detail.BusinessExpiresAt != expires;
-        if (changed)
+        if (detail.Plan == OrganizationPlan.Business && detail.BusinessKitchens == kitchens && detail.BusinessExpiresAt == expires)
         {
-            _ = await organizations.SetBusinessPlanAsync(
-                new OrganizationBusinessUpdate(organizationId, OrganizationPlan.Business, kitchens, expires, now), cancellationToken);
+            return;
         }
 
-        int? limitBefore = null;
-        if (!ended)
-        {
-            limitBefore = await companyAdmins.SetCompanyUserLimitAsync(subscription.UserId, Math.Min(kitchens, CompanyUserLimits.Max), cancellationToken);
-        }
-
-        if (changed || (limitBefore is { } before && before != kitchens))
-        {
-            await audit.WriteAsync(
-                new AuditEntry(
-                    null,
-                    AuditActions.BusinessPlanSynced,
-                    "Organization",
-                    organizationId.ToString(),
-                    null,
-                    JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
-                    {
-                        ["subscriptionId"] = subscription.Id,
-                        ["status"] = JsonNamingPolicy.CamelCase.ConvertName(subscription.Status.ToString()),
-                        ["kitchens"] = kitchens,
-                        ["businessExpiresAt"] = Utc.From(expires),
-                        ["companyAdminId"] = subscription.UserId,
-                        ["userLimitFrom"] = limitBefore,
-                        ["userLimitTo"] = ended ? limitBefore : kitchens,
-                    })),
-                cancellationToken);
-        }
+        await audit.WriteUnlessLatestAsync(
+            new AuditEntry(
+                null,
+                AuditActions.BusinessPlanSynced,
+                "Organization",
+                organizationId.ToString(),
+                null,
+                JsonSerializer.Serialize(new Dictionary<string, object?>(StringComparer.Ordinal)
+                {
+                    ["subscriptionId"] = subscription.Id,
+                    ["status"] = JsonNamingPolicy.CamelCase.ConvertName(subscription.Status.ToString()),
+                    ["kitchensBefore"] = detail.BusinessKitchens,
+                    ["kitchens"] = kitchens,
+                    ["businessExpiresAtBefore"] = Utc.From(detail.BusinessExpiresAt),
+                    ["businessExpiresAt"] = Utc.From(expires),
+                    ["companyAdminId"] = subscription.UserId,
+                })),
+            cancellationToken,
+            except: ended ? "businessExpiresAt" : null); // an end is cut to the current time: a repeat must not look like another end
+        _ = await organizations.SetBusinessPlanAsync(
+            new OrganizationBusinessUpdate(organizationId, OrganizationPlan.Business, kitchens, expires, now), cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Business subscription {SubscriptionId} names organization {OrganizationId}, which does not exist; not synced")]
@@ -276,6 +335,13 @@ internal static class BusinessReads
             .Where(s => BillingPlans.IsRunning(s.Status))
             .OrderByDescending(s => s.ContractConcludedAt)
             .FirstOrDefault();
+
+    /// <summary>
+    /// True when every one of the organization's running subscriptions is cancelled already and only runs until its period (or
+    /// trial) end: a new one is then refused until that end, not for good.
+    /// </summary>
+    public static bool AllEnding(IReadOnlyCollection<Subscription> running) =>
+        running.Count > 0 && running.All(s => s.Status == SubscriptionStatus.CancelAtPeriodEnd);
 
     /// <summary>
     /// True while the provider's current period is not paid: a failed payment is open on the row
@@ -372,8 +438,8 @@ internal static class BusinessReads
         var detail = await organizations.GetAsync(organizationId, cancellationToken)
             ?? throw new EntityNotFoundException("Organization", organizationId.ToString());
         var all = await store.ListOrganizationSubscriptionsAsync(organizationId, cancellationToken);
-        var current = all.Where(s => BillingPlans.IsRunning(s.Status)).OrderByDescending(s => s.ContractConcludedAt).FirstOrDefault()
-            ?? all.OrderByDescending(s => s.ContractConcludedAt).FirstOrDefault();
+        var current = BusinessHolder.Current(all);
+        var owner = current is null ? null : detail.CompanyAdmins.FirstOrDefault(a => a.UserId == current.UserId && !a.IsDeleted);
         var renews = current is { Status: SubscriptionStatus.Active or SubscriptionStatus.Trialing or SubscriptionStatus.PendingStart };
         var lastPaid = current is null
             ? null
@@ -407,7 +473,7 @@ internal static class BusinessReads
             Utc.From(detail.BusinessExpiresAt),
             BusinessAccess.IsActive(detail.Plan, detail.IsActive, Utc.From(detail.BusinessExpiresAt), new DateTimeOffset(nowUtc, TimeSpan.Zero)),
             current?.Id,
-            current?.Status,
+            current is null ? null : PrepaidYears.StateOf(current, initialPayment: null, nowUtc).Status,
             current?.Period,
             Utc.From(current is not null && InTrial(current, nowUtc) ? current.TrialEndsAt : null),
             Utc.From(current?.CurrentPeriodEnd),
@@ -418,7 +484,9 @@ internal static class BusinessReads
             nextNet,
             nextVat,
             Utc.From(current is null ? null : BillingPlans.OpenPaymentFailure(current)),
-            payInvoiceUrl);
+            payInvoiceUrl,
+            owner?.UserId,
+            owner?.Email);
     }
 
     /// <summary>The provider's preview of the next invoice, or null when it has none or does not answer (the page still loads).</summary>
@@ -442,7 +510,14 @@ internal static class BusinessReads
         subscription.Status is SubscriptionStatus.Trialing or SubscriptionStatus.CancelAtPeriodEnd
         && BillingPlans.InFreeTrial(subscription, nowUtc);
 
-    /// <summary>The e-mail language of a company admin: their own, else the organization's country language, else English.</summary>
+    /// <summary>
+    /// The organization's customer at <paramref name="provider"/> from its subscriptions, newest first, or null (never one from
+    /// another provider).
+    /// </summary>
+    public static string? CustomerIdOf(IReadOnlyList<Subscription> history, PaymentProvider provider) =>
+        history.Where(s => s.Provider == provider).Select(s => s.ProviderCustomerId).FirstOrDefault(c => c is not null);
+
+    /// <summary>The e-mail language of an Owner: their own, else the organization's country language, else English.</summary>
     public static Language LanguageFor(UserAccount? account, string? countryCode) =>
         account?.PreferredLanguage
         ?? (string.Equals(countryCode, "BG", StringComparison.OrdinalIgnoreCase) ? Language.Bg
@@ -453,12 +528,12 @@ internal static class BusinessReads
 // ---------------------------------------------------------------- Admin handlers
 
 /// <summary>
-/// Use case (SuperAdmin): e-mail an organization's company admin a signed Business checkout link
+/// Use case (SuperAdmin): e-mail an organization's Owner a signed Business checkout link
 /// (<c>GET /billing/business-checkout?token=…</c>, valid <c>Billing:BusinessCheckoutLinkDays</c> = 14 days) for
 /// <c>kitchens</c> × the per-kitchen price of the organization's region and <c>period</c>, with the free trial when the
 /// organization never had a Business trial, and the onboarding-fee note (invoiced separately, never part of checkout).
-/// 404 unknown organization; 409 <c>organization-inactive</c>, <c>no-company-admin</c>, <c>business-subscription-exists</c>;
-/// 403 <c>feature-disabled</c> while <c>Billing:CheckoutEnabled</c> is off. Audited (<c>organizations.business-checkout-sent</c>).
+/// 404 unknown organization; 409 <c>organization-inactive</c>, <c>no-company-admin</c>, <c>business-subscription-exists</c>, or
+/// <c>business-subscription-ending</c> (with the end date) when the running subscription is cancelled already; 403 <c>feature-disabled</c> while <c>Billing:CheckoutEnabled</c> is off. Audited (<c>organizations.business-checkout-sent</c>).
 /// </summary>
 public sealed partial class SendBusinessCheckoutHandler(
     IOrganizationStore organizations,
@@ -474,7 +549,7 @@ public sealed partial class SendBusinessCheckoutHandler(
     TimeProvider timeProvider,
     ILogger<SendBusinessCheckoutHandler> logger)
 {
-    /// <summary>The Business checkout link's path under the web origin (the web app proxies <c>/api</c> to the API).</summary>
+    /// <summary>The Business checkout link's path at the API (<see cref="AppOptions.NormalizedApiBaseUrl"/>).</summary>
     public const string LinkPath = "/api/v1/billing/business-checkout";
 
     public async Task<BusinessCheckoutLinkDto> HandleAsync(Guid organizationId, BusinessCheckoutRequest request, CancellationToken cancellationToken)
@@ -482,8 +557,8 @@ public sealed partial class SendBusinessCheckoutHandler(
         ArgumentNullException.ThrowIfNull(request);
         var actor = caller.RequireSuperAdmin();
         CheckoutGuards.RequireEnabled(options);
-        var baseUrl = app.NormalizedBaseUrl()
-            ?? throw new InvalidOperationException("App:PublicWebBaseUrl is required for the Business checkout link.");
+        var apiBaseUrl = app.NormalizedApiBaseUrl()
+            ?? throw new InvalidOperationException("App:PublicApiBaseUrl or App:PublicWebBaseUrl is required for the Business checkout link.");
         var detail = await organizations.GetAsync(organizationId, cancellationToken)
             ?? throw new EntityNotFoundException("Organization", organizationId.ToString());
         if (!detail.IsActive)
@@ -495,13 +570,19 @@ public sealed partial class SendBusinessCheckoutHandler(
             .Where(a => !a.IsDeleted && (request.CompanyAdminUserId is null || a.UserId == request.CompanyAdminUserId))
             .OrderBy(a => a.Email, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault()
-            ?? throw new StateConflictException(BillingProblemCodes.NoCompanyAdmin, "The organization has no live company admin to send the link to.");
+            ?? throw new StateConflictException(BillingProblemCodes.NoCompanyAdmin, "The organization has no live Owner to send the link to.");
         var account = await accounts.FindByIdAsync(admin.UserId, cancellationToken)
-            ?? throw new StateConflictException(BillingProblemCodes.NoCompanyAdmin, "The company admin account is gone.");
+            ?? throw new StateConflictException(BillingProblemCodes.NoCompanyAdmin, "The Owner's account is gone.");
 
         var history = await store.ListOrganizationSubscriptionsAsync(organizationId, cancellationToken);
-        if (history.Any(s => BillingPlans.IsRunning(s.Status)))
+        var running = history.Where(s => BillingPlans.IsRunning(s.Status)).ToList();
+        if (running.Count > 0)
         {
+            if (BusinessReads.AllEnding(running))
+            {
+                throw new BusinessSubscriptionEndingException(running.Max(s => s.CurrentPeriodEnd) ?? detail.BusinessExpiresAt);
+            }
+
             throw new StateConflictException(BillingProblemCodes.BusinessSubscriptionExists, "The organization already has a running Business subscription.");
         }
 
@@ -510,7 +591,7 @@ public sealed partial class SendBusinessCheckoutHandler(
         var trialDays = plans.TrialDays > 0 && !history.Any(s => s.TrialEndsAt is not null) ? plans.TrialDays : 0;
         var expires = now.AddDays(Math.Clamp(options.BusinessCheckoutLinkDays, 1, 60));
         var token = tokens.Issue(new BusinessCheckoutClaims(organizationId, admin.UserId, request.Kitchens, request.Period), expires);
-        var url = $"{baseUrl}{LinkPath}?token={Uri.EscapeDataString(token)}";
+        var url = $"{apiBaseUrl}{LinkPath}?token={Uri.EscapeDataString(token)}";
         var unit = plans.PricesFor(region).For(BillingTier.Business, request.Period);
         var language = BusinessReads.LanguageFor(account, detail.CountryCode);
 
@@ -521,7 +602,9 @@ public sealed partial class SendBusinessCheckoutHandler(
                 BusinessCheckoutEmail.Create(
                     account.Email,
                     language,
-                    new BusinessOffer(detail.Name, request.Kitchens, request.Period, unit, plans.Currency, trialDays, url, expires, options.Withdrawal.ResolveTimeZone())),
+                    new BusinessOffer(
+                        detail.Name, request.Kitchens, request.Period, unit, plans.Currency, trialDays, url, expires, options.Withdrawal.ResolveTimeZone(),
+                        VatNumberKnown: detail.VatNumber is not null)),
                 cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -560,8 +643,8 @@ public sealed partial class SendBusinessCheckoutHandler(
 /// <summary>
 /// Use case (SuperAdmin): change the paid kitchens of the organization's running Business subscription. The provider
 /// prorates for the rest of the period: more kitchens are invoiced and charged at once (decision K; a failed charge follows
-/// the failed-payment flow), fewer become a credit on the next invoice. The organization and the company admin's user limit
-/// follow. 409 <c>no-business-subscription</c>.
+/// the failed-payment flow), fewer become a credit on the next invoice. The organization's kitchens follow; no Owner's
+/// user limit changes (kitchens are not user seats). 409 <c>no-business-subscription</c>.
 /// Audited (<c>organizations.business-kitchens-changed</c>, <c>from</c> and <c>to</c>).
 /// </summary>
 public sealed class SetBusinessKitchensHandler(
@@ -697,10 +780,10 @@ public sealed class GetOrganizationBusinessHandler(
     }
 }
 
-// ---------------------------------------------------------------- Company admin + the link
+// ---------------------------------------------------------------- The Owner + the link
 
 /// <summary>
-/// Use case (company admin): their organization's Business plan, kitchens, subscription status, trial end, current period
+/// Use case (Owner): their organization's Business plan, kitchens, subscription status, trial end, current period
 /// end and the next amount. The organization comes from the database, never from the client.
 /// </summary>
 public sealed class GetCompanyBusinessHandler(
@@ -721,17 +804,23 @@ public sealed class GetCompanyBusinessHandler(
 
 /// <summary>
 /// Use case: the Business checkout link (<c>GET /api/v1/billing/business-checkout?token=…</c>, anonymous: the signed token
-/// names the organization, the company admin, the kitchens and the period). Creates a fresh hosted checkout: subscription
+/// names the organization, the Owner it was sent to, the kitchens and the period). When that person is not a live Owner any
+/// more, the link works for the company's live Owner instead (the present holder of the subscription, else the
+/// longest-serving): account, metadata, language and customer are theirs. Without a live Owner it is <c>invalid</c>. Creates a fresh hosted checkout: subscription
 /// mode, the Business price of the organization's region × kitchens, the free trial unless the organization had a Business
 /// trial, tax-id collection, card / SEPA Direct Debit, metadata <c>fridgefork_org</c>. The provider customer (the
-/// organization) gets the organization's country (else the company admin's profile country) as its address country when it
-/// has none, so the hosted page pre-selects it. Failures go to the web app's company page with <c>business=&lt;reason&gt;</c>.
+/// organization) gets the organization's country (else the Owner's profile country) as its address country when it has none, so
+/// the hosted page pre-selects it, the Owner's e-mail for receipts (<see cref="BusinessHolderSync"/>), and the organization's VAT number (<see cref="OrganizationVatNumbers"/>).
+/// Failures go to the web app's company page with <c>business=&lt;reason&gt;</c>
+/// (<see cref="BusinessCheckoutLinkResult.Failure"/>).
 /// </summary>
 public sealed class StartBusinessCheckoutHandler(
     IBusinessCheckoutTokens tokens,
     IOrganizationStore organizations,
     IBillingStore store,
     IPaymentGateway gateway,
+    OrganizationVatNumbers vatNumbers,
+    BusinessHolderSync holders,
     IUserAccounts accounts,
     IUserProfiles profiles,
     BillingOptions options,
@@ -752,9 +841,11 @@ public sealed class StartBusinessCheckoutHandler(
         }
 
         var detail = await organizations.GetAsync(claims.OrganizationId, cancellationToken);
-        var account = await accounts.FindByIdAsync(claims.CompanyAdminId, cancellationToken);
+        var history = await store.ListOrganizationSubscriptionsAsync(claims.OrganizationId, cancellationToken);
+        var ownerId = detail is null ? null : await holders.ChooseAsync(detail, history, wanted: claims.CompanyAdminId, cancellationToken);
+        var account = await accounts.FindByIdAsync(ownerId ?? claims.CompanyAdminId, cancellationToken);
         var language = account?.PreferredLanguage ?? requestLanguage;
-        if (detail is null || account is null || !detail.CompanyAdmins.Any(a => a.UserId == claims.CompanyAdminId && !a.IsDeleted))
+        if (detail is null || ownerId is null || account is null)
         {
             return Fail("invalid", language);
         }
@@ -764,22 +855,28 @@ public sealed class StartBusinessCheckoutHandler(
             return Fail("unavailable", language);
         }
 
-        var history = await store.ListOrganizationSubscriptionsAsync(claims.OrganizationId, cancellationToken);
-        if (history.Any(s => BillingPlans.IsRunning(s.Status) && s.Status != SubscriptionStatus.PendingStart))
+        var running = history.Where(s => BillingPlans.IsRunning(s.Status) && s.Status != SubscriptionStatus.PendingStart).ToList();
+        if (running.Count > 0)
         {
-            return Fail("already-subscribed", language);
+            return Fail(BusinessReads.AllEnding(running) ? "subscription-ending" : "already-subscribed", language);
         }
 
         var region = plans.RegionForCountry(detail.CountryCode);
         var trialDays = plans.TrialDays > 0 && !history.Any(s => s.TrialEndsAt is not null) ? plans.TrialDays : 0;
 
-        // The company's billing country: the organization's, else the company admin's profile country. It becomes the
+        // The company's billing country: the organization's, else the Owner's profile country. It becomes the
         // provider customer's address country (when it has none), so the hosted page pre-selects it.
         var country = BillingCountry.Normalize(detail.CountryCode)
-            ?? BillingCountry.Normalize((await profiles.GetAsync(claims.CompanyAdminId, cancellationToken))?.CountryCode);
-        var knownCustomer = history.Select(s => s.ProviderCustomerId).FirstOrDefault(c => c is not null);
+            ?? BillingCountry.Normalize((await profiles.GetAsync(account.Id, cancellationToken))?.CountryCode);
+
+        // The organization's own customer (never the Owner's personal one), so a second checkout does not make a second
+        // customer. An existing one may still carry the e-mail of an earlier Owner. With the company's VAT number, when
+        // FridgeFork has it, the provider does not ask for it on its page.
+        var customer = new BillingCustomer(account.Id, account.Email, detail.Name, language, claims.OrganizationId, country);
         var customerId = await gateway.GetOrCreateCustomerAsync(
-            new BillingCustomer(claims.CompanyAdminId, account.Email, detail.Name, language, claims.OrganizationId, country), knownCustomer, cancellationToken);
+            customer, BusinessReads.CustomerIdOf(history, gateway.Provider), cancellationToken);
+        await holders.TellProviderAsync(customerId, customer, cancellationToken);
+        await vatNumbers.ApplyAtCheckoutAsync(claims.OrganizationId, customerId, detail.VatNumber, cancellationToken);
         var attempt = Guid.CreateVersion7();
         var lang = language.ToCode();
         var session = await gateway.CreateCheckoutAsync(
@@ -788,7 +885,7 @@ public sealed class StartBusinessCheckoutHandler(
                 BillingTier.Business,
                 claims.Period,
                 PaymentMethodGroup.AutoRenew,
-                new CheckoutMetadata(claims.CompanyAdminId, attempt, BillingTier.Business, claims.Period, StartImmediately: true, region, claims.OrganizationId),
+                new CheckoutMetadata(account.Id, attempt, BillingTier.Business, claims.Period, StartImmediately: true, region, claims.OrganizationId),
                 trialDays > 0 ? trialDays : null,
                 language,
                 country ?? "FI",

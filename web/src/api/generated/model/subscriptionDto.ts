@@ -33,8 +33,12 @@ export interface SubscriptionDto {
   /**
      * `pendingStart` (a delayed payment not yet arrived), `trialing` (free trial with access until
      *         TrialEndsAt), `active`, `cancelAtPeriodEnd`
-     *         (renewal off, access until EndsAt), `ended` or `withdrawn`. A paid prepaid year is
-     *         `active` from its start and `ended` from its end by the clock, whatever the hourly billing job has recorded.
+     *         (renewal off, access until EndsAt), `ended` or `withdrawn`. The status follows the clock,
+     *         whatever the webhooks and the hourly billing job have recorded: a paid prepaid year is `active` from its start and
+     *         `ended` from its end; a free trial whose end has passed is never `trialing` any more, but `active` when it
+     *         renews automatically (a failed first charge shows in PaymentFailedAt) and `ended` when it was
+     *         prepaid and not paid. A prepaid year paid during its trial is `active` at once: see
+     *         TrialEndsAt.
      */
   status: SubscriptionStatus;
   /** When the contract was concluded (UTC). */
@@ -50,7 +54,7 @@ export interface SubscriptionDto {
      */
   serviceStartedAt: string | null;
   /**
-     * The paid period's start (UTC), or null.
+     * The paid period's start (UTC), or null. In the future for a prepaid year that was paid during its free trial.
      * @nullable
      */
   currentPeriodStart: string | null;
@@ -60,7 +64,9 @@ export interface SubscriptionDto {
      */
   currentPeriodEnd: string | null;
   /**
-     * When the next automatic charge happens (UTC); null when it will not renew.
+     * When the next automatic charge happens (UTC), always in the future. Null when it will not renew, and while nobody knows the
+     * date: a failed payment is open (PaymentFailedAt), or the charge is due and its invoice has not been
+     * reported yet.
      * @nullable
      */
   renewsAt: string | null;
@@ -86,13 +92,15 @@ export interface SubscriptionDto {
   /** Renewal can be turned back on now. */
   canResume: boolean;
   /**
-     * When the free trial ends (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be paid
-     * before (through the e-mailed link) or access ends.
+     * When the free trial ends or ended (UTC), or null without one. Auto-renew: the first charge then; prepaid: the year must be
+     * paid before (through the link in the contract confirmation or a reminder e-mail) or access ends. Paid during the trial, the
+     * subscription is `active` while this date is still ahead: free trial until TrialEndsAt
+     * (= CurrentPeriodStart), then the paid year until EndsAt.
      * @nullable
      */
   trialEndsAt?: string | null;
   /**
-     * Set for an organization's Business subscription (shown to its company admin): no withdrawal, cancel or resume here (all
+     * Set for an organization's Business subscription (shown to its Owner): no withdrawal, cancel or resume here (all
      * flags false); FridgeFork manages it.
      * @nullable
      */

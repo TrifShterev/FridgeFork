@@ -13,7 +13,7 @@ namespace FridgeFork.Api.IntegrationTests.Company;
 
 /// <summary>
 /// The per-kitchen Business plan (plans + pricing update, plan 3.4 to 3.7): the SuperAdmin's checkout link, the provider
-/// webhook syncing the organization (plan, kitchens, expiry, seat limit), the members' Business access, kitchens changes,
+/// webhook syncing the organization (plan, kitchens, expiry; never the user limit), the members' Business access, kitchens changes,
 /// cancel, the company admin's own read, and the consumer self-service that never applies to a company subscription.
 /// </summary>
 [Collection(DatabaseCollection.A)]
@@ -136,11 +136,12 @@ public sealed class BusinessPlanTests(SqlServerFixture database) : CompanyApiTes
     // ---------------------------------------------------------------- the webhook and the members
 
     [Fact]
-    public async Task ThePaidCheckout_SyncsTheOrganization_AndAMemberGetsBusinessAccess()
+    public async Task ThePaidCheckout_SyncsTheOrganization_GivesAMemberBusinessAccess_AndKeepsTheUserLimit()
     {
         var (tenant, superAdmin) = await StartAsync();
         var member = await MemberAsync(tenant.OrganizationId);
         (await CapabilitiesOfAsync(member.Session.AccessToken)).GetProperty("savedRecipeLimit").GetInt32().ShouldBe(1, "a plain member before Business");
+        var limitBefore = (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token)));
 
         await SubscribeAsync(tenant, superAdmin, kitchens: 3);
 
@@ -152,7 +153,7 @@ public sealed class BusinessPlanTests(SqlServerFixture database) : CompanyApiTes
         caps.GetProperty("savedRecipeLimit").ValueKind.ShouldBe(JsonValueKind.Null, "unlimited past 49");
         caps.GetProperty("recipeSpinLimit").ValueKind.ShouldBe(JsonValueKind.Null);
         caps.GetProperty("plannerDaysAhead").GetInt32().ShouldBe(366);
-        (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token))).ShouldBe(3);
+        (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token))).ShouldBe(limitBefore, "paid kitchens are not user seats");
     }
 
     [Fact]
@@ -201,17 +202,20 @@ public sealed class BusinessPlanTests(SqlServerFixture database) : CompanyApiTes
 
     // ---------------------------------------------------------------- kitchens, cancel, reads
 
-    [Fact]
-    public async Task TheKitchens_CanBeChanged_AndTheSeatLimitFollows()
+    [Theory]
+    [InlineData(3, 5)]
+    [InlineData(5, 2)]
+    public async Task TheKitchens_CanBeChangedUpAndDown_AndTheUserLimitStays(int bought, int changed)
     {
         var (tenant, superAdmin) = await StartAsync();
-        await SubscribeAsync(tenant, superAdmin, kitchens: 3);
+        var limitBefore = (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token)));
+        await SubscribeAsync(tenant, superAdmin, kitchens: bought);
 
-        using var response = await SendAsync(HttpMethod.Put, Business(tenant.OrganizationId, "-kitchens"), superAdmin, new { kitchens = 5 });
+        using var response = await SendAsync(HttpMethod.Put, Business(tenant.OrganizationId, "-kitchens"), superAdmin, new { kitchens = changed });
 
-        (await JsonOkAsync(response)).GetProperty("kitchens").GetInt32().ShouldBe(5);
-        (await WithDbAsync(db => db.Organizations.AsNoTracking().Where(o => o.Id == tenant.OrganizationId).Select(o => o.BusinessKitchens).SingleAsync(Token))).ShouldBe(5);
-        (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token))).ShouldBe(5);
+        (await JsonOkAsync(response)).GetProperty("kitchens").GetInt32().ShouldBe(changed);
+        (await WithDbAsync(db => db.Organizations.AsNoTracking().Where(o => o.Id == tenant.OrganizationId).Select(o => o.BusinessKitchens).SingleAsync(Token))).ShouldBe(changed);
+        (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token))).ShouldBe(limitBefore, "only a SuperAdmin sets the user limit");
     }
 
     [Fact]

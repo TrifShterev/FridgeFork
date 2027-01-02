@@ -15,7 +15,7 @@ export interface CompanyMembershipDto {
   organizationId: string;
   /** The company name (plain text). */
   name: string;
-  /** True when this account is the company's admin (the Company area; see `capabilities.canManageCompanyUsers`). */
+  /** True when this account is an Owner of its company (the Company area; see `capabilities.canManageCompanyUsers`). */
   isCompanyAdmin: boolean;
   /** False when the SuperAdmin deactivated the organization: the company tools are closed; membership and shared recipes stay. */
   isActive: boolean;

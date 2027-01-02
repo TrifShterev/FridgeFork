@@ -1,5 +1,6 @@
 import type { SubscriptionDto } from '../../api/generated/model/subscriptionDto';
 import { SubscriptionStatus } from '../../api/generated/model/subscriptionStatus';
+import { RenewalMode } from '../../api/generated/model/renewalMode';
 import { PlanChoice } from '../../api/generated/model/planChoice';
 
 export type PaidPlan =
@@ -31,5 +32,15 @@ export function isLiveSubscription(subscription: SubscriptionDto | null): subscr
       subscription.status === SubscriptionStatus.trialing ||
       subscription.status === SubscriptionStatus.pendingStart ||
       subscription.status === SubscriptionStatus.cancelAtPeriodEnd)
+  );
+}
+
+/** A prepaid year paid during its free trial: `active` already, while the paid year only starts when the trial ends. */
+export function isPaidTrial(subscription: SubscriptionDto, now: number): boolean {
+  return (
+    subscription.status === SubscriptionStatus.active &&
+    subscription.renewalMode === RenewalMode.prepaid &&
+    subscription.trialEndsAt != null &&
+    Date.parse(subscription.trialEndsAt) > now
   );
 }

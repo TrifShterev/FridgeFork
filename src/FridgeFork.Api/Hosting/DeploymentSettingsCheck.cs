@@ -1,4 +1,5 @@
 using FridgeFork.Application.Billing;
+using FridgeFork.Application.Common;
 using FridgeFork.Domain.Billing;
 using FridgeFork.Infrastructure.Ai;
 using FridgeFork.Infrastructure.Auth;
@@ -40,6 +41,12 @@ internal static partial class DeploymentSettingsCheck
         if (string.IsNullOrEmpty(app.Services.GetRequiredService<IOptions<AuthOptions>>().Value.OpsKey))
         {
             LogNoOpsKey(app.Logger);
+        }
+
+        // From the configuration, not the bound options: an invalid value is reported by their validator when the host starts.
+        if (string.IsNullOrWhiteSpace(app.Configuration[$"{AppOptions.SectionName}:{nameof(AppOptions.PublicApiBaseUrl)}"]))
+        {
+            LogNoApiBaseUrl(app.Logger);
         }
 
         return app;
@@ -146,4 +153,7 @@ internal static partial class DeploymentSettingsCheck
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Auth:OpsKey is not set: the scheduled jobs (/api/v1/ops/jobs/*) refuse every call")]
     private static partial void LogNoOpsKey(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "App:PublicApiBaseUrl is not set: the Business checkout and prepaid payment links in e-mails use the web address, which must then answer /api too")]
+    private static partial void LogNoApiBaseUrl(ILogger logger);
 }

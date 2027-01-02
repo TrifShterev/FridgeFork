@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FridgeFork.Api.Endpoints;
 
 /// <summary>
-/// The Company area (<c>/company/*</c>) of a company admin: the company's accounts (create, change plan, soft-delete),
+/// The Company area (<c>/company/*</c>) of an Owner: the company's accounts (create, change plan, soft-delete),
 /// their fridges (view and edit items), menus and meal plans (read-only), shopping lists (view, preview and build) and
 /// the company's private recipe submissions. The <c>companyadmin</c> policy (the <c>CompanyAdmin</c> role; no TOTP
 /// requirement) guards the group; every handler re-reads the caller's organization from the database (403 when the role
@@ -41,7 +41,7 @@ internal static class CompanyEndpoints
             .WithSummary("My company")
             .WithDescription(
                 "The caller's organization: name, registry id, country and member counts, plus the caller's own seats: " +
-                "`userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).");
+                "`userLimit`, `usersCreated` (live accounts that count as the caller's users) and `canCreateUsers` (`usersCreated < userLimit`).");
 
         company.MapGet("/business", async (GetCompanyBusinessHandler handler, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
@@ -125,7 +125,7 @@ internal static class CompanyEndpoints
             .WithName("ListCompanyUsers")
             .WithSummary("The company's accounts")
             .WithDescription(
-                "Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; " +
+                "Members of the caller's company (the caller and other Owners included: `isSelf`, `isCompanyAdmin`; " +
                 "no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; " +
                 "`status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).");
 
@@ -195,7 +195,7 @@ internal static class CompanyEndpoints
             .WithDescription(
                 "`plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, " +
                 "menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = " +
-                "`cannot-manage-self` (your own account) or `user-not-manageable` (another company admin); 409 `user-deleted`; " +
+                "`cannot-manage-self` (your own account) or `user-not-manageable` (another Owner); 409 `user-deleted`; " +
                 "404 outside the company. Audited (`company.users.plan-changed`).");
 
         users.MapDelete("/{userId:guid}", async Task<Results<NoContent, ValidationProblem>> (

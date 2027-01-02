@@ -6,7 +6,8 @@ import { formatDate } from '../../src/ui/format';
 import { OrganizationBusinessSection } from '../../src/features/admin/organizations/OrganizationBusinessSection';
 import { money, problemResponse, SUPER_ADMIN_USER } from '../support/accountFixtures';
 import { dc } from '../support/dc';
-import { t } from '../support/i18n';
+import { LANGS, t, type Lang } from '../support/i18n';
+import { assertDialogFits, shot } from '../support/organizationFixtures';
 import { endSession, mountConnected } from '../support/mountConnected';
 
 const ORG = '11111111-1111-1111-1111-111111111111';
@@ -54,9 +55,10 @@ const NONE = {
 
 const ACTIVE = { ...NONE, plan: 'business', kitchens: 3, active: true, subscriptionId: '33333333-3333-3333-3333-333333333333', status: 'trialing', period: 'monthly', trialEndsAt: '2026-12-20T00:00:00Z', nextAmountNet: 299.97, nextVatAmount: 56.99, nextAmount: 356.96 };
 
-function mountSection(business: Record<string, unknown>) {
+function mountSection(business: Record<string, unknown>, organization: Record<string, unknown> = {}, lang: Lang = 'en') {
   cy.intercept({ method: 'GET', pathname: `${BASE}/business` }, { body: business }).as('business');
-  mountConnected('en', createElement(OrganizationBusinessSection, { organization: ORGANIZATION as never }), { user: SUPER_ADMIN_USER });
+  const onMakeOwner = cy.stub().as('makeOwner');
+  mountConnected(lang, createElement(OrganizationBusinessSection, { organization: { ...ORGANIZATION, ...organization } as never, onMakeOwner }), { user: SUPER_ADMIN_USER });
   cy.wait('@business');
 }
 
@@ -283,4 +285,168 @@ describe('Organization Business section: a failed payment', () => {
     dc('admin-org-business-payment-failed').should('not.exist');
     dc('admin-org-business-pay-invoice').should('not.exist');
   });
+});
+
+describe('Organization Business section: who holds the subscription', () => {
+  const HELD = { ...ACTIVE, ownerUserId: ADMIN, ownerEmail: 'businessadmin@e2e.fridgefork.test' };
+  const NOBODY = { ...ACTIVE, ownerUserId: null, ownerEmail: null };
+
+  it('names the holder and shows no warning', () => {
+    mountSection(HELD);
+
+    dc('admin-org-business-holder').should('have.text', t('en', 'admin.organizations.business.holder', { email: HELD.ownerEmail }));
+    dc('admin-org-business-no-holder').should('not.exist');
+  });
+
+  it('a running subscription nobody holds: a warning whose "Make Owner" button asks the page to open the dialog', () => {
+    mountSection(NOBODY);
+
+    dc('admin-org-business-holder').should('not.exist');
+    dc('admin-org-business-no-holder').should('have.attr', 'role', 'alert').and('contain.text', t('en', 'admin.organizations.business.noHolder'));
+    dc('admin-org-business-make-owner').should('have.text', t('en', 'admin.organizations.makeOwner.action')).click();
+    cy.get('@makeOwner').should('have.been.calledOnce');
+  });
+
+  for (const [title, body] of [
+    ['ended', { ...NOBODY, status: 'ended', active: false }],
+    ['withdrawn', { ...NOBODY, status: 'withdrawn', active: false }],
+    ['never bought', NONE],
+  ] as const) {
+    it(`${title}: no warning without an Owner`, () => {
+      mountSection(body);
+
+      dc('admin-org-business-kitchens').should('exist');
+      dc('admin-org-business-no-holder').should('not.exist');
+      dc('admin-org-business-holder').should('not.exist');
+    });
+  }
+});
+
+describe('Organization Business section: a cancelled subscription that still runs', () => {
+  const END = '2027-03-13T12:00:00Z';
+  const ENDING = { ...ACTIVE, status: 'cancelAtPeriodEnd', cancelAtPeriodEnd: true, currentPeriodEnd: END, ownerUserId: ADMIN, ownerEmail: 'businessadmin@e2e.fridgefork.test' };
+
+  it('the send button is aria-disabled (not disabled), says why, stays focusable and opens nothing', () => {
+    mountSection(ENDING);
+
+    dc('admin-org-business-send-blocked').should('have.text', t('en', 'billing.errors.business-subscription-ending-until', { date: formatDate('en', END) }));
+    dc('admin-org-business-send')
+      .should('have.attr', 'aria-disabled', 'true')
+      .and('not.have.attr', 'disabled');
+    dc('admin-org-business-send').should('have.attr', 'aria-describedby', 'admin-org-business-send-blocked').focus();
+    dc('admin-org-business-send').should('have.focus').click();
+    dc('admin-org-business-send-dialog').should('not.be.visible');
+  });
+
+  it('names the cancelled state once: no status tag beside the "ends at period end" tag', () => {
+    mountSection(ENDING);
+
+    dc('admin-org-business-canceling').should('have.length', 1).and('have.text', t('en', 'admin.organizations.business.canceling'));
+    dc('admin-org-business-status').should('not.exist');
+    dc('admin-org-business').should(($section) => {
+      expect($section.text().split(t('en', 'admin.organizations.business.canceling')).length - 1, 'times the label is shown').to.equal(1);
+    });
+  });
+
+  it('a running plan keeps its status tag', () => {
+    mountSection({ ...ACTIVE, status: 'active', trialEndsAt: null });
+
+    dc('admin-org-business-status').should('have.text', t('en', 'billing.subscription.statuses.active'));
+    dc('admin-org-business-canceling').should('not.exist');
+  });
+
+  it('without a known end date: the text without a date', () => {
+    mountSection({ ...ENDING, currentPeriodEnd: null, businessExpiresAt: null });
+
+    dc('admin-org-business-send-blocked').should('have.text', t('en', 'billing.errors.business-subscription-ending'));
+  });
+
+  it('a subscription that renews: the button works and nothing is explained', () => {
+    mountSection(ACTIVE);
+
+    dc('admin-org-business-send').should('not.have.attr', 'aria-disabled');
+    dc('admin-org-business-send-blocked').should('not.exist');
+  });
+
+  for (const lang of LANGS) {
+    it(`/${lang}: the explanation, at desktop and 390 px`, () => {
+      cy.viewport(1280, 900);
+      mountSection(ENDING, {}, lang);
+
+      const text = t(lang, 'billing.errors.business-subscription-ending-until', { date: formatDate(lang, END) }).replace('г..', 'г.');
+      dc('admin-org-business-send-blocked').should('have.text', text);
+      shot(`org-business-ending-${lang}-desktop`);
+      cy.viewport(390, 844);
+      dc('admin-org-business-send-blocked').scrollIntoView().should('be.visible');
+      cy.document().then((doc) => {
+        expect(doc.documentElement.scrollWidth).to.be.at.most(doc.documentElement.clientWidth);
+      });
+      shot(`org-business-ending-${lang}-mobile`);
+    });
+  }
+
+  for (const [title, endsAt] of [
+    ['with endsAt', END],
+    ['without endsAt', null],
+  ] as const) {
+    it(`a 409 business-subscription-ending from the server ${title} is shown in the dialog`, () => {
+      cy.intercept({ method: 'POST', pathname: `${BASE}/business-checkout` }, problemResponse(409, 'conflict', { code: 'business-subscription-ending', endsAt })).as('send');
+      // The page does not know yet that it was cancelled, so the button still opens the dialog.
+      mountSection({ ...ACTIVE, subscriptionId: null, status: null });
+
+      dc('admin-org-business-send').click();
+      dc('admin-org-business-send-kitchens').clear().type('2');
+      dc('admin-org-business-send-submit').click();
+      cy.wait('@send');
+
+      dc('admin-org-business-send-error').should(
+        'have.text',
+        endsAt ? t('en', 'billing.errors.business-subscription-ending-until', { date: formatDate('en', endsAt) }) : t('en', 'billing.errors.business-subscription-ending'),
+      );
+    });
+  }
+});
+
+describe('Organization Business section: the VAT hint before sending the link', () => {
+  const CASES = [
+    ['finland', { countryCode: 'FI', vatNumber: 'FI12345678' }],
+    ['reverseCharge', { countryCode: 'DE', vatNumber: 'DE136695976' }],
+    ['numberMissing', { countryCode: 'DE', vatNumber: null }],
+    ['elsewhere', { countryCode: 'US', vatNumber: null }],
+  ] as const;
+
+  for (const [kind, organization] of CASES) {
+    for (const lang of LANGS) {
+      it(`${kind} /${lang}: the sentence, read with the submit button, at desktop and 390 px`, () => {
+        cy.viewport(1280, 900);
+        mountSection(NONE, organization, lang);
+
+        dc('admin-org-business-send').click();
+
+        dc('admin-org-business-send-vat').should('have.text', t(lang, `admin.organizations.business.vat.${kind}`, { vatNumber: organization.vatNumber ?? '' }));
+        dc('admin-org-business-send-submit').should('have.attr', 'aria-describedby', 'admin-org-business-send-vat');
+        assertDialogFits('admin-org-business-send-dialog');
+        shot(`send-vat-${kind}-${lang}-desktop`);
+        cy.viewport(390, 844);
+        assertDialogFits('admin-org-business-send-dialog');
+        dc('admin-org-business-send-submit').scrollIntoView().should('be.visible');
+        dc('admin-org-business-send-cancel').should('be.visible');
+        shot(`send-vat-${kind}-${lang}-mobile`);
+      });
+    }
+  }
+
+  for (const [title, organization, kind] of [
+    ['no country', { countryCode: null, vatNumber: null }, 'elsewhere'],
+    ['Greece with a number', { countryCode: 'GR', vatNumber: 'EL094019245' }, 'reverseCharge'],
+    ['Finland without a number', { countryCode: 'FI', vatNumber: null }, 'finland'],
+  ] as const) {
+    it(`${title}: "${kind}"`, () => {
+      mountSection(NONE, organization);
+
+      dc('admin-org-business-send').click();
+
+      dc('admin-org-business-send-vat').should('have.text', t('en', `admin.organizations.business.vat.${kind}`, { vatNumber: organization.vatNumber ?? '' }));
+    });
+  }
 });

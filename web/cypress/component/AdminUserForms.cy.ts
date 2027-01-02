@@ -219,3 +219,30 @@ describe('Admin: Change role to Premium', () => {
     dc('admin-users-role-error').should('contain.text', t('en', 'admin.errors.forbidden'));
   });
 });
+
+describe('Admin: change the role of a company user who is no Owner', () => {
+  const member = () => adminRow({ id: 'u-7', email: 'staff@example.com', roleLevel: 'pro', organizationId: 'org-1', organizationName: 'E2E Company', isCompanyAdmin: false, proExpiresAt: '2027-05-01T00:00:00Z' });
+
+  it('offers User, Pro and Premium (never Admin, also to a SuperAdmin) and no end date', () => {
+    mountChange(member());
+
+    dc('admin-users-role-select').find('option').then(($options) => {
+      expect([...$options].map((option) => (option as HTMLOptionElement).value)).to.deep.equal(['user', 'pro', 'premium']);
+    });
+    dc('admin-users-role-expires').should('not.exist');
+    dc('admin-users-role-select').select('premium');
+    dc('admin-users-role-expires').should('not.exist');
+  });
+
+  for (const role of ['user', 'pro', 'premium']) {
+    it(`${role}: sends proExpiresAt null`, () => {
+      cy.intercept({ method: 'PUT', url: '**/api/v1/admin/users/u-7/role' }, { body: member() }).as('role');
+      mountChange(member());
+
+      dc('admin-users-role-select').select(role);
+      dc('admin-users-role-submit').click();
+
+      cy.wait('@role').its('request.body').should('deep.equal', { role, proExpiresAt: null });
+    });
+  }
+});

@@ -131,7 +131,7 @@ Start-up makes no Stripe calls, because the OpenAPI build runs `Program.cs`.
     - access starts **only when the payment has succeeded**, never on session completion alone;
     - a partly funded bank transfer gives no access, and Stripe keeps the balance on the customer.
 - `SendPrepaidRenewalReminders`: a `BackgroundService` (off by default, `Billing:RenewalReminders:Enabled`) that emails a pay link 14 and 3 days before `ProExpiresAt` for prepaid years. It must not touch the database during the OpenAPI build, so it starts with a delay and is gated by the option.
-- `CancelMySubscription`, `ResumeMySubscription`. Cancel keeps the role and `ProExpiresAt`.
+- `CancelMySubscription`, `ResumeMySubscription`. Cancel keeps the role and `ProExpiresAt`. Both send an e-mail (resuming: since 2027-01-01).
 - `GetMySubscription`, which returns status, renewal date, `canWithdraw`, the deadline, payments and refunds.
 - `WithdrawMySubscription` (step 2 confirm) and `SubmitPublicWithdrawal` (Turnstile; it matches by contract ref + email, and anything unmatched is stored for the admin queue). Both share `WithdrawalProcessor`:
   1. Check eligibility (consumer, before the deadline, initial contract).

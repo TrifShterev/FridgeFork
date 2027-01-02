@@ -51,7 +51,7 @@ Menut on suunniteltu, ja lista kertoo, mitä puuttuu. Nyt tulee vaihe, joka vie 
 
 ## Miten menuista pääsee ostoslistaan?
 
-Lyhyesti: lista syntyy suunnitelmastasi, josta on vähennetty jo olemassa oleva. Yhdistä menut ja ateriasuunnitelma, niin FridgeFork vertaa niitä jääkaappiisi. Listalle päätyy vain puuttuva. Jos vastaat useasta keittiöstä, yrityksen pääkäyttäjä voi tehdä tämän jokaiselle; miten, kerromme jutussa [useamman ravintolakeittiön varastonhallinta](/fi/blog/useamman-ravintolakeittion-varastonhallinta).
+Lyhyesti: lista syntyy suunnitelmastasi, josta on vähennetty jo olemassa oleva. Yhdistä menut ja ateriasuunnitelma, niin FridgeFork vertaa niitä jääkaappiisi. Listalle päätyy vain puuttuva. Jos vastaat useasta keittiöstä, yrityksen omistaja voi tehdä tämän jokaiselle; miten, kerromme jutussa [useamman ravintolakeittiön varastonhallinta](/fi/blog/useamman-ravintolakeittion-varastonhallinta).
 
 Tästä listasta kaikki alla oleva lähtee liikkeelle. Se sopii ravintolalle, pitopalvelulle, henkilöstöravintolalle ja kotitaloudelle, joka haluaa lyhyemmän kauppareissun.
 

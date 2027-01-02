@@ -57,7 +57,8 @@ export interface CheckoutQuoteResponse {
   /**
      * When the free trial of a purchase made now would end (UTC), or null without a trial. Auto-renew: the first charge of
      * AmountGross happens then unless cancelled before ("Free until {date}, then {price}"). Prepaid: no
-     * payment page now; pay the year before this date through the link we e-mail.
+     * payment page now; the contract confirmation e-mail, sent at once, has the link to pay for the year any time before this
+     * date. The paid year starts when the trial ends.
      * @nullable
      */
   trialEndsAt: string | null;

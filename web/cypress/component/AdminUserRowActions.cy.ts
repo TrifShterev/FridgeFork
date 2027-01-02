@@ -6,9 +6,10 @@
 import { createElement, Fragment } from 'react';
 import { useLocation } from 'react-router';
 import { UsersPage } from '../../src/features/admin/UsersPage';
-import { ADMIN_USER, adminRow, SUPER_ADMIN_USER } from '../support/accountFixtures';
+import { ADMIN_USER, adminRow, problemResponse, SUPER_ADMIN_USER } from '../support/accountFixtures';
 import { dc } from '../support/dc';
-import { t } from '../support/i18n';
+import { LANGS, t } from '../support/i18n';
+import { assertDialogFits, shot } from '../support/organizationFixtures';
 import { endSession, mountConnected } from '../support/mountConnected';
 
 const DELETED_AT = '2026-11-10T09:00:00Z';
@@ -174,7 +175,7 @@ describe('Company accounts in the user list', () => {
     isCompanyAdmin: true,
   });
 
-  it('a member shows the company name, a company admin also the "Company admin" tag, an ordinary account neither', () => {
+  it('a member shows the company name, an Owner also the "Owner" tag, an ordinary account neither', () => {
     mountAs(SUPER_ADMIN_USER, [MEMBER_ROW, COMPANY_ADMIN_ROW, TARGETS.user]);
 
     row('staff@example.com').within(() => {
@@ -233,4 +234,74 @@ describe('Company accounts in the user list', () => {
 
     dc('admin-users-org-filter').should('not.exist');
   });
+});
+
+describe('Deleting the only Owner of a company with a running subscription', () => {
+  const OWNER_ROW = adminRow({ id: 'u-ca-row', email: 'boss@example.com', roleLevel: 'premium', organizationId: 'org-1', organizationName: 'E2E Company', isCompanyAdmin: true });
+  const DELETED_OWNER = { ...OWNER_ROW, deletedAt: DELETED_AT };
+  const refusal = problemResponse(409, 'conflict', { code: 'last-owner-with-subscription' });
+
+  it('delete: the message and a link to the company, which a new attempt clears', () => {
+    let calls = 0;
+    cy.intercept({ method: 'DELETE', pathname: '/api/v1/admin/users/u-ca-row' }, (req) => {
+      calls += 1;
+      req.reply(calls === 1 ? refusal : problemResponse(500, 'server-error'));
+    }).as('delete');
+    mountAs(SUPER_ADMIN_USER, [OWNER_ROW]);
+    row('boss@example.com').find('[data-cy="admin-users-row-delete"]').click();
+    dc('admin-users-delete-confirm').click();
+    cy.wait('@delete');
+
+    dc('admin-users-action-error').should('have.text', t('en', 'admin.users.errors.lastOwner'));
+    dc('admin-users-action-open-company').should('have.attr', 'href', '/en/admin/organizations/org-1').and('have.text', t('en', 'admin.users.openCompany'));
+
+    dc('admin-users-delete-confirm').click();
+    cy.wait('@delete');
+    dc('admin-users-action-error').should('not.have.text', t('en', 'admin.users.errors.lastOwner'));
+    dc('admin-users-action-open-company').should('not.exist');
+  });
+
+  it('permanent delete: the same message and link', () => {
+    cy.intercept({ method: 'DELETE', pathname: '/api/v1/admin/users/u-ca-row/permanent' }, refusal);
+    mountAs(SUPER_ADMIN_USER, [DELETED_OWNER]);
+    row('boss@example.com').find('[data-cy="admin-users-row-erase"]').click();
+    dc('admin-users-erase-confirm-input').type('boss@example.com');
+    dc('admin-users-erase-confirm').click();
+
+    dc('admin-users-action-error').should('have.text', t('en', 'admin.users.errors.lastOwner'));
+    dc('admin-users-action-open-company').should('have.attr', 'href', '/en/admin/organizations/org-1');
+  });
+
+  it('an Admin (who cannot open companies) gets the message without the link', () => {
+    const member = adminRow({ id: 'u-member-row', email: 'staff@example.com', organizationId: 'org-1', organizationName: 'E2E Company' });
+    cy.intercept({ method: 'DELETE', pathname: '/api/v1/admin/users/u-member-row' }, refusal).as('delete');
+    mountAs(ADMIN_USER, [member]);
+    row('staff@example.com').find('[data-cy="admin-users-row-delete"]').click();
+    dc('admin-users-delete-confirm').click();
+    cy.wait('@delete');
+
+    dc('admin-users-action-error').should('have.text', t('en', 'admin.users.errors.lastOwner'));
+    dc('admin-users-action-open-company').should('not.exist');
+  });
+
+  for (const lang of LANGS) {
+    it(`/${lang}: the dialog with the error and the link, at desktop and 390 px`, () => {
+      cy.viewport(1280, 900);
+      cy.intercept({ method: 'DELETE', pathname: '/api/v1/admin/users/u-ca-row' }, refusal).as('delete');
+      stubList([OWNER_ROW]);
+      mountConnected(lang, createElement(UsersPage), { user: SUPER_ADMIN_USER });
+      dc('admin-users-row-delete').click();
+      dc('admin-users-delete-confirm').click();
+      cy.wait('@delete');
+
+      dc('admin-users-action-error').should('have.text', t(lang, 'admin.users.errors.lastOwner'));
+      dc('admin-users-action-open-company').should('have.text', t(lang, 'admin.users.openCompany'));
+      assertDialogFits('admin-users-delete-dialog');
+      shot(`users-delete-last-owner-${lang}-desktop`);
+      cy.viewport(390, 844);
+      assertDialogFits('admin-users-delete-dialog');
+      dc('admin-users-delete-confirm').should('be.visible');
+      shot(`users-delete-last-owner-${lang}-mobile`);
+    });
+  }
 });

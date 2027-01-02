@@ -23,12 +23,13 @@ public sealed record BillingJobResult(int Processed, int Failed);
 /// PendingStart, <c>ServiceStartsAt</c> ≤ now) become Active and grant the tier until the year's end. Audited
 /// (<c>billing.prepaid-started</c>). A year whose payment was refunded in full never starts: it becomes Ended. The customer
 /// does not wait for this step (<see cref="PrepaidYears"/> already gives access by the clock); it writes the same result
-/// down. Called by the billing job and directly by tests.
+/// down. The row becomes Active last: until then the next run finds it again and finishes what is missing. Called by the
+/// billing job and directly by tests.
 /// </summary>
 public sealed partial class StartDuePrepaidHandler(
     IBillingStore store,
     SubscriptionAccess access,
-    IAuditLogWriter audit,
+    BillingAudit audit,
     BillingOptions options,
     TimeProvider timeProvider,
     ILogger<StartDuePrepaidHandler> logger)
@@ -58,9 +59,8 @@ public sealed partial class StartDuePrepaidHandler(
                 subscription.ServiceStartedAt ??= start <= now ? start : now;
                 subscription.CurrentPeriodStart ??= payment?.PeriodStart ?? start;
                 subscription.CurrentPeriodEnd ??= payment?.PeriodEnd ?? start.AddYears(1);
-                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
                 await access.GrantAsync(subscription, subscription.CurrentPeriodEnd.Value, "prepaid-start", cancellationToken);
-                await audit.WriteAsync(
+                await audit.WriteOnceAsync(
                     new AuditEntry(
                         null,
                         AuditActions.BillingPrepaidStarted,
@@ -72,6 +72,7 @@ public sealed partial class StartDuePrepaidHandler(
                             ["accessUntil"] = Utc.From(subscription.CurrentPeriodEnd.Value),
                         })),
                     cancellationToken);
+                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
                 processed++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -116,7 +117,9 @@ public sealed class EndExpiredPrepaidHandler(IBillingStore store, BillingOptions
 /// <summary>
 /// Job step: re-sends the durable contract confirmation (CRD art. 8(7)) for consents linked to a subscription whose
 /// confirmation was never recorded (a mail failure at webhook time), oldest first. Consents younger than 10 minutes are
-/// left to the webhook still running.
+/// left to the webhook still running, and so is one that a webhook is sending at this moment: both sides claim the consent
+/// before they send (<see cref="SubscriptionAccess.SendConfirmationAsync"/>). A claim that was given back after a failed send,
+/// or is older than 10 minutes, is free again. A contract that is over by now (withdrawn, ended) gets no confirmation any more.
 /// </summary>
 public sealed class ResendConfirmationsHandler(IBillingStore store, SubscriptionAccess access, BillingOptions options, TimeProvider timeProvider)
 {
@@ -127,19 +130,22 @@ public sealed class ResendConfirmationsHandler(IBillingStore store, Subscription
         int processed = 0, failed = 0;
         foreach (var consent in consents)
         {
-            if (consent.SubscriptionId is not { } id || await store.GetSubscriptionAsync(id, cancellationToken) is not { } subscription)
+            if (consent.SubscriptionId is not { } id || await store.GetSubscriptionAsync(id, cancellationToken) is not { } subscription
+                || subscription.Status is SubscriptionStatus.Withdrawn or SubscriptionStatus.Ended)
             {
                 continue;
             }
 
-            await access.SendConfirmationAsync(subscription, consent, cancellationToken);
-            if (await store.GetConsentAsync(consent.Id, cancellationToken) is { ConfirmationSentAt: not null })
+            switch (await access.SendConfirmationAsync(subscription, consent, cancellationToken))
             {
-                processed++;
-            }
-            else
-            {
-                failed++;
+                case ConfirmationOutcome.Sent or ConfirmationOutcome.AlreadySent:
+                    processed++;
+                    break;
+                case ConfirmationOutcome.Failed:
+                    failed++;
+                    break;
+                case ConfirmationOutcome.InProgress:
+                    break; // a webhook is sending it: neither done nor failed here
             }
         }
 
@@ -158,21 +164,20 @@ public sealed partial class SendPrepaidRenewalRemindersHandler(
     IBillingStore store,
     IUserAdministration users,
     IUserAccounts accounts,
-    IRenewalLinkTokens tokens,
+    PrepaidPayLinks links,
     IEmailSender email,
     BillingOptions options,
     AppOptions app,
     TimeProvider timeProvider,
     ILogger<SendPrepaidRenewalRemindersHandler> logger)
 {
-    /// <summary>The renewal endpoint's path under the web origin (the web app proxies <c>/api</c> to the API).</summary>
+    /// <summary>The renewal endpoint's path at the API (<see cref="AppOptions.NormalizedApiBaseUrl"/>).</summary>
     public const string RenewPath = "/api/v1/billing/renew";
 
     public async Task<BillingJobResult> HandleAsync(CancellationToken cancellationToken)
     {
         var reminders = options.RenewalReminders;
-        var baseUrl = app.NormalizedBaseUrl();
-        if (!reminders.Enabled || baseUrl is null)
+        if (!reminders.Enabled || app.NormalizedApiBaseUrl() is null)
         {
             return new BillingJobResult(0, 0);
         }
@@ -196,7 +201,7 @@ public sealed partial class SendPrepaidRenewalRemindersHandler(
         {
             try
             {
-                if (await SendForAsync(subscription, stages, now, baseUrl, cancellationToken))
+                if (await SendForAsync(subscription, stages, now, cancellationToken))
                 {
                     processed++;
                 }
@@ -211,9 +216,10 @@ public sealed partial class SendPrepaidRenewalRemindersHandler(
         return new BillingJobResult(processed, failed);
     }
 
-    private async Task<bool> SendForAsync(Subscription subscription, IReadOnlyList<int> stages, DateTime now, string baseUrl, CancellationToken ct)
+    private async Task<bool> SendForAsync(Subscription subscription, IReadOnlyList<int> stages, DateTime now, CancellationToken ct)
     {
-        if (subscription.CurrentPeriodEnd is not { } end)
+        if (subscription.CurrentPeriodEnd is not { } end
+            || links.Create(subscription, end.AddDays(Math.Clamp(options.RenewalReminders.LinkValidDaysAfterEnd, 1, 90))) is not { } url)
         {
             return false;
         }
@@ -248,8 +254,6 @@ public sealed partial class SendPrepaidRenewalRemindersHandler(
 
         var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, ct);
         var language = account.PreferredLanguage ?? consent?.Language ?? Language.En;
-        var token = tokens.Issue(subscription.UserId, subscription.Id, end.AddDays(Math.Clamp(options.RenewalReminders.LinkValidDaysAfterEnd, 1, 90)));
-        var url = $"{baseUrl}{RenewPath}?token={Uri.EscapeDataString(token)}";
         await email.SendAsync(
             PrepaidRenewalReminderEmail.Create(
                 account.Email, language, subscription.Tier, end, url, BillingPlans.ContractRef(subscription.Id), options.Withdrawal.ResolveTimeZone()),
@@ -275,6 +279,12 @@ public sealed record RenewPrepaidResult(Uri Location, string? Failure);
 /// browser there. The new year is a new contract with its own 14-day withdrawal period; it starts when the current year
 /// ends (the webhook defers it), and its consent carries <see cref="ConsentWording.RenewalLinkVersion"/> (no box was shown),
 /// so a withdrawal is always refunded in full. Failures go to the web app's plan tab with <c>renew=&lt;reason&gt;</c>.
+/// <para>
+/// The same link pays for the year of a prepaid free trial that still runs (<see cref="PrepaidPayLinks"/>, in the contract
+/// confirmation and the trial reminders): no new contract, the webhook records the payment on the trial's row and the paid year
+/// starts when the trial ends. Its consent (<see cref="ConsentWording.TrialPayLinkVersion"/>) is linked to the subscription only
+/// by that webhook. Opening the link proves nothing: a linked consent is one the customer gets a confirmation for.
+/// </para>
 /// </summary>
 public sealed class RenewPrepaidHandler(
     IRenewalLinkTokens tokens,
@@ -374,9 +384,7 @@ public sealed class RenewPrepaidHandler(
                 Id = consentId,
                 UserId = claims.UserId,
                 CheckoutId = session.CheckoutId,
-
-                // The trial's pay link pays for the trial row itself (the webhook records the payment on it).
-                SubscriptionId = trialPayment ? subscription.Id : null,
+                SubscriptionId = null, // linked by the webhook once the checkout is completed
                 Ticked = true,
                 InitiallyTicked = true, // no box was shown: never an express request, so never compensation
                 ConsentedAt = now,
@@ -395,7 +403,9 @@ public sealed class RenewPrepaidHandler(
 }
 
 /// <summary>
-/// Job step (with <c>Billing:Jobs:Enabled</c>): e-mails the pay link of a running prepaid free trial (D5) on the configured
+/// Job step (with <c>Billing:Jobs:Enabled</c>): reminds the customer of a running prepaid free trial (D5) that is <b>not paid
+/// yet</b> to pay for the year. The pay link itself went out with the contract confirmation at the start of the trial
+/// (<see cref="SubscriptionAccess.SendConfirmationAsync"/>); the reminders carry it again on the configured
 /// trial days (<c>Billing:PrepaidTrial:PayLinkDays</c>, default 4 and 6, counted from the trial start). Each stage is sent
 /// once (<see cref="IBillingStore.TryClaimRenewalReminderAsync"/> with <see cref="ClaimOffset"/> + day, so the claims never
 /// collide with the renewal reminders); a late run sends only the latest stage reached. The link
@@ -407,7 +417,7 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
     IBillingStore store,
     IUserAdministration users,
     IUserAccounts accounts,
-    IRenewalLinkTokens tokens,
+    PrepaidPayLinks links,
     IEmailSender email,
     BillingOptions options,
     PlansOptions plans,
@@ -420,9 +430,8 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
 
     public async Task<BillingJobResult> HandleAsync(CancellationToken cancellationToken)
     {
-        var baseUrl = app.NormalizedBaseUrl();
         var stages = options.PrepaidTrial.EffectivePayLinkDays(); // smallest first
-        if (baseUrl is null || stages.Count == 0)
+        if (app.NormalizedApiBaseUrl() is null || stages.Count == 0)
         {
             return new BillingJobResult(0, 0);
         }
@@ -440,7 +449,7 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
         {
             try
             {
-                if (await SendForAsync(subscription, stages, now, baseUrl, cancellationToken))
+                if (await SendForAsync(subscription, stages, now, cancellationToken))
                 {
                     processed++;
                 }
@@ -455,9 +464,10 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
         return new BillingJobResult(processed, failed);
     }
 
-    private async Task<bool> SendForAsync(Subscription subscription, IReadOnlyList<int> stages, DateTime now, string baseUrl, CancellationToken ct)
+    private async Task<bool> SendForAsync(Subscription subscription, IReadOnlyList<int> stages, DateTime now, CancellationToken ct)
     {
-        if (subscription.TrialEndsAt is not { } trialEnd || trialEnd <= now || subscription.ServiceStartedAt is not { } started)
+        if (subscription.TrialEndsAt is not { } trialEnd || trialEnd <= now || subscription.ServiceStartedAt is not { } started
+            || links.Create(subscription, trialEnd) is not { } url)
         {
             return false;
         }
@@ -490,8 +500,6 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
 
         var consent = await store.FindConsentForSubscriptionAsync(subscription.Id, ct);
         var language = account.PreferredLanguage ?? consent?.Language ?? Language.En;
-        var token = tokens.Issue(subscription.UserId, subscription.Id, trialEnd);
-        var url = $"{baseUrl}{SendPrepaidRenewalRemindersHandler.RenewPath}?token={Uri.EscapeDataString(token)}";
         var yearly = plans.PricesFor(subscription.Region).For(subscription.Tier, BillingPeriod.Yearly);
         await email.SendAsync(
             PrepaidTrialPaymentEmail.Create(
@@ -508,10 +516,10 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
         return true;
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Prepaid trial pay links are due but the billing store cannot record reminder claims yet; nothing sent")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Prepaid trial payment reminders are due but the billing store cannot record reminder claims yet; nothing sent")]
     private static partial void LogNoClaims(ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Prepaid trial pay link for subscription {SubscriptionId} failed; retried next run")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Prepaid trial payment reminder for subscription {SubscriptionId} failed; retried next run")]
     private static partial void LogPayLinkFailed(ILogger logger, Exception exception, Guid subscriptionId);
 }
 
@@ -519,12 +527,13 @@ public sealed partial class SendPrepaidTrialPayLinksHandler(
 /// Job step (with <c>Billing:Jobs:Enabled</c>): prepaid free trials whose end has passed unpaid become
 /// <see cref="SubscriptionStatus.Ended"/> (access already lapsed with <c>ProExpiresAt</c> = the trial end; the paid role is
 /// removed here too), so the account can buy again. Audited (<c>billing.trial-lapsed</c>). A payment that still arrives
-/// through a pay link opened before the end activates the year (the webhook).
+/// through a pay link opened before the end activates the year (the webhook). The row becomes Ended last: until then the next
+/// run finds it again and finishes what is missing.
 /// </summary>
 public sealed partial class EndExpiredPrepaidTrialsHandler(
     IBillingStore store,
     SubscriptionAccess access,
-    IAuditLogWriter audit,
+    BillingAudit audit,
     BillingOptions options,
     TimeProvider timeProvider,
     ILogger<EndExpiredPrepaidTrialsHandler> logger)
@@ -547,9 +556,8 @@ public sealed partial class EndExpiredPrepaidTrialsHandler(
 
                 subscription.Status = SubscriptionStatus.Ended;
                 subscription.CanceledAt ??= subscription.TrialEndsAt ?? now;
-                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
                 await access.RevokeAsync(subscription, "trial-ended-unpaid", cancellationToken);
-                await audit.WriteAsync(
+                await audit.WriteOnceAsync(
                     new AuditEntry(
                         null,
                         AuditActions.BillingTrialLapsed,
@@ -561,6 +569,7 @@ public sealed partial class EndExpiredPrepaidTrialsHandler(
                             ["trialEndsAt"] = Utc.From(subscription.TrialEndsAt),
                         })),
                     cancellationToken);
+                await store.UpdateSubscriptionAsync(subscription, cancellationToken);
                 processed++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

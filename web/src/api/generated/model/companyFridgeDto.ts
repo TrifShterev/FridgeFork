@@ -12,7 +12,7 @@ import type { UserFridgeItemDto } from './userFridgeItemDto';
  * A member's fridge with its items.
  */
 export interface CompanyFridgeDto {
-  /** The fridge (name, main, active, item count). Company admins never change which fridge is active. */
+  /** The fridge (name, main, active, item count). Owners never change which fridge is active. */
   fridge: FridgeSummaryDto;
   /** The items, oldest first, names in the request language. */
   items: UserFridgeItemDto[];

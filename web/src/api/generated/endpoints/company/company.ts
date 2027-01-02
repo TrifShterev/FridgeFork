@@ -180,7 +180,7 @@ export const getGetMyCompanyUrl = () => {
 }
 
 /**
- * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts that count as the caller's users) and `canCreateUsers` (`usersCreated < userLimit`).
  * @summary My company
  */
 export const getMyCompany = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CompanyDto> => {
@@ -229,7 +229,7 @@ export type GetMyCompanyQueryError = ErrorType<ProblemDetails>
 
 
 /**
- * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts that count as the caller's users) and `canCreateUsers` (`usersCreated < userLimit`).
  * @summary My company
  */
 export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
@@ -243,7 +243,7 @@ export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> }
 /**
- * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts that count as the caller's users) and `canCreateUsers` (`usersCreated < userLimit`).
  * @summary My company
  */
 export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
@@ -257,7 +257,7 @@ export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> }
 /**
- * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts that count as the caller's users) and `canCreateUsers` (`usersCreated < userLimit`).
  * @summary My company
  */
 export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
@@ -265,7 +265,7 @@ export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMyCompany>>, TError> }
 /**
- * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts the caller created) and `canCreateUsers` (`usersCreated < userLimit`).
+ * The caller's organization: name, registry id, country and member counts, plus the caller's own seats: `userLimit`, `usersCreated` (live accounts that count as the caller's users) and `canCreateUsers` (`usersCreated < userLimit`).
  * @summary My company
  */
 export function useGetMyCompany<TData = Awaited<ReturnType<typeof getMyCompany>>, TError = ErrorType<ProblemDetails>>(
@@ -415,7 +415,7 @@ export const getListCompanyUsersUrl = (params?: ListCompanyUsersParams,) => {
 }
 
 /**
- * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * Members of the caller's company (the caller and other Owners included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
  * @summary The company's accounts
  */
 export const listCompanyUsers = async (params?: ListCompanyUsersParams, options?: Parameters<typeof apiFetch>[1]): Promise<CompanyUserListResponse> => {
@@ -464,7 +464,7 @@ export type ListCompanyUsersQueryError = ErrorType<HttpValidationProblemDetails 
 
 
 /**
- * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * Members of the caller's company (the caller and other Owners included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
  * @summary The company's accounts
  */
 export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -478,7 +478,7 @@ export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompan
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> }
 /**
- * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * Members of the caller's company (the caller and other Owners included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
  * @summary The company's accounts
  */
 export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -492,7 +492,7 @@ export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompan
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> }
 /**
- * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * Members of the caller's company (the caller and other Owners included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
  * @summary The company's accounts
  */
 export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -500,7 +500,7 @@ export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompan
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCompanyUsers>>, TError> }
 /**
- * Members of the caller's company (the caller and other company admins included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
+ * Members of the caller's company (the caller and other Owners included: `isSelf`, `isCompanyAdmin`; no write is allowed on those). Ordered by e-mail. `q` (max 100 chars) matches e-mail or display name; `status` = `active` (default), `deleted` or `all`. Paged: `page`, `pageSize` 1–100 (default 25).
  * @summary The company's accounts
  */
 export function useListCompanyUsers<TData = Awaited<ReturnType<typeof listCompanyUsers>>, TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>>(
@@ -793,7 +793,7 @@ export const useSoftDeleteCompanyUser = <TError = ErrorType<HttpValidationProble
 }
 
 /**
- * `plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another company admin); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).
+ * `plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another Owner); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).
  * @summary Change a member's plan
  */
 export const changeCompanyUserPlan = async (userId: string,
@@ -847,7 +847,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeCompanyUserPlanMutationVariables = {userId: string;data: BodyType<ChangeCompanyUserPlanRequest>}
 
     /**
- * `plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another company admin); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).
+ * `plan` = `user`, `pro` or `premium`, without expiry. Every session of the member ends at once; extra fridges, menus and saves over the new plan are hidden right away (and restored on an upgrade). 403 `code` = `cannot-manage-self` (your own account) or `user-not-manageable` (another Owner); 409 `user-deleted`; 404 outside the company. Audited (`company.users.plan-changed`).
  * @summary Change a member's plan
  */
 export const useChangeCompanyUserPlan = <TError = ErrorType<HttpValidationProblemDetails | ProblemDetails>,

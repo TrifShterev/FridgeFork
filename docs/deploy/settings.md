@@ -78,6 +78,7 @@ Step 2, only after step 1 passes, and **one message at a time**:
 | Setting | Without it |
 |---|---|
 | `ForwardedHeaders__Enabled=true` | All visitors share one IP address and one set of rate limits; Google and Facebook sign-in send an `http` return address. A warning is logged |
+| `App__PublicApiBaseUrl` | The Business checkout link and the "Pay once" payment links in e-mails open the web host and answer 404. A warning is logged |
 | `SnapFridge__MinLevel=Admin` (production) | SnapMyFridge is open to every Pro and Premium user |
 
 Before the first start also: run the migrations, and give the app's managed identity the key permissions **get, wrapKey, unwrapKey** plus read access to the Key Vault secrets.
@@ -143,6 +144,7 @@ Return addresses to register with the providers: `https://<api host>/api/v1/auth
 |---|---|---|---|---|---|
 | `Cors__AllowedOrigins__0` | empty list | `https://stage.fridgefork.com` | `https://fridgefork.com` | Env | The web origin, no trailing slash. Also the origin check of the session refresh. One entry only |
 | `App__PublicWebBaseUrl` | none | `https://stage.fridgefork.com` | `https://fridgefork.com` | Env | Base of e-mail links, checkout return pages, provider sign-in and error type links |
+| `App__PublicApiBaseUrl` | the web address above | `https://stage-api.fridgefork.com` | `https://api.fridgefork.com` | Env | Base of the e-mail links that open an API address: the Business checkout link and the "Pay once" payment links. The web and the API have separate hosts when deployed, so without it these links answer 404 |
 
 ### E-mail and SMS
 

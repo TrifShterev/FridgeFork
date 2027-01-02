@@ -1,9 +1,22 @@
 import type { TFunction } from 'i18next';
-import { isApiError } from '../../api/problem';
+import { isApiError, type ProblemDetails } from '../../api/problem';
+import { currentLanguage } from '../../i18n/i18n';
+import { formatDate } from '../../ui/format';
+
+/**
+ * Why no new Business checkout link can be sent while a cancelled subscription still runs, with the date after which
+ * one can (the text without a date when it is not known).
+ */
+export function describeBusinessEnding(t: TFunction, endsAt: string | null | undefined): string {
+  const date = endsAt ? formatDate(currentLanguage(), endsAt) : '';
+  return date ? t('billing.errors.business-subscription-ending-until', { date }) : t('billing.errors.business-subscription-ending');
+}
 
 /** The code-specific message, or null for a code this screen has no text for. */
-function messageForCode(t: TFunction, code: string | undefined): string | null {
+function messageForCode(t: TFunction, { code, endsAt }: ProblemDetails): string | null {
   switch (code) {
+    case 'business-subscription-ending':
+      return describeBusinessEnding(t, endsAt);
     case 'feature-disabled':
       return t('billing.errors.feature-disabled');
     case 'plan-managed-by-company':
@@ -54,7 +67,7 @@ function messageForCode(t: TFunction, code: string | undefined): string | null {
 export function describeBillingError(t: TFunction, failure: unknown): string {
   if (!isApiError(failure)) return t('errors.generic');
   if (failure.kind === 'network') return t('errors.network');
-  const byCode = messageForCode(t, failure.problem.code);
+  const byCode = messageForCode(t, failure.problem);
   if (byCode !== null) return byCode;
   if (failure.status === 429) return t('billing.errors.rateLimited');
   if (failure.kind === 'validation') return t('billing.errors.validation');

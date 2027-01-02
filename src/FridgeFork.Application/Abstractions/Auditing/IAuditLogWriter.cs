@@ -139,13 +139,21 @@ public static class AuditActions
     public const string BillingTrialLapsed = "billing.trial-lapsed";
 
     /// <summary>
+    /// A prepaid payment that buys nothing: an admin should give it back (actor null; target: the subscription; details: payment,
+    /// reason, user, amount, currency, time). <c>reason</c>: <c>year-already-paid</c> (the pay link of a trial was used twice) or
+    /// <c>contract-over</c> (the money came after the contract was withdrawn or had ended). Once per payment. The plan and its end
+    /// do not change.
+    /// </summary>
+    public const string BillingDuplicatePayment = "billing.duplicate-payment";
+
+    /// <summary>
     /// A renewal or first invoice (also the first charge after a free trial, or a Business kitchen proration) could not be
     /// charged; the provider retries (actor null; details: invoice id, amount, currency, organization). Once per failed
     /// invoice: the provider's retries of the same invoice are not audited again.
     /// </summary>
     public const string BillingPaymentFailed = "billing.payment-failed";
 
-    /// <summary>A SuperAdmin sent an organization's company admin a Business checkout link (details: kitchens, period, region).</summary>
+    /// <summary>A SuperAdmin sent an organization's Owner a Business checkout link (details: kitchens, period, region).</summary>
     public const string BusinessCheckoutSent = "organizations.business-checkout-sent";
 
     /// <summary>A SuperAdmin changed the paid kitchens of a Business subscription (details: <c>from</c>, <c>to</c>).</summary>
@@ -155,8 +163,8 @@ public static class AuditActions
     public const string BusinessCanceled = "organizations.business-canceled";
 
     /// <summary>
-    /// The organization's Business plan changed from a provider event (actor null; details: plan, kitchens, expiry, status,
-    /// company user limit).
+    /// The organization's Business plan changed from a provider event (actor null; details: subscription, status, and the
+    /// kitchens and expiry before and after).
     /// </summary>
     public const string BusinessPlanSynced = "organizations.business-plan-synced";
 
@@ -226,7 +234,7 @@ public static class AuditActions
     /// </summary>
     public const string UserRecipeDeclineVisibility = "user-recipes.decline-visibility";
 
-    // ---------------------------------------------------------------- Organizations and company admins
+    // ---------------------------------------------------------------- Organizations and their Owners (role CompanyAdmin)
 
     /// <summary>A SuperAdmin created an organization (details: name, registry id, country).</summary>
     public const string OrganizationCreate = "organizations.create";
@@ -234,7 +242,7 @@ public static class AuditActions
     /// <summary>A SuperAdmin changed an organization (details: the values before and after).</summary>
     public const string OrganizationUpdate = "organizations.update";
 
-    /// <summary>A SuperAdmin deactivated an organization (its company admin tools close at once).</summary>
+    /// <summary>A SuperAdmin deactivated an organization (its company tools close at once).</summary>
     public const string OrganizationDeactivate = "organizations.deactivate";
 
     /// <summary>A SuperAdmin reactivated an organization.</summary>
@@ -243,34 +251,43 @@ public static class AuditActions
     /// <summary>A SuperAdmin deleted an empty organization.</summary>
     public const string OrganizationDelete = "organizations.delete";
 
-    /// <summary>A SuperAdmin created a company admin account (details: the organization, its user limit; never the e-mail or password).</summary>
+    /// <summary>A SuperAdmin created an Owner account (details: the organization, its user limit; never the e-mail or password).</summary>
     public const string CompanyAdminCreate = "company-admins.create";
 
-    /// <summary>A SuperAdmin took the CompanyAdmin role away (the account stays a member; its sessions end).</summary>
+    /// <summary>
+    /// A SuperAdmin made an existing member an Owner (details: the organization, <c>planBefore</c>, <c>userLimitBefore</c>,
+    /// <c>userLimit</c>, <c>replacedUserId</c>, <c>accountsMoved</c>, <c>subscriptionsMoved</c>, <c>sessionsEnded</c>).
+    /// </summary>
+    public const string CompanyAdminAssign = "company-admins.assign";
+
+    /// <summary>
+    /// A SuperAdmin took the CompanyAdmin role away (the account stays a member; its sessions end). Details: the organization,
+    /// <c>successorId</c> (the Owner who took over, or null), <c>accountsMoved</c>, <c>subscriptionsMoved</c>, <c>sessionsEnded</c>.
+    /// </summary>
     public const string CompanyAdminRevoke = "company-admins.revoke";
 
-    /// <summary>A SuperAdmin changed a company admin's user limit (details: organization, <c>from</c>, <c>to</c>).</summary>
+    /// <summary>A SuperAdmin changed an Owner's user limit (details: organization, <c>from</c>, <c>to</c>).</summary>
     public const string CompanyAdminUserLimitChanged = "company-admins.user-limit-changed";
 
-    /// <summary>A company admin created an account in their company (details: organization, plan).</summary>
+    /// <summary>An Owner created an account in their company (details: organization, plan).</summary>
     public const string CompanyUserCreate = "company.users.create";
 
-    /// <summary>A company admin changed a member's plan (details: organization, levels before and after).</summary>
+    /// <summary>An Owner changed a member's plan (details: organization, levels before and after).</summary>
     public const string CompanyUserPlanChanged = "company.users.plan-changed";
 
-    /// <summary>A company admin soft-deleted a member (details: organization, level).</summary>
+    /// <summary>An Owner soft-deleted a member (details: organization, level).</summary>
     public const string CompanyUserSoftDelete = "company.users.soft-delete";
 
-    /// <summary>A company admin added products to a member's fridge (details: organization, fridge, counts).</summary>
+    /// <summary>An Owner added products to a member's fridge (details: organization, fridge, counts).</summary>
     public const string CompanyFridgeItemsAdd = "company.fridge.items-add";
 
-    /// <summary>A company admin changed an item of a member's fridge (details: organization, fridge, product).</summary>
+    /// <summary>An Owner changed an item of a member's fridge (details: organization, fridge, product).</summary>
     public const string CompanyFridgeItemUpdate = "company.fridge.item-update";
 
-    /// <summary>A company admin removed an item from a member's fridge (details: organization, fridge, product).</summary>
+    /// <summary>An Owner removed an item from a member's fridge (details: organization, fridge, product).</summary>
     public const string CompanyFridgeItemRemove = "company.fridge.item-remove";
 
-    /// <summary>A company admin put missing products on a member's shopping list (details: organization, fridge, sources, counts).</summary>
+    /// <summary>An Owner put missing products on a member's shopping list (details: organization, fridge, sources, counts).</summary>
     public const string CompanyShoppingListBuild = "company.shopping-list.build";
 
     /// <summary>An admin edited a comment's text.</summary>

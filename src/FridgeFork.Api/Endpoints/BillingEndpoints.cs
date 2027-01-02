@@ -94,8 +94,10 @@ internal static class BillingEndpoints
                 "`/{lang}/checkout/return?session_id=…`; poll `GET /me/subscription` until `status` is `trialing` or " +
                 "`active` (or `pendingStart` for a delayed payment), then call `POST /auth/refresh` so the token " +
                 "carries the plan. **Prepaid with a trial**: no payment page; the trial starts at once (`trialEndsAt` set, " +
-                "`redirectUrl` = the return page): refresh the token; the year is paid through the e-mailed link before the " +
-                "trial ends. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile " +
+                "`redirectUrl` = the return page): refresh the token. The contract confirmation e-mail, sent at once, has the " +
+                "link to pay for the year any time during the trial (reminders follow while it is unpaid); the paid year " +
+                "starts when the trial ends, and an unpaid trial ends without access. After that payment the provider returns " +
+                "to the same page with its own `session_id` (not `trial_…`): poll until `status` is `active`. Prepaid without a trial: the payment page as above. The payment page pre-selects the profile " +
                 "country (else `country`) as the billing address country; the buyer can change it there. Same 400 " +
                 "`billing-country-unsupported` / 403 / 409 / 502 / 503 rules as the quote.");
     }
@@ -114,10 +116,13 @@ internal static class BillingEndpoints
             .WithSummary("My subscription, payments and refunds")
             .WithDescription(
                 "`subscription`: the running one (else the newest ended one, else null) with `status` (`pendingStart`, `trialing`, " +
-                "`active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`), `renewsAt` / `endsAt`, the withdrawal deadline and " +
+                "`active`, `cancelAtPeriodEnd`, `ended`, `withdrawn`; by the clock, so a trial whose end has passed is `active` " +
+                "or, prepaid and unpaid, `ended`), `renewsAt` (the next charge, always in the future; null also while a payment " +
+                "is open) / `endsAt`, the withdrawal deadline and " +
                 "`canWithdraw` (show \"Withdraw from contract here\" while true), `canCancel`, `canResume`, `trialEndsAt` (the free " +
-                "trial's end, or null), `organizationId` and `quantity` (a company's Business subscription, shown to its " +
-                "company admin: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access " +
+                "trial's end, or null; still ahead while `status` is `active` for a prepaid year paid during its trial: free until " +
+                "`trialEndsAt`, then paid until `endsAt`), `organizationId` and `quantity` (a company's Business subscription, shown to its " +
+                "Owner: all three flags false), `paymentFailedAt` (a charge failed: the provider retries and access " +
                 "continues; null otherwise) and `payInvoiceUrl` (while `paymentFailedAt` is set: the provider's https page " +
                 "to pay the open invoice with another card; null when unavailable: then point to the Plan page). Plus every " +
                 "payment and refund of the account, and `checkoutEnabled`. Only the caller's own data.");
@@ -138,8 +143,8 @@ internal static class BillingEndpoints
                 "subscription. During a free trial nothing is charged and access stays until the trial end. Returns the " +
                 "subscription.");
 
-        me.MapPost("/resume", async (ResumeMySubscriptionHandler handler, CancellationToken cancellationToken) =>
-                TypedResults.Ok(await handler.HandleAsync(cancellationToken)))
+        me.MapPost("/resume", async (ResumeMySubscriptionHandler handler, HttpContext context, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await handler.HandleAsync(context.GetRequestLanguage(), cancellationToken)))
             .RequireRateLimiting(RateLimits.Account)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
@@ -147,7 +152,8 @@ internal static class BillingEndpoints
             .WithName("ResumeMySubscription")
             .WithSummary("Turn the renewal back on")
             .WithDescription(
-                "Undoes a cancel while the paid period still runs. Repeating it is harmless. 409 `no-subscription`, or " +
+                "Undoes a cancel while the paid period (or the free trial) still runs, and e-mails the plan, the next charge and " +
+                "how to cancel again. Repeating it is harmless (no second e-mail). 409 `no-subscription`, or " +
                 "`subscription-not-canceled` (prepaid), `organization-subscription`. Returns the subscription.");
     }
 
@@ -245,7 +251,7 @@ internal static class BillingEndpoints
             .ExcludeFromDescription()
             .WithName("RenewPrepaid");
 
-        // The link in the Business checkout e-mail a SuperAdmin sends to a company admin: a browser navigation, so it answers
+        // The link in the Business checkout e-mail a SuperAdmin sends to an Owner: a browser navigation, so it answers
         // with redirects only (to the provider's page, or to the web app's company page with business=<reason>). Not in the
         // OpenAPI contract: no client calls it.
         v1.MapGet("/billing/business-checkout", async (
@@ -432,7 +438,7 @@ internal static class BillingEndpoints
                 IReadOnlyList<FakeWebhookDelivery> deliveries;
                 try
                 {
-                    deliveries = fake.Simulate(checkoutId, request?.Outcome ?? FakeCheckoutOutcome.Paid);
+                    deliveries = fake.Simulate(checkoutId, request?.Outcome ?? FakeCheckoutOutcome.Paid, request?.VatNumber);
                 }
                 catch (KeyNotFoundException)
                 {
@@ -471,7 +477,11 @@ internal sealed record PaymentWebhookAck(PaymentWebhookOutcome Outcome);
 /// charge, or the end when it was cancelled), <c>paymentFailed</c> (the next charge fails: an open invoice with a hosted pay
 /// URL and <c>invoice.payment_failed</c>; repeat it for a provider retry; <c>renew</c> then pays it, <c>end</c> gives up).
 /// </param>
-internal sealed record FakeCheckoutCompleteRequest(FakeCheckoutOutcome? Outcome);
+/// <param name="VatNumber">
+/// What the buyer types in the page's VAT number field (<c>paid</c> or <c>pending</c> of a Business checkout), or null. 409 when
+/// the page shows no such field (the customer has a number already) or refuses the number.
+/// </param>
+internal sealed record FakeCheckoutCompleteRequest(FakeCheckoutOutcome? Outcome, string? VatNumber = null);
 
 /// <summary>Testing only: the deliveries the fake sent through the webhook handler.</summary>
 /// <param name="Deliveries">How many webhook events were delivered.</param>

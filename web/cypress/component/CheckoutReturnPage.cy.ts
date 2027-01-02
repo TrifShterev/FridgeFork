@@ -15,8 +15,11 @@ import { CheckoutReturnPage } from '../../src/features/billing/CheckoutReturnPag
 import { activateLanguage } from '../../src/i18n/i18n';
 import { ToastProvider } from '../../src/ui/Toast/ToastProvider';
 import { dc } from '../support/dc';
-import { t } from '../support/i18n';
-import { endSession, USER } from '../support/mountConnected';
+import { LANGS, t, type Lang } from '../support/i18n';
+import { assertNoPageScroll } from '../support/layout';
+import { endSession, mountConnected, USER } from '../support/mountConnected';
+import { shot } from '../support/organizationFixtures';
+import { formatDate } from '../../src/ui/format';
 
 const FREE: CurrentUserDto = USER;
 const PRO: CurrentUserDto = { ...USER, roles: ['User', 'Pro'], roleLevel: 'pro' };
@@ -198,4 +201,61 @@ describe('CheckoutReturnPage: the account refetch after the payment', () => {
     });
     dc('header-avatar').should('contain.text', t('en', 'nav.planPro'));
   });
+});
+
+describe('CheckoutReturnPage: a prepaid year with a free trial', () => {
+  const TRIAL_END = '2099-03-10T12:00:00Z';
+  const YEAR_END = '2100-03-10T12:00:00Z';
+  const row = (over: Record<string, unknown>) => ({
+    ...ACTIVE,
+    subscription: { ...ACTIVE.subscription, renewalMode: 'prepaid', paymentMethod: 'mobilePay', renewsAt: null, trialEndsAt: TRIAL_END, currentPeriodEnd: YEAR_END, ...over },
+  });
+  const UNPAID = row({ status: 'trialing', currentPeriodEnd: TRIAL_END });
+  const PAID = row({ status: 'active' });
+  /** The sentence as shown: Bulgarian keeps one full stop after a date. */
+  const shown = (lang: Lang, key: string, vars: Record<string, string>) => t(lang, key, vars).replaceAll('г..', 'г.');
+
+  function mountAt(sessionId: string, answers: unknown[], lang: Lang = 'en') {
+    let calls = 0;
+    cy.intercept({ method: 'GET', pathname: '/api/v1/me/subscription' }, (req) => {
+      req.reply({ body: answers[Math.min(calls, answers.length - 1)] as object });
+      calls += 1;
+    }).as('subscription');
+    cy.intercept({ method: 'POST', pathname: '/api/v1/auth/refresh' }, { body: { accessToken: 'component-test-token', idleTimeoutMinutes: null } });
+    mountConnected(lang, createElement(CheckoutReturnPage), {
+      user: USER,
+      route: { path: '/:lang/checkout/return', entry: `/${lang}/checkout/return?session_id=${sessionId}` },
+    });
+  }
+
+  for (const lang of LANGS) {
+    it(`/${lang}: started without paying: the pay link is in the confirmation e-mail`, () => {
+      cy.viewport(1280, 900);
+      mountAt('trial_1', [UNPAID], lang);
+
+      dc('billing-return-done-text').should('have.text', shown(lang, 'billing.return.trialPrepaid', { date: formatDate(lang, TRIAL_END) }));
+      assertNoPageScroll();
+      shot(`return-trial-unpaid-${lang}-desktop`);
+      cy.viewport(390, 844);
+      assertNoPageScroll();
+      shot(`return-trial-unpaid-${lang}-mobile`);
+    });
+
+    it(`/${lang}: back from paying: it waits for the payment to be reported, then thanks for it`, () => {
+      cy.viewport(1280, 900);
+      mountAt('cs_test_1', [UNPAID, PAID], lang);
+
+      // The unpaid trial is not "done" for somebody who just paid.
+      dc('billing-return-checking').should('be.visible');
+      cy.wait('@subscription');
+      cy.wait('@subscription', { timeout: 10_000 });
+
+      dc('billing-return-done-text').should('have.text', shown(lang, 'billing.return.paidTrial', { trialEndsAt: formatDate(lang, TRIAL_END), endsAt: formatDate(lang, YEAR_END) }));
+      assertNoPageScroll();
+      shot(`return-trial-paid-${lang}-desktop`);
+      cy.viewport(390, 844);
+      assertNoPageScroll();
+      shot(`return-trial-paid-${lang}-mobile`);
+    });
+  }
 });

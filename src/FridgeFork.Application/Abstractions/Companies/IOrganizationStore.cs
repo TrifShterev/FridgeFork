@@ -52,7 +52,8 @@ public interface IOrganizationStore
     Task<OrganizationWriteOutcome> CreateAsync(NewOrganization organization, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces <c>Name</c>, <c>RegistryId</c> (and so <c>NormalizedRegistryId</c>) and <c>CountryCode</c> of an
+    /// Replaces <c>Name</c>, <c>RegistryId</c> (and so <c>NormalizedRegistryId</c>), <c>CountryCode</c> and
+    /// <c>VatNumber</c> of an
     /// organization, active or deactivated. <see cref="OrganizationWriteOutcome.NotFound"/> when it does not exist;
     /// <see cref="OrganizationWriteOutcome.RegistryIdTaken"/> when <b>another</b> organization has the same normalized
     /// registry id (keeping its own id, or changing only its formatting, is not a clash); otherwise
@@ -219,6 +220,7 @@ public sealed record OrganizationSummary(
 /// <param name="Plan">The organization's paid plan (<c>Organizations.Plan</c>). domain-data fills it (W3d); defaults to None.</param>
 /// <param name="BusinessKitchens">Paid kitchens (<c>Organizations.BusinessKitchens</c>), or null.</param>
 /// <param name="BusinessExpiresAt">When the Business plan ends (<c>Organizations.BusinessExpiresAt</c>, UTC), or null.</param>
+/// <param name="VatNumber">The EU VAT number (<c>Organizations.VatNumber</c>), or null.</param>
 public sealed record OrganizationDetail(
     Guid Id,
     string Name,
@@ -235,7 +237,8 @@ public sealed record OrganizationDetail(
     IReadOnlyList<CompanyAdminRecord> CompanyAdmins,
     Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
     int? BusinessKitchens = null,
-    DateTime? BusinessExpiresAt = null)
+    DateTime? BusinessExpiresAt = null,
+    string? VatNumber = null)
 {
     /// <summary>True while the organization is not deactivated.</summary>
     public bool IsActive => DeactivatedAt is null;
@@ -259,13 +262,15 @@ public sealed record CompanyAdminRecord(Guid UserId, string Email, string? Displ
 /// <param name="CountryCode">The upper-case ISO 3166-1 alpha-2 code, or null.</param>
 /// <param name="CreatedBy">The SuperAdmin (from the access token).</param>
 /// <param name="NowUtc">The request's "now".</param>
+/// <param name="VatNumber">The normalized EU VAT number, or null.</param>
 public sealed record NewOrganization(
     Guid Id,
     string Name,
     string RegistryId,
     string? CountryCode,
     Guid CreatedBy,
-    DateTime NowUtc);
+    DateTime NowUtc,
+    string? VatNumber = null);
 
 /// <summary>New values for an organization (see <see cref="IOrganizationStore.UpdateAsync"/>).</summary>
 /// <param name="OrganizationId">The organization (from the URL).</param>
@@ -273,9 +278,11 @@ public sealed record NewOrganization(
 /// <param name="RegistryId">The registry id as typed (trimmed, 1–32 chars, non-empty when normalized).</param>
 /// <param name="CountryCode">The upper-case ISO 3166-1 alpha-2 code, or null (clears it).</param>
 /// <param name="NowUtc">The request's "now".</param>
+/// <param name="VatNumber">The normalized EU VAT number, or null (clears it).</param>
 public sealed record OrganizationUpdate(
     Guid OrganizationId,
     string Name,
     string RegistryId,
     string? CountryCode,
-    DateTime NowUtc);
+    DateTime NowUtc,
+    string? VatNumber = null);

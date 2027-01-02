@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { BUSINESS_PROBLEM_CODES, isApiError } from '../../../api/problem';
+import { describeBillingError } from '../../billing/billingErrors';
 import { describeAdminError } from '../adminErrors';
 
 /** Translated message for a failed organization call. Branches on the Problem Details `code`, never on `title`. */
@@ -24,7 +25,8 @@ export function describeOrganizationError(t: TFunction, error: unknown): string 
 export function describeBusinessAdminError(t: TFunction, error: unknown): string {
   if (isApiError(error) && error.status === 409) {
     const code = BUSINESS_PROBLEM_CODES.find((candidate) => candidate === error.problem.code);
-    if (code !== undefined) return t(`billing.errors.${code}`);
+    // Through the billing texts: `business-subscription-ending` carries the end date.
+    if (code !== undefined) return describeBillingError(t, error);
   }
   return describeOrganizationError(t, error);
 }

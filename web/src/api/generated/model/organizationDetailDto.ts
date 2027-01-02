@@ -36,11 +36,11 @@ export interface OrganizationDetailDto {
   deactivatedAt: string | null;
   /** False when deactivated. */
   isActive: boolean;
-  /** Members that are not soft-deleted (company admins included). */
+  /** Members that are not soft-deleted (Owners included). */
   memberCount: number;
   /** Soft-deleted members (they still keep the organization from being deleted). */
   deletedMemberCount: number;
-  /** Its company admins, soft-deleted ones included, by e-mail. */
+  /** Its Owners, soft-deleted ones included, by e-mail. */
   companyAdmins: CompanyAdminDto[];
   /** `none` or `business` (set by the Business subscription; stays `business` after it ends). */
   plan?: OrganizationPlan;
@@ -54,4 +54,9 @@ export interface OrganizationDetailDto {
      * @nullable
      */
   businessExpiresAt?: string | null;
+  /**
+     * The EU VAT number with its country prefix, normalized (`DE123456789`), or null.
+     * @nullable
+     */
+  vatNumber?: string | null;
 }

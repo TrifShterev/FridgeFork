@@ -465,14 +465,15 @@ public sealed class BusinessPaymentFailedTests(SqlServerFixture database) : Comp
 
 
     [Fact]
-    public async Task SettingKitchens_WhilePastDue_FollowsTheKitchensAndTheUserLimit_ButNeverMovesTheExpiryForward()
+    public async Task SettingKitchens_WhilePastDue_FollowsTheKitchens_KeepsTheUserLimit_AndNeverMovesTheExpiryForward()
     {
         var open = await OpenFailureAsync(kitchens: 3);
+        var limitBefore = (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == open.Tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token)));
 
         await SetKitchensAsync(open.Tenant, open.SuperAdmin, 5);
 
         (await WithDbAsync(db => db.Organizations.AsNoTracking().Where(o => o.Id == open.Tenant.OrganizationId).Select(o => o.BusinessKitchens).SingleAsync(Token))).ShouldBe(5);
-        (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == open.Tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token))).ShouldBe(5);
+        (await WithDbAsync(db => db.Users.AsNoTracking().Where(u => u.Id == open.Tenant.Admin.Id).Select(u => u.CompanyUserLimit).SingleAsync(Token))).ShouldBe(limitBefore, "paid kitchens are not user seats");
         var row = await StoredAsync(open.Tenant.OrganizationId);
         row.Quantity.ShouldBe(5);
         row.CurrentPeriodEnd.ShouldBe(open.Row.CurrentPeriodEnd);

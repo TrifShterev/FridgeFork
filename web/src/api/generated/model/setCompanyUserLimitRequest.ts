@@ -11,7 +11,7 @@
  */
 export interface SetCompanyUserLimitRequest {
   /**
-     * How many live accounts the company admin may create, 0–10000. A value below the current count is allowed: it only
+     * How many live accounts the Owner may create, 0–10000. A value below the current count is allowed: it only
      * blocks new creations.
      */
   userLimit: number;

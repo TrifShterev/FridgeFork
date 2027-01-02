@@ -16,7 +16,7 @@ export interface BusinessCheckoutRequest {
   /** `monthly` or `yearly`. */
   period: BillingPeriod;
   /**
-     * Which company admin of the organization gets the link (and buys); null = the first live one by e-mail.
+     * Which Owner of the organization gets the link (and buys); null = the first live one by e-mail.
      * @nullable
      */
   companyAdminUserId?: string | null;

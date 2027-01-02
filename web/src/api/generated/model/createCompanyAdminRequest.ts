@@ -7,7 +7,7 @@
  */
 
 /**
- * A new company admin account (`POST /api/v1/admin/organizations/{id}/company-admins`).
+ * A new Owner account (`POST /api/v1/admin/organizations/{id}/company-admins`).
  */
 export interface CreateCompanyAdminRequest {
   /** E-mail, also the sign-in name (max 256). Counts as confirmed. */
@@ -23,7 +23,7 @@ export interface CreateCompanyAdminRequest {
      */
   password: string;
   /**
-     * Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change
+     * Required: how many live accounts this Owner may create, 0–10000. Soft-deleting a member frees a seat. Change
      * it later with `PUT .../company-admins/{userId}/user-limit`.
      */
   userLimit: number;

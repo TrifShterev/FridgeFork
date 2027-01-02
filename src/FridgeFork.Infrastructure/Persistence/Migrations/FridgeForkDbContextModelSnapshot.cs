@@ -463,6 +463,9 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(128)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<DateTime?>("ConfirmationClaimedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("ConfirmationSentAt")
                         .HasColumnType("datetime2");
 
@@ -2066,6 +2069,10 @@ namespace FridgeFork.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("VatNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 

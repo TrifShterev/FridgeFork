@@ -12,16 +12,17 @@ namespace FridgeFork.Application.Companies;
 
 // ---------------------------------------------------------------- The company
 
-/// <summary>The company admin's organization (<c>GET /api/v1/company</c>).</summary>
+/// <summary>The Owner's organization (<c>GET /api/v1/company</c>).</summary>
 /// <param name="OrganizationId">The organization id.</param>
 /// <param name="Name">The company name (plain text).</param>
 /// <param name="RegistryId">The official registry id as typed.</param>
 /// <param name="CountryCode">The ISO 3166-1 alpha-2 country code, or null.</param>
-/// <param name="MemberCount">Members that are not soft-deleted (company admins included).</param>
-/// <param name="CompanyAdminCount">Company admins that are not soft-deleted.</param>
+/// <param name="MemberCount">Members that are not soft-deleted (Owners included).</param>
+/// <param name="CompanyAdminCount">Owners that are not soft-deleted.</param>
 /// <param name="UserLimit">How many live accounts the caller may create (set by the SuperAdmin, 0–10000).</param>
 /// <param name="UsersCreated">
-/// Live (not soft-deleted) accounts the caller created. May be above <c>userLimit</c>; soft-deleting a member frees a seat.
+/// Live (not soft-deleted) accounts that count as the caller's users: created by the caller or taken over from a former Owner.
+/// May be above <c>userLimit</c>; soft-deleting a member frees a seat.
 /// </param>
 /// <param name="CanCreateUsers">
 /// True while <c>usersCreated</c> is below <c>userLimit</c>: <c>POST /company/users</c> may succeed (otherwise it answers
@@ -40,7 +41,7 @@ public sealed record CompanyDto(
 
 // ---------------------------------------------------------------- Users
 
-/// <summary>A plan a company admin gives a member. On the wire: <c>user</c>, <c>pro</c>, <c>premium</c>. Company plans have no expiry.</summary>
+/// <summary>A plan an Owner gives a member. On the wire: <c>user</c>, <c>pro</c>, <c>premium</c>. Company plans have no expiry.</summary>
 public enum CompanyPlan
 {
     User = 1,
@@ -48,12 +49,12 @@ public enum CompanyPlan
     Premium = 3,
 }
 
-/// <summary>A member of the company, as the company admin sees it.</summary>
+/// <summary>A member of the company, as the Owner sees it.</summary>
 /// <param name="Id">The account id.</param>
 /// <param name="Email">The e-mail (also the sign-in name).</param>
 /// <param name="DisplayName">The display name, or null.</param>
 /// <param name="RoleLevel">The plan: <c>user</c>, <c>pro</c> or <c>premium</c>.</param>
-/// <param name="IsCompanyAdmin">True for a company admin (only the SuperAdmin manages those: no write is allowed on them here).</param>
+/// <param name="IsCompanyAdmin">True for an Owner (only the SuperAdmin manages those: no write is allowed on them here).</param>
 /// <param name="IsSelf">True for the caller's own account (no write is allowed on it here).</param>
 /// <param name="TwoFactorEnabled">2FA is on.</param>
 /// <param name="LockedOut">Locked out right now (too many failed sign-ins, or soft-deleted).</param>
@@ -214,7 +215,7 @@ public sealed class CompanyFridgeQueryValidator : AbstractValidator<CompanyFridg
 }
 
 /// <summary>A member's fridge with its items.</summary>
-/// <param name="Fridge">The fridge (name, main, active, item count). Company admins never change which fridge is active.</param>
+/// <param name="Fridge">The fridge (name, main, active, item count). Owners never change which fridge is active.</param>
 /// <param name="Items">The items, oldest first, names in the request language.</param>
 /// <param name="MaxItems">The most items a fridge may hold; adding more answers 409 <c>fridge-full</c>.</param>
 public sealed record CompanyFridgeDto(FridgeSummaryDto Fridge, IReadOnlyList<UserFridgeItemDto> Items, int MaxItems);

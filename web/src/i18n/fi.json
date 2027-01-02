@@ -1290,6 +1290,7 @@
         "userNotManageable": "Et voi hallita tätä tiliä. Ylläpitäjät hallitsevat ylläpitäjätason alapuolisia tilejä, eikä SuperAdminia hallita täältä.",
         "roleNotAssignable": "Vain SuperAdmin voi antaa ylläpitäjän roolin.",
         "userDeleted": "Tämä tili on poistettu. SuperAdminin on ensin palautettava se.",
+        "lastOwner": "Tämä on yrityksen ainoa omistaja, ja yrityksellä on voimassa oleva tilaus. Avaa yritys ja tee ensin toisesta käyttäjästä omistaja.",
         "companyMemberNotPromotable": "Yrityksen jäsenestä ei voi tehdä Admin-käyttäjää. Yritys määrittää hänen pakettinsa.",
         "planManagedBySubscription": "Tilillä on voimassa oleva tilaus, joten paketti määräytyy tilauksen mukaan. Peruuta tai hyvitä tilaus ensin."
       },
@@ -1346,8 +1347,9 @@
       "companyBadge": "Yritys",
       "orgFilter": "Näytetään yrityksen {{company}} ihmiset.",
       "orgFilterClear": "Näytä kaikki",
-      "companyAdminTag": "Yrityksen ylläpitäjä",
-      "disabledCompanyAdmin": "Vain SuperAdmin hallinnoi yritysten ylläpitäjiä."
+      "openCompany": "Avaa yritys",
+      "companyAdminTag": "Omistaja",
+      "disabledCompanyAdmin": "Vain SuperAdmin hallinnoi yritysten omistajia."
     },
     "submissions": {
       "empty": "Yksikään käyttäjän resepti ei odota hyväksyntää.",
@@ -1525,7 +1527,7 @@
     },
     "organizations": {
       "title": "Yritykset",
-      "lead": "Yritykset, joilla on omat pääkäyttäjät.",
+      "lead": "Yritykset ja niiden omistajat.",
       "search": "Hae nimellä tai rekisteritunnuksella",
       "status": {
         "label": "Tila",
@@ -1549,6 +1551,43 @@
       "registryId": "Rekisteritunnus",
       "registryHelp": "Virallinen yritystunnus: EIK / ALV-tunnus / Y-tunnus",
       "country": "Maa",
+      "vatNumber": "ALV-tunnus",
+      "vatHelp": "Valinnainen. Kun ALV-tunnus on annettu, muut EU-yritykset kuin suomalaiset eivät maksa meille ALV:tä: ne tilittävät sen itse (käännetty verovelvollisuus). Ilman tunnusta ALV lisätään. Suomalaiset yritykset maksavat aina 25,5 % ALV:tä.",
+      "vatShown": "ALV-tunnus: {{vatNumber}}",
+      "vatNotEntered": "ALV-tunnus: ei annettu",
+      "makeOwner": {
+        "action": "Tee omistajaksi",
+        "title": "Tee käyttäjästä omistaja",
+        "lead": "Valitse tämän yrityksen käyttäjä.",
+        "search": "Hae nimellä tai sähköpostilla",
+        "choose": "Käyttäjä",
+        "noUsers": "Tässä yrityksessä ei ole muita käyttäjiä, joista valita.",
+        "noMatch": "Haulla ei löytynyt yhtään käyttäjää.",
+        "more": "Vain {{count}} ensimmäistä käyttäjää näytetään. Muut löydät haulla.",
+        "selected": "Valittu: {{email}}",
+        "userRequired": "Valitse käyttäjä.",
+        "presentLegend": "Nykyinen omistaja",
+        "replaceOne": "Korvaa {{email}}",
+        "replace": "Korvaa omistaja",
+        "add": "Lisää toiseksi omistajaksi",
+        "replaceWhich": "Korvattava omistaja",
+        "submit": "Tee omistajaksi",
+        "done": "{{email}} on nyt omistaja.",
+        "replaceInvalid": "Omistajaa, jonka halusit korvata, ei voi enää korvata. Sulje ikkuna ja yritä uudelleen.",
+        "notMember": "Tämä käyttäjä ei ole enää yrityksen jäsen.",
+        "userDeleted": "Tämä tili on poistettu. Palauta se ennen kuin teet siitä omistajan.",
+        "effects": {
+          "premium": "{{name}} saa Premium-paketin ja omistajan työkalut.",
+          "subscriptionMoves": "Yrityksen tilaus ja maksuihin liittyvät sähköpostit siirtyvät henkilölle {{name}}.",
+          "premiumUnchosen": "Valitsemasi henkilö saa Premium-paketin ja omistajan työkalut.",
+          "subscriptionMovesUnchosen": "Yrityksen tilaus ja maksuihin liittyvät sähköpostit siirtyvät valitsemallesi henkilölle.",
+          "subscriptionStays": "Yrityksen tilaus ja maksuihin liittyvät sähköpostit pysyvät osoitteella {{email}}.",
+          "subscriptionMaybe": "Jos yrityksellä on tilaus, se ja maksuihin liittyvät sähköpostit siirtyvät vain, kun korvaat henkilön, jonka nimissä tilaus on, tai kun se ei ole kenenkään nimissä.",
+          "replaced": "{{email}} muuttuu yrityksen tavalliseksi käyttäjäksi ja pitää nykyisen pakettinsa, kunnes muutat sitä.",
+          "signInBoth": "Molempien on kirjauduttava uudelleen.",
+          "signInOne": "Hänen on kirjauduttava uudelleen."
+        }
+      },
       "deactivate": {
         "action": "Poista käytöstä",
         "title": "Poistetaanko tämä yritys käytöstä?",
@@ -1571,31 +1610,36 @@
         "done": "Yritys poistettu."
       },
       "admins": {
-        "title": "Yrityksen pääkäyttäjät",
-        "empty": "Ei vielä pääkäyttäjiä.",
-        "create": "Lisää pääkäyttäjä",
+        "title": "Omistajat",
+        "empty": "Ei vielä omistajia.",
+        "create": "Lisää omistaja",
         "email": "Sähköposti",
         "displayName": "Näyttönimi",
         "password": "Salasana",
-        "submit": "Luo pääkäyttäjä",
+        "submit": "Luo omistaja",
         "revoke": "Peruuta oikeudet",
-        "revokeTitle": "Perutaanko pääkäyttäjän oikeudet?",
+        "revokeTitle": "Poistetaanko omistajan oikeudet?",
         "revokeBody": "{{name}} ei enää hallinnoi tätä yritystä.",
         "lead": "Tili saa Premium-rajat ja yrityksen työkalut. Valitset ensimmäisen salasanan ja annat sen itse eteenpäin.",
-        "created": "Yrityksen ylläpitäjä luotu osoitteelle {{email}}.",
-        "revoked": "Yrityksen ylläpitäjän oikeudet poistettu.",
-        "revokeFor": "Poista yrityksen ylläpitäjän oikeudet: {{email}}",
+        "created": "Yrityksen omistaja luotu osoitteelle {{email}}.",
+        "revoked": "Omistajan oikeudet poistettu.",
+        "revokeFor": "Poista omistajan oikeudet: {{email}}",
+        "nowUser": "{{email}} on nyt yrityksen tavallinen käyttäjä ja pitää nykyisen pakettinsa.",
+        "changePlan": "Vaihda paketti",
+        "lastOwner": "Tämä on ainoa omistaja, ja yrityksellä on voimassa oleva tilaus. Tee ensin toisesta käyttäjästä omistaja.",
+        "revokeMoves": "Yrityksen tilaus ja maksuihin liittyvät sähköpostit siirtyvät toiselle omistajalle.",
+        "emailTaken": "Tällä sähköpostilla on jo tili. Jos se on tämän yrityksen käyttäjä, sulje ikkuna ja käytä toimintoa ”Tee omistajaksi”.",
         "userLimit": {
           "label": "Käyttäjäraja",
-          "hint": "Kuinka monta käyttäjää tämä yrityksen ylläpitäjä saa luoda (0–10000).",
+          "hint": "Kuinka monta käyttäjää tämä omistaja saa luoda (0–10000).",
           "required": "Anna käyttäjäraja.",
           "invalid": "Anna kokonaisluku väliltä 0–10000.",
           "used": "Käyttäjiä luotu: {{used}} / {{limit}}",
           "full": "Täynnä",
           "save": "Tallenna raja",
           "saved": "Käyttäjäraja tallennettu: {{email}}.",
-          "belowUsed": "Käyttäjiä on jo luotu {{used}}. Tämä ylläpitäjä ei voi luoda lisää, ennen kuin tarpeeksi monta on poistettu.",
-          "deleted": "Tämä yrityksen ylläpitäjä on poistettu. Palauta tili ennen kuin muutat rajaa."
+          "belowUsed": "Käyttäjiä on jo luotu {{used}}. Tämä omistaja ei voi luoda lisää, ennen kuin tarpeeksi monta on poistettu.",
+          "deleted": "Tämä omistaja on poistettu. Palauta tili ennen kuin muutat rajaa."
         }
       },
       "errors": {
@@ -1605,7 +1649,8 @@
         "nameRequired": "Anna yrityksen nimi.",
         "registryRequired": "Anna rekisteritunnus.",
         "registryInvalid": "Tämä rekisteritunnus ei kelpaa.",
-        "nameInvalid": "Tämä nimi ei kelpaa."
+        "nameInvalid": "Tämä nimi ei kelpaa.",
+        "paymentProvider": "Maksupalvelu ei vastannut, joten mitään ei tallennettu. Yritä uudelleen."
       },
       "noCountry": "Ei maata",
       "forbiddenBody": "Tämä alue on SuperAdmineille.",
@@ -1614,8 +1659,8 @@
       "createdOn": "Luotu {{date}}",
       "members_one": "{{count}} jäsen",
       "members_other": "{{count}} jäsentä",
-      "adminCount_one": "{{count}} ylläpitäjä",
-      "adminCount_other": "{{count}} ylläpitäjää",
+      "adminCount_one": "{{count}} omistaja",
+      "adminCount_other": "{{count}} omistajaa",
       "back": "Takaisin yrityksiin",
       "viewMembers": "Näytä jäsenet",
       "stateTitle": "Tila",
@@ -1637,20 +1682,28 @@
         "change": "Muuta keittiöiden määrää",
         "cancel": "Peruuta Business",
         "sendTitle": "Lähetä Business-maksu",
-        "sendBody": "Yrityksen ylläpitäjä saa sähköpostin, jossa on turvallinen linkki maksusivulle. Käyttöönottomaksu sovitaan ja laskutetaan erikseen, eikä se kuulu siihen.",
+        "sendBody": "Yrityksen omistaja saa sähköpostin, jossa on turvallinen linkki maksusivulle. Käyttöönottomaksu sovitaan ja laskutetaan erikseen, eikä se kuulu siihen.",
         "kitchensLabel": "Keittiöt",
         "kitchensHint": "Kokonaisluku 1–500. Hinta on keittiökohtainen.",
         "kitchensInvalid": "Anna kokonaisluku 1–500.",
         "periodLabel": "Laskutusjakso",
-        "adminLabel": "Yrityksen ylläpitäjä",
-        "adminFirst": "Ensimmäinen ylläpitäjä sähköpostin mukaan",
+        "adminLabel": "Omistaja",
+        "adminFirst": "Ensimmäinen omistaja sähköpostin mukaan",
+        "holder": "Tilaus on osoitteen {{email}} nimissä.",
+        "noHolder": "Tilaus on voimassa, mutta se ei ole kenenkään omistajan nimissä. Tee käyttäjästä omistaja.",
+        "vat": {
+          "finland": "Yritys on suomalainen: 25,5 % ALV lisätään aina.",
+          "reverseCharge": "ALV-tunnus {{vatNumber}} on tallennettu: ALV:tä ei lisätä. Yritys tilittää sen itse (käännetty verovelvollisuus).",
+          "numberMissing": "ALV-tunnusta ei ole tallennettu. ALV lisätään, ellei yritys kirjoita tunnustaan maksusivulla. On parempi sulkea tämä ikkuna ja antaa tunnus ensin yrityksen tiedoissa.",
+          "elsewhere": "ALV lisätään, kun sitä sovelletaan."
+        },
         "sendConfirm": "Lähetä maksulinkki",
         "sentOk": "Maksulinkki lähetettiin osoitteeseen {{email}}.",
         "sentNoEmail": "Sähköpostia ei voitu lähettää. Välitä tämä linkki itse osoitteeseen {{email}}.",
         "offer": "{{kitchens}} keittiötä hintaan {{price}} per keittiö per {{period}} ilman ALV:tä. Ilmainen kokeilu: {{trial}} päivää.",
         "link": "Maksulinkki",
         "changeTitle": "Muuta keittiöiden määrää",
-        "changeBody": "Maksettujen keittiöiden määrä muuttuu heti, ja seuraava lasku oikaistaan suhteellisesti. Yrityksen käyttäjäraja seuraa sitä.",
+        "changeBody": "Maksettujen keittiöiden määrä muuttuu heti, ja seuraava lasku oikaistaan suhteellisesti. Käyttäjäraja asetetaan erikseen.",
         "changeConfirm": "Muuta keittiöiden määrää",
         "kitchensDone": "Keittiöiden määrä päivitetty.",
         "cancelTitle": "Peruutetaanko Business?",
@@ -3360,7 +3413,7 @@
         },
         "company": {
           "title": "Yritystilit",
-          "body": "FridgeFork voi luoda yritykselle yritystilin. Yrityksen pääkäyttäjä (CompanyAdmin) voi:\n- luoda yritykselle tilejä ja valita niiden tilaukset;\n- nähdä ja muuttaa näiden tilien jääkaappien tuotteita, nähdä heidän ruokalistansa ja ateriasuunnitelmansa sekä lisätä tuotteita heidän ostoslistoilleen;\n- hyväksyä näiden tilien yksityiset reseptit.\n\nHyväksytyt yksityiset reseptit jaetaan kaikille saman yrityksen jäsenille. Ne eivät ole julkisia.\n\nKoska yritys hallinnoi tilausta, jäsenet eivät voi muuttaa sitä itse."
+          "body": "FridgeFork voi luoda yritykselle yritystilin. Yrityksen omistaja voi:\n- luoda yritykselle tilejä ja valita niiden tilaukset;\n- nähdä ja muuttaa näiden tilien jääkaappien tuotteita, nähdä heidän ruokalistansa ja ateriasuunnitelmansa sekä lisätä tuotteita heidän ostoslistoilleen;\n- hyväksyä näiden tilien yksityiset reseptit.\n\nHyväksytyt yksityiset reseptit jaetaan kaikille saman yrityksen jäsenille. Ne eivät ole julkisia.\n\nKoska yritys hallinnoi tilausta, jäsenet eivät voi muuttaa sitä itse."
         },
         "liability": {
           "title": "Saatavuus ja vastuu",
@@ -3392,7 +3445,7 @@
         },
         "business": {
           "title": "Business-paketti",
-          "body": "Business-paketti on tarkoitettu yrityksille, ja se myydään yritykselle, ei kuluttajille. Hinta määräytyy keittiökohtaisesti (keittiön hinta näkyy Paketit-sivulla kuukausi- tai vuosilaskutuksella), ja siihen lisätään käyttöönottomaksu. Käyttöönottomaksu riippuu yrityksen tarpeista: sovimme sen kanssasi ja laskutamme sen erikseen sovelluksen ja maksusivun ulkopuolella.\n\nKeittiö on yhden yrityksen jäsenen tili. Aktiivisen Business-paketin jokaisella keittiöllä on Paketit-sivulla näkyvät Business-paketin rajat. FridgeFork ottaa paketin käyttöön yhdessä yrityksen kanssa: lähetämme yrityksen ylläpitäjälle turvallisen maksulinkin ja muutamme keittiöiden määrää pyynnöstäsi. Seuraava lasku oikaistaan tällöin suhteellisesti. 7 päivän ilmainen kokeilu koskee yrityksen ensimmäistä Business-tilausta. Tilaus uusiutuu, kunnes se peruutetaan; ota meihin yhteyttä peruuttaaksesi tai muuttaaksesi sitä.\n\nKoska Business-paketti on tarkoitettu yrityksille, kuluttajan peruuttamisoikeus ei koske sitä. EU:ssa toimiva yritys, jolla on voimassa oleva muu kuin suomalainen ALV-tunnus, ilmoittaa sen kassalla; hinta on tällöin sama ja ALV käännetään (käänteinen verovelvollisuus), joten laskussa ei ole ALV:tä ja ilmoitat sen itse."
+          "body": "Business-paketti on tarkoitettu yrityksille, ja se myydään yritykselle, ei kuluttajille. Hinta määräytyy keittiökohtaisesti (keittiön hinta näkyy Paketit-sivulla kuukausi- tai vuosilaskutuksella), ja siihen lisätään käyttöönottomaksu. Käyttöönottomaksu riippuu yrityksen tarpeista: sovimme sen kanssasi ja laskutamme sen erikseen sovelluksen ja maksusivun ulkopuolella.\n\nKeittiö on yhden yrityksen jäsenen tili. Aktiivisen Business-paketin jokaisella keittiöllä on Paketit-sivulla näkyvät Business-paketin rajat. FridgeFork ottaa paketin käyttöön yhdessä yrityksen kanssa: lähetämme yrityksen omistajalle turvallisen maksulinkin ja muutamme keittiöiden määrää pyynnöstäsi. Seuraava lasku oikaistaan tällöin suhteellisesti. 7 päivän ilmainen kokeilu koskee yrityksen ensimmäistä Business-tilausta. Tilaus uusiutuu, kunnes se peruutetaan; ota meihin yhteyttä peruuttaaksesi tai muuttaaksesi sitä.\n\nKoska Business-paketti on tarkoitettu yrityksille, kuluttajan peruuttamisoikeus ei koske sitä. EU:ssa toimiva yritys, jolla on voimassa oleva muu kuin suomalainen ALV-tunnus, ilmoittaa sen kassalla; hinta on tällöin sama ja ALV käännetään (käänteinen verovelvollisuus), joten laskussa ei ole ALV:tä ja ilmoitat sen itse."
         }
       }
     },
@@ -3418,7 +3471,7 @@
         },
         "company": {
           "title": "Yritystilit",
-          "body": "Jos tilisi kuuluu yritykselle, yrityksen pääkäyttäjä (CompanyAdmin) näkee nimesi, sähköpostiosoitteesi, tilauksesi, jääkaappisi, ruokalistasi ja ateriasuunnitelmasi. Hän voi muuttaa jääkaappejasi ja ostoslistaasi sekä hyväksyä yksityiset reseptisi. Nämä toimet kirjataan lokiin.\n\nHyväksytyt yksityiset reseptisi näkyvät saman yrityksen työtovereillesi."
+          "body": "Jos tilisi kuuluu yritykselle, yrityksen omistaja näkee nimesi, sähköpostiosoitteesi, tilauksesi, jääkaappisi, ruokalistasi ja ateriasuunnitelmasi. Hän voi muuttaa jääkaappejasi ja ostoslistaasi sekä hyväksyä yksityiset reseptisi. Nämä toimet kirjataan lokiin.\n\nHyväksytyt yksityiset reseptisi näkyvät saman yrityksen työtovereillesi."
         },
         "transfers": {
           "title": "Siirrot ETA-alueen ulkopuolelle",
@@ -4437,10 +4490,10 @@
       "createdOn": "Luotu {{date}}",
       "deletedOn": "Poistettu {{date}}",
       "lockedOut": "Lukittu",
-      "adminTag": "Yrityksen ylläpitäjä",
+      "adminTag": "Omistaja",
       "selfTag": "Sinä",
       "disabledSelf": "Tämä on oma tilisi.",
-      "disabledAdmin": "FridgeFork hallinnoi yritysten ylläpitäjiä.",
+      "disabledAdmin": "FridgeFork hallinnoi yritysten omistajia.",
       "disabledDeleted": "Tämä tili on poistettu.",
       "quota": "Käyttäjiä luotu: {{used}} / {{limit}}",
       "limitReached": "Olet saavuttanut käyttäjärajasi. Pyydä FridgeForkin ylläpitäjää nostamaan sitä."
@@ -4593,11 +4646,11 @@
       "feature-requires-pro": "Tämän henkilön paketti ei sisällä tätä ominaisuutta.",
       "no-visibility-request": "Ei ole näkyvyyden muutosta, jonka voisi hylätä."
     },
-    "eyebrow": "Yrityksen ylläpitäjä",
+    "eyebrow": "Omistaja",
     "registryId": "Rekisteritunnus: {{id}}",
     "forbidden": {
       "eyebrow": "Yritys",
-      "title": "Tämä alue on yrityksen ylläpitäjille",
+      "title": "Tämä alue on yrityksen omistajille",
       "body": "Tilisi ei hallinnoi yritystä. Jos sen pitäisi, ota yhteyttä FridgeForkiin."
     },
     "inactive": {
@@ -4633,7 +4686,9 @@
         "invalid": "Tämä maksulinkki ei kelpaa tai on vanhentunut. Pyydä meiltä uusi.",
         "unavailable": "Business-maksu ei ole juuri nyt käytettävissä. Yritä myöhemmin uudelleen tai ota yhteyttä.",
         "already-subscribed": "Yritykselläsi on jo Business-tilaus.",
-        "canceled": "Maksu peruutettiin, eikä mitään veloitettu. Yritä uudelleen sähköpostin linkistä."
+        "canceled": "Maksu peruutettiin, eikä mitään veloitettu. Yritä uudelleen sähköpostin linkistä.",
+        "subscription-ending": "Yrityksesi Business-tilaus on peruutettu, mutta se on vielä voimassa, joten uutta ei voi vielä aloittaa. Kun se on päättynyt, pyydä meiltä uusi maksulinkki.",
+        "subscription-ending-until": "Yrityksesi Business-tilaus on peruutettu, mutta se on voimassa {{date}} asti, joten uutta ei voi vielä aloittaa. Pyydä meiltä uusi maksulinkki sen päivän jälkeen."
       },
       "paymentFailed": "Business-paketin maksu epäonnistui {{date}}. Yritämme automaattisesti uudelleen. Voit myös maksaa avoimen laskun toisella kortilla. Jos maksua ei saada perittyä, paketti päättyy.",
       "payInvoice": "Maksa avoin lasku",
@@ -5126,8 +5181,10 @@
       "validation": "Tarkista tiedot ja yritä uudelleen.",
       "generic": "Jokin meni pieleen. Yritä uudelleen.",
       "organization-subscription": "Tämä tilaus kuuluu yritykselle, ja FridgeFork hallinnoi sitä.",
-      "no-company-admin": "Tällä organisaatiolla ei ole aktiivista yrityksen ylläpitäjää, jolle maksulinkin voisi lähettää. Lisää ensin ylläpitäjä.",
+      "no-company-admin": "Tällä organisaatiolla ei ole aktiivista omistajaa, jolle maksulinkin voisi lähettää. Lisää ensin omistaja.",
       "business-subscription-exists": "Tällä organisaatiolla on jo Business-tilaus. Muuta sen keittiöiden määrää tai peruuta se.",
+      "business-subscription-ending": "Tämän yrityksen Business-tilaus on peruutettu, mutta se on vielä voimassa. Uuden maksulinkin voi lähettää, kun tilaus on päättynyt.",
+      "business-subscription-ending-until": "Tämän yrityksen Business-tilaus on peruutettu, mutta se on voimassa {{date}} asti. Uuden maksulinkin voi lähettää sen päivän jälkeen.",
       "no-business-subscription": "Tällä organisaatiolla ei ole Business-tilausta.",
       "organization-inactive": "Tämä organisaatio on poistettu käytöstä. Ota se ensin uudelleen käyttöön."
     },
@@ -5200,7 +5257,7 @@
       "payShort": "Maksa",
       "back": "Takaisin paketteihin",
       "trialThen": "Ilmainen {{trialEndsAt}} asti, sen jälkeen {{amountGross}} sis. ALV / {{period}}",
-      "trialPrepaid": "Ilmainen {{trialEndsAt}} asti. Maksa vuosi ennen sitä sähköpostitse lähettämästämme linkistä.",
+      "trialPrepaid": "Ilmainen {{trialEndsAt}} asti. Maksulinkki on vahvistussähköpostissa, jonka lähetämme, kun aloitat. Voit maksaa heti; maksettu vuosi alkaa, kun ilmainen kokeilu päättyy.",
       "startTrial": "Aloita ilmainen kokeilu"
     },
     "return": {
@@ -5211,7 +5268,8 @@
       "waiting": "Emme ole vielä saaneet maksun vahvistusta. Pankkisiirto tai SEPA-maksu voi kestää muutaman päivän: aktivoimme pakettisi, kun maksu saapuu, ja lähetämme sähköpostia. Voit poistua tältä sivulta.",
       "toAccount": "Siirry pakettiini",
       "trialing": "{{plan}}-kokeilusi on alkanut. Se päättyy {{date}}.",
-      "trialPrepaid": "Kokeilusi on alkanut; maksa vuosi sähköpostitse lähettämästämme linkistä (ennen {{date}})."
+      "trialPrepaid": "Ilmainen kokeilusi on alkanut. Maksulinkki on vahvistussähköpostissa, jonka lähetimme sinulle juuri. Voit maksaa heti; vuosi alkaa, kun kokeilu päättyy {{date}}.",
+      "paidTrial": "Kiitos! Olemme saaneet maksusi. Ilmainen kokeilu on voimassa {{trialEndsAt}} asti ja maksettu vuosi {{endsAt}} asti."
     },
     "subscription": {
       "title": "Tilaus",
@@ -5252,7 +5310,9 @@
       "trialEnds": "Kokeilu päättyy",
       "kitchens": "Keittiöt",
       "trialNote": "Kokeilun aikana ei veloiteta. Ensimmäinen veloitus tehdään sen päätyttyä, ellet peruuta sitä ennen.",
-      "trialNotePrepaid": "Maksa vuosi ennen kokeilun päättymistä sähköpostitse lähettämästämme linkistä. Muuten käyttöoikeutesi päättyy.",
+      "trialNotePrepaid": "Maksulinkki on sinulle lähettämässämme vahvistussähköpostissa. Voit maksaa heti; vuosi alkaa, kun ilmainen kokeilu päättyy. Jos vuotta ei ole maksettu siihen mennessä, käyttöoikeutesi päättyy.",
+      "paidTrialNote": "Olemme saaneet maksusi. Ilmainen kokeilu {{trialEndsAt}} asti; maksettu vuosi on voimassa {{endsAt}} asti.",
+      "paidYearEnds": "Maksettu vuosi päättyy",
       "managedNote": "FridgeFork hallinnoi tätä tilausta yrityksellesi. Ota yhteyttä, jos haluat muuttaa tai peruuttaa sen.",
       "cancelBodyTrial": "Mitään ei veloiteta. Paketti pysyy voimassa kokeilun loppuun {{date}} asti.",
       "paymentFailed": "Paketin {{plan}} maksu epäonnistui {{date}}. Yritämme automaattisesti uudelleen. Voit myös maksaa avoimen laskun toisella kortilla. Jos maksua ei saada perittyä, paketti päättyy.",

@@ -12,6 +12,8 @@ export function describeAdminError(t: TFunction, error: unknown): string {
       return t('admin.users.errors.userNotManageable');
     case 'role-not-assignable':
       return t('admin.users.errors.roleNotAssignable');
+    case 'last-owner-with-subscription':
+      return t('admin.users.errors.lastOwner');
     case 'user-deleted':
       return t('admin.users.errors.userDeleted');
     case 'user-not-deleted':

@@ -4,12 +4,15 @@ using FluentValidation.Results;
 using FridgeFork.Application.Abstractions.Admin;
 using FridgeFork.Application.Abstractions.Auditing;
 using FridgeFork.Application.Abstractions.Auth;
+using FridgeFork.Application.Abstractions.Billing;
 using FridgeFork.Application.Abstractions.Companies;
 using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Admin.Users;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Common;
 using FridgeFork.Application.Companies;
 using FridgeFork.Domain.Common;
+using Microsoft.Extensions.Logging;
 
 namespace FridgeFork.Application.Admin.Organizations;
 
@@ -46,9 +49,9 @@ public sealed class OrganizationListRequestValidator : AbstractValidator<Organiz
 /// <param name="CountryCode">The ISO 3166-1 alpha-2 country code, or null.</param>
 /// <param name="CreatedAt">When it was created (UTC).</param>
 /// <param name="DeactivatedAt">When it was deactivated (UTC), or null while active.</param>
-/// <param name="IsActive">False when deactivated: its company admin tools are closed.</param>
-/// <param name="MemberCount">Members that are not soft-deleted (company admins included).</param>
-/// <param name="CompanyAdminCount">Members that are not soft-deleted and are company admins.</param>
+/// <param name="IsActive">False when deactivated: its company tools are closed.</param>
+/// <param name="MemberCount">Members that are not soft-deleted (Owners included).</param>
+/// <param name="CompanyAdminCount">Members that are not soft-deleted and are Owners.</param>
 public sealed record OrganizationDto(
     Guid Id,
     string Name,
@@ -79,17 +82,18 @@ public sealed record OrganizationDto(
 /// <param name="TotalCount">Organizations matching the query.</param>
 public sealed record OrganizationListResponse(IReadOnlyList<OrganizationDto> Items, int Page, int PageSize, int TotalCount);
 
-/// <summary>A company admin of an organization.</summary>
+/// <summary>An Owner of an organization (names with <c>companyAdmin</c> or <c>company-admin</c> mean the Owner; show people "Owner").</summary>
 /// <param name="UserId">The account id (manage it under <c>/admin/organizations/{id}/company-admins/{userId}</c>).</param>
 /// <param name="Email">The e-mail.</param>
 /// <param name="DisplayName">The display name, or null.</param>
 /// <param name="DeletedAt">When the account was soft-deleted (UTC), or null.</param>
 /// <param name="UserLimit">
-/// How many live accounts this company admin may create (0–10000; change it with <c>PUT .../user-limit</c>).
+/// How many live accounts this Owner may create (0–10000; change it with <c>PUT .../user-limit</c>).
 /// </param>
 /// <param name="UsersCreated">
-/// Live (not soft-deleted) accounts this company admin created. May be above <c>userLimit</c> after a restore or a
-/// lowered limit; that only blocks new creations.
+/// Live (not soft-deleted) accounts that count as this Owner's users: the ones it created and the ones it took over from a
+/// former Owner. May be above <c>userLimit</c> after a restore, a lowered limit or an Owner change; that only blocks new
+/// creations.
 /// </param>
 public sealed record CompanyAdminDto(Guid UserId, string Email, string? DisplayName, DateTimeOffset? DeletedAt, int UserLimit, int UsersCreated)
 {
@@ -107,12 +111,13 @@ public sealed record CompanyAdminDto(Guid UserId, string Email, string? DisplayN
 /// <param name="UpdatedAt">When it last changed (UTC).</param>
 /// <param name="DeactivatedAt">When it was deactivated (UTC), or null while active.</param>
 /// <param name="IsActive">False when deactivated.</param>
-/// <param name="MemberCount">Members that are not soft-deleted (company admins included).</param>
+/// <param name="MemberCount">Members that are not soft-deleted (Owners included).</param>
 /// <param name="DeletedMemberCount">Soft-deleted members (they still keep the organization from being deleted).</param>
-/// <param name="CompanyAdmins">Its company admins, soft-deleted ones included, by e-mail.</param>
+/// <param name="CompanyAdmins">Its Owners, soft-deleted ones included, by e-mail.</param>
 /// <param name="Plan"><c>none</c> or <c>business</c> (set by the Business subscription; stays <c>business</c> after it ends).</param>
 /// <param name="BusinessKitchens">Paid kitchens of the Business plan, or null.</param>
 /// <param name="BusinessExpiresAt">When the Business access ends (UTC; trial or period end + grace), or null.</param>
+/// <param name="VatNumber">The EU VAT number with its country prefix, normalized (<c>DE123456789</c>), or null.</param>
 public sealed record OrganizationDetailDto(
     Guid Id,
     string Name,
@@ -128,7 +133,8 @@ public sealed record OrganizationDetailDto(
     IReadOnlyList<CompanyAdminDto> CompanyAdmins,
     Domain.Organizations.OrganizationPlan Plan = Domain.Organizations.OrganizationPlan.None,
     int? BusinessKitchens = null,
-    DateTimeOffset? BusinessExpiresAt = null)
+    DateTimeOffset? BusinessExpiresAt = null,
+    string? VatNumber = null)
 {
     internal static OrganizationDetailDto From(OrganizationDetail detail, IReadOnlyDictionary<Guid, CompanyUserQuota> quotas) => new(
         detail.Id,
@@ -145,7 +151,8 @@ public sealed record OrganizationDetailDto(
         [.. detail.CompanyAdmins.Select(a => CompanyAdminDto.From(a, quotas.TryGetValue(a.UserId, out var quota) ? quota : CompanyUserQuota.None))],
         detail.Plan,
         detail.BusinessKitchens,
-        Utc.From(detail.BusinessExpiresAt));
+        Utc.From(detail.BusinessExpiresAt),
+        detail.VatNumber);
 }
 
 /// <summary>A new organization, or its new values (<c>POST</c> / <c>PUT /api/v1/admin/organizations</c>).</summary>
@@ -155,7 +162,12 @@ public sealed record OrganizationDetailDto(
 /// Unique after normalization (upper case; spaces, <c>-</c> and <c>.</c> removed): 409 <c>registry-id-taken</c>.
 /// </param>
 /// <param name="CountryCode">An ISO 3166-1 alpha-2 country code (two letters, stored upper-case), or null.</param>
-public sealed record OrganizationWriteRequest(string Name, string RegistryId, string? CountryCode);
+/// <param name="VatNumber">
+/// The EU VAT number, or null or blank for none (a <c>PUT</c> without it removes the stored one). Needs an EU
+/// <paramref name="CountryCode"/>, and must start with that country's prefix (the country code; Greece <c>EL</c>) and have its
+/// format, e.g. <c>DE123456789</c>. Stored in upper case without spaces, <c>.</c>, <c>-</c> and <c>/</c>.
+/// </param>
+public sealed record OrganizationWriteRequest(string Name, string RegistryId, string? CountryCode, string? VatNumber = null);
 
 /// <summary>Rules for <see cref="OrganizationWriteRequest"/>.</summary>
 public sealed class OrganizationWriteRequestValidator : AbstractValidator<OrganizationWriteRequest>
@@ -175,6 +187,8 @@ public sealed class OrganizationWriteRequestValidator : AbstractValidator<Organi
             .WithMessage($"'registryId' must be at most {MaxRegistryIdLength} characters.").PlainTextLine().When(r => r.RegistryId is not null);
         RuleFor(r => r.CountryCode).Matches(@"\A[A-Za-z]{2}\z").WithMessage("'countryCode' must be two letters (ISO 3166-1 alpha-2).")
             .When(r => r.CountryCode is not null);
+        RuleFor(r => r.VatNumber).Must((r, vatNumber) => VatNumberMessages.Check(vatNumber, r.CountryCode) is null)
+            .WithMessage(r => VatNumberMessages.Check(r.VatNumber, r.CountryCode) ?? string.Empty);
     }
 }
 
@@ -206,7 +220,7 @@ public sealed class OrganizationIdCommandValidator : AbstractValidator<Organizat
     }
 }
 
-/// <summary>A new company admin account (<c>POST /api/v1/admin/organizations/{id}/company-admins</c>).</summary>
+/// <summary>A new Owner account (<c>POST /api/v1/admin/organizations/{id}/company-admins</c>).</summary>
 /// <param name="Email">E-mail, also the sign-in name (max 256). Counts as confirmed.</param>
 /// <param name="DisplayName">Display name (max 80, plain text), or null.</param>
 /// <param name="Password">
@@ -214,7 +228,7 @@ public sealed class OrganizationIdCommandValidator : AbstractValidator<Organizat
 /// over on a secure channel.
 /// </param>
 /// <param name="UserLimit">
-/// Required: how many live accounts this company admin may create, 0–10000. Soft-deleting a member frees a seat. Change
+/// Required: how many live accounts this Owner may create, 0–10000. Soft-deleting a member frees a seat. Change
 /// it later with <c>PUT .../company-admins/{userId}/user-limit</c>.
 /// </param>
 /// <param name="CountryCode">
@@ -251,7 +265,7 @@ public sealed class CreateCompanyAdminRequestValidator : AbstractValidator<Creat
 
 /// <summary>The body of <c>PUT /api/v1/admin/organizations/{id}/company-admins/{userId}/user-limit</c>.</summary>
 /// <param name="UserLimit">
-/// How many live accounts the company admin may create, 0–10000. A value below the current count is allowed: it only
+/// How many live accounts the Owner may create, 0–10000. A value below the current count is allowed: it only
 /// blocks new creations.
 /// </param>
 public sealed record SetCompanyUserLimitRequest([property: System.Text.Json.Serialization.JsonRequired] int UserLimit);
@@ -265,9 +279,9 @@ public sealed class SetCompanyUserLimitRequestValidator : AbstractValidator<SetC
     }
 }
 
-/// <summary>A company admin's new user limit: the route's ids and the body.</summary>
+/// <summary>An Owner's new user limit: the route's ids and the body.</summary>
 /// <param name="OrganizationId">The organization (route).</param>
-/// <param name="UserId">The company admin (route; never trusted).</param>
+/// <param name="UserId">The Owner (route; never trusted).</param>
 /// <param name="Body">The new limit.</param>
 public sealed record SetCompanyUserLimitCommand(Guid OrganizationId, Guid UserId, SetCompanyUserLimitRequest Body);
 
@@ -284,7 +298,7 @@ public sealed class SetCompanyUserLimitCommandValidator : AbstractValidator<SetC
     }
 }
 
-/// <summary>A company admin to create in an organization: the route's id and the body.</summary>
+/// <summary>An Owner to create in an organization: the route's id and the body.</summary>
 /// <param name="OrganizationId">The organization (route).</param>
 /// <param name="Body">The account.</param>
 public sealed record CreateCompanyAdminCommand(Guid OrganizationId, CreateCompanyAdminRequest Body)
@@ -303,9 +317,9 @@ public sealed class CreateCompanyAdminCommandValidator : AbstractValidator<Creat
     }
 }
 
-/// <summary>A company admin to revoke (<c>DELETE /api/v1/admin/organizations/{id}/company-admins/{userId}</c>).</summary>
+/// <summary>An Owner to revoke (<c>DELETE /api/v1/admin/organizations/{id}/company-admins/{userId}</c>).</summary>
 /// <param name="OrganizationId">The organization (route).</param>
-/// <param name="UserId">The company admin (route).</param>
+/// <param name="UserId">The Owner (route).</param>
 public sealed record RevokeCompanyAdminCommand(Guid OrganizationId, Guid UserId);
 
 /// <summary>Rules for <see cref="RevokeCompanyAdminCommand"/>.</summary>
@@ -343,7 +357,7 @@ internal static class OrganizationWrites
 
     public static string Json(Dictionary<string, object?> details) => JsonSerializer.Serialize(details);
 
-    /// <summary>The organization in full, with each company admin's seat quota (one batch read), or 404.</summary>
+    /// <summary>The organization in full, with each Owner's seat quota (one batch read), or 404.</summary>
     public static async Task<OrganizationDetailDto> ReadAsync(
         IOrganizationStore store,
         ICompanyAdminRoles companyAdmins,
@@ -374,7 +388,7 @@ public sealed class ListOrganizationsHandler(IOrganizationStore store, ICurrentU
     }
 }
 
-/// <summary>Use case: one organization with its company admins (SuperAdmin). 404 when unknown.</summary>
+/// <summary>Use case: one organization with its Owners (SuperAdmin). 404 when unknown.</summary>
 public sealed class GetOrganizationHandler(IOrganizationStore store, ICompanyAdminRoles companyAdmins, ICurrentUser caller)
 {
     public async Task<OrganizationDetailDto> HandleAsync(OrganizationIdCommand query, CancellationToken cancellationToken)
@@ -399,8 +413,9 @@ public sealed class CreateOrganizationHandler(IOrganizationStore store, ICompany
         var name = request.Name.Trim();
         var registryId = request.RegistryId.Trim();
         var country = OrganizationWrites.Country(request.CountryCode);
+        var vatNumber = EuVatNumber.Normalize(request.VatNumber); // no customer at the payment provider yet: the first checkout brings it along
         var outcome = await store.CreateAsync(
-            new NewOrganization(id, name, registryId, country, actor.ActorId, timeProvider.GetUtcNow().UtcDateTime),
+            new NewOrganization(id, name, registryId, country, actor.ActorId, timeProvider.GetUtcNow().UtcDateTime, vatNumber),
             cancellationToken);
         OrganizationWrites.ThrowUnlessDone(outcome, id);
 
@@ -416,6 +431,7 @@ public sealed class CreateOrganizationHandler(IOrganizationStore store, ICompany
                     ["name"] = name,
                     ["registryId"] = registryId,
                     ["countryCode"] = country,
+                    ["vatNumber"] = vatNumber,
                 })),
             cancellationToken);
 
@@ -424,10 +440,22 @@ public sealed class CreateOrganizationHandler(IOrganizationStore store, ICompany
 }
 
 /// <summary>
-/// Use case: change an organization's name, registry id and country (SuperAdmin), active or deactivated. 404 unknown; 409
-/// <c>registry-id-taken</c>. Audited (<c>organizations.update</c>, values before and after) when something changed.
+/// Use case: change an organization's name, registry id, country and VAT number (SuperAdmin), active or deactivated. 404
+/// unknown; 409 <c>registry-id-taken</c>. Audited (<c>organizations.update</c>, values before and after) when something changed.
+/// <para>
+/// A changed VAT number goes to the payment provider first (<see cref="OrganizationVatNumbers"/>), then the organization is
+/// saved, so FridgeFork never shows a number the invoices do not use. A number the provider refuses is a 400 on
+/// <c>vatNumber</c>, another provider failure a 502; both save nothing. When the save then fails, saving again finishes it.
+/// </para>
 /// </summary>
-public sealed class UpdateOrganizationHandler(IOrganizationStore store, ICompanyAdminRoles companyAdmins, IAuditLogWriter audit, ICurrentUser caller, TimeProvider timeProvider)
+public sealed partial class UpdateOrganizationHandler(
+    IOrganizationStore store,
+    ICompanyAdminRoles companyAdmins,
+    OrganizationVatNumbers vatNumbers,
+    IAuditLogWriter audit,
+    ICurrentUser caller,
+    TimeProvider timeProvider,
+    ILogger<UpdateOrganizationHandler> logger)
 {
     public async Task<OrganizationDetailDto> HandleAsync(UpdateOrganizationCommand command, CancellationToken cancellationToken)
     {
@@ -439,12 +467,15 @@ public sealed class UpdateOrganizationHandler(IOrganizationStore store, ICompany
         var name = command.Body.Name.Trim();
         var registryId = command.Body.RegistryId.Trim();
         var country = OrganizationWrites.Country(command.Body.CountryCode);
-        var outcome = await store.UpdateAsync(
-            new OrganizationUpdate(command.OrganizationId, name, registryId, country, timeProvider.GetUtcNow().UtcDateTime),
+        var vatNumber = EuVatNumber.Normalize(command.Body.VatNumber);
+        var vatNumberChanged = !string.Equals(before.VatNumber, vatNumber, StringComparison.Ordinal);
+        await SaveAsync(
+            new OrganizationUpdate(command.OrganizationId, name, registryId, country, timeProvider.GetUtcNow().UtcDateTime, vatNumber),
+            vatNumberChanged,
             cancellationToken);
-        OrganizationWrites.ThrowUnlessDone(outcome, command.OrganizationId);
 
-        var changed = !string.Equals(before.Name, name, StringComparison.Ordinal)
+        var changed = vatNumberChanged
+            || !string.Equals(before.Name, name, StringComparison.Ordinal)
             || !string.Equals(before.RegistryId, registryId, StringComparison.Ordinal)
             || !string.Equals(before.CountryCode, country, StringComparison.Ordinal);
         if (changed)
@@ -464,12 +495,55 @@ public sealed class UpdateOrganizationHandler(IOrganizationStore store, ICompany
                         ["registryId"] = registryId,
                         ["countryCodeBefore"] = before.CountryCode,
                         ["countryCode"] = country,
+                        ["vatNumberBefore"] = before.VatNumber,
+                        ["vatNumber"] = vatNumber,
                     })),
                 cancellationToken);
         }
 
         return await OrganizationWrites.ReadAsync(store, companyAdmins, command.OrganizationId, cancellationToken);
     }
+
+    /// <summary>The payment provider first (when the VAT number changed), then the database.</summary>
+    private async Task SaveAsync(OrganizationUpdate update, bool vatNumberChanged, CancellationToken cancellationToken)
+    {
+        VatNumberChange? atProvider = null;
+        if (vatNumberChanged)
+        {
+            try
+            {
+                atProvider = await vatNumbers.ChangeAsync(update.OrganizationId, update.VatNumber, cancellationToken);
+            }
+            catch (PaymentVatNumberRejectedException)
+            {
+                throw new ValidationException([new ValidationFailure("vatNumber", VatNumberMessages.Refused)]);
+            }
+        }
+
+        OrganizationWriteOutcome outcome;
+        try
+        {
+            // The provider has the new number now: a closed browser tab must not stop the save.
+            outcome = await store.UpdateAsync(update, atProvider is null ? cancellationToken : CancellationToken.None);
+        }
+        catch (Exception ex) when (atProvider is not null)
+        {
+            // Not undone: the save may have reached the database, and saving again then ends right in both cases.
+            LogNotSaved(logger, ex, update.OrganizationId);
+            throw;
+        }
+
+        if (outcome != OrganizationWriteOutcome.Done && atProvider is not null)
+        {
+            await vatNumbers.UndoAsync(update.OrganizationId, atProvider);
+        }
+
+        OrganizationWrites.ThrowUnlessDone(outcome, update.OrganizationId);
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message =
+        "The payment provider has the changed VAT number of organization {OrganizationId}, but saving the organization failed. Save it again")]
+    private static partial void LogNotSaved(ILogger logger, Exception exception, Guid organizationId);
 }
 
 /// <summary>Shared body of the deactivate and reactivate use cases.</summary>
@@ -506,7 +580,7 @@ internal static class OrganizationActivation
 }
 
 /// <summary>
-/// Use case: deactivate an organization (SuperAdmin). Its company admin tools close at once (403 <c>company-inactive</c>);
+/// Use case: deactivate an organization (SuperAdmin). Its company tools close at once (403 <c>company-inactive</c>);
 /// members, their plans and shared recipes stay. Idempotent (no audit row when it already was). 404 unknown. Audited
 /// (<c>organizations.deactivate</c>).
 /// </summary>
@@ -567,11 +641,12 @@ public sealed class DeleteOrganizationHandler(IOrganizationStore store, IAuditLo
 }
 
 /// <summary>
-/// Use case: create a company admin account in an organization (SuperAdmin). The account is a member of the organization
+/// Use case: create an Owner account in an organization (SuperAdmin). The account is a member of the organization
 /// with the Premium plan (no expiry) and the <c>CompanyAdmin</c> role, and a confirmed e-mail. It signs in like any user
 /// (no forced 2FA, no admin idle timeout). 404 unknown organization; 409 <c>email-taken</c>; 400 on <c>password</c> when
 /// the policy rejects it. The required user limit (0–10000) is stored on the account, and the account records the
-/// SuperAdmin as its creator. Audited (<c>company-admins.create</c> with <c>userLimit</c>; never the e-mail or password).
+/// SuperAdmin as its creator. When the organization had no live Owner, the new one takes over the users of the former Owners
+/// (in the same transaction) and the Business subscription (<see cref="BusinessHolderSync"/>). Audited (<c>company-admins.create</c> with <c>userLimit</c>; never the e-mail or password).
 /// </summary>
 public sealed class CreateCompanyAdminHandler(
     IOrganizationStore organizations,
@@ -579,7 +654,8 @@ public sealed class CreateCompanyAdminHandler(
     IAuditLogWriter audit,
     ICurrentUser caller,
     TimeProvider timeProvider,
-    Application.Users.PlansOptions? plans = null)
+    Application.Users.PlansOptions? plans = null,
+    BusinessHolderSync? holders = null)
 {
     public async Task<AdminUserDto> HandleAsync(CreateCompanyAdminCommand command, CancellationToken cancellationToken)
     {
@@ -621,67 +697,21 @@ public sealed class CreateCompanyAdminHandler(
                 })),
             cancellationToken);
 
+        if (holders is not null)
+        {
+            _ = await holders.EnsureAsync(organization.Id, CancellationToken.None); // the account is saved: finish
+        }
+
         return AdminUserDto.From(user, timeProvider.GetUtcNow());
     }
 }
 
 /// <summary>
-/// Use case: take the <c>CompanyAdmin</c> role away (SuperAdmin). The account stays a member of the organization with its
-/// plan; every session ends at once, so the company tools close (they also re-check the role on every request). 404
-/// unless the account is a company admin of this organization. Audited (<c>company-admins.revoke</c>).
-/// </summary>
-public sealed class RevokeCompanyAdminHandler(
-    ICompanyDirectory directory,
-    IUserAdministration users,
-    ICompanyAdminRoles companyAdmins,
-    IRefreshTokenStore refreshTokens,
-    ISessionActivity sessions,
-    IAuditLogWriter audit,
-    ICurrentUser caller,
-    TimeProvider timeProvider)
-{
-    public async Task HandleAsync(RevokeCompanyAdminCommand command, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        var actor = caller.RequireSuperAdmin();
-        if (!await directory.IsMemberAsync(command.OrganizationId, command.UserId, cancellationToken))
-        {
-            throw new EntityNotFoundException("User", command.UserId.ToString());
-        }
-
-        var target = await users.FindAsync(command.UserId, cancellationToken);
-        if (target is null || target.OrganizationId != command.OrganizationId || !target.IsCompanyAdmin)
-        {
-            throw new EntityNotFoundException("User", command.UserId.ToString());
-        }
-
-        _ = await companyAdmins.SetCompanyAdminAsync(command.UserId, isCompanyAdmin: false, cancellationToken)
-            ?? throw new EntityNotFoundException("User", command.UserId.ToString());
-        var ended = await ChangeUserRoleHandler.EndAllSessionsAsync(
-            refreshTokens, sessions, command.UserId, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
-
-        await audit.WriteAsync(
-            new AuditEntry(
-                actor.ActorId,
-                AuditActions.CompanyAdminRevoke,
-                "User",
-                command.UserId.ToString(),
-                actor.Ip,
-                OrganizationWrites.Json(new(StringComparer.Ordinal)
-                {
-                    ["organizationId"] = command.OrganizationId,
-                    ["sessionsEnded"] = ended,
-                })),
-            cancellationToken);
-    }
-}
-
-/// <summary>
-/// Use case: change how many live accounts a company admin may create (SuperAdmin). 404 unless the account is a company
-/// admin of this organization; 409 <c>user-deleted</c> when it is soft-deleted. Any value 0–10000 is allowed, also one
+/// Use case: change how many live accounts an Owner may create (SuperAdmin). 404 unless the account is an
+/// Owner of this organization; 409 <c>user-deleted</c> when it is soft-deleted. Any value 0–10000 is allowed, also one
 /// below the current count (that only blocks new creations). Sessions stay. Audited
-/// (<c>company-admins.user-limit-changed</c>, <c>from</c> and <c>to</c>) only when the value changed. Returns the company
-/// admin with its quota.
+/// (<c>company-admins.user-limit-changed</c>, <c>from</c> and <c>to</c>) only when the value changed. Returns the Owner
+/// with its quota.
 /// </summary>
 public sealed class SetCompanyUserLimitHandler(
     ICompanyDirectory directory,
