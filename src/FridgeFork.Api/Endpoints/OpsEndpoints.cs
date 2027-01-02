@@ -36,7 +36,8 @@ internal static class OpsEndpoints
             .WithSummary("Run the billing job once (hourly)")
             .WithDescription(
                 "Steps: `prepaid-start`, `prepaid-end`, `confirmations`, `prepaid-trial-pay-links` (reminders for trials that are not " +
-                "paid yet; the link itself is in the contract confirmation), `prepaid-trial-end` " +
+                "paid yet; the link itself is in the contract confirmation), `prepaid-trial-end`, `deleted-account-renewals` " +
+                "(stops subscriptions that still renew although their account is deleted) " +
                 "(`Billing:Jobs:Enabled`) and `renewal-reminders` (`Billing:RenewalReminders:Enabled`)." + Common);
 
         jobs.MapPost("/scan-retention", async Task<Results<Ok<OpsJobResponse>, ProblemHttpResult>> (

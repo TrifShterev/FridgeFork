@@ -489,7 +489,7 @@ public sealed partial class SubscriptionAccess(
     /// The plan the account has from this subscription: the higher tier that was bought while a scheduled move to the lower one
     /// waits for the renewal, else the subscription's tier.
     /// </summary>
-    private async Task<BillingTier> KeptTierAsync(Subscription subscription, CancellationToken cancellationToken) =>
+    internal async Task<BillingTier> KeptTierAsync(Subscription subscription, CancellationToken cancellationToken) =>
         (subscription.ServiceStartedAt is not null && await users.FindAsync(subscription.UserId, cancellationToken) is { } holder
             ? await GivenTierAsync(subscription, holder.Level, cancellationToken)
             : null)

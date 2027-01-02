@@ -6,6 +6,7 @@ using FridgeFork.Application.Abstractions.Persistence;
 using FridgeFork.Application.Abstractions.Saved;
 using FridgeFork.Application.Admin.Organizations;
 using FridgeFork.Application.Admin.Users;
+using FridgeFork.Application.Billing;
 using FridgeFork.Application.Ratings;
 using FridgeFork.Domain.Common;
 
@@ -187,7 +188,9 @@ public sealed class ChangeCompanyUserPlanHandler(
 /// Use case: a company admin soft-deletes a member: the account keeps its data but can no longer sign in, and every
 /// session ends at once. Not on themself (403), another company admin (403) or an already deleted member (409
 /// <c>user-deleted</c>); 404 outside the company. Restore and erase stay with the SuperAdmin. Audited
-/// (<c>company.users.soft-delete</c>). The member's votes stop counting, so the in-memory rating totals are reloaded.
+/// (<c>company.users.soft-delete</c>). The member's votes stop counting, so the in-memory rating totals are reloaded. Members
+/// cannot buy a personal plan; should one renew all the same, it is stopped first (<see cref="AccountRenewals"/>; when the payment
+/// provider fails, nothing is deleted) and the member is told by e-mail.
 /// </summary>
 public sealed class SoftDeleteCompanyUserHandler(
     IUserAdministration users,
@@ -197,6 +200,7 @@ public sealed class SoftDeleteCompanyUserHandler(
     IAuditLogWriter audit,
     ICurrentUser caller,
     TimeProvider timeProvider,
+    AccountRenewals renewals,
     RecipeTotalsReloader? totals = null)
 {
     public async Task HandleAsync(CompanyMemberQuery command, CancellationToken cancellationToken)
@@ -206,6 +210,7 @@ public sealed class SoftDeleteCompanyUserHandler(
         var target = await actor.RequireMemberAccountAsync(directory, users, command.UserId, cancellationToken);
         CompanyAccess.EnsureCanWrite(actor, target);
 
+        var stopped = await renewals.StopAsync(command.UserId, actor.ActorId, actor.Ip, cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         _ = await users.SoftDeleteAsync(command.UserId, actor.ActorId, now, cancellationToken)
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
@@ -228,5 +233,6 @@ public sealed class SoftDeleteCompanyUserHandler(
                     ["sessionsEnded"] = ended,
                 })),
             cancellationToken);
+        await renewals.NotifyAsync(stopped, cancellationToken);
     }
 }

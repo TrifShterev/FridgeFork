@@ -200,7 +200,8 @@ public sealed class SelfServicePlanTests
         TestCaller.At(account.Level, MemberId),
         new AuthSettings(),
         new FixedUtcClock(Now),
-        new ExternalGrants(new NoStoredGrants(), new NoStoredGrants(), NullLogger<ExternalGrants>.Instance));
+        new ExternalGrants(new NoStoredGrants(), new NoStoredGrants(), NullLogger<ExternalGrants>.Instance),
+        renewals: null!); // every test here is refused before a plan is touched
 
     [Fact]
     public async Task ACompanyAdmin_DeletingTheirOwnAccount_Is403_AccountNotDeletable()

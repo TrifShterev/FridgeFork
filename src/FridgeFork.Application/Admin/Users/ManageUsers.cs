@@ -646,6 +646,10 @@ internal static class OwnedCompany
 /// writes no audit row). Unknown account: 404. Audited as <c>users.soft-delete</c>. The votes of a deleted account stop
 /// counting, so the in-memory rating totals are reloaded.
 /// <para>
+/// A personal plan that renews is stopped first (<see cref="Billing.AccountRenewals"/>; when the payment provider fails, nothing is
+/// deleted), and the user is told by e-mail. A repeat for a deleted account stops what still renews, without an e-mail.
+/// </para>
+/// <para>
 /// An Owner of a company: 409 <c>last-owner-with-subscription</c> when nobody would be left while the company's Business
 /// subscription runs; else the subscription moves to a live Owner (<see cref="Billing.BusinessHolderSync"/>). The users the Owner
 /// has stay theirs, because the account can be restored.
@@ -659,6 +663,7 @@ public sealed class SoftDeleteUserHandler(
     ICurrentUser caller,
     TimeProvider timeProvider,
     Billing.BusinessHolderSync holders,
+    Billing.AccountRenewals renewals,
     RecipeTotalsReloader? totals = null)
 {
     public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
@@ -669,6 +674,8 @@ public sealed class SoftDeleteUserHandler(
             ?? throw new EntityNotFoundException("User", command.UserId.ToString());
         UserManagementRules.EnsureCanManage(actor, actorLevel, target);
 
+        // Not inside the change below: both take a customer lock, and two of them must not nest.
+        var stopped = await renewals.StopAsync(command.UserId, actor.ActorId, actor.Ip, cancellationToken);
         var now = timeProvider.GetUtcNow().UtcDateTime;
         _ = await OwnedCompany.ChangeAsync(
                 holders, target, ct => users.SoftDeleteAsync(command.UserId, actor.ActorId, now, ct), cancellationToken)
@@ -698,6 +705,7 @@ public sealed class SoftDeleteUserHandler(
                     ["sessionsEnded"] = ended,
                 })),
             cancellationToken);
+        await renewals.NotifyAsync(stopped, cancellationToken);
     }
 }
 
@@ -705,7 +713,8 @@ public sealed class SoftDeleteUserHandler(
 /// Use case: restore a soft-deleted account (it can sign in again). SuperAdmin only, never on a SuperAdmin or oneself.
 /// Idempotent: an active account is returned unchanged (no audit row). Unknown account: 404. Audited as
 /// <c>users.restore</c>. The account's votes count again, so the in-memory rating totals are reloaded. A restored Owner takes
-/// the company's Business subscription back when no live Owner holds it. Returns the account.
+/// the company's Business subscription back when no live Owner holds it. A personal plan whose renewal the deletion stopped runs
+/// until the end of the paid period; the customer can turn the renewal back on. Returns the account.
 /// </summary>
 public sealed class RestoreUserHandler(
     IUserAdministration users,
@@ -758,7 +767,9 @@ public sealed class RestoreUserHandler(
 /// <list type="bullet">
 /// <item>Unknown account: 404. Not soft-deleted: 409 <c>user-not-deleted</c>. Review history (approval batches): 409
 /// <c>user-has-admin-history</c>. The company's Business subscription runs and no live Owner is there to take it: 409
-/// <c>last-owner-with-subscription</c>. Nothing is written in those cases.</item>
+/// <c>last-owner-with-subscription</c>. Nothing is erased in those cases.</item>
+/// <item>A personal plan that still renews is stopped first (<see cref="Billing.AccountRenewals"/>, without an e-mail); when the
+/// payment provider fails, nothing is erased. The billing rows stay.</item>
 /// <item>An Owner's (or former Owner's) Business subscription rows move to a live Owner first, so the company's billing does
 /// not go with the person; the users they still had become the longest-serving Owner's in the erase itself.</item>
 /// <item>In one transaction (<see cref="IUserAdministration.EraseAsync"/>): public recipes the user wrote stay without an
@@ -779,6 +790,7 @@ public sealed partial class EraseUserHandler(
     Microsoft.Extensions.Logging.ILogger<EraseUserHandler> logger,
     Billing.BusinessHolderSync holders,
     FridgeFork.Application.Users.Logins.ExternalGrants grants,
+    Billing.AccountRenewals renewals,
     RecipeTotalsReloader? totals = null)
 {
     public async Task HandleAsync(UserActionCommand command, CancellationToken cancellationToken)
@@ -793,6 +805,7 @@ public sealed partial class EraseUserHandler(
             throw new StateConflictException(UserProblemCodes.UserNotDeleted, "Only a soft-deleted account can be erased.");
         }
 
+        _ = await renewals.StopAsync(command.UserId, actor.ActorId, actor.Ip, cancellationToken);
         if (target.OrganizationId is { } organizationId)
         {
             _ = await holders.RunExclusiveAsync(organizationId, ct => holders.EnsureAsync(organizationId, ct), cancellationToken);

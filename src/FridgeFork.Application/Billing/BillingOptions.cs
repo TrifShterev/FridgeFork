@@ -80,7 +80,8 @@ public sealed record BillingJobOptions
 {
     /// <summary>
     /// <c>Billing:Jobs:Enabled</c> (default true; false in Testing, where tests call the handlers directly): start prepaid
-    /// years whose deferred start has come, end prepaid years that are over, re-send unsent confirmations.
+    /// years whose deferred start has come, end prepaid years that are over, re-send unsent confirmations, stop the renewal of
+    /// deleted accounts.
     /// </summary>
     public bool Enabled { get; init; } = true;
 

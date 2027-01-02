@@ -730,6 +730,7 @@ internal static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("SoftDeleteUser")
             .WithSummary("Soft-delete an account (Admin)")
@@ -739,7 +740,11 @@ internal static class AdminEndpoints
                 "`deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). " +
                 "409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make " +
                 "another user the Owner first. " +
-                "Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.");
+                "A personal plan that renews is stopped first: it ends with the paid period (a free trial without a charge; after " +
+                "a failed payment at once), nothing is refunded, and the user gets an e-mail. 502 `payment-provider-error`: the " +
+                "renewal could not be stopped and nothing is deleted; try again later. " +
+                "Idempotent (204 again for a deleted account; it stops a plan that still renews, without an e-mail). 404 unknown " +
+                "id. Audited (`users.soft-delete`). 204.");
 
         users.MapPost("/{id:guid}/restore", async Task<Results<Ok<AdminUserDto>, ValidationProblem>> (
                 Guid id,
@@ -763,7 +768,8 @@ internal static class AdminEndpoints
             .WithSummary("Restore a soft-deleted account (SuperAdmin)")
             .WithDescription(
                 "SuperAdmin only (403 below). Clears the delete and the lockout: the account can sign in again (its " +
-                "sessions stay ended). Never on a SuperAdmin or your own account (403). Idempotent: an active account is " +
+                "sessions stay ended). A plan that the deletion stopped runs until the end of the paid period; the customer can " +
+                "turn the renewal back on. Never on a SuperAdmin or your own account (403). Idempotent: an active account is " +
                 "returned unchanged. 404 unknown id. Audited (`users.restore`). Returns the account.");
 
         users.MapDelete("/{id:guid}/permanent", async Task<Results<NoContent, ValidationProblem>> (
@@ -785,6 +791,7 @@ internal static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithName("EraseUser")
             .WithSummary("Permanently erase a soft-deleted account (SuperAdmin)")
@@ -793,6 +800,8 @@ internal static class AdminEndpoints
                 "account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. " +
                 "An Owner of a company whose Business subscription runs cannot be erased while it has no other live Owner: 409 " +
                 "`code` = `last-owner-with-subscription`; otherwise their users go to the longest-serving Owner. " +
+                "A personal plan that still renews is stopped first, as for the soft delete but without an e-mail; 502 " +
+                "`payment-provider-error`: that failed and nothing is erased. Payments, refunds and contracts are kept. " +
                 "In one transaction: public recipes the user wrote stay in the catalogue without an author, their other " +
                 "recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and " +
                 "submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are " +

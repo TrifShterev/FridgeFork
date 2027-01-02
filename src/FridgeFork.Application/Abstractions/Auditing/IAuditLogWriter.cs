@@ -105,7 +105,10 @@ public static class AuditActions
     /// </summary>
     public const string BillingAccessEndChanged = "billing.access-end-changed";
 
-    /// <summary>A user stopped the renewal of their subscription (details: subscription, access until).</summary>
+    /// <summary>
+    /// The renewal of a subscription was stopped: by its user, or because the account is deleted (details: access until; for a
+    /// deleted account also the reason, and no actor when the billing job did it).
+    /// </summary>
     public const string BillingSubscriptionCanceled = "billing.subscription-canceled";
 
     /// <summary>A user turned the renewal of their subscription back on (details: subscription).</summary>

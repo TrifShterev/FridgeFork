@@ -69,7 +69,7 @@
           "Me"
         ],
         "summary": "Delete my account",
-        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and Owner accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
+        "description": "JSON body `{ \"password\": \"...\" }` (accounts without a password send `{}`). Accounts with a password (`hasPassword`) must send it: missing → 400 `validation`; wrong → 400 `wrong-password` (counts toward the sign-in throttle; 429 `locked-out` with `Retry-After` when it locks). Accounts without a password send `{}` but must have signed in within the last 10 minutes, else 403 `code` = `reauthentication-required`. Admin, SuperAdmin and Owner accounts: 403 `code` = `account-not-deletable`. The account is deleted (it can no longer sign in; a SuperAdmin may restore or erase it), every session ends at once (this one too), the refresh cookie is cleared and `users.self-delete` is audited. The user's public recipes stay on the site without a byline; recipes waiting for approval leave the queue. A Pro or Premium plan that renews is stopped first: it ends with the paid period (a free trial without a charge; after a failed payment at once), nothing is refunded, and an e-mail confirms it. Within the withdrawal period the customer can still withdraw with `POST /withdrawals`. 502 `payment-provider-error`: the renewal could not be stopped and nothing is deleted; try again later. Allowed while legal documents wait for acceptance. 204: clear the session in the app (no `POST /auth/logout` needed).",
         "operationId": "DeleteMyAccount",
         "requestBody": {
           "content": {
@@ -117,6 +117,16 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3400,7 +3410,7 @@
           "Admin"
         ],
         "summary": "Soft-delete an account (Admin)",
-        "description": "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. Idempotent (204 again for a deleted account). 404 unknown id. Audited (`users.soft-delete`). 204.",
+        "description": "The account keeps its data but can no longer sign in by any path (password, 2FA, refresh, password reset, SMS, Google / Facebook / Apple), and every session ends at once. It is listed with `status=deleted` and has `deletedAt`. Same target rules as the role change (403 `cannot-manage-self` / `user-not-manageable`). 409 `code` = `last-owner-with-subscription`: the last Owner of a company whose Business subscription runs; make another user the Owner first. A personal plan that renews is stopped first: it ends with the paid period (a free trial without a charge; after a failed payment at once), nothing is refunded, and the user gets an e-mail. 502 `payment-provider-error`: the renewal could not be stopped and nothing is deleted; try again later. Idempotent (204 again for a deleted account; it stops a plan that still renews, without an e-mail). 404 unknown id. Audited (`users.soft-delete`). 204.",
         "operationId": "SoftDeleteUser",
         "parameters": [
           {
@@ -3459,6 +3469,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3687,7 +3707,7 @@
           "Admin"
         ],
         "summary": "Restore a soft-deleted account (SuperAdmin)",
-        "description": "SuperAdmin only (403 below). Clears the delete and the lockout: the account can sign in again (its sessions stay ended). Never on a SuperAdmin or your own account (403). Idempotent: an active account is returned unchanged. 404 unknown id. Audited (`users.restore`). Returns the account.",
+        "description": "SuperAdmin only (403 below). Clears the delete and the lockout: the account can sign in again (its sessions stay ended). A plan that the deletion stopped runs until the end of the paid period; the customer can turn the renewal back on. Never on a SuperAdmin or your own account (403). Idempotent: an active account is returned unchanged. 404 unknown id. Audited (`users.restore`). Returns the account.",
         "operationId": "RestoreUser",
         "parameters": [
           {
@@ -3775,7 +3795,7 @@
           "Admin"
         ],
         "summary": "Permanently erase a soft-deleted account (SuperAdmin)",
-        "description": "SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. An Owner of a company whose Business subscription runs cannot be erased while it has no other live Owner: 409 `code` = `last-owner-with-subscription`; otherwise their users go to the longest-serving Owner. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.",
+        "description": "SuperAdmin only (403 below). Only a soft-deleted account: 409 `code` = `user-not-deleted` otherwise. An account with review history (approval batches) cannot be erased: 409 `code` = `user-has-admin-history`. An Owner of a company whose Business subscription runs cannot be erased while it has no other live Owner: 409 `code` = `last-owner-with-subscription`; otherwise their users go to the longest-serving Owner. A personal plan that still renews is stopped first, as for the soft delete but without an e-mail; 502 `payment-provider-error`: that failed and nothing is erased. Payments, refunds and contracts are kept. In one transaction: public recipes the user wrote stay in the catalogue without an author, their other recipes are deleted, and the account with its saves, shopping list, fridge, scans, sessions and submissions is deleted (comments stay without an author). The avatar and deleted recipes' photos are removed from storage afterwards. Cannot be undone. Never on a SuperAdmin or your own account (403). 404 unknown id. Audited (`users.erase`, no personal data). 204.",
         "operationId": "EraseUser",
         "parameters": [
           {
@@ -3834,6 +3854,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13391,7 +13421,7 @@
           "Company"
         ],
         "summary": "Soft-delete a member",
-        "description": "The account keeps its data but can no longer sign in, and every session ends at once; restore and erase stay with the SuperAdmin. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted` when already deleted; 404 outside the company. Audited (`company.users.soft-delete`). 204.",
+        "description": "The account keeps its data but can no longer sign in, and every session ends at once; restore and erase stay with the SuperAdmin. 403 `cannot-manage-self` / `user-not-manageable`; 409 `user-deleted` when already deleted; 404 outside the company. Should the member have a personal plan that renews, it is stopped first (it ends with the paid period) and the member gets an e-mail; 502 `payment-provider-error`: that failed and nothing is deleted. Audited (`company.users.soft-delete`). 204.",
         "operationId": "SoftDeleteCompanyUser",
         "parameters": [
           {
@@ -13450,6 +13480,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -21389,7 +21429,7 @@
           "Ops"
         ],
         "summary": "Run the billing job once (hourly)",
-        "description": "Steps: `prepaid-start`, `prepaid-end`, `confirmations`, `prepaid-trial-pay-links` (reminders for trials that are not paid yet; the link itself is in the contract confirmation), `prepaid-trial-end` (`Billing:Jobs:Enabled`) and `renewal-reminders` (`Billing:RenewalReminders:Enabled`). Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
+        "description": "Steps: `prepaid-start`, `prepaid-end`, `confirmations`, `prepaid-trial-pay-links` (reminders for trials that are not paid yet; the link itself is in the contract confirmation), `prepaid-trial-end`, `deleted-account-renewals` (stops subscriptions that still renew although their account is deleted) (`Billing:Jobs:Enabled`) and `renewal-reminders` (`Billing:RenewalReminders:Enabled`). Ops key only (`X-Ops-Key`): 401 without a valid key, 403 when a signed-in user (also an Admin) calls without it. 200 when every step ran and no row failed. 409 with `code` = `job-already-running` when the same job is still running (nothing was started). 500 with `code` = `job-failed` and `job`, `moreRemains`, `elapsedMs`, `steps` when a step failed or rows failed: the other steps still ran, and the next call tries again. A run stops itself after about 3 minutes (`steps[].status` = `outOfTime`); `moreRemains` = true asks for another call. `enabled` = false: the job is switched off in configuration and did nothing.",
         "operationId": "RunBillingJob",
         "responses": {
           "401": {

@@ -973,7 +973,8 @@
       "validation": "Jotkin arvot eivät kelpaa. Tarkista kentät ja yritä uudelleen.",
       "recipeDeleted": "Tämä resepti on poistettu. Palauta se ennen muokkausta.",
       "recipeAlreadyDeleted": "Tämä resepti on jo poistettu.",
-      "recipeNotDeleted": "Tätä reseptiä ei ole poistettu."
+      "recipeNotDeleted": "Tätä reseptiä ei ole poistettu.",
+      "paymentProvider": "Maksupalvelu ei vastannut, joten toimintoa ei saatu valmiiksi. Yritä uudelleen muutaman minuutin kuluttua."
     },
     "queue": {
       "title": "Tarkistusjono",
@@ -1321,7 +1322,7 @@
       "delete": {
         "action": "Poista",
         "title": "Poistetaanko {{email}}?",
-        "body": "Tili poistetaan käytöstä, eikä sillä voi enää kirjautua. Pääylläpitäjä voi palauttaa sen myöhemmin.",
+        "body": "Tili poistetaan käytöstä, eikä sillä voi enää kirjautua. Pääylläpitäjä voi palauttaa sen myöhemmin. Voimassa oleva henkilökohtainen tilaus ei enää uusiudu, eikä mitään hyvitetä.",
         "confirm": "Poista tili",
         "done": "{{email}} poistettiin.",
         "actionFor": "Poista {{email}}"
@@ -1329,7 +1330,7 @@
       "restore": {
         "action": "Palauta",
         "title": "Palautetaanko {{email}}?",
-        "body": "Tilillä voi taas kirjautua, ja sen tallennetut kohteet säilyvät.",
+        "body": "Tilillä voi taas kirjautua, ja sen tallennetut kohteet säilyvät. Maksettu henkilökohtainen paketti on voimassa jaksonsa loppuun eikä uusiudu.",
         "confirm": "Palauta tili",
         "done": "{{email}} palautettiin.",
         "actionFor": "Palauta {{email}}"
@@ -3716,7 +3717,8 @@
         "lockedOut": "Liian monta virheellistä yritystä. Yritä myöhemmin uudelleen.",
         "reauth": "Kirjaudu uudelleen sisään ja yritä sitten uudestaan.",
         "notDeletable": "Ylläpitotilejä ei voi poistaa täältä.",
-        "generic": "Tiliä ei voitu poistaa. Yritä uudelleen."
+        "generic": "Tiliä ei voitu poistaa. Yritä uudelleen.",
+        "subscription": "Emme voineet lopettaa tilaustasi, joten tiliäsi ei poistettu. Yritä uudelleen muutaman minuutin kuluttua."
       },
       "loseTitle": "Menetät:",
       "lose": {
@@ -3731,7 +3733,13 @@
       },
       "confirmWord": "POISTA",
       "wordLabel": "Kirjoita ”{{word}}” vahvistaaksesi",
-      "wordHint": "Tililläsi ei ole salasanaa, joten vahvista tällä sanalla."
+      "wordHint": "Tililläsi ei ole salasanaa, joten vahvista tällä sanalla.",
+      "plan": {
+        "noRenewal": "Tilauksesi ({{plan}}) ei uusiudu, eikä sinulta veloiteta enää mitään.",
+        "noRefund": "Tilin poistamisesta ei saa hyvitystä.",
+        "withdraw": "Voit peruuttaa sopimuksen {{date}} asti ja saada rahasi takaisin. Voit tehdä sen <plan>Paketti-välilehdellä</plan> ennen tilin poistamista tai myöhemmin <withdrawal>peruutuslomakkeella</withdrawal>.",
+        "reference": "Lomaketta varten tarvitset tämän sopimustunnuksen: {{ref}}"
+      }
     },
     "privacy": {
       "exportTitle": "Lataa omat tietoni",

@@ -101,6 +101,22 @@ describe('Admin acting on accounts below Admin', () => {
   });
 });
 
+describe('A deletion the payment provider stops', () => {
+  it('shows the payment provider message in the delete dialog, which stays open', () => {
+    cy.intercept(
+      { method: 'DELETE', pathname: '/api/v1/admin/users/u-user' },
+      problemResponse(502, 'payment-provider-error', { code: 'payment-provider-error' }),
+    ).as('delete');
+    mountAs(ADMIN_USER, [TARGETS.user]);
+    row('plain@example.com').find('[data-cy="admin-users-row-delete"]').click();
+    dc('admin-users-delete-confirm').click();
+
+    cy.wait('@delete');
+    dc('admin-users-action-error').should('have.text', t('en', 'admin.errors.paymentProvider'));
+    dc('admin-users-delete-dialog').should('be.visible');
+  });
+});
+
 describe('SuperAdmin acting on accounts', () => {
   it('a SuperAdmin can delete an Admin account', () => {
     mountAs(SUPER_ADMIN_USER, [TARGETS.admin]);

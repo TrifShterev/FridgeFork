@@ -1,20 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type SubmitEventHandler } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { clearSession } from '../../api/authToken';
+import { useGetMySubscription } from '../../api/generated/endpoints/billing/billing';
 import { useDeleteMyAccount } from '../../api/generated/endpoints/me/me';
 import type { CurrentUserDto } from '../../api/generated/model/currentUserDto';
 import { isApiError } from '../../api/problem';
 import { paths } from '../../app/paths';
 import { useLanguage } from '../../i18n/useLanguage';
+import { formatDate } from '../../ui/format';
 import { Button } from '../../ui/Button/Button';
 import { PasswordInput } from '../auth/PasswordInput';
 import { Input } from '../../ui/Input/Input';
 import { Modal } from '../../ui/Modal/Modal';
 import { useToast } from '../../ui/Toast/toastContext';
 import { isAdminUser } from '../auth/session';
+import { isLiveSubscription } from '../billing/billingPlans';
 import styles from './Account.module.css';
 
 /** What deleting the account removes (keys under `account.delete.lose`). */
@@ -32,7 +35,48 @@ function describeDeleteFailure(t: TFunction, failure: unknown): string {
   if (failure.kind === 'locked-out' || failure.status === 429) return t('account.delete.errors.lockedOut');
   if (failure.problem.code === 'reauthentication-required') return t('account.delete.errors.reauth');
   if (failure.problem.code === 'account-not-deletable') return t('account.delete.errors.notDeletable');
+  if (failure.status === 502 || failure.problem.code === 'payment-provider-error' || failure.problem.code === 'billing-busy') {
+    return t('account.delete.errors.subscription');
+  }
   return t('account.delete.errors.generic');
+}
+
+/** What deleting means for a running personal subscription. Shows nothing while unknown, and never blocks deleting. */
+function DeletePlanNotice() {
+  const { t } = useTranslation();
+  const lang = useLanguage();
+  const { data, isError } = useGetMySubscription();
+  const subscription = data?.subscription ?? null;
+  // A Business subscription belongs to the company, not to this account.
+  if (isError || !isLiveSubscription(subscription) || subscription.organizationId != null) return null;
+
+  const renews = subscription.renewsAt !== null || subscription.canCancel;
+  // The list also has the payments of earlier subscriptions.
+  const paid = data?.payments.some((payment) => payment.subscriptionId === subscription.id) ?? false;
+  const deadline = paid && subscription.canWithdraw ? subscription.withdrawalDeadline : null;
+  if (!renews && !paid) return null;
+
+  return (
+    <div className={`${styles.note} ${styles.deletePlan}`} data-cy="account-delete-plan-notice">
+      {renews ? <p>{t('account.delete.plan.noRenewal', { plan: t(`plans.${subscription.plan}.title`) })}</p> : null}
+      {paid ? <p>{t('account.delete.plan.noRefund')}</p> : null}
+      {deadline ? (
+        <>
+          <p>
+            <Trans
+              i18nKey="account.delete.plan.withdraw"
+              values={{ date: formatDate(lang, deadline) }}
+              components={{
+                plan: <Link to={`${paths.account(lang)}?tab=plan`} className={styles.inlineLink} data-cy="account-delete-plan-withdraw" />,
+                withdrawal: <Link to={paths.withdraw(lang)} className={styles.inlineLink} data-cy="account-delete-plan-withdraw-form" />,
+              }}
+            />
+          </p>
+          <p data-cy="account-delete-plan-reference">{t('account.delete.plan.reference', { ref: subscription.contractRef })}</p>
+        </>
+      ) : null}
+    </div>
+  );
 }
 
 /**
@@ -134,6 +178,8 @@ export function DeleteAccountSection({ user }: DeleteAccountSectionProps) {
             <li key={key}>{t(`account.delete.lose.${key}`)}</li>
           ))}
         </ul>
+        {/* A company member buys no plan. The dialog renders its content only while open, so the request waits for that. */}
+        {user.company ? null : <DeletePlanNotice />}
         <form onSubmit={submit} noValidate>
           {user.hasPassword ? (
             <PasswordInput

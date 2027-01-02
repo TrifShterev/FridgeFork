@@ -216,6 +216,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<SubscriptionPlanChanges>();
         // Withdrawal (account / public form / admin-recorded share the processor), admin billing, background job steps.
         services.TryAddScoped<WithdrawalProcessor>();
+        services.TryAddScoped<AccountRenewals>();
         services.TryAddScoped<GetWithdrawalPreviewHandler>();
         services.TryAddScoped<WithdrawMySubscriptionHandler>();
         services.TryAddScoped<SubmitPublicWithdrawalHandler>();
@@ -230,6 +231,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddScoped<RenewPrepaidHandler>();
         services.TryAddScoped<SendPrepaidTrialPayLinksHandler>();
         services.TryAddScoped<EndExpiredPrepaidTrialsHandler>();
+        services.TryAddScoped<StopDeletedAccountRenewalsHandler>();
 
         // Scheduled jobs (/ops/jobs/*), called by an external scheduler with the ops key: no in-process timer.
         services.TryAddSingleton<OpsJobLocks>();

@@ -333,6 +333,77 @@ public static class SubscriptionResumedEmail
     private static string F(string format, params object?[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
 }
 
+/// <summary>
+/// After an account was deleted while its plan still renewed, in bg, en and fi: the plan will not renew and nothing is charged
+/// again; while the contract can still be withdrawn with a refund, until when and where (the public form, because the customer
+/// cannot sign in any more); the contract reference.
+/// </summary>
+public static class AccountDeletedPlanEmail
+{
+    private sealed record Texts(string Subject, string Hello, string Deleted, string Withdraw, string Reference);
+
+    private static readonly Texts Bg = new(
+        "Абонаментът Ви за FridgeFork няма да се поднови",
+        "Здравейте,",
+        "Профилът Ви във FridgeFork беше изтрит. Абонаментът Ви {0} няма да се поднови и повече няма да бъдете таксувани.",
+        "Все още можете да се откажете от договора до {0} и да получите парите си обратно: {1}",
+        "Номер на договора: {0}");
+
+    private static readonly Texts En = new(
+        "Your FridgeFork subscription will not renew",
+        "Hello,",
+        "Your FridgeFork account was deleted. Your {0} subscription will not renew, and you will not be charged again.",
+        "You can still withdraw from the contract until {0} and get your money back: {1}",
+        "Contract reference: {0}");
+
+    private static readonly Texts Fi = new(
+        "FridgeFork-tilauksesi ei uusiudu",
+        "Hei,",
+        "FridgeFork-tilisi on poistettu. {0}-tilauksesi ei uusiudu, eikä sinulta veloiteta enää mitään.",
+        "Voit vielä peruuttaa sopimuksen {0} asti ja saada rahasi takaisin: {1}",
+        "Sopimusnumero: {0}");
+
+    /// <summary>Builds the e-mail.</summary>
+    /// <param name="to">The recipient.</param>
+    /// <param name="language">The language.</param>
+    /// <param name="tier">The plan the account had.</param>
+    /// <param name="withdrawUntilUtc">
+    /// The withdrawal deadline (UTC), only when a withdrawal now gives money back; null leaves the sentence out.
+    /// </param>
+    /// <param name="contractRef">The contract reference (the withdrawal form asks for it).</param>
+    /// <param name="timeZone">Whose local time the date is shown in.</param>
+    /// <param name="baseUrl">The web app (no trailing slash).</param>
+    public static EmailMessage Create(
+        string to,
+        Language language,
+        BillingTier tier,
+        DateTime? withdrawUntilUtc,
+        string contractRef,
+        TimeZoneInfo timeZone,
+        string baseUrl)
+    {
+        ArgumentNullException.ThrowIfNull(to);
+        ArgumentNullException.ThrowIfNull(baseUrl);
+        var t = language switch { Language.En => En, Language.Fi => Fi, _ => Bg };
+        var lines = new List<string> { t.Hello, string.Empty, F(t.Deleted, tier), string.Empty };
+        if (withdrawUntilUtc is { } until)
+        {
+            lines.Add(F(
+                t.Withdraw,
+                BillingEmailFormat.Local(until, timeZone, BillingEmailFormat.Culture(language)),
+                $"{baseUrl}/{language.ToString().ToLowerInvariant()}/withdraw"));
+            lines.Add(string.Empty);
+        }
+
+        lines.Add(F(t.Reference, contractRef));
+        lines.Add(string.Empty);
+        lines.Add("FridgeFork");
+        return new EmailMessage(to, t.Subject, string.Join('\n', lines), HtmlBody: null);
+    }
+
+    private static string F(string format, params object?[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
+}
+
 /// <summary>Formatting shared by the billing e-mails.</summary>
 internal static class BillingEmailFormat
 {

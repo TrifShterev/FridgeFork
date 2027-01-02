@@ -261,6 +261,26 @@ public interface IBillingStore
     Task<IReadOnlyList<Subscription>> ListPrepaidTrialsAsync(DateTime fromUtc, DateTime toUtc, int max, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Subscription>>([]);
 
+    // ------------------------------------------------------------------ Deleted accounts
+
+    /// <summary>
+    /// Subscriptions that the provider can still charge although their account is deleted (the billing job stops them). All of:
+    /// <list type="bullet">
+    /// <item><see cref="Subscription.Provider"/> = <paramref name="provider"/>, <see cref="Subscription.RenewalMode"/> =
+    /// AutoRenew, <see cref="Subscription.ProviderSubscriptionId"/> set, and <see cref="Subscription.OrganizationId"/> null (a
+    /// Business subscription belongs to the company, not to the person);</item>
+    /// <item>the account <see cref="Subscription.UserId"/> is soft-deleted (<c>DeletedAt</c> set) or does not exist any more
+    /// (erased);</item>
+    /// <item>the status is <see cref="SubscriptionStatus.PendingStart"/>, <see cref="SubscriptionStatus.Trialing"/> or
+    /// <see cref="SubscriptionStatus.Active"/>, or it is <see cref="SubscriptionStatus.CancelAtPeriodEnd"/> with
+    /// <see cref="Subscription.PaymentFailedAt"/> set (the provider goes on trying the open invoice).</item>
+    /// </list>
+    /// The next <see cref="Subscription.CurrentPeriodEnd"/> first (null: last), at most <paramref name="max"/>. Reads only.
+    /// <b>Default: none</b>.
+    /// </summary>
+    Task<IReadOnlyList<Subscription>> ListRenewingOfDeletedAccountsAsync(PaymentProvider provider, int max, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Subscription>>([]);
+
     // ------------------------------------------------------------------ Concurrency and ownership
     // Default bodies keep test doubles compiling; only BillingStore gives the guarantees.
 
