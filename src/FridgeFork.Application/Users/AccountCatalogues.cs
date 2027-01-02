@@ -14,7 +14,7 @@ public static class LegalDocuments
     /// The version of the documents in force: always the last entry of <see cref="History"/>. Sign-up and
     /// <c>POST /me/legal-acceptance</c> must send exactly this.
     /// </summary>
-    public const string CurrentVersion = "2026-12-13";
+    public const string CurrentVersion = "2027-01-02";
 
     /// <summary>Every agreement, each recorded separately (<c>UserConsent</c>).</summary>
     public static IReadOnlyList<ConsentKind> AllConsents { get; } =
@@ -51,6 +51,10 @@ public static class LegalDocuments
     /// registration from the sign-up country), the 7-day free trial (once per account), Business as a B2B plan for
     /// organizations (priced per kitchen, business terms rather than consumer terms) and the AI wording (no AI web recipe
     /// search). Privacy: web recipe search removed from the AI uses.</item>
+    /// <item><c>2027-01-02</c> (sign-in cookies + AI service wording): Privacy Notice only. The storage section now says that
+    /// signing in with, or connecting, Google or Facebook sets a few more strictly necessary cookies for at most 15 minutes;
+    /// the processors and transfers sections describe the AI service by category instead of by its vendor name (the
+    /// processing did not change).</item>
     /// </list>
     /// To publish a change: append an entry naming only the documents whose text changed and set
     /// <see cref="CurrentVersion"/> to its version. A stored version that is not in this list (unknown, older) counts as
@@ -65,6 +69,7 @@ public static class LegalDocuments
         new("2026-11-26", [ConsentKind.Privacy]),
         new("2026-11-29", [ConsentKind.Terms, ConsentKind.Privacy]),
         new("2026-12-13", [ConsentKind.Terms, ConsentKind.Privacy]),
+        new("2027-01-02", [ConsentKind.Privacy]),
     ];
 
     /// <summary>

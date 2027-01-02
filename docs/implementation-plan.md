@@ -532,7 +532,7 @@ Every CompanyAdmin write is audited (`company.*`, plus `user-recipes.*` with `sc
 - **Lock order:** the webhooks' customer lock → the organization row → account rows by ascending id → the rest.
 - **Audit:** `company-admins.assign`; `company-admins.revoke` names the successor.
 
-Legal documents: version `2026-12-13` (Terms and Privacy, updated for plans and prices). The operator is Shterev TD (Business ID 2757634-1, Finland), the terms are under Finnish law, and both documents have a company-accounts section.
+Legal documents: version `2027-01-02` (Privacy: sign-in cookies, and the AI service named by category). The Terms last changed in `2026-12-13` (plans and prices). The operator is Shterev TD (Business ID 2757634-1, Finland), the terms are under Finnish law, and both documents have a company-accounts section.
 
 - **SuperAdmin** is created only with the importer, never through the API: `create-admin --role SuperAdmin [--rename-from <oldEmail>]`, with the password read from stdin. SuperAdmin creates Admin, Pro and User accounts and changes roles. A role change revokes the target's refresh tokens and writes an `AuditLog` row.
 - **Pro** is chosen at sign-up and stored as `RequestedPlan`; it is bought through Stripe checkout. An Admin can still change a plan by hand. `ApplicationUser.ProExpiresAt`: null means no expiry. The `Pro` role claim is put in the token only while it has not expired.

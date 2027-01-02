@@ -423,7 +423,7 @@ public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountT
     }
 
     [Fact]
-    public async Task AnAccountAtThePreviousVersion_HasTermsAndPrivacyPending_AcceptingThemUnblocksWrites()
+    public async Task AnAccountAt20261129_HasTermsAndPrivacyPending_AcceptingThemUnblocksWrites()
     {
         await StartAccountAsync();
         var user = await UnconsentedAsync();
@@ -435,7 +435,7 @@ public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountT
             await ShouldBeGatedAsync(blocked);
         }
 
-        using var accept = await AcceptVersionAsync(token, "2026-12-13", "terms", "privacy");
+        using var accept = await AcceptAsync(token, "terms", "privacy");
 
         accept.StatusCode.ShouldBe(HttpStatusCode.NoContent, await accept.Content.ReadAsStringAsync(Token));
         (await MeAsync(token)).GetProperty("pendingLegal").ValueKind.ShouldBe(JsonValueKind.Null);
@@ -444,21 +444,21 @@ public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountT
     }
 
     [Fact]
-    public async Task AnAccountAtThePreviousVersion_AcceptingOnlyPrivacy_IsAMismatch()
+    public async Task AnAccountAt20261129_AcceptingOnlyPrivacy_IsAMismatch()
     {
         await StartAccountAsync();
         var user = await UnconsentedAsync();
         await App.RecordConsentsAsync(user.Id, version: "2026-11-29");
         var token = await SignedInAsync(user);
 
-        using var accept = await AcceptVersionAsync(token, "2026-12-13", "privacy");
+        using var accept = await AcceptAsync(token, "privacy");
 
         var problem = await accept.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "validation");
         problem.GetProperty("code").GetString().ShouldBe("legal-documents-mismatch");
     }
 
     [Fact]
-    public async Task AnAccountAtThePreviousLegalVersion_HasOnlyTermsAndPrivacyPending_At20261213()
+    public async Task AnAccountAt20261129_SeesTheCurrentVersion_WithTermsAndPrivacyPending()
     {
         await StartAccountAsync();
         var user = await UnconsentedAsync();
@@ -467,8 +467,32 @@ public sealed class LegalReacceptanceTests(SqlServerFixture database) : AccountT
 
         var me = await MeAsync(token);
 
-        me.GetProperty("legalVersion").GetString().ShouldBe("2026-12-13");
+        me.GetProperty("legalVersion").GetString().ShouldBe(CurrentLegalVersion);
         DocumentsOf(me.GetProperty("pendingLegal")).ShouldBe(["terms", "privacy"]);
+    }
+
+    [Fact]
+    public async Task AnAccountAt20261213_IsBlockedOnAWrite_UntilItAcceptsPrivacyAlone()
+    {
+        await StartAccountAsync();
+        var user = await UnconsentedAsync();
+        await App.RecordConsentsAsync(user.Id, version: "2026-12-13");
+        var token = await SignedInAsync(user);
+        DocumentsOf((await MeAsync(token)).GetProperty("pendingLegal")).ShouldBe(["privacy"]);
+        using (var blocked = await PreferencesWriteAsync(token))
+        {
+            await ShouldBeGatedAsync(blocked);
+        }
+
+        using var accept = await AcceptAsync(token, "privacy");
+
+        accept.StatusCode.ShouldBe(HttpStatusCode.NoContent, await accept.Content.ReadAsStringAsync(Token));
+        var rows = await ConsentRowsAsync(user.Id);
+        rows.Count.ShouldBe(5, "four old rows and one new");
+        rows.Where(r => r.DocumentVersion == CurrentLegalVersion).ShouldHaveSingleItem().Kind.ShouldBe(ConsentKind.Privacy);
+        (await MeAsync(token)).GetProperty("pendingLegal").ValueKind.ShouldBe(JsonValueKind.Null);
+        using var retry = await PreferencesWriteAsync(token);
+        retry.StatusCode.ShouldBe(HttpStatusCode.OK, await retry.Content.ReadAsStringAsync(Token));
     }
 
     [Fact]
